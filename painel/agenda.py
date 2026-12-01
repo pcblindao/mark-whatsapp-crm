@@ -1,0 +1,225 @@
+"""Agenda local e diretório recebido do WhatsApp."""
+from contextlib import closing
+import os
+import re
+import sqlite3
+import threading
+import time
+import unicodedata
+from uuid import uuid4
+
+
+_JID = re.compile(r"([0-9]{1,32})(?::[0-9]+)?@(s\.whatsapp\.net|lid)")
+
+
+def _jid(valor):
+    m = _JID.fullmatch(valor or "")
+    return f"{m[1]}@{m[2]}" if m else ""
+
+
+def _normalizar(valor):
+    return "".join(c for c in unicodedata.normalize("NFD", valor.casefold())
+                   if not unicodedata.combining(c))
+
+
+def _texto(dados, campo, limite):
+    texto = dados.get(campo, "")
+    if not isinstance(texto, str) or len(texto) > limite:
+        raise ValueError(f"{campo.capitalize()} inválido.")
+    return texto.strip()
+
+
+class Agenda:
+    def __init__(self, crm, g):
+        self.crm = crm
+        self.g = g
+        self._lock = threading.Lock()
+        self._cache = None
+        with self.crm.db() as c:
+            c.execute("""create table if not exists agenda_contatos(
+                id text primary key, jid text not null, telefone text not null,
+                nome text not null, email text not null, empresa text not null,
+                notas text not null, crm_id text not null)""")
+            c.execute("create unique index if not exists agenda_jid on agenda_contatos(jid) where jid<>''")
+            c.execute("create unique index if not exists agenda_telefone on agenda_contatos(telefone) where telefone<>''")
+
+    def _banco(self, nome):
+        path = self.g[nome]
+        return closing(self.g["ro"](path)) if os.path.isfile(path) else None
+
+    def _whatsapp(self, atualizar=False):
+        marca = (self.g["_marca_wa_db"](), self.g["_marca_db"]())
+        with self._lock:
+            if self._cache and not atualizar and self._cache[0] == marca:
+                return self._cache[1]
+            pessoas, aliases, proprios = {}, {}, set()
+            disponivel = False
+            wa = self._banco("WA_DB")
+            if wa:
+                with wa as db:
+                    aliases = {f"{l}@lid": f"{p}@s.whatsapp.net"
+                               for l, p in db.execute("select lid,pn from whatsmeow_lid_map")}
+                    rows = db.execute("""select our_jid,their_jid,first_name,full_name,push_name,business_name
+                                         from whatsmeow_contacts""").fetchall()
+                disponivel = True
+                proprios = {aliases.get(j, j) for j in (_jid(r[0]) for r in rows)}
+                for _, bruto, primeiro, completo, publico, empresa in rows:
+                    jid = _jid(bruto)
+                    chave = aliases.get(jid, jid)
+                    if not chave or chave in proprios:
+                        continue
+                    salvo = (completo or "").strip() or (primeiro or "").strip()
+                    nome = salvo or (publico or "").strip() or (empresa or "").strip()
+                    item = pessoas.setdefault(chave, {"jid": jid, "nome_whatsapp": "", "salvo_whatsapp": False,
+                                                     "chat_jid": "", "telefone": ""})
+                    if not item["nome_whatsapp"] or (salvo and not item["salvo_whatsapp"]):
+                        item.update(nome_whatsapp=nome, salvo_whatsapp=bool(salvo), jid=jid)
+            msg = self._banco("MSG_DB")
+            if msg:
+                with msg as db:
+                    for bruto, nome, hora in db.execute("""select jid,name,last_message_time from chats
+                                                            order by last_message_time"""):
+                        jid = _jid(bruto)
+                        chave = aliases.get(jid, jid)
+                        if not chave or chave in proprios:
+                            continue
+                        item = pessoas.setdefault(chave, {"jid": jid, "nome_whatsapp": "", "salvo_whatsapp": False,
+                                                         "chat_jid": "", "telefone": ""})
+                        item["chat_jid"] = jid
+                        if not item["nome_whatsapp"] and nome and not nome.isdigit():
+                            item["nome_whatsapp"] = nome
+            for chave, item in pessoas.items():
+                if chave.endswith("@s.whatsapp.net"):
+                    item["telefone"] = chave.split("@")[0]
+            dados = (pessoas, aliases, disponivel, int(time.time()))
+            self._cache = (marca, dados)
+            return dados
+
+    def _catalogo(self, c, whatsapp, aliases):
+        resultado = {}
+        usados = set()
+        vinculados = set()
+        clientes = {r["id"]: dict(r) for r in c.execute(
+            "select id,jid,nome,telefone,email,empresa from clientes where arquivado=0")}
+        por_jid, por_tel = {}, {}
+        for item in clientes.values():
+            j = _jid(item["jid"])
+            t = self.g["numero_normalizar"](item["telefone"] or "")
+            if j:
+                por_jid.setdefault(aliases.get(j, j), []).append(item)
+            if t:
+                por_tel.setdefault(t, []).append(item)
+
+        def incluir(chave, wa=None, local=None, cliente=None, identidade=""):
+            wa, local = wa or {}, local or {}
+            tel = wa.get("telefone") or local.get("telefone") or ""
+            if cliente is None:
+                pelo_jid = por_jid.get(identidade, [])
+                pelo_tel = [i for i in por_tel.get(tel, [])
+                            if not i["jid"] or aliases.get(_jid(i["jid"]), _jid(i["jid"])) == identidade]
+                candidatos = pelo_jid or pelo_tel
+                if len(candidatos) == 1:
+                    cliente = candidatos[0]
+            cliente = cliente or {}
+            if cliente:
+                vinculados.add(cliente["id"])
+            campos = {
+                "chave": chave, "local_id": local.get("id", ""), "wa_jid": wa.get("jid") or local.get("jid", ""),
+                "chat_jid": wa.get("chat_jid", ""), "telefone": tel or self.g["numero_normalizar"](cliente.get("telefone") or "") or "",
+                "nome_whatsapp": wa.get("nome_whatsapp", ""), "salvo_whatsapp": wa.get("salvo_whatsapp", False),
+                "crm_id": cliente.get("id", ""), "nome_crm": cliente.get("nome", ""),
+                "email": local["email"] if local else cliente.get("email") or "",
+                "empresa": local["empresa"] if local else cliente.get("empresa") or "", "notas": local.get("notas", ""),
+            }
+            campos["nome"] = local.get("nome") or campos["nome_whatsapp"] or campos["nome_crm"] or (
+                "+" + campos["telefone"] if campos["telefone"] else "Contato do WhatsApp")
+            resultado[chave] = campos
+
+        for local in map(dict, c.execute("select * from agenda_contatos order by rowid")):
+            jid = _jid(local["jid"])
+            chave = aliases.get(jid, jid) or (local["telefone"] + "@s.whatsapp.net" if local["telefone"] else "")
+            wa = whatsapp.get(chave) if chave not in usados else None
+            if wa:
+                usados.add(chave)
+            incluir("local:" + local["id"], wa, local, clientes.get(local["crm_id"]), chave)
+        for chave, wa in whatsapp.items():
+            if chave not in usados:
+                incluir("wa:" + chave, wa, identidade=chave)
+        for ident, cliente in clientes.items():
+            if ident not in vinculados:
+                incluir("crm:" + ident, cliente=cliente)
+        return resultado
+
+    def listar(self, busca="", origem="agenda", pagina=1, atualizar=False):
+        whatsapp, aliases, disponivel, lido = self._whatsapp(atualizar)
+        with self.crm.db() as c:
+            contatos = self._catalogo(c, whatsapp, aliases).values()
+        busca = _normalizar(busca.strip()[:150])
+        numero = re.sub(r"\D", "", busca) if not any(c.isalpha() for c in busca) else ""
+        def aparece(item):
+            if origem == "crm" and not item["crm_id"]:
+                return False
+            if origem == "agenda" and not (item["local_id"] or item["crm_id"] or item["salvo_whatsapp"]):
+                return False
+            nomes = _normalizar(" ".join(item[x] for x in ("nome", "nome_whatsapp", "nome_crm", "empresa")))
+            return not busca or busca in nomes or bool(numero and numero in item["telefone"])
+        itens = sorted((i for i in contatos if aparece(i)), key=lambda i: (_normalizar(i["nome"]), i["chave"]))
+        limite = 50
+        base = (max(pagina, 1) - 1) * limite
+        return {"success": True, "contatos": itens[base:base + limite], "total": len(itens),
+                "pagina": max(pagina, 1), "limite": limite, "agenda_disponivel": disponivel, "lido_em": lido}
+
+    def salvar(self, dados):
+        acao, chave = dados.get("acao"), _texto(dados, "chave", 90)
+        if acao not in ("salvar", "vincular"):
+            raise ValueError("Ação desconhecida.")
+        whatsapp, aliases, _, _ = self._whatsapp()
+        with self.crm.db() as c:
+            c.execute("begin immediate")
+            catalogo = self._catalogo(c, whatsapp, aliases)
+            item = catalogo.get(chave) if chave else None
+            if not item and chave.startswith("wa:"):
+                anterior = _jid(chave[3:])
+                alvo = aliases.get(anterior, anterior)
+                if alvo:
+                    item = next((i for i in catalogo.values()
+                                 if aliases.get(i["wa_jid"], i["wa_jid"]) == alvo), None)
+            if not item and chave.startswith("crm:"):
+                resultados = [i for i in catalogo.values() if i["crm_id"] == chave[4:]]
+                item = resultados[0] if len(resultados) == 1 else None
+            if (chave or acao == "vincular") and not item:
+                raise ValueError("Contato indisponível. Atualize a lista.")
+            if acao == "vincular" and item["crm_id"]:
+                return {"success": True, "chave": item["chave"], "crm_id": item["crm_id"]}
+            if acao == "vincular":
+                nome, telefone, email, empresa, notas = (item[k] for k in ("nome", "telefone", "email", "empresa", "notas"))
+            else:
+                nome = _texto(dados, "nome", 200)
+                email, empresa, notas = (_texto(dados, k, n) for k, n in (("email", 254), ("empresa", 200), ("notas", 3000)))
+                informado = _texto(dados, "telefone", 45)
+                telefone = item["telefone"] if item and item["wa_jid"] else self.g["numero_normalizar"](informado) or ""
+                if not nome or (informado and not telefone) or (not telefone and not chave):
+                    raise ValueError("Informe nome e telefone válido.")
+                if email and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+                    raise ValueError("Informe um e-mail válido.")
+                if not item and telefone:
+                    item = next((i for i in catalogo.values() if i["telefone"] == telefone and not i["local_id"]), None)
+            item = item or {}
+            jid = item.get("wa_jid", "")
+            ident = item.get("local_id") or uuid4().hex
+            crm_id = item.get("crm_id", "")
+            if acao == "vincular":
+                jid_crm = item.get("chat_jid") or jid
+                crm_id = self.crm.salvar({"entidade": "clientes", "nome": nome, "telefone": telefone,
+                                          "email": email, "empresa": empresa, "notas": notas,
+                                          "jid": jid_crm if re.fullmatch(r"[0-9]{5,25}@(s\.whatsapp\.net|lid)", jid_crm) else "",
+                                          "origem": "Agenda de contatos"}, conexao=c)["id"]
+            try:
+                c.execute("""insert into agenda_contatos(id,jid,telefone,nome,email,empresa,notas,crm_id)
+                             values(?,?,?,?,?,?,?,?) on conflict(id) do update set
+                             jid=excluded.jid,telefone=excluded.telefone,nome=excluded.nome,email=excluded.email,
+                             empresa=excluded.empresa,notas=excluded.notas,crm_id=excluded.crm_id""",
+                          (ident, jid, telefone, nome, email, empresa, notas, crm_id))
+            except sqlite3.IntegrityError as exc:
+                raise ValueError("Já existe um cadastro local com esse número ou contato.") from exc
+        return {"success": True, "chave": "local:" + ident, "crm_id": crm_id}

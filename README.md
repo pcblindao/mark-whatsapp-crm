@@ -37,7 +37,7 @@ Depois siga [acesso, senha e conexão do WhatsApp](docs/INSTALACAO.md). Para abr
 
 ## Estado do projeto
 
-Versão inicial de desenvolvimento. O CRM usa uma instalação e uma equipe com acesso compartilhado; usuários, permissões individuais e múltiplos números ainda não estão implementados. A ficha permite abrir a conversa vinculada no WhatsApp. O cadastro de responsáveis organiza atribuições; não cria logins individuais.
+Versão inicial de desenvolvimento. O CRM usa uma instalação e uma equipe com acesso compartilhado; usuários e permissões individuais ainda não estão implementados. A ficha permite abrir a conversa vinculada no WhatsApp. O cadastro de responsáveis organiza atribuições; não cria logins individuais. A operação de contas adicionais permanece em homologação e não está pronta para produção; veja [MULTI-CONTA](docs/MULTI-CONTA.md).
 
 A integração WhatsApp usa uma ponte baseada em whatsmeow, sem afiliação à Meta. A disponibilidade depende do protocolo do WhatsApp.
 

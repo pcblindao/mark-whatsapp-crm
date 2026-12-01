@@ -467,9 +467,10 @@ func guardLocal(h http.Handler) http.Handler {
 
 func registerExtensions(client *whatsmeow.Client, store *MessageStore) {
 	ctx := context.Background()
+	accountID := os.Getenv("BRIDGE_ACCOUNT_ID")
 
 	http.HandleFunc("/api/me", func(w http.ResponseWriter, r *http.Request) {
-		out := map[string]interface{}{"success": true, "connected": client.IsConnected(), "push_name": client.Store.PushName}
+		out := map[string]interface{}{"success": true, "connected": client.IsConnected(), "push_name": client.Store.PushName, "account_id": accountID}
 		if client.Store.ID != nil {
 			out["jid"] = client.Store.ID.ToNonAD().String()
 		}

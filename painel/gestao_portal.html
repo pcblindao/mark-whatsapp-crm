@@ -1,0 +1,235 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestão da empresa</title>
+<style>
+:root{--painel:#fff;--texto:#15232c;--sub:#586b75;--borda:#d9e1e4;--sel:#f2f5f6;--verde:#008574;--erro:#ba3030}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,-apple-system,"Segoe UI",sans-serif;background:#e9efed;color:var(--texto)}
+.modal{display:none}.modal.on{display:flex;position:fixed;inset:0;align-items:flex-start;justify-content:center;padding:4vh 0;overflow:auto}
+.pill{border:1px solid var(--borda);background:var(--painel);color:var(--texto);border-radius:9px;padding:9px 13px;cursor:pointer;font:inherit}
+.pill:hover{background:var(--sel)}.pill.prim{background:var(--verde);border-color:var(--verde);color:white}
+.pill:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+</style></head><body><style id="gestao-estilo">
+#gestao-modal [hidden]{display:none!important}
+#gestao-modal .caixa{width:min(1120px,96vw);max-height:92vh;overflow:auto;padding:22px;background:var(--painel);color:var(--texto);border-radius:14px}
+#gestao-modal header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#gestao-modal header h2{margin:0 0 3px;font-size:22px}
+#gestao-modal header p{margin:0;color:var(--sub);font-size:13px}
+#gestao-modal .g-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0;border-bottom:1px solid var(--borda);padding-bottom:12px}
+#gestao-modal .g-tabs button.on{background:var(--verde);color:white;border-color:var(--verde)}
+#gestao-modal .g-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin:14px 0}
+#gestao-modal .g-card{border:1px solid var(--borda);border-radius:10px;padding:13px;background:var(--sel)}
+#gestao-modal .g-card small{display:block;color:var(--sub);font-size:12px}
+#gestao-modal .g-card strong{display:block;font-size:21px;margin-top:7px}
+#gestao-modal .g-table-wrap{overflow:auto;border:1px solid var(--borda);border-radius:10px;margin:12px 0}
+#gestao-modal table{width:100%;border-collapse:collapse;font-size:13px}
+#gestao-modal th,#gestao-modal td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--borda);white-space:nowrap}
+#gestao-modal th{color:var(--sub);font-weight:600}
+#gestao-modal .g-alert{color:var(--erro);font-weight:600}
+#gestao-modal .g-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+#gestao-modal form.g-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0;padding:14px;border:1px solid var(--borda);border-radius:10px}
+#gestao-modal form.g-form label{display:grid;gap:5px;font-size:13px}
+#gestao-modal form.g-form input,#gestao-modal form.g-form select{width:100%;min-width:0;box-sizing:border-box;padding:9px;background:var(--painel);color:var(--texto);border:1px solid var(--borda);border-radius:8px}
+#gestao-modal form.g-form .g-wide{grid-column:1/-1}
+#gestao-modal form.g-form .g-submit{justify-self:start}
+#gestao-modal #g-status{min-height:1.4em;color:var(--sub);font-size:13px}
+#gestao-modal #g-status.g-error{color:var(--erro)}
+#gestao-modal .g-empty{color:var(--sub);font-size:13px}
+#gestao-modal .g-demo-banner{padding:12px 14px;border:1px solid #b68a26;border-radius:10px;background:#fff4d9;color:#593f00;margin:14px 0;font-weight:600}
+@media(max-width:650px){#gestao-modal .caixa{padding:14px}#gestao-modal form.g-form{grid-template-columns:1fr}}
+</style>
+<script>
+/* Gestão da empresa: o servidor aplica permissões por usuário a cada operação. */
+(()=>{
+  const box=document.createElement('div');
+  box.id='gestao-modal'; box.className='modal';
+  box.innerHTML=`<div class="caixa" role="dialog" aria-modal="true" aria-labelledby="g-title">
+    <header><div><h2 id="g-title">Gestão da empresa</h2><p>Dados da empresa, independentes do número WhatsApp ativo.</p></div><button type="button" id="g-close" class="pill">Fechar</button></header>
+    <form id="g-login" class="g-form" hidden><label>Usuário<input name="username" autocomplete="username" required></label><label>Senha<input name="password" type="password" autocomplete="current-password" required></label><button class="pill prim g-submit" type="submit">Entrar</button></form>
+    <div id="g-app" hidden><div class="g-tabs" role="tablist"><button type="button" class="pill" data-g-tab="estoque">Estoque</button><button type="button" class="pill" data-g-tab="financeiro">Financeiro</button><button type="button" class="pill" data-g-tab="consulta">Consultar dados</button><button type="button" class="pill" data-g-tab="acessos">Acessos</button><button type="button" class="pill" id="g-logout">Sair</button></div><div id="g-view"></div></div>
+    <p id="g-status" role="status"></p></div>`;
+  document.body.append(box);
+  const q=s=>box.querySelector(s), qa=s=>[...box.querySelectorAll(s)];
+  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money=c=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format((Number(c)||0)/100);
+  let me=null, active='estoque', lastFocus=null;
+  function status(s,error=false){q('#g-status').textContent=s;q('#g-status').classList.toggle('g-error',error);}
+  async function api(path,body){
+    const options={cache:'no-store',credentials:'same-origin'};
+    if(body!==undefined){options.method='POST';options.headers={'Content-Type':'application/json','X-Painel':'1'};options.body=JSON.stringify(body);}
+    const r=await fetch('/api/gestao/'+path,options), data=await r.json();
+    if(!r.ok||data.success===false) throw Error(data.erro||'Não foi possível concluir.');
+    return data;
+  }
+  function can(module,level){return !!(me&&me[module]&&me[module][level]);}
+  function table(headers,rows){
+    if(!rows.length)return '<p class="g-empty">Nenhum registro.</p>';
+    return '<div class="g-table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  }
+  function inputMoney(form){
+    const raw=Number(form.elements.amount.value);
+    if(!Number.isFinite(raw)||raw<=0||Math.abs(raw*100-Math.round(raw*100))>0.001)throw Error('Informe um valor positivo com até duas casas decimais.');
+    return Math.round(raw*100);
+  }
+  function formError(err){status(err.message||'Não foi possível salvar.',true);}
+  async function open(tab='estoque'){
+    lastFocus=document.activeElement;active=tab;box.classList.add('on');status('');
+    try{
+      me=await api('eu');q('#g-login').hidden=true;q('#g-app').hidden=false;
+      for(const module of ['estoque','financeiro'])q(`[data-g-tab="${module}"]`).hidden=!can(module,'read');
+      q('[data-g-tab="consulta"]').hidden=!(can('estoque','read')||can('financeiro','read'));
+      const canAccess=can('estoque','admin')||can('financeiro','admin');q('[data-g-tab="acessos"]').hidden=true;
+      if(active==='acessos'?!canAccess:q(`[data-g-tab="${active}"]`).hidden)active=qa('[data-g-tab]:not([hidden])')[0]?.dataset.gTab||'';
+      if(active)await show(active);else q('#g-view').textContent='Sem acesso aos módulos.';
+    }catch(err){me=null;q('#g-app').hidden=true;q('#g-login').hidden=false;q('#g-login').elements.username.focus();status('Entre com seu usuário individual.');}
+  }
+  window.abrirGestao=open;
+  for(const [id,tab] of [['aba-estoque','estoque'],['aba-financeiro','financeiro']]){
+    const button=document.getElementById(id);if(button)button.onclick=()=>open(tab);
+  }
+  q('#g-close').onclick=()=>{box.classList.remove('on');lastFocus?.focus?.();};
+  box.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();q('#g-close').click();}});
+  q('#g-login').onsubmit=async e=>{
+    e.preventDefault();const form=e.currentTarget;
+    try{await api('login',{username:form.elements.username.value,password:form.elements.password.value});form.elements.password.value='';await open(active);}
+    catch(err){form.elements.password.value='';formError(err);}
+  };
+  q('#g-logout').onclick=async()=>{try{await api('logout',{});me=null;q('#g-app').hidden=true;q('#g-login').hidden=false;status('Sessão individual encerrada.');}catch(err){formError(err);}};
+  qa('[data-g-tab]').forEach(b=>b.onclick=()=>show(b.dataset.gTab));
+  async function show(tab){
+    active=tab;qa('[data-g-tab]').forEach(b=>b.classList.toggle('on',b.dataset.gTab===tab));
+    const view=q('#g-view');view.textContent='Carregando…';status('');
+    try{
+      if(tab==='estoque')await stock(view);
+      else if(tab==='financeiro')await finance(view);
+      else if(tab==='acessos')await access(view);
+      else await query(view);
+    }catch(err){view.textContent='';formError(err);}
+  }
+  function optionalMoney(form, name){
+    const value=form.elements[name].value.trim();
+    if(!value)return null;
+    const number=Number(value);
+    if(!Number.isFinite(number)||number<0||Math.abs(number*100-Math.round(number*100))>0.001)
+      throw Error('Informe valores com até duas casas decimais.');
+    return Math.round(number*100);
+  }
+  function localDate(){
+    const now=new Date();
+    return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+  }
+  async function stock(view){
+    const data=await api('estoque'), products=data.products||[], low=data.low_stock||[], demos=data.demo_products||[];
+    view.innerHTML='<h3>Estoque</h3><p class="g-empty">Saldo e custo informado por produto. A avaliação não inclui produtos sem custo.</p>'+
+      '<div class="g-grid">'+[['Produtos ativos',products.length],['No mínimo ou abaixo',low.length],['Valor a custo informado',money(data.stock_value_cents||0)],['Sem custo informado',data.unpriced_count||0]].map(([k,v])=>'<div class="g-card"><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div>'+
+      '<div class="g-actions"><button type="button" class="pill" id="g-new-product">Cadastrar produto</button><button type="button" class="pill" id="g-new-move">Entrada ou saída</button><button type="button" class="pill" id="g-new-adjust">Conferir contagem</button></div><div id="g-form-area"></div><h4>Reposição sugerida</h4>'+
+      table(['SKU','Produto','Saldo','Mínimo','Sugestão'],(data.reorder||[]).map(p=>[escape(p.sku),escape(p.name),String(p.balance),String(p.minimum),String(p.suggested)]))+
+      '<h4>Produtos</h4>'+table(['SKU','Produto','Categoria','Fornecedor','Depósito','Saldo','Mínimo','Custo','Preço',''],products.map(p=>[
+        escape(p.sku),escape(p.name),escape(p.category||''),escape(p.supplier||''),escape(p.warehouse),escape(p.balance+' '+p.unit),
+        p.balance<=p.minimum?'<span class="g-alert">'+p.minimum+'</span>':String(p.minimum),
+        p.cost_cents==null?'—':money(p.cost_cents),p.price_cents==null?'—':money(p.price_cents),
+        can('estoque','write')?'<button type="button" class="pill g-edit-product" data-id="'+p.id+'">Editar</button>':''
+      ]))+(demos.length?'<h4>Catálogo de demonstração — Top Game Brasil</h4><p class="g-demo-banner">'+demos.length+' produtos de exemplo extraídos do catálogo público em '+escape(demos[0].captured_on)+'. Não representam mercadoria em estoque. Quantidade e custo são desconhecidos; o preço anunciado pode mudar.</p><label>Buscar no catálogo <input id="g-demo-search" type="search" placeholder="Produto ou categoria"></label><div id="g-demo-products"></div>':'')+'<h4>Movimentos recentes</h4>'+table(['Data','Produto','Quantidade','Motivo','Responsável'],(data.history||[]).map(m=>[
+        new Date(m.created*1000).toLocaleString('pt-BR'),escape(m.sku),String(m.delta),escape(m.reason),escape(m.actor_name)]));
+    if(demos.length){
+      const renderDemo=()=>{
+        const term=q('#g-demo-search').value.trim().toLowerCase();
+        const rows=demos.filter(p=>!term||[p.name,p.category,String(p.source_id)].some(v=>String(v).toLowerCase().includes(term)));
+        q('#g-demo-products').innerHTML=table(['Referência','Produto','Categoria','Preço anunciado','Fonte'],rows.map(p=>[
+          'TG-DEMO-'+p.source_id,escape(p.name),escape(p.category),p.price_cents==null?'—':money(p.price_cents),
+          '<a href="'+escape(p.source_url)+'" target="_blank" rel="noopener noreferrer">Ver produto</a>'
+        ]));
+      };
+      q('#g-demo-search').oninput=renderDemo;renderDemo();
+    }
+    q('#g-new-product').hidden=q('#g-new-move').hidden=q('#g-new-adjust').hidden=!can('estoque','write');
+    const productForm=p=>{
+      q('#g-form-area').innerHTML=`<form class="g-form" id="g-product-form"><label>SKU<input name="sku" maxlength="80" value="${escape(p?.sku||'')}" ${p?'readonly':''} required></label><label>Produto<input name="name" maxlength="160" value="${escape(p?.name||'')}" required></label><label>Categoria<input name="category" maxlength="80" value="${escape(p?.category||'')}"></label><label>Fornecedor<input name="supplier" maxlength="160" value="${escape(p?.supplier||'')}"></label><label>Código de barras<input name="barcode" maxlength="80" value="${escape(p?.barcode||'')}"></label><label>Unidade<input name="unit" placeholder="un, kg, caixa" maxlength="24" value="${escape(p?.unit||'')}" required></label><label>Depósito<input name="warehouse" maxlength="100" value="${escape(p?.warehouse||'')}" ${p?.balance?'readonly title="Zere o saldo antes de trocar o depósito"':''} required></label><label>Mínimo<input name="minimum" type="number" min="0" step="1" value="${p?.minimum??0}" required></label><label>Quantidade de reposição<input name="reorder_qty" type="number" min="0" step="1" value="${p?.reorder_qty??0}" required></label><label>Custo unitário (R$)<input name="cost" type="number" min="0" step="0.01" value="${p?.cost_cents==null?'':(p.cost_cents/100).toFixed(2)}"></label><label>Preço de venda (R$)<input name="price" type="number" min="0" step="0.01" value="${p?.price_cents==null?'':(p.price_cents/100).toFixed(2)}"></label><button class="pill prim g-submit">${p?'Salvar alterações':'Salvar produto'}</button></form>`;
+      q('#g-product-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;
+        try{await api('estoque',{action:p?'product_update':'product',product_id:p?.id,sku:f.elements.sku.value,name:f.elements.name.value,category:f.elements.category.value,supplier:f.elements.supplier.value,barcode:f.elements.barcode.value,unit:f.elements.unit.value,warehouse:f.elements.warehouse.value,minimum:Number(f.elements.minimum.value),reorder_qty:Number(f.elements.reorder_qty.value),cost_cents:optionalMoney(f,'cost'),price_cents:optionalMoney(f,'price')});await show('estoque');status(p?'Produto atualizado.':'Produto cadastrado.');}catch(err){formError(err);}};
+    };
+    q('#g-new-product').onclick=()=>productForm(null);
+    view.querySelectorAll('.g-edit-product').forEach(b=>b.onclick=()=>productForm(products.find(p=>p.id===Number(b.dataset.id))));
+    q('#g-new-move').onclick=()=>{
+      if(!products.length){status('Cadastre um produto primeiro.',true);return;}
+      q('#g-form-area').innerHTML=`<form class="g-form" id="g-move-form"><label>Produto<select name="product_id" required>${products.map(p=>'<option value="'+p.id+'">'+escape(p.sku)+' · '+escape(p.name)+'</option>').join('')}</select></label><label>Tipo<select name="direction"><option value="in">Entrada</option><option value="out">Saída</option></select></label><label>Quantidade<input name="quantity" type="number" min="1" step="1" required></label><label>Motivo<input name="reason" maxlength="240" required></label><button class="pill prim g-submit">Registrar movimento</button></form>`;
+      q('#g-move-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,quantity=Number(f.elements.quantity.value);try{await api('estoque',{action:'move',product_id:Number(f.elements.product_id.value),delta:f.elements.direction.value==='in'?quantity:-quantity,reason:f.elements.reason.value});await show('estoque');status('Movimento registrado.');}catch(err){formError(err);}};
+    };
+    q('#g-new-adjust').onclick=()=>{
+      if(!products.length){status('Cadastre um produto primeiro.',true);return;}
+      q('#g-form-area').innerHTML=`<form class="g-form" id="g-adjust-form"><label>Produto<select name="product_id" required>${products.map(p=>'<option value="'+p.id+'">'+escape(p.sku)+' · '+escape(p.name)+'</option>').join('')}</select></label><label>Quantidade contada<input name="counted" type="number" min="0" step="1" required></label><label>Motivo da diferença<input name="reason" maxlength="240" required></label><button class="pill prim g-submit">Registrar contagem</button></form>`;
+      const f=q('#g-adjust-form');const sync=()=>{f.elements.counted.value=products.find(p=>p.id===Number(f.elements.product_id.value))?.balance??0;};f.elements.product_id.onchange=sync;sync();
+      f.onsubmit=async e=>{e.preventDefault();try{const r=await api('estoque',{action:'adjust',product_id:Number(f.elements.product_id.value),counted:Number(f.elements.counted.value),reason:f.elements.reason.value});await show('estoque');status(r.unchanged?'Contagem sem diferença.':'Contagem registrada.');}catch(err){formError(err);}};
+    };
+  }
+  async function finance(view){
+    const data=await api('financeiro'), entries=data.entries||[], demo=data.demo_entries||[], ds=data.demo_summary||{};
+    const demoHtml=demo.length?'<h3>Financeiro — demonstração</h3><p class="g-demo-banner">Valores, clientes e fornecedores fictícios. Esta demonstração fica separada dos lançamentos reais e não altera os totais da empresa.</p>'+
+      '<div class="g-grid">'+[['A pagar',ds.payable_open_cents],['A receber',ds.receivable_open_cents],['Vencido',ds.overdue_cents],['Vence em 7 dias',ds.due_7_days_cents],['Resultado das baixas',ds.cash_realized_cents],['Líquido previsto aberto',ds.cash_forecast_cents]].map(([k,v])=>'<div class="g-card"><small>'+k+'</small><strong>'+money(v)+'</strong></div>').join('')+'</div>'+
+      '<h4>Fluxo mensal fictício</h4>'+table(['Mês','A receber (aberto)','A pagar (aberto)','Recebido','Pago'],(data.demo_monthly||[]).map(m=>[escape(m.month),money(m.forecast_in_cents),money(m.forecast_out_cents),money(m.realized_in_cents),money(m.realized_out_cents)]))+
+      '<h4>Lançamentos fictícios</h4>'+table(['Tipo','Descrição','Categoria','Pessoa/empresa','Valor','Vencimento','Situação'],demo.map(x=>[x.kind==='payable'?'A pagar':'A receber',escape(x.description),escape(x.category),escape(x.party),money(x.amount_cents),escape(x.due_date),x.status==='open'?'Em aberto':x.status==='received'?'Recebido':'Pago'])):'';
+    view.innerHTML=demoHtml+'<h3>Financeiro real</h3><p class="g-empty">Lançamentos e baixas registrados pela equipe; os valores não são saldo bancário.</p>'+
+      '<div class="g-grid">'+[['A pagar',data.payable_open_cents],['A receber',data.receivable_open_cents],['Vencido',data.overdue_cents],['Vence em 7 dias',data.due_7_days_cents],['Resultado das baixas',data.cash_realized_cents],['Líquido previsto aberto',data.cash_forecast_cents]].map(([k,v])=>'<div class="g-card"><small>'+k+'</small><strong>'+money(v)+'</strong></div>').join('')+'</div>'+
+      '<div class="g-actions"><button type="button" class="pill" id="g-new-entry">Novo lançamento ou parcelas</button><button type="button" class="pill" id="g-new-settle">Registrar pagamento ou recebimento</button></div><div id="g-form-area"></div><h4>Fluxo mensal</h4>'+
+      table(['Mês','A receber (aberto)','A pagar (aberto)','Recebido','Pago'],(data.monthly||[]).map(m=>[escape(m.month),money(m.forecast_in_cents),money(m.forecast_out_cents),money(m.realized_in_cents),money(m.realized_out_cents)]))+
+      '<h4>Lançamentos</h4><div class="g-actions"><label>Filtrar <select id="g-fin-filter"><option value="all">Todos</option><option value="open">Em aberto</option><option value="overdue">Vencidos</option><option value="settled">Quitados</option><option value="cancelled">Cancelados</option></select></label><label>Buscar <input id="g-fin-search" type="search" placeholder="Descrição, categoria ou pessoa"></label></div><div id="g-fin-rows"></div>'+ 
+      '<h4>Últimas baixas</h4>'+table(['Data','Lançamento','Valor','Meio','Observação','Responsável'],(data.settlements||[]).map(s=>[
+        escape(s.paid_on||'Data anterior não disponível'),escape(s.description),money(s.amount_cents),escape(s.method),escape(s.note),escape(s.actor_name)]));
+    const renderRows=()=>{
+      const filter=q('#g-fin-filter').value, term=q('#g-fin-search').value.trim().toLowerCase(), today=localDate();
+      const filtered=entries.filter(x=>(filter==='all'||(filter==='overdue'?x.status==='open'&&x.due_date<today:filter==='settled'?['paid','received'].includes(x.status):x.status===filter))&&(!term||[x.description,x.party,x.category].some(v=>String(v||'').toLowerCase().includes(term))));
+      q('#g-fin-rows').innerHTML=table(['Tipo','Descrição','Categoria','Pessoa/empresa','Valor','Aberto','Vencimento','Situação',''],filtered.map(x=>[
+        x.kind==='payable'?'A pagar':'A receber',escape(x.description),escape(x.category||''),escape(x.party),money(x.amount_cents),money(x.amount_cents-x.settled_cents),escape(x.due_date),
+        x.status==='open'?(x.due_date<today?'Vencido':'Em aberto'):x.status==='paid'?'Pago':x.status==='received'?'Recebido':'Cancelado',
+        can('financeiro','admin')&&x.status==='open'&&!x.settled_cents?'<button type="button" class="pill g-cancel-entry" data-id="'+x.id+'">Cancelar</button>':''
+      ]));
+      q('#g-fin-rows').querySelectorAll('.g-cancel-entry').forEach(b=>b.onclick=async()=>{
+        if(!confirm('Cancelar este lançamento ainda sem baixa? O histórico ficará registrado.'))return;
+        try{await api('financeiro',{action:'cancel',entry_id:Number(b.dataset.id)});await show('financeiro');status('Lançamento cancelado.');}catch(err){formError(err);}
+      });
+    };
+    q('#g-fin-filter').onchange=renderRows;q('#g-fin-search').oninput=renderRows;renderRows();
+    q('#g-new-entry').hidden=q('#g-new-settle').hidden=!can('financeiro','write');
+    q('#g-new-entry').onclick=()=>{
+      q('#g-form-area').innerHTML=`<form class="g-form" id="g-entry-form"><label>Tipo<select name="kind"><option value="payable">Conta a pagar</option><option value="receivable">Conta a receber</option></select></label><label>Descrição<input name="description" maxlength="240" required></label><label>Categoria<input name="category" maxlength="80" placeholder="Ex.: aluguel, vendas"></label><label>Pessoa/empresa<input name="party" maxlength="160"></label><label>Valor total (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Primeiro vencimento<input name="due_date" type="date" required></label><label>Parcelas mensais<input name="installments" type="number" min="1" max="24" step="1" value="1" required></label><button class="pill prim g-submit">Salvar lançamento</button></form>`;
+      q('#g-entry-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;try{await api('financeiro',{action:'entry',kind:f.elements.kind.value,description:f.elements.description.value,category:f.elements.category.value,party:f.elements.party.value,amount_cents:inputMoney(f),due_date:f.elements.due_date.value,installments:Number(f.elements.installments.value)});await show('financeiro');status('Lançamento registrado.');}catch(err){formError(err);}};
+    };
+    q('#g-new-settle').onclick=()=>{
+      const open=entries.filter(x=>x.status==='open');if(!open.length){status('Não há lançamento aberto.',true);return;}
+      q('#g-form-area').innerHTML=`<form class="g-form" id="g-settle-form"><label>Lançamento<select name="entry_id" required>${open.map(x=>'<option value="'+x.id+'">'+escape(x.description)+' · '+money(x.amount_cents-x.settled_cents)+'</option>').join('')}</select></label><label>Valor pago/recebido (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Data<input name="paid_on" type="date" value="${localDate()}" required></label><label>Meio<select name="method"><option>Pix</option><option>Transferência</option><option>Boleto</option><option>Cartão</option><option>Dinheiro</option><option>Outro</option></select></label><label>Observação<input name="note" maxlength="240"></label><button class="pill prim g-submit">Registrar baixa</button></form>`;
+      q('#g-settle-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;try{await api('financeiro',{action:'settle',entry_id:Number(f.elements.entry_id.value),amount_cents:inputMoney(f),paid_on:f.elements.paid_on.value,method:f.elements.method.value,note:f.elements.note.value});await show('financeiro');status('Baixa registrada.');}catch(err){formError(err);}};
+    };
+  }
+  async function access(view){
+    const users=await api('usuarios');
+    view.innerHTML='<h3>Usuários e acessos</h3><p class="g-empty">Cada pessoa entra com senha própria. Um administrador só concede acesso aos módulos que administra.</p>'+
+      table(['Usuário','Estoque','Financeiro'],users.map(u=>[escape(u.username),can('estoque','admin')?escape((u.grants.estoque||[]).join(', ')||'—'):'Restrito',can('financeiro','admin')?escape((u.grants.financeiro||[]).join(', ')||'—'):'Restrito']))+
+      `<h4>Criar usuário</h4><form class="g-form" id="g-user-form"><label>Usuário novo<input name="username" maxlength="80" autocomplete="off" required></label><label>Senha inicial<input name="password" type="password" minlength="12" autocomplete="new-password" required></label><label id="g-stock-grant">Estoque<select name="estoque"><option value="">Sem acesso</option><option value="read">Consulta</option><option value="write">Consulta e alteração</option><option value="admin">Administração</option></select></label><label id="g-finance-grant">Financeiro<select name="financeiro"><option value="">Sem acesso</option><option value="read">Consulta</option><option value="write">Consulta e alteração</option><option value="admin">Administração</option></select></label><button class="pill prim g-submit">Criar usuário</button></form>`+
+      (users.length?`<h4>Alterar acessos</h4><form class="g-form" id="g-grants-form"><label class="g-wide">Usuário<select name="user_id" id="g-edit-user">${users.map(u=>'<option value="'+u.id+'">'+escape(u.username)+'</option>').join('')}</select></label><label id="g-edit-stock">Estoque<select name="estoque"><option value="">Sem acesso</option><option value="read">Consulta</option><option value="write">Consulta e alteração</option><option value="admin">Administração</option></select></label><label id="g-edit-finance">Financeiro<select name="financeiro"><option value="">Sem acesso</option><option value="read">Consulta</option><option value="write">Consulta e alteração</option><option value="admin">Administração</option></select></label><button class="pill prim g-submit">Salvar acessos</button></form>`:'');
+    q('#g-stock-grant').hidden=!can('estoque','admin');q('#g-finance-grant').hidden=!can('financeiro','admin');
+    q('#g-user-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,grants={};
+      for(const module of ['estoque','financeiro'])if(can(module,'admin')&&f.elements[module].value)grants[module]=[f.elements[module].value];
+      try{if(!Object.keys(grants).length)throw Error('Escolha pelo menos um acesso.');await api('usuarios',{action:'create',username:f.elements.username.value,password:f.elements.password.value,grants});f.elements.password.value='';await show('acessos');status('Usuário criado.');}catch(err){f.elements.password.value='';formError(err);}};
+    if(users.length){
+      q('#g-edit-stock').hidden=!can('estoque','admin');q('#g-edit-finance').hidden=!can('financeiro','admin');
+      const edit=q('#g-grants-form');
+      q('#g-edit-user').onchange=()=>{
+        const u=users.find(x=>x.id===Number(edit.elements.user_id.value));if(!u)return;
+        for(const module of ['estoque','financeiro'])if(can(module,'admin')){
+          const grants=u.grants[module]||[];
+          edit.elements[module].value=['admin','write','read'].find(x=>grants.includes(x))||'';
+        }
+      };
+      q('#g-edit-user').onchange();
+      edit.onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,grants={};
+        for(const module of ['estoque','financeiro'])if(can(module,'admin'))grants[module]=f.elements[module].value?[f.elements[module].value]:[];
+        try{await api('usuarios',{action:'set_grants',user_id:Number(f.elements.user_id.value),grants});await show('acessos');status('Acessos atualizados.');}catch(err){formError(err);}};
+    }
+  }
+  async function query(view){
+    view.innerHTML=`<h3>Consultar dados</h3><p class="g-empty">Respostas automáticas a partir dos registros. Perguntas livres por IA serão adicionadas depois.</p><form class="g-form" id="g-query-form"><label class="g-wide">Pergunta<input name="question" maxlength="1000" placeholder="Ex.: Quantos produtos abaixo do mínimo?" required></label><button class="pill prim g-submit">Consultar</button></form><p id="g-answer"></p>`;
+    q('#g-query-form').onsubmit=async e=>{e.preventDefault();try{const d=await api('ia',{question:e.currentTarget.elements.question.value});q('#g-answer').textContent=d.answer+' Fonte: '+d.source+'.';}catch(err){formError(err);}};
+  }
+})();
+</script>
+<script>window.abrirGestao('estoque');document.querySelector('#g-close').onclick=()=>location.assign('/login');</script>
+</body></html>

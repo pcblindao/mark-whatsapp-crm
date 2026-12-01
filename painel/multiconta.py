@@ -1,0 +1,118 @@
+"""Loopback-only account API gateway for isolated panel worker processes."""
+from __future__ import annotations
+
+import http.client
+import json
+import re
+from urllib.parse import parse_qs, urlsplit
+
+_HOP_HEADERS = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
+                "te", "trailers", "transfer-encoding", "upgrade", "set-cookie"}
+_CONNECT_TIMEOUT = 15
+_IO_TIMEOUT = 300  # Per socket operation; large documents can stream well beyond five minutes total.
+
+
+def install(handler_class, context):
+    """Route account-scoped /api requests to one isolated panel worker per account.
+
+    The public panel remains the only browser origin. Worker URLs are validated as
+    loopback HTTP endpoints so this map cannot become a general-purpose proxy.
+    """
+    local_id = context["CONTA_ID"]
+    backends = context.get("PAINEL_ACCOUNT_BACKENDS", {})
+    original = {method: getattr(handler_class, "do_" + method)
+                for method in ("GET", "POST", "HEAD")}
+
+    def fail(self, code, message):
+        return self.enviar(code, json.dumps({"success": False, "erro": message}, ensure_ascii=False),
+                           "application/json; charset=utf-8", {"Cache-Control": "no-store"})
+
+    def proxy(self, backend, account_id):
+        target = urlsplit(backend)
+        conn = http.client.HTTPConnection(target.hostname, target.port, timeout=_CONNECT_TIMEOUT)
+        response_started = False
+        try:
+            conn.connect()
+            if conn.sock:
+                conn.sock.settimeout(_IO_TIMEOUT)
+            conn.putrequest(self.command, self.path, skip_host=True, skip_accept_encoding=True)
+            conn.putheader("Host", target.netloc)
+            conn.putheader("Connection", "close")
+            for name in ("Accept", "Accept-Encoding", "Content-Type", "If-None-Match", "Range"):
+                value = self.headers.get(name)
+                if value:
+                    conn.putheader(name, value)
+            if self.command == "POST":
+                conn.putheader("Origin", "http://" + target.netloc)
+                conn.putheader("X-Painel", "1")
+                conn.putheader("X-WhatsApp-Account-ID", account_id)
+                conn.putheader("Content-Length", self.headers.get("Content-Length") or "0")
+            conn.endheaders()
+            if self.command == "POST":
+                remaining = int(self.headers.get("Content-Length") or "0")
+                while remaining:
+                    chunk = self.rfile.read(min(65536, remaining))
+                    if not chunk:
+                        raise ConnectionError("request body ended early")
+                    conn.send(chunk)
+                    remaining -= len(chunk)
+            response = conn.getresponse()
+            self.send_response(response.status, response.reason)
+            has_length = False
+            for name, value in response.getheaders():
+                low = name.lower()
+                if low in _HOP_HEADERS:
+                    continue
+                if low == "content-length":
+                    has_length = True
+                self.send_header(name, value)
+            if not has_length:
+                self.send_header("Connection", "close")
+                self.close_connection = True
+            self.end_headers()
+            response_started = True
+            if self.command != "HEAD":
+                while True:
+                    chunk = response.read1(16384)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+        except (OSError, http.client.HTTPException, ConnectionError, ValueError):
+            try:
+                if not response_started:
+                    return fail(self, 502, "A instância isolada da conta não respondeu.")
+                self.close_connection = True
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
+        finally:
+            conn.close()
+
+    def dispatch(self, method):
+        path = urlsplit(self.path).path
+        # Company management data belongs to the central panel, never to a WhatsApp worker.
+        if path.startswith("/api/gestao/"):
+            return original[method](self)
+        # The central panel owns login, the account list and the static SPA/CRM page.
+        if path in ("/api/login", "/api/contas") or not path.startswith("/api/"):
+            return original[method](self)
+        query_ids = parse_qs(urlsplit(self.path).query).get("account_id", [])
+        header_id = self.headers.get("X-WhatsApp-Account-ID", "").strip()
+        query_id = query_ids[0].strip() if query_ids else ""
+        if header_id and query_id and header_id != query_id:
+            return fail(self, 409, "A conta solicitada não corresponde à conta da aba.")
+        account_id = header_id or query_id or local_id
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", account_id):
+            return fail(self, 400, "Identificador de conta inválido.")
+        if account_id == local_id:
+            return original[method](self)
+        backend = backends.get(account_id)
+        if not backend:
+            return fail(self, 404, "Esta conta não está configurada.")
+        if not self.portaria(post=(method == "POST")):
+            return
+        return proxy(self, backend, account_id)
+
+    for method in original:
+        setattr(handler_class, "do_" + method,
+                (lambda method: lambda self: dispatch(self, method))(method))

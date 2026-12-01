@@ -1,8 +1,14 @@
 """CRM do Mark WhatsApp CRM. Persistência transacional e integração autenticada."""
 import json, os, sqlite3, uuid, re, math, copy
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
+from importlib.util import module_from_spec, spec_from_file_location
+
+_agenda_spec = spec_from_file_location("_mark_agenda", os.path.join(os.path.dirname(__file__), "agenda.py"))
+_agenda_mod = module_from_spec(_agenda_spec)
+_agenda_spec.loader.exec_module(_agenda_mod)
+Agenda = _agenda_mod.Agenda
 
 ETAPAS=('Novo','Em atendimento','Proposta','Negociação','Ganho','Perdido')
 CAMPOS={
@@ -50,13 +56,13 @@ class CRM:
    p['itens']=json.loads(p['itens'] or '[]')
    p['total_centavos']=sum(i['quantidade']*i['valor_centavos'] for i in p['itens'])-p['desconto_centavos']
   return dict(d,etapas=[x['nome'] for x in cfg['etapas']],config=cfg,success=True)
- def salvar(self,d):
+ def salvar(self,d,conexao=None):
   if d.get('acao')=='configurar':return self.configurar(d)
   t=d.get('entidade')
   if not isinstance(t,str) or t not in CAMPOS:raise ValueError('Tipo de registro inválido')
   acao=d.get('acao','salvar');ident=str(d.get('id') or uuid.uuid4());agora=datetime.now(timezone.utc).isoformat()
-  with self.db() as c:
-   c.execute('BEGIN IMMEDIATE')
+  with (self.db() if conexao is None else nullcontext(conexao)) as c:
+   if conexao is None:c.execute('BEGIN IMMEDIATE')
    antes=c.execute('SELECT * FROM '+t+' WHERE id=?',(ident,)).fetchone()
    if d.get('id') and not antes:raise ValueError('Registro não encontrado')
    if antes and d.get('versao') and d['versao']!=antes['atualizado']:raise Conflito('O registro foi alterado. Atualize a página antes de salvar.')
@@ -201,10 +207,21 @@ class CRM:
 
 def instalar_crm(Handler,g):
  crm=CRM(os.path.join(g['AQUI'],'crm.db'));anterior_get,anterior_post=Handler.do_GET,Handler.do_POST
+ agenda=Agenda(crm,g)
+ # Expose live domain objects for explicitly scoped service API routes.
+ g['_crm_domain']=crm;g['_agenda_domain']=agenda
  def get(self):
   p=urlparse(self.path).path
-  if p not in ('/crm','/api/crm','/api/crm/contatos'):return anterior_get(self)
+  if p not in ('/crm','/api/crm','/api/crm/contatos','/api/contatos'):return anterior_get(self)
   if not self.portaria(False):return
+  if p=='/api/contatos':
+   q=parse_qs(urlparse(self.path).query)
+   try:
+    origem=q.get('origem',['agenda'])[0]
+    if origem not in ('agenda','todos','crm'):raise ValueError('Filtro inválido')
+    return self.json(agenda.listar(q.get('q',[''])[0],origem,int(q.get('pagina',['1'])[0]),q.get('atualizar',[''])[0]=='1'))
+   except ValueError as e:return self.json({'success':False,'erro':str(e)},400)
+   except (OSError,sqlite3.Error):return self.json({'success':False,'erro':'Agenda indisponível. Tente novamente.'},503)
   if p=='/api/crm':return self.json(crm.listar())
   if p=='/api/crm/contatos':
    try:
@@ -212,9 +229,11 @@ def instalar_crm(Handler,g):
     return self.json({'success':True,'contatos':[{'jid':x['jid'],'nome':x.get('nome',''),'telefone':x.get('tel','')} for x in chats if x.get('tipo')=='individual']})
    except Exception:return self.json({'success':False,'erro':'Não foi possível carregar os contatos'},503)
   with open(os.path.join(g['AQUI'],'crm.html'),encoding='utf-8-sig') as f:html=f.read()
+  html=html.replace('__WA_ACCOUNT_ID__',g['CONTA_ID'])
   self.enviar(200,html,'text/html; charset=utf-8',{'Content-Security-Policy':g['csp_com_scripts'](html)})
  def post(self):
-  if urlparse(self.path).path!='/api/crm':return anterior_post(self)
+  p=urlparse(self.path).path
+  if p not in ('/api/crm','/api/contatos'):return anterior_post(self)
   if not self.portaria(True):return
   try:
    n=int(self.headers.get('Content-Length','0'))
@@ -222,7 +241,9 @@ def instalar_crm(Handler,g):
     self.close_connection=True;return self.json({'success':False,'erro':'Corpo inválido'},400)
    d=json.loads(self.rfile.read(n))
    if not isinstance(d,dict):raise ValueError('Corpo inválido')
-   return self.json(crm.salvar(d))
+   result=agenda.salvar(d) if p=='/api/contatos' else crm.salvar(d)
+   if p=='/api/crm' and result.get('success') and g.get('_emit_integracao'):g['_emit_integracao']('crm.updated',{'id':result.get('id')})
+   return self.json(result)
   except Conflito as e:return self.json({'success':False,'erro':str(e)},409)
   except (ValueError,TypeError) as e:return self.json({'success':False,'erro':str(e)},400)
   except sqlite3.Error:return self.json({'success':False,'erro':'Falha ao salvar o registro'},500)

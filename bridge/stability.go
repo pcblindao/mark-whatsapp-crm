@@ -227,7 +227,8 @@ var apiServer *http.Server
 // listenAPI binds the REST port. If it is taken, another bridge is already running: exit before touching WhatsApp,
 // otherwise both would connect with the same session and kick each other off (stream replaced).
 func listenAPI(port int) net.Listener {
-	addr := fmt.Sprintf("127.0.0.1:%d", port)
+	host := envOr("BRIDGE_LISTEN_ADDR", "127.0.0.1")
+	addr := fmt.Sprintf("%s:%d", host, port)
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		fmt.Printf("REST API port %s unavailable (%v): another bridge is probably running. Exiting.\n", addr, err)
