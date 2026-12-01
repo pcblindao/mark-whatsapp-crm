@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import smtplib
+import ssl
 import sqlite3
 import threading
 import time
@@ -19,6 +20,10 @@ _g = None
 _lock = threading.RLock()
 _limits = {}
 TOKEN_TTL = 30 * 60
+
+class _RecoveryError(ValueError):
+    """A validation message safe to display on the login page."""
+
 
 
 def _db_path():
@@ -52,21 +57,25 @@ def _smtp_configured():
     sender = os.environ.get("PAINEL_SMTP_FROM", saved.get("smtp_from", ""))
     public_url = os.environ.get("PAINEL_PUBLIC_URL", saved.get("public_url", ""))
     port_value = os.environ.get("PAINEL_SMTP_PORT", saved.get("smtp_port", "587"))
-    public = urlsplit(public_url)
-    try: port_ok = 1 <= int(port_value) <= 65535
-    except ValueError: port_ok = False
+    try:
+        public = urlsplit(public_url)
+        port_ok = 1 <= int(port_value) <= 65535
+        public.port  # Validate an explicit URL port as well.
+    except (ValueError, TypeError):
+        return False
+    user = os.environ.get("PAINEL_SMTP_USER", saved.get("smtp_user", ""))
     password = os.environ.get("PAINEL_SMTP_PASSWORD") or _decrypt_smtp_secret(saved.get("smtp_password_enc", ""))
     return bool(host.strip() and sender.strip() and port_ok
                 and public.scheme == "https" and public.hostname and not public.username
                 and not public.password and not public.query and not public.fragment
-                and (not saved.get("smtp_user") or password))
+                and (not user or password))
 
 
 def _smtp_secret_key():
     path = os.path.join(_g["AQUI"], ".smtp-recovery-key")
     if os.path.exists(path):
         with open(path, "rb") as stream: raw = stream.read(64)
-        if len(raw) != 32: raise RuntimeError("Chave local SMTP invÃ¡lida.")
+        if len(raw) != 32: raise _RecoveryError("Chave local SMTP inválida.")
         return raw
     raw = secrets.token_bytes(32)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -79,7 +88,7 @@ def _encrypt_smtp_secret(secret):
     try:
         from cryptography.fernet import Fernet
     except ImportError as exc:
-        raise RuntimeError("DependÃªncia de criptografia ausente; configure PAINEL_SMTP_PASSWORD no ambiente.") from exc
+        raise _RecoveryError("Dependência de criptografia ausente. Configure PAINEL_SMTP_PASSWORD no ambiente.") from exc
     key = base64.urlsafe_b64encode(hashlib.sha256(_smtp_secret_key()).digest())
     return Fernet(key).encrypt(secret.encode()).decode()
 
@@ -108,25 +117,52 @@ def _rate_ok(ip, email_hash):
     return True
 
 
-def _send(email, token):
+def _send(email, token=None):
     saved = _g.get("_cfg_painel", lambda: {})()
     host = os.environ.get("PAINEL_SMTP_HOST", saved.get("smtp_host", "")).strip()
     port = int(os.environ.get("PAINEL_SMTP_PORT", saved.get("smtp_port", "587")))
     sender = os.environ.get("PAINEL_SMTP_FROM", saved.get("smtp_from", "")).strip()
     public = os.environ.get("PAINEL_PUBLIC_URL", saved.get("public_url", "")).rstrip("/")
     msg = EmailMessage()
-    msg["Subject"] = "Redefinição de senha do painel WhatsApp"
+    msg["Subject"] = "Teste de envio do painel WhatsApp" if token is None else "Redefinição de senha do painel WhatsApp"
     msg["From"] = sender
     msg["To"] = email
-    msg.set_content("Foi solicitada uma redefinição de senha. O link expira em 30 minutos e só pode ser usado uma vez.\n\n"
-                    + public + "/login?reset=" + quote(token, safe="") + "\n\nSe você não solicitou, ignore esta mensagem.")
-    with smtplib.SMTP(host, port, timeout=8) as smtp:
-        smtp.ehlo()
-        smtp.starttls(); smtp.ehlo()
+    if token is None:
+        msg.set_content("O envio de e-mail de recuperação do painel funcionou.")
+    else:
+        msg.set_content("Use o link em até 30 minutos para redefinir sua senha. Ele vale uma única vez.\n\n"
+                        + public + "/login#reset=" + quote(token, safe="") + "\n\nSe você não solicitou, ignore esta mensagem.")
+    context = ssl.create_default_context()
+    if port == 465:
+        connection = smtplib.SMTP_SSL(host, port, timeout=8, context=context)
+    else:
+        connection = smtplib.SMTP(host, port, timeout=8)
+    with connection as smtp:
+        if port != 465:
+            smtp.ehlo()
+            smtp.starttls(context=context)
+            smtp.ehlo()
         user = os.environ.get("PAINEL_SMTP_USER", saved.get("smtp_user", ""))
         password = os.environ.get("PAINEL_SMTP_PASSWORD") or _decrypt_smtp_secret(saved.get("smtp_password_enc", ""))
         if user: smtp.login(user, password)
-        smtp.send_message(msg)
+        smtp.send_message(msg, to_addrs=[email])
+
+
+def _test_email():
+    email = _g["normalizar_email_login"](_g["_cfg_painel"]().get("email_login"))
+    if not email or not _g["_EMAIL_LOGIN"].fullmatch(email):
+        raise _RecoveryError("Cadastre um e-mail de acesso válido no painel antes do teste.")
+    if not _smtp_configured():
+        raise _RecoveryError("Complete e salve as configurações de envio antes do teste.")
+    try:
+        _send(email)
+    except smtplib.SMTPAuthenticationError:
+        raise _RecoveryError("Autenticação SMTP recusada. Confira o usuário e a senha.") from None
+    except ssl.SSLCertVerificationError:
+        raise _RecoveryError("O certificado TLS do servidor SMTP não pôde ser verificado.") from None
+    except (smtplib.SMTPException, OSError, ValueError):
+        raise _RecoveryError("Falha no envio de teste. Confira servidor, porta, TLS e remetente.") from None
+    return {"success": True, "message": "E-mail de teste enviado ao e-mail de acesso do painel."}
 
 
 def request_reset(email, ip):
@@ -142,7 +178,7 @@ def request_reset(email, ip):
     if not _smtp_configured():
         time.sleep(max(0, 0.08 - (time.monotonic() - started)))
         return {"success": False, "unavailable": True,
-                "message": "A recupera\u00e7\u00e3o por e-mail ainda n\u00e3o est\u00e1 habilitada. O administrador pode configurar o envio em Configura\u00e7\u00f5es."}
+                "message": "O envio de links está indisponível. Peça ao administrador do painel para configurar o envio de recuperação."}
     if not rate_ok or not exists:
         time.sleep(max(0, 0.08 - (time.monotonic() - started)))
         return {"success": True, "message": "Se o e-mail estiver cadastrado, enviaremos instru\u00e7\u00f5es de recupera\u00e7\u00e3o."}
@@ -173,30 +209,190 @@ def _deliver_reset(email, token, digest):
 def confirm_reset(token, email, password):
     email = _g["normalizar_email_login"](email)
     if not isinstance(token, str) or not 20 <= len(token) <= 200:
-        raise ValueError("Link inválido ou expirado.")
+        raise _RecoveryError("Link inválido ou expirado.")
     if not isinstance(password, str) or not 12 <= len(password) <= 200 or not password.isprintable():
-        raise ValueError("A senha deve ter de 12 a 200 caracteres imprimíveis.")
+        raise _RecoveryError("A senha deve ter de 12 a 200 caracteres imprimíveis.")
     digest = hashlib.sha256(token.encode()).hexdigest()
     with _lock:
         with _db() as c:
             row = c.execute("SELECT expires,used FROM reset_tokens WHERE token_hash=?", (digest,)).fetchone()
             if not row or row["used"] or row["expires"] < int(time.time()):
-                raise ValueError("Link inválido ou expirado.")
+                raise _RecoveryError("Link inválido ou expirado.")
             cfg = _g["_cfg_painel"]()
             if not email or not _g["_email_login_confere"](email, cfg):
-                raise ValueError("Link inválido ou expirado.")
+                raise _RecoveryError("Link inválido ou expirado.")
             with _g["_acesso_lock"]:
                 with _g["_editar_config_painel"]() as current:
                     if not _g["_email_login_confere"](email, current):
-                        raise ValueError("Link inválido ou expirado.")
+                        raise _RecoveryError("Link inválido ou expirado.")
                     if _g["senha_confere"](password, current):
-                        raise ValueError("Escolha uma senha diferente da atual.")
+                        raise _RecoveryError("Escolha uma senha diferente da atual.")
                     current["senha_hash"] = _g["_hash_senha"](password)
                 _g["_sessoes"].clear()
                 _g["_sessoes_gravar"]()
             c.execute("UPDATE reset_tokens SET used=1")
     _g.get("registrar", lambda *a, **k: None)("password_reset_completed")
     return {"success": True}
+
+
+_RECOVERY_STYLE = """
+[hidden]{display:none!important}
+body{flex-direction:column}
+form{margin:auto;flex-shrink:0}
+form a{color:var(--t);text-underline-offset:3px}
+.recovery-nav{display:grid;gap:10px;margin-top:16px;text-align:center}
+.secondary{margin:0 0 12px;background:transparent;border:1px solid var(--s);color:var(--t)}
+button:disabled{opacity:.6;cursor:wait}
+.status:not(:empty){margin:12px 0 0}
+"""
+
+_RECOVERY_FORMS = """
+<nav class="recovery-nav"><a href="#forgot">Esqueci a senha</a>
+<a id="smtp-link" href="#smtp" hidden>Configurar envio de recuperação</a></nav>
+<p id="login-status" class="status" role="status"></p></form>
+<form id="forgot" method="post" hidden>
+<h1>Recuperar senha</h1><p>Informe seu e-mail de acesso para solicitar o link.</p>
+<label>E-mail de acesso<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
+<button>Enviar link</button></form>
+<form id="new-password" method="post" hidden>
+<h1>Nova senha</h1><p id="password-rule">Use de 12 a 200 caracteres imprimíveis.</p>
+<label>E-mail de acesso<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
+<label>Nova senha<input name="password" type="password" autocomplete="new-password" required
+ minlength="12" maxlength="200" aria-describedby="password-rule"></label>
+<label>Confirme a nova senha<input name="repeat" type="password" autocomplete="new-password" required
+ minlength="12" maxlength="200"></label>
+<button class="secondary" id="show-password" type="button" aria-pressed="false">Mostrar senha</button>
+<button>Redefinir senha</button></form>
+<form id="smtp" method="post" hidden>
+<h1>Configurar envio de recuperação</h1><p>Salve os dados antes de enviar um teste ao e-mail de acesso.</p>
+<label>Servidor SMTP<input name="smtp_host" required maxlength="253"></label>
+<label>Porta (465 para TLS direto, 587 para STARTTLS)<input name="smtp_port" type="number" min="1" max="65535" required></label>
+<label>Remetente<input name="smtp_from" type="email" required maxlength="254"></label>
+<label>Usuário SMTP (opcional)<input name="smtp_user" maxlength="254"></label>
+<label>Senha SMTP (deixe em branco para manter)<input name="smtp_password" type="password" autocomplete="new-password" maxlength="512"></label>
+<label>URL pública HTTPS<input name="public_url" type="url" required maxlength="2048"></label>
+<button>Salvar configuração</button>
+<button class="secondary" id="test-email" type="button">Enviar e-mail de teste</button></form>
+"""
+
+_RECOVERY_SCRIPT = """
+<script>
+(() => {
+  const byId = id => document.getElementById(id);
+  const login = byId("f"), forgot = byId("forgot"), confirm = byId("new-password"), smtp = byId("smtp");
+  const forms = [login, forgot, confirm, smtp];
+  const base = "/api/password-reset/";
+  let token = null;
+  function takeToken() {  // lê o token do link e tira da barra de endereço
+    const url = new URL(location.href);
+    const fragment = new URLSearchParams(url.hash.slice(1));
+    if (!fragment.has("reset") && !url.searchParams.has("reset")) return;
+    token = fragment.get("reset") || url.searchParams.get("reset");
+    url.searchParams.delete("reset");
+    url.hash = "";
+    history.replaceState(history.state, "", url);
+  }
+  takeToken();
+
+  for (const form of forms.slice(1)) {
+    form.insertAdjacentHTML("beforeend", '<p class="status" role="status"></p><nav class="recovery-nav"><a href="/login">Voltar ao login</a></nav>');
+  }
+  function show(form) {
+    for (const item of forms) item.hidden = item !== form;
+    if (form !== login) form.querySelector("input").focus();
+  }
+  let settingsDenied = false;
+  function route() {
+    takeToken();
+    if (token) show(confirm);
+    else if (location.hash === "#forgot") show(forgot);
+    else if (location.hash === "#smtp" && !byId("smtp-link").hidden) show(smtp);
+    else if (location.hash === "#smtp" && settingsDenied) loginMessage("Entre com uma sessão administrativa para configurar o envio.");
+    else show(login);
+  }
+  function loginMessage(message) {
+    const clean = new URL(location.href);
+    clean.hash = "";
+    history.replaceState(history.state, "", clean);
+    show(login);
+    byId("login-status").textContent = message;
+    byId("email").focus();
+  }
+  window.addEventListener("hashchange", () => { if (location.hash === "#forgot") token = null; route(); });
+  route();
+  async function settings() {
+    try {
+      const r = await fetch(base + "settings", {cache:"no-store", redirect:"error"});
+      if (r.status !== 200) throw new Error();
+      const cfg = await r.json();
+      for (const key of ["smtp_host","smtp_port","smtp_from","smtp_user","public_url"])
+        smtp.elements[key].value = cfg[key] ?? "";
+      byId("smtp-link").hidden = false;
+      if (location.hash === "#smtp") route();
+    } catch {
+      settingsDenied = true;
+      if (location.hash === "#smtp") route();
+    }
+  }
+  settings();
+
+  const toggle = byId("show-password");
+  toggle.onclick = () => {
+    const visible = confirm.elements.password.type === "password";
+    for (const name of ["password", "repeat"]) confirm.elements[name].type = visible ? "text" : "password";
+    toggle.textContent = visible ? "Ocultar senha" : "Mostrar senha";
+    toggle.setAttribute("aria-pressed", String(visible));
+  };
+
+  async function send(form, action, data, onSuccess) {
+    const buttons = Array.from(form.querySelectorAll("button"));
+    if (buttons.some(button => button.disabled)) return;
+    buttons.forEach(button => button.disabled = true);
+    const status = form.querySelector(".status");
+    status.textContent = "Enviando…";
+    try {
+      const r = await fetch(base + action, {method:"POST", redirect:"error",
+        headers:{"Content-Type":"application/json", "X-Painel":"1"}, body:JSON.stringify(data)});
+      const j = await r.json();
+      if (!r.ok || !j.success) status.textContent = j.erro || j.message || "Não foi possível concluir.";
+      else onSuccess(j, status);
+    } catch {
+      status.textContent = "Não foi possível comunicar com o painel.";
+    } finally {
+      buttons.forEach(button => button.disabled = false);
+    }
+  }
+  forgot.onsubmit = event => {
+    event.preventDefault();
+    send(forgot, "request", {email:forgot.elements.email.value}, (j, status) => status.textContent = j.message);
+  };
+  confirm.onsubmit = event => {
+    event.preventDefault();
+    const {email, password, repeat} = confirm.elements;
+    if (password.value !== repeat.value) {
+      confirm.querySelector(".status").textContent = "As senhas precisam ser iguais.";
+      repeat.focus();
+      return;
+    }
+    send(confirm, "confirm", {email:email.value, password:password.value, token}, () => {
+      byId("email").value = email.value;
+      confirm.reset();
+      token = null;
+      loginMessage("Senha redefinida. Entre com a nova senha.");
+    });
+  };
+  smtp.onsubmit = event => {
+    event.preventDefault();
+    send(smtp, "settings", Object.fromEntries(new FormData(smtp)), (j, status) => {
+      smtp.elements.smtp_password.value = "";
+      status.textContent = j.configured ? "Configuração salva. Envie um e-mail de teste." : "Envio incompleto. Confira os dados e a URL HTTPS.";
+    });
+  };
+  byId("test-email").onclick = () => send(smtp, "test", {}, (j, status) => status.textContent = j.message);
+})();
+</script>
+"""
+
 
 
 def install(Handler, g):
@@ -207,40 +403,39 @@ def install(Handler, g):
     page = re.sub(r"<p>Entre com a senha\..*?</p>", "<p>Entre com seu e-mail cadastrado e senha.</p>", page, count=1)
     page = page.replace("E-mail (opcional)", "E-mail")
     page = page.replace('autocomplete="username" maxlength="254">', 'autocomplete="username" maxlength="254" required>')
-    extras = '<a id="forgot" href="#reset">Esqueci a senha</a><form id="reset-request" hidden><label for="reset-email">E-mail de acesso</label><input id="reset-email" type="email" required maxlength="254"><button type="submit">Enviar instruções</button><p id="reset-result" role="status"></p></form><form id="reset-confirm" hidden><input id="reset-token" type="hidden"><label for="reset-confirm-email">E-mail</label><input id="reset-confirm-email" type="email" required maxlength="254"><label for="reset-password">Nova senha</label><input id="reset-password" type="password" minlength="12" maxlength="200" required><button type="submit">Redefinir senha</button><p id="reset-confirm-result" role="status"></p></form><p id="smtp-admin-link"><a href="/login#smtp">Configurar envio de recuperação</a></p><form id="smtp-settings" hidden><h2>Configuração de envio</h2><label>Servidor SMTP<input id="smtp-host" required maxlength="253"></label><label>Porta STARTTLS<input id="smtp-port" type="number" min="1" max="65535" value="587" required></label><label>Remetente<input id="smtp-from" type="email" required maxlength="254"></label><label>Usuário SMTP (opcional)<input id="smtp-user" maxlength="254"></label><label>Senha SMTP (deixe vazio para manter)<input id="smtp-password" type="password" maxlength="512" autocomplete="new-password"></label><label>URL pública HTTPS<input id="smtp-public" type="url" required maxlength="2048"></label><button type="submit">Salvar configuração</button><p id="smtp-result" role="status"></p></form>'
-    page = page.replace('</form>\n<script>', '</form>' + extras + '\n<script>')
-    page = page.replace('document.getElementById("f").onsubmit = async e =>', '''const resetRequest=document.getElementById("reset-request"),resetConfirm=document.getElementById("reset-confirm"),params=new URLSearchParams(location.search),resetToken=params.get("reset");
-if(resetToken){document.getElementById("f").hidden=true;document.getElementById("forgot").hidden=true;resetConfirm.hidden=false;document.getElementById("reset-token").value=resetToken;}
-document.getElementById("forgot").onclick=e=>{e.preventDefault();resetRequest.hidden=!resetRequest.hidden;};
-const smtpForm=document.getElementById("smtp-settings");
-if(location.hash==="#smtp"){document.getElementById("f").hidden=true;document.getElementById("forgot").hidden=true;resetRequest.hidden=true;smtpForm.hidden=false;}
-if(location.hash==="#smtp"){fetch("/api/password-reset/settings",{cache:"no-store"}).then(r=>r.json()).then(c=>{if(!c.success){for(const [id,key] of [["smtp-host","smtp_host"],["smtp-port","smtp_port"],["smtp-from","smtp_from"],["smtp-user","smtp_user"],["smtp-public","public_url"]])document.getElementById(id).value=c[key]||"";document.getElementById("smtp-result").textContent=c.smtp_password_saved?"Senha já salva; deixe vazio para manter.":"Senha SMTP ainda não configurada.";}}).catch(()=>{});}
-smtpForm.onsubmit=async e=>{e.preventDefault();try{const r=await fetch("/api/password-reset/settings",{method:"POST",headers:{"Content-Type":"application/json","X-Painel":"1"},body:JSON.stringify({smtp_host:document.getElementById("smtp-host").value,smtp_port:document.getElementById("smtp-port").value,smtp_from:document.getElementById("smtp-from").value,smtp_user:document.getElementById("smtp-user").value,smtp_password:document.getElementById("smtp-password").value,public_url:document.getElementById("smtp-public").value})});const j=await r.json();if(!r.ok)throw new Error(j.erro||"Não foi possível salvar.");document.getElementById("smtp-password").value="";document.getElementById("smtp-result").textContent=j.configured?"Configuração salva; valide com envio de teste.":"Configuração incompleta.";}catch(err){document.getElementById("smtp-result").textContent=err.message;}};
-resetRequest.onsubmit=async e=>{e.preventDefault();try{const r=await fetch("/api/password-reset/request",{method:"POST",headers:{"Content-Type":"application/json","X-Painel":"1"},body:JSON.stringify({email:document.getElementById("reset-email").value})});const j=await r.json();document.getElementById("reset-result").textContent=j.message||"Se o e-mail estiver cadastrado, enviaremos instruções de recuperação.";}catch(_){document.getElementById("reset-result").textContent="Não foi possível processar agora.";}};
-resetConfirm.onsubmit=async e=>{e.preventDefault();try{const r=await fetch("/api/password-reset/confirm",{method:"POST",headers:{"Content-Type":"application/json","X-Painel":"1"},body:JSON.stringify({email:document.getElementById("reset-confirm-email").value,token:document.getElementById("reset-token").value,password:document.getElementById("reset-password").value})});const j=await r.json();if(!r.ok)throw new Error(j.erro||"Link inválido ou expirado.");document.getElementById("reset-confirm-result").textContent="Senha redefinida. Entre com a nova senha.";}catch(err){document.getElementById("reset-confirm-result").textContent=err.message;}};
-document.getElementById("f").onsubmit = async e =>''')
+    page = page.replace("</style>", _RECOVERY_STYLE + "</style>", 1)
+    page = page.replace("</form>", _RECOVERY_FORMS, 1)
+    page = page.replace("</body>", _RECOVERY_SCRIPT + "</body>", 1)
     g["PAGINA_LOGIN"] = page
     if "csp_com_scripts" in g: g["CSP_LOGIN"] = g["csp_com_scripts"](page)
 
-    def portaria(self, post):
-        path = __import__("urllib.parse").parse.urlsplit(self.path).path
-        if path in ("/api/password-reset/request", "/api/password-reset/confirm", "/api/password-reset/settings"):
-            original = self.path
-            self.path = "/api/login"
-            try: return old_portaria(self, post)
-            finally: self.path = original
-        return old_portaria(self, post)
+    settings_path = "/api/password-reset/settings"
+    test_path = "/api/password-reset/test"
+    post_paths = {settings_path, test_path, "/api/password-reset/request", "/api/password-reset/confirm"}
 
-    def get(self):
-        path = __import__("urllib.parse").parse.urlsplit(self.path).path
-        if path != "/api/password-reset/settings": return old_get(self)
-        if not self.portaria(False): return
+    def login_gate(self, post):
+        # These exact routes concern panel credentials, independent of the active
+        # WhatsApp account. Reuse the login gate for peer, Host, Origin and X-Painel.
+        original = self.path
+        self.path = "/api/login" if post else "/login"
+        try:
+            return old_portaria(self, post)
+        finally:
+            self.path = original
+
+    def admin_session(self):
         gm = _g.get("gestao_mod")
         cookie = self._cookie("gestao_sessao") if hasattr(self, "_cookie") else ""
         user = gm.user_for_token(cookie) if gm and cookie else None
         main = bool(_g.get("sessao_valida", lambda _t: False)(self._token()))
-        if not main and (not user or not gm or not all(gm.allowed(user, m, "admin") for m in ("estoque", "financeiro"))):
-            return self.json({"success": False, "erro": "Permissão administrativa necessária."}, 403)
+        return main or bool(user and gm and all(gm.allowed(user, m, "admin") for m in ("estoque", "financeiro")))
+
+    def get(self):
+        if urlsplit(self.path).path != settings_path: return old_get(self)
+        if not login_gate(self, False): return
+        if not admin_session(self):
+            return self.json({"success": False, "erro": "Permissão administrativa necessária."}, 403,
+                             extra={"Cache-Control": "no-store"})
         cfg = _g["_cfg_painel"]()
         return self.json({"smtp_host": cfg.get("smtp_host", ""), "smtp_port": cfg.get("smtp_port", 587),
                           "smtp_from": cfg.get("smtp_from", ""), "smtp_user": cfg.get("smtp_user", ""),
@@ -248,9 +443,10 @@ document.getElementById("f").onsubmit = async e =>''')
                           "configured": _smtp_configured()}, extra={"Cache-Control": "no-store"})
 
     def post(self):
-        path = __import__("urllib.parse").parse.urlsplit(self.path).path
-        if path not in ("/api/password-reset/request", "/api/password-reset/confirm", "/api/password-reset/settings"):
+        path = urlsplit(self.path).path
+        if path not in post_paths:
             return old_post(self)
+        if not login_gate(self, True): return
         try:
             lengths = self.headers.get_all("Content-Length") or []
             if self.headers.get_all("Transfer-Encoding") or len(lengths) != 1 or not lengths[0].strip().isdigit():
@@ -261,32 +457,30 @@ document.getElementById("f").onsubmit = async e =>''')
                 self.close_connection = True
                 return self.json({"success": False, "erro": "Requisição inválida."}, 413, {"Connection": "close", "Cache-Control": "no-store"})
             raw_body = self.rfile.read(size)
-            # Login recovery is intentionally public; private SMTP settings still
-            # enforce the panel and module-admin checks below.
+            if path in (settings_path, test_path):  # corpo já lido: a recusa chega inteira ao navegador
+                if not _g.get("_pa_autorizado", lambda _h: False)(self): return
+                if not admin_session(self):
+                    return self.json({"success": False, "erro": "Permissão administrativa necessária."}, 403,
+                                     extra={"Cache-Control": "no-store"})
             body = json.loads(raw_body or b"{}")
-            if not isinstance(body, dict): raise ValueError("Requisição inválida.")
-            if path.endswith("/settings"):
-                if not _g.get("_pa_autorizado", lambda _h: False)(self):
-                    return self.json({"success": False, "erro": "Acesso negado."}, 403)
-                user = _g.get("_gestao_user", lambda: None)()
-                gm = _g.get("gestao_mod")
-                main = bool(_g.get("sessao_valida", lambda _t: False)(self._token()))
-                if not main and (not user or not gm or not all(gm.allowed(user, m, "admin") for m in ("estoque", "financeiro"))):
-                    return self.json({"success": False, "erro": "Permissão administrativa necessária."}, 403)
+            if not isinstance(body, dict): raise _RecoveryError("Requisição inválida.")
+            if path == test_path:
+                return self.json(_test_email(), extra={"Cache-Control": "no-store"})
+            if path == settings_path:
                 smtp_user = str(body.get("smtp_user", "")).strip()[:254]
                 smtp_password = body.get("smtp_password")
                 with _g["_editar_config_painel"]() as cfg:
                     cfg.pop("smtp_password", None)
                     for key, limit in (("smtp_host", 253), ("smtp_from", 254), ("public_url", 2048)):
                         value = str(body.get(key, "")).strip()
-                        if not value or len(value) > limit: raise ValueError("Host, remetente e URL HTTPS são obrigatórios.")
+                        if not value or len(value) > limit: raise _RecoveryError("Host, remetente e URL HTTPS são obrigatórios.")
                         cfg[key] = value
                     port = int(body.get("smtp_port", 587))
-                    if not 1 <= port <= 65535: raise ValueError("Porta SMTP inválida.")
+                    if not 1 <= port <= 65535: raise _RecoveryError("Porta SMTP inválida.")
                     cfg["smtp_port"] = port
                     cfg["smtp_user"] = smtp_user
                     if smtp_password:
-                        if not isinstance(smtp_password, str) or len(smtp_password) > 512: raise ValueError("Senha SMTP inválida.")
+                        if not isinstance(smtp_password, str) or len(smtp_password) > 512: raise _RecoveryError("Senha SMTP inválida.")
                         cfg["smtp_password_enc"] = _encrypt_smtp_secret(smtp_password)
                     elif body.get("clear_password"):
                         cfg.pop("smtp_password_enc", None)
@@ -294,18 +488,27 @@ document.getElementById("f").onsubmit = async e =>''')
                 _g.get("registrar", lambda *a, **k: None)("password_reset_smtp_settings_saved", smtp_host=str(body.get("smtp_host", ""))[:253], configured=configured)
                 return self.json({"success": True, "configured": configured, "smtp_password_saved": bool(_g["_cfg_painel"]().get("smtp_password_enc"))}, extra={"Cache-Control": "no-store"})
             if path.endswith("/request"):
-                result = request_reset(body.get("email", ""), self.client_address[0])
+                # portaria preserves the socket peer and validates the proxy hop on each request.
+                ip = self.client_address[0] if self.via_proxy else self._peer
+                result = request_reset(body.get("email", ""), ip)
                 status = 503 if result.pop("unavailable", False) else 200
                 return self.json(result, status, extra={"Cache-Control": "no-store"})
             result = confirm_reset(body.get("token", ""), body.get("email", ""), body.get("password", ""))
             return self.json(result, extra={"Cache-Control": "no-store"})
-        except (ValueError, TypeError, json.JSONDecodeError) as e:
+        except _RecoveryError as e:
             self.close_connection = True
             return self.json({"success": False, "erro": str(e)[:180]}, 400, {"Connection": "close", "Cache-Control": "no-store"})
+        except (ValueError, TypeError):
+            self.close_connection = True
+            return self.json({"success": False, "erro": "Dados da requisição inválidos."}, 400,
+                             {"Connection": "close", "Cache-Control": "no-store"})
         except Exception:
             _g.get("registrar", lambda *a, **k: None)("password_reset_error", repetir=60)
-            return self.json({"success": True, "message": "Se o e-mail estiver cadastrado, enviaremos instruções de recuperação."}, extra={"Cache-Control": "no-store"})
+            if path.endswith("/request"):
+                return self.json({"success": True, "message": "Se o e-mail estiver cadastrado, enviaremos instruções de recuperação."},
+                                 extra={"Cache-Control": "no-store"})
+            return self.json({"success": False, "erro": "Não foi possível concluir a operação."}, 500,
+                             extra={"Cache-Control": "no-store"})
 
-    Handler.portaria = portaria
     Handler.do_GET = get
     Handler.do_POST = post
