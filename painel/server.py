@@ -5,6 +5,10 @@
 import errno, gzip, json, shutil, mimetypes, os, re, secrets, sqlite3, threading, time, urllib.error, urllib.request
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I não inclui a pasta do script
+if __name__ == "__main__" and ("--nova-senha" in sys.argv or "--definir-email" in sys.argv):
+    # comando de terminal com o painel no ar: não liga as rotinas em segundo plano
+    for _v in ("PAINEL_SEM_AMOSTRADOR", "PAINEL_SEM_CADENCIAS", "PAINEL_SEM_ORCAMENTO_AUTO"):
+        os.environ[_v] = "1"
 import gestao as gestao_mod
 _gestao_login_lock = threading.Lock()
 _gestao_login_falhas = {}
@@ -233,16 +237,12 @@ def definir_senha(senha):
     with open(ACESSO_TXT, "w", encoding="utf-8") as f:
         f.write("ACESSO AO PAINEL DO WHATSAPP PELA REDE LOCAL\n\n")
         f.write("Senha: " + senha + "\n\n")
-        f.write("Endereço para abrir em outro aparelho da mesma rede (celular, notebook):\n")
-        for i in ips or ["<IP deste computador>"]:
-            f.write(f"  https://{i}:{PORT}   (microfone, câmera e avisos funcionam)\n")
-        f.write("\nNa primeira vez o navegador avisa \"Sua conexão não é particular\": clique em Avançado > Continuar.\n")
-        f.write("Para não ver mais o aviso, instale painel\\certificado\\painel-ca.crt no aparelho como certificado confiável.\n")
-        f.write(f"\nNeste computador continua funcionando sem senha: http://localhost:{PORT}\n\n")
-        f.write("Trocar a senha: dê dois cliques em C:\\Users\\operador\\WhatsApp-Assistente\\trocar-senha-painel.cmd\n")
-        f.write("  (gera uma senha nova aleatória e abre este arquivo). Para escolher a senha, no terminal:\n")
-        f.write("  trocar-senha-painel.cmd MinhaSenhaNova123   (mínimo 8 caracteres)\n")
-        f.write("  Não precisa reiniciar o painel; quem estava logado precisa entrar de novo.\n\n")
+        f.write("E-mail: o definido na instalação (para trocar, use o comando com --definir-email).\n")
+        f.write("Como abrir: siga o README (túnel SSH em https://localhost ou o domínio configurado).\n")
+        f.write("No endereço local o certificado é próprio do painel: clique em Avançado > Continuar.\n\n")
+        f.write("Trocar a senha (gera uma nova e atualiza este arquivo):\n")
+        f.write("  docker compose exec crm python /data/WhatsApp-Assistente/painel/server.py --nova-senha\n")
+        f.write("Para escolher a senha, acrescente-a ao final do comando (mínimo 8 caracteres).\n\n")
         f.write("Segurança: só aparelhos da rede local (IP privado) conseguem abrir; IP de fora é recusado mesmo se o roteador\n")
         f.write("redirecionar a porta. Depois de 5 senhas erradas o aparelho fica bloqueado por 15 minutos.\n")
         f.write("Não compartilhe este arquivo: quem tem a senha lê suas conversas e envia mensagens como você.\n")
@@ -354,6 +354,15 @@ def _email_login_confere(email, cfg):
         return False
     salvo = normalizar_email_login(cfg.get("email_login"))
     return bool(salvo and _EMAIL_LOGIN.fullmatch(email)) and hmac.compare_digest(email.encode(), salvo.encode())
+
+
+def definir_email_login(email):
+    """Grava o e-mail de acesso pela instalação ou pelo terminal do servidor (não é exposto por HTTP)."""
+    email = normalizar_email_login(email)
+    if len(email) > 254 or not _EMAIL_LOGIN.fullmatch(email):
+        raise ErroEnvio("Informe um e-mail válido.")
+    with _editar_config_painel() as cfg:
+        cfg["email_login"] = email
 
 
 def atualizar_acesso(dados):
@@ -2065,9 +2074,11 @@ def ia_acao(dados, acao):
         raise ErroEnvio("a conversa ainda não tem mensagens de texto")
     base = f"Conversa de WhatsApp com {nome_c} (mais antigas primeiro):\n<conversa>\n{conversa}\n</conversa>"
     if acao == "sugerir":
+        personalidade = str(dados.get("personalidade") or "").strip()[:1500]
         extra = str(dados.get("orientacao") or "").strip()[:500]
         instr = ("Escreva a PRÓXIMA mensagem que o operador deve mandar, pronta para enviar: só o texto da mensagem, "
                  "curta (1 a 4 frases), sem saudação repetida se a conversa já está em andamento, sem aspas e sem explicações."
+                 + (f" Estilo preferido do operador: {personalidade}" if personalidade else "")
                  + (f" Orientação do operador: {extra}" if extra else ""))
         return {"success": True, "texto": ia_chamar(instr, base, 1200)}
     instr = ("Resuma a conversa para o operador em português, em tópicos curtos: 1) do que se trata; 2) o que o cliente pediu; "
@@ -4084,7 +4095,7 @@ def converter_voz(origem, equilibrar=False):
     try:
         import av
     except ImportError:
-        raise ErroEnvio("PyAV não está instalado; inicie o painel pelo iniciar-painel.cmd", 500)
+        raise ErroEnvio("PyAV não está instalado; instale as dependências de requirements.txt", 500)
     destino = os.path.splitext(origem)[0] + ".ogg"
     if os.path.abspath(destino) == os.path.abspath(origem):  # gravado já em .ogg (Firefox): não sobrescrever a origem
         destino = os.path.splitext(origem)[0] + "-voz.ogg"
@@ -4181,7 +4192,7 @@ def converter_figurinha(origem):
     try:
         from PIL import Image, ImageOps
     except ImportError:
-        raise ErroEnvio("Pillow não está instalado; inicie o painel pelo iniciar-painel.cmd", 500)
+        raise ErroEnvio("Pillow não está instalado; instale as dependências de requirements.txt", 500)
     with Image.open(origem) as im:
         im = ImageOps.exif_transpose(im).convert("RGBA")
         im.thumbnail((512, 512), Image.LANCZOS)
@@ -4453,6 +4464,14 @@ def meu_jid_teste():
     if not jid.endswith("@s.whatsapp.net"):
         raise ErroEnvio("Conecte seu WhatsApp antes de enviar um teste")
     return jid
+
+
+def meu_jid_atual():
+    """Número conectado, ou "" se ainda não houver; para telas que só o exibem."""
+    try:
+        return meu_jid_teste()
+    except Exception:
+        return ""
 
 # ==================== [campanhas] Programação em grupos ====================
 # Anúncio recorrente nos grupos que o operador escolher (ex.: venda de itens de produtos). Só envia campanhas que ELE
@@ -5363,33 +5382,73 @@ def campanhas_post(d):
 
 _downloads_documento = {}
 _downloads_documento_lock = threading.Lock()
+_downloads_documento_vez = threading.Condition(_downloads_documento_lock)
 _DOWNLOADS_ATIVOS = {"preparando", "baixando"}
+_DOWNLOADS_VIVOS = _DOWNLOADS_ATIVOS | {"fila"}
+_DOWNLOADS_SIMULTANEOS = 4      # por sessão; os demais esperam a vez na fila
+_DOWNLOADS_ESPERA_MAX = 1200    # 20 min na fila (o proxy fecha conexão parada em 1 h)
+
+
+def _fila_downloads_documento(dono):
+    return sorted((s["pedido"], k) for k, s in _downloads_documento.items()
+                  if k[0] == dono and s["estado"] == "fila")
+
+
+def posicao_download_documento(chave):
+    """Posição (1, 2, ...) do pedido na fila da sessão; 0 se não está na fila. Chamar com o lock."""
+    for i, (_, k) in enumerate(_fila_downloads_documento(chave[0]), 1):
+        if k == chave:
+            return i
+    return 0
 
 
 def iniciar_download_documento(chave):
+    """Registra o pedido e espera a vez (fila por sessão). True = pode baixar agora."""
     agora = time.monotonic()
-    with _downloads_documento_lock:
+    with _downloads_documento_vez:
         for k, status in list(_downloads_documento.items()):
-            ttl = 4200 if status["estado"] in _DOWNLOADS_ATIVOS else 900
+            ttl = 4200 if status["estado"] in _DOWNLOADS_VIVOS else 900
             if agora - status["momento"] > ttl:
                 _downloads_documento.pop(k)
-        if chave in _downloads_documento:
+        if chave in _downloads_documento or len(_downloads_documento) >= 256:
             return False
-        ativos = sum(k[0] == chave[0] and s["estado"] in _DOWNLOADS_ATIVOS
-                     for k, s in _downloads_documento.items())
-        if len(_downloads_documento) >= 256:
-            return False
-        if ativos >= 4:
-            _downloads_documento[chave] = {"estado": "erro", "erro": "Muitos downloads simultâneos.", "momento": agora}
-            return False
-        _downloads_documento[chave] = {"estado": "preparando", "enviados": 0, "total": 0, "momento": agora}
-        return True
+        _downloads_documento[chave] = {"estado": "fila", "enviados": 0, "total": 0, "momento": agora, "pedido": agora}
+        prazo = agora + _DOWNLOADS_ESPERA_MAX
+        while True:
+            status = _downloads_documento.get(chave)
+            if not status or status["estado"] != "fila":
+                return False
+            ativos = sum(k[0] == chave[0] and s["estado"] in _DOWNLOADS_ATIVOS
+                         for k, s in _downloads_documento.items())
+            fila = _fila_downloads_documento(chave[0])
+            if ativos < _DOWNLOADS_SIMULTANEOS and fila and fila[0][1] == chave:
+                status.update(estado="preparando", momento=time.monotonic())
+                _downloads_documento_vez.notify_all()
+                return True
+            restante = prazo - time.monotonic()
+            if restante <= 0:
+                status.update(estado="erro", erro="Tempo esgotado na fila de downloads.", momento=time.monotonic())
+                _downloads_documento_vez.notify_all()
+                return False
+            status["momento"] = time.monotonic()
+            _downloads_documento_vez.wait(min(restante, 5))
 
 
 def atualizar_download_documento(chave, **estado):
-    with _downloads_documento_lock:
+    with _downloads_documento_vez:
         if chave in _downloads_documento:
             _downloads_documento[chave].update(momento=time.monotonic(), **estado)
+            if estado.get("estado") in ("concluido", "erro"):
+                _downloads_documento_vez.notify_all()
+
+
+def encerrar_download_documento(chave):
+    """Garante que um download que saiu sem estado final libere a vaga da fila."""
+    with _downloads_documento_vez:
+        status = _downloads_documento.get(chave)
+        if status and status["estado"] in _DOWNLOADS_ATIVOS:
+            status.update(estado="erro", erro="Transferência interrompida.", momento=time.monotonic())
+        _downloads_documento_vez.notify_all()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -5458,14 +5517,6 @@ class Handler(BaseHTTPRequestHandler):
             registrar("recusado_origem", ip, repetir=60, origem=self.headers.get("Origin") or "-",
                       rota=urlparse(self.path).path)
             self.enviar(403, "origem não permitida", "text/plain; charset=utf-8")
-            return False
-        caminho = urlparse(self.path).path
-        # Em instalações multi-conta, toda mutação do painel deve indicar explicitamente
-        # a conta à qual a aba pertence. Isso fecha a janela de troca entre abas/races.
-        if post and caminho != "/api/login" and self.headers.get("X-WhatsApp-Account-ID") not in ACCOUNT_IDS:
-            self.close_connection = True
-            self.enviar(409, json.dumps({"success": False, "erro": "Conta WhatsApp da aba não confere. Atualize o painel antes de agir."}),
-                        "application/json; charset=utf-8")
             return False
         self.remoto = not ip_local(ip)
         # pela rede, sempre https (o navegador só libera microfone/câmera/avisos em site seguro)
@@ -5625,7 +5676,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/ia/salvar":
                 return self.json(ia_salvar(dados))
             if u.path == "/api/ia/testar":
-                return self.json({"success": True, "texto": ia_chamar("Responda apenas: Conexão funcionando ✅", "Teste de conexão do painel.", 200)})
+                return self.json({"success": True, "texto": ia_testar(dados.get("provedor"))})
             if u.path == "/api/ia/corrigir":  # [corrigir]
                 return self.json(ia_corrigir(dados))
             if u.path == "/api/ia/transcrever-audio":
@@ -5782,7 +5833,13 @@ class Handler(BaseHTTPRequestHandler):
         if not chave:
             return self.enviar(400, "download inválido", "text/plain; charset=utf-8")
         if not iniciar_download_documento(chave):
-            return self.enviar(409, "download já iniciado ou limite atingido", "text/plain; charset=utf-8")
+            return self.enviar(409, "download já iniciado ou tempo esgotado na fila", "text/plain; charset=utf-8")
+        try:
+            return self._baixar_documento_na_vez(q, chave)
+        finally:
+            encerrar_download_documento(chave)
+
+    def _baixar_documento_na_vez(self, q, chave):
         try:
             path, mt, fn = baixar_midia(q.get("id", [""])[0], q.get("jid", [""])[0], timeout=3380)
             if not path or mt != "document":
@@ -6190,7 +6247,10 @@ class Handler(BaseHTTPRequestHandler):
                 chave = self._chave_download_documento(q.get("token", [""])[0])
                 with _downloads_documento_lock:
                     status = _downloads_documento.get(chave, {"estado": "aguardando"}).copy()
+                    if status["estado"] == "fila":
+                        status["posicao"] = posicao_download_documento(chave)
                 status.pop("momento", None)
+                status.pop("pedido", None)
                 return self.enviar(200, json.dumps(status, ensure_ascii=False), extra={"Cache-Control": "no-store"})
             if u.path == "/api/midia":
                 if "doc_download" in q:
@@ -6932,7 +6992,7 @@ def fig_criar(q, corpo):
     try:
         from PIL import Image, ImageOps, ImageSequence
     except ImportError:
-        raise ErroEnvio("Pillow não está instalado; inicie o painel pelo iniciar-painel.cmd", 500)
+        raise ErroEnvio("Pillow não está instalado; instale as dependências de requirements.txt", 500)
     import io
     fmt = _fig_formato(corpo)
     if fmt not in ("png", "jpg", "webp"):
@@ -8353,7 +8413,7 @@ _pa_cache = {"t": 0.0, "v": None}
 
 
 def _pa_confiavel():
-    return _cfg_painel().get("proxy_confiavel") is True
+    return os.environ.get("PAINEL_PROXY_CONFIAVEL") == "1" or _cfg_painel().get("proxy_confiavel") is True
 
 
 def _pa_ip_proxy(self):
@@ -9467,7 +9527,7 @@ def cad_api_listar(q=None):
             "resumo": {"ativas": cont("ativa"), "pausadas": cont("pausada"), "paradas_resposta": cont("parada_resposta"), "concluidas": cont("concluida"),
                        "canceladas": cont("cancelada"), "numero_invalido": cont("numero_invalido"), "avisos_nao_lidos": len(avisos)},
             "limites": {"passos": CAD_MAX_PASSOS, "ativas": CAD_MAX_ATIVAS, "texto": CAD_TEXTO_MAX, "gap": max(CAD_GAP, globals().get("CAMP_GAP_GLOBAL", 0)),
-                        "atraso_min": CAD_ATRASO_MAX_MIN, "meu_jid": meu_jid_teste()}}
+                        "atraso_min": CAD_ATRASO_MAX_MIN, "meu_jid": meu_jid_atual()}}
 
 
 def _cad_mexer(cid, fn):
@@ -10446,6 +10506,158 @@ Handler.do_GET = _cc_do_GET
 Handler.do_POST = _cc_do_POST
 # ---------- fim [conta-claude] ----------
 
+# ---------- [ia-reserva] IA principal e IA reserva: se a principal falhar, a reserva responde ----------
+IA_OPCOES = (("claude_conta", "Conta Claude"), ("chatgpt", "Conta OpenAI (ChatGPT)"), ("qwen", "Qwen (Alibaba)"),
+             ("claude", "Claude (chave de API)"), ("openai", "ChatGPT / Codex (chave de API)"))
+_IA_NOMES = dict(IA_OPCOES)
+_ia_vez = threading.local()   # IA forçada só na thread que está tentando
+_ia_ultima_reserva = {}
+_ir_cfg0 = _ia_cfg
+
+
+def _ia_cfg():  # noqa: F811
+    c = _ir_cfg0()
+    forcado = getattr(_ia_vez, "provedor", None)
+    return dict(c, provedor=forcado) if forcado else c
+
+
+def ia_conectada(prov):
+    c = _ir_cfg0()
+    if prov == "chatgpt":
+        return _co_logado()
+    if prov == "claude_conta":
+        return bool(c.get("claude_oauth"))
+    return prov in ("claude", "openai", "qwen") and bool(c.get("chave_" + prov))
+
+
+def ia_ordem():
+    c = _ir_cfg0()
+    ordem = []
+    for p in (c.get("provedor"), c.get("reserva")):
+        if p in _IA_NOMES and p not in ordem:
+            ordem.append(p)
+    return ordem
+
+
+def _ia_tentar(ordem, chamar):
+    """Roda `chamar` com cada IA da ordem até uma responder."""
+    if not ordem:
+        return chamar()
+    falhas = []
+    for i, prov in enumerate(ordem):
+        _ia_vez.provedor = prov
+        try:
+            texto = chamar()
+            if not texto and i < len(ordem) - 1:
+                raise ErroEnvio("a IA não devolveu texto", 502)
+        except Exception as ex:
+            motivo = str(ex) if isinstance(ex, ErroEnvio) else "erro inesperado (" + type(ex).__name__ + ")"
+            falhas.append((prov, motivo, ex))
+            print("[ia-reserva] %s falhou: %s" % (prov, motivo[:200]), flush=True)
+            continue
+        finally:
+            _ia_vez.provedor = None
+        if falhas:
+            _ia_ultima_reserva.update(quando=time.strftime("%d/%m %H:%M"), de=_IA_NOMES[falhas[0][0]],
+                                      para=_IA_NOMES[prov], motivo=falhas[0][1][:200])
+            # a conta Claude se desconectou sozinha: a reserva passa a ser a principal gravada
+            if falhas[0][0] == "claude_conta" and not _ir_cfg0().get("claude_oauth"):
+                with _editar_config_painel() as cfg:
+                    cfg.setdefault("ia", {})["provedor"] = prov
+        return texto
+    if len(falhas) == 1:
+        raise falhas[0][2]
+    raise ErroEnvio("; ".join("%s falhou: %s" % (_IA_NOMES[p], m) for p, m, _ in falhas)[:400],
+                    getattr(falhas[-1][2], "code", 502))
+
+
+_ir_chamar0 = ia_chamar
+
+
+def ia_chamar(instrucao, conteudo, max_tokens=2000):  # noqa: F811
+    if getattr(_ia_vez, "provedor", None):  # já dentro de uma tentativa
+        return _ir_chamar0(instrucao, conteudo, max_tokens)
+    return _ia_tentar(ia_ordem(), lambda: _ir_chamar0(instrucao, conteudo, max_tokens))
+
+
+def ia_testar(prov=""):
+    """Testa só a IA pedida (sem reserva), sem trocar a escolha gravada."""
+    prov = str(prov or _ir_cfg0().get("provedor") or "")
+    if prov and prov not in _IA_NOMES:
+        raise ErroEnvio("provedor inválido")
+    _ia_vez.provedor = prov or None
+    try:
+        return _ir_chamar0("Responda apenas: Conexão funcionando ✅", "Teste de conexão do painel.", 200)
+    finally:
+        _ia_vez.provedor = None
+
+
+_ir_pub0 = ia_config_publica
+
+
+def ia_config_publica():  # noqa: F811
+    d = _ir_pub0()
+    d["reserva"] = _ir_cfg0().get("reserva", "")
+    d["opcoes"] = [{"id": p, "nome": n, "conectada": bool(ia_conectada(p))} for p, n in IA_OPCOES]
+    d["ultima_reserva"] = dict(_ia_ultima_reserva)
+    d["ativa"] = any(ia_conectada(p) for p in ia_ordem())
+    return d
+
+
+_ir_salvar0 = ia_salvar
+
+
+def ia_salvar(dados):  # noqa: F811
+    antes = _ir_cfg0().get("provedor", "")
+    r = _ir_salvar0(dados)
+    if dados.get("manter_provedor") and antes:
+        with _editar_config_painel() as cfg:
+            cfg.setdefault("ia", {})["provedor"] = antes
+        r = {"success": True, **ia_config_publica()}
+    return r
+
+
+def ia_escolher(dados):
+    principal = str(dados.get("principal") or "")
+    reserva = str(dados.get("reserva") or "")
+    for p in (principal, reserva):
+        if p and p not in _IA_NOMES:
+            raise ErroEnvio("provedor inválido")
+    if reserva and not principal:
+        raise ErroEnvio("escolha a IA principal antes da reserva")
+    if reserva and reserva == principal:
+        raise ErroEnvio("a reserva precisa ser diferente da principal")
+    for p in (principal, reserva):
+        if p and not ia_conectada(p):
+            raise ErroEnvio(_IA_NOMES[p] + " ainda não está conectada")
+    with _editar_config_painel() as cfg:
+        ia = cfg.setdefault("ia", {})
+        ia["provedor"] = principal
+        ia["reserva"] = reserva
+    return {"success": True, **ia_config_publica()}
+
+
+def _ir_do_POST(self):
+    if urlparse(self.path).path != "/api/ia/escolha":
+        return _ir_post0(self)
+    if not self.portaria(post=True):
+        return
+    try:
+        if not _pa_autorizado(self):
+            self.close_connection = True
+            return
+        return self.json(ia_escolher(_pa_corpo(self)))
+    except ErroEnvio as e:
+        return self.json({"success": False, "erro": str(e)}, getattr(e, "code", 400) or 400)
+    except Exception as e:
+        print("[ia-reserva] erro:", type(e).__name__, e, flush=True)
+        return self.json({"success": False, "erro": "erro interno ao salvar a escolha da IA"}, 500)
+
+
+_ir_post0 = Handler.do_POST
+Handler.do_POST = _ir_do_POST
+# ---------- fim [ia-reserva] ----------
+
 import importlib.util as _crm_import
 _crm_spec = _crm_import.spec_from_file_location("mark_crm", os.path.join(AQUI, "crm.py"))
 _crm_mod = _crm_import.module_from_spec(_crm_spec)
@@ -10460,6 +10672,21 @@ _assist_spec.loader.exec_module(_assist_mod)
 _assist_anexos_spec = _crm_import.spec_from_file_location("mark_assistente_anexos", os.path.join(AQUI, "assistente_anexos.py"))
 _assist_anexos = _crm_import.module_from_spec(_assist_anexos_spec)
 _assist_anexos_spec.loader.exec_module(_assist_anexos)
+
+# [ia-reserva] pergunta com imagem também usa a reserva (a Conta Claude não recebe imagens aqui)
+_IA_COM_IMAGEM = ("chatgpt", "claude", "openai", "qwen")
+_ir_anexos_chamar0 = _assist_anexos.chamar
+
+
+def _ir_anexos_chamar(g, instrucao, conteudo, imagens):
+    if not imagens:
+        return _ir_anexos_chamar0(g, instrucao, conteudo, imagens)
+    ordem = [p for p in ia_ordem() if p in _IA_COM_IMAGEM]
+    return _ia_tentar(ordem, lambda: _ir_anexos_chamar0(g, instrucao, conteudo, imagens))
+
+
+_assist_anexos.chamar = _ir_anexos_chamar
+_assist_anexos.aceita_imagem = lambda g: any(p in _IA_COM_IMAGEM and ia_conectada(p) for p in ia_ordem())
 _assist_post_original = Handler.do_POST
 _assist_get_original = Handler.do_GET
 
@@ -10539,8 +10766,24 @@ if __name__ == "__main__":
         registrar("senha_trocada", origem="terminal")
         print("Senha trocada. Veja", ACESSO_TXT)
         sys.exit(0)
+    if "--definir-email" in sys.argv:
+        i = sys.argv.index("--definir-email")
+        try:
+            definir_email_login(sys.argv[i + 1] if len(sys.argv) > i + 1 else "")
+        except ErroEnvio as e:
+            print(e)
+            sys.exit(1)
+        registrar("email_login_definido", origem="terminal")
+        print("E-mail de acesso salvo.")
+        sys.exit(0)
     if not _cfg_painel().get("senha_hash"):
         definir_senha(gerar_senha())  # primeira vez: senha forte aleatória, anotada em ACESSO.txt
+    email_inicial = normalizar_email_login(os.environ.get("PAINEL_LOGIN_EMAIL"))
+    if email_inicial and not _cfg_painel().get("email_login"):
+        try:
+            definir_email_login(email_inicial)
+        except ErroEnvio as e:
+            print("PAINEL_LOGIN_EMAIL ignorado:", e)
 
     CTX_TLS = None if PROXY else preparar_https()  # atrás do proxy o TLS é do NPM
     HTTPS_ATIVO = bool(CTX_TLS)

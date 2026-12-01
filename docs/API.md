@@ -1,0 +1,149 @@
+# API e webhooks
+
+## Chaves
+
+Crie em *Configurações > API e Webhooks*. Cada chave tem um nome e, por módulo (`conversas`, `crm`, `estoque`, `financeiro`), permissão de leitura ou de escrita (escrita inclui leitura).
+
+- A chave começa com `wa_live_`, aparece **uma única vez** e expira em **90 dias**.
+- Pode ser revogada a qualquer momento. Limite de 100 chaves ativas.
+
+## Acesso
+
+Base: `https://crm.seudominio.com/api/v1`
+
+- Chamadas de fora do servidor exigem HTTPS. Pelo domínio, configure `CRM_DOMAIN` e `CRM_PROXY_CONFIAVEL=1` (veja o [README](../README.md#domínio-próprio-com-https)).
+- Toda chamada leva `Authorization: Bearer SUA_CHAVE`.
+- Chamadas `POST` levam também:
+
+| Cabeçalho | Valor |
+| --- | --- |
+| `Content-Type` | `application/json` |
+| `Origin` | o mesmo endereço do painel, ex.: `https://crm.seudominio.com` |
+| `X-Painel` | `1` |
+
+- Corpo de até 256 KB, com `Content-Length`.
+- Limites: 120 chamadas por minuto por chave; 30 envios de mensagem por minuto; várias tentativas com chave inválida bloqueiam temporariamente.
+- Valores em dinheiro são inteiros em **centavos**. Datas no formato `AAAA-MM-DD`.
+
+Erros respondem `{"success": false, "erro": "..."}` com o código HTTP correspondente (400, 401, 403, 404, 413, 429, 500).
+
+## Rotas
+
+| Método | Rota | Permissão |
+| --- | --- | --- |
+| GET | `/conversas` | conversas: leitura |
+| GET | `/conversas/mensagens?jid=...&limit=200&before=...` | conversas: leitura |
+| POST | `/conversas` | conversas: escrita |
+| GET | `/crm` | crm: leitura |
+| POST | `/crm` | crm: escrita |
+| GET | `/estoque` | estoque: leitura |
+| POST | `/estoque` | estoque: escrita |
+| GET | `/financeiro` | financeiro: leitura |
+| POST | `/financeiro` | financeiro: escrita |
+
+### Exemplo de chamada POST
+
+```bash
+curl -X POST https://crm.seudominio.com/api/v1/estoque \
+  -H "Authorization: Bearer SUA_CHAVE" \
+  -H "Origin: https://crm.seudominio.com" \
+  -H "X-Painel: 1" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"move","product_id":1,"delta":-2,"reason":"Venda"}'
+```
+
+### Conversas
+
+Enviar uma mensagem de texto para uma conversa que já existe (o `jid` vem de `GET /conversas`):
+
+```json
+{"jid": "IDENTIFICADOR_DA_CONVERSA", "texto": "Olá!"}
+```
+
+### CRM
+
+`entidade` pode ser `clientes`, `oportunidades`, `tarefas`, `produtos`, `propostas`, `atividades` ou `equipe`. Sem `id`, cria; com `id`, altera. `acao` aceita `salvar` (padrão), `arquivar` e `restaurar`.
+
+```json
+{"entidade": "clientes", "acao": "salvar", "nome": "Cliente Exemplo"}
+```
+
+```json
+{"entidade": "oportunidades", "titulo": "Plano anual", "cliente_id": "ID_DO_CLIENTE", "valor_centavos": 480000, "etapa": "Novo"}
+```
+
+A resposta de `GET /crm` traz os registros de cada entidade, as etapas e o histórico.
+
+### Estoque
+
+Cadastrar produto (`name`, `unit`, `warehouse` e `sku` obrigatórios):
+
+```json
+{"action": "product", "sku": "CAF-001", "name": "Café 1 kg", "unit": "un", "warehouse": "Principal",
+ "minimum": 4, "cost_cents": 3900, "price_cents": 6490}
+```
+
+Entrada (`delta` positivo) ou saída (negativo):
+
+```json
+{"action": "move", "product_id": 1, "delta": 10, "reason": "Compra"}
+```
+
+Contagem física:
+
+```json
+{"action": "adjust", "product_id": 1, "counted": 22, "reason": "Inventário"}
+```
+
+Alterar o cadastro usa `"action": "product_update"` com `product_id` e todos os campos do produto.
+
+### Financeiro
+
+Lançamento (`kind`: `receivable` a receber ou `payable` a pagar; `installments` de 1 a 24, dividindo o total):
+
+```json
+{"action": "entry", "kind": "receivable", "description": "Projeto", "party": "Cliente Exemplo",
+ "amount_cents": 250000, "due_date": "2030-01-10", "installments": 2, "category": "Serviços"}
+```
+
+Baixa total ou parcial:
+
+```json
+{"action": "settle", "entry_id": 1, "amount_cents": 125000, "paid_on": "2026-01-10", "method": "Pix"}
+```
+
+O cancelamento de lançamentos exige permissão de administrador e é feito pelo painel, não por chave de API.
+
+## Webhooks
+
+Crie na mesma tela, informando nome, URL e eventos. A URL precisa ser **HTTPS na porta 443**, pública, sem parâmetros nem credenciais. Limite de 20 webhooks ativos.
+
+| Evento | Quando dispara | `data` |
+| --- | --- | --- |
+| `conversas.sent` | mensagem enviada pelo painel ou pela API | `{}` |
+| `crm.updated` | registro do CRM salvo | `{"id": ...}` |
+| `estoque.created` | produto criado pela API | `{"id": ...}` |
+| `estoque.movement` | movimento ou alteração de produto pela API | `{"id": ...}` |
+| `financeiro.created` | lançamento criado pela API | `{"id": ...}` |
+| `financeiro.settled` | baixa registrada pela API | `{"id": ...}` |
+
+Corpo enviado por `POST`:
+
+```json
+{"id": "identificador-do-aviso", "event": "crm.updated", "created_at": 1700000000, "data": {"id": "..."}}
+```
+
+Os avisos não carregam conteúdo de mensagens nem números: consulte a API se precisar dos detalhes. Cada aviso é entregue uma vez, sem repetição automática; o painel mostra as últimas entregas.
+
+### Verificar a assinatura
+
+O cabeçalho `X-Webhook-Signature` traz `sha256=` seguido do HMAC-SHA256 do corpo bruto. A chave é o **segredo de assinatura** exibido na criação, decodificado de Base64 URL:
+
+```python
+import base64, hashlib, hmac
+
+def assinatura_valida(segredo: str, corpo: bytes, cabecalho: str) -> bool:
+    chave = base64.urlsafe_b64decode(segredo + "=" * (-len(segredo) % 4))
+    esperado = "sha256=" + hmac.new(chave, corpo, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(esperado, cabecalho or "")
+```

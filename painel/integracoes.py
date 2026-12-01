@@ -124,7 +124,7 @@ def _reject_bearer(handler, *, limited=False, reason="invalid_or_revoked"):
     if _g:
         _g.get("registrar", lambda *a, **k: None)("api_bearer_rejected", ip, repetir=60,
                                                     reason=reason, rota=urllib.parse.urlsplit(handler.path).path)
-    message = "Muitas tentativas de API invÃ¡lidas." if limited else "API key invÃ¡lida ou revogada."
+    message = "Muitas tentativas de API inválidas." if limited else "API key inválida ou revogada."
     code = 429 if limited else 401
     return handler.json({"success": False, "erro": message}, code, {"Connection": "close", **({"Retry-After": "600"} if limited else {})})
 
@@ -337,7 +337,7 @@ def _admin_module(user, module):
         return False
     if module in ("estoque", "financeiro"):
         return gm.allowed(user, module, "admin")
-    # GestÃ£o has no separate CRM/conversation grants. These scopes require a
+    # Gestão has no separate CRM/conversation grants. These scopes require a
     # company-wide manager with admin on both existing management modules.
     if module in ("conversas", "crm"):
         return all(gm.allowed(user, m, "admin") for m in ("estoque", "financeiro"))
@@ -570,7 +570,8 @@ def install(Handler, g):
             _close_json(self, {"success": False, "erro": "A API aceita somente rede privada/VPN ou proxy configurado."}, 403); return False
         if not g["host_ok"](self.headers.get("Host", "")):
             _close_json(self, {"success": False, "erro": "Host inválido."}, 403); return False
-        if post and (self.headers.get("Origin") != ("https://" if self.headers.get("X-Forwarded-Proto") == "https" else "http://") + self.headers.get("Host", "")
+        seguro = (self.connection.__class__.__name__ == "SSLSocket" or self.headers.get("X-Forwarded-Proto") == "https")
+        if post and (self.headers.get("Origin") != ("https://" if seguro else "http://") + self.headers.get("Host", "")
                      or self.headers.get("X-Painel") != "1"):
             _close_json(self, {"success": False, "erro": "Origem inválida."}, 403); return False
         self._pa_via_proxy = bool(g["_pa_estrito"](self))

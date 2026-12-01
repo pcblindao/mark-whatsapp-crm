@@ -1,11 +1,21 @@
-# Múltiplos números no mesmo painel
+# Vários números no mesmo painel (em homologação)
 
-O mesmo endereço do painel atende mais de um número. O seletor no topo troca a conta ativa e recarrega a página para limpar cartões, cache e pedidos da conta anterior. `+ Adicionar número` seleciona o segundo espaço e abre o QR.
+A instalação padrão configura **um** número. Usar mais de um exige configuração manual e ainda não é indicado para produção.
 
 ## Funcionamento
 
-O painel principal roteia chamadas `/api/*` por `X-WhatsApp-Account-ID` ou `account_id`. Os processos auxiliares só escutam em `127.0.0.1`. Uma conta desconhecida recebe 404; identificadores divergentes entre cabeçalho e URL recebem 409. Cada processo usa um banco de mensagens, sessão WhatsApp, CRM, transcrições e diretório de arquivos próprio. O armazenamento da conta principal nunca foi copiado para a segunda.
+Cada número adicional precisa do seu próprio processo de ponte e de painel, com pasta de dados e portas separadas, escutando apenas em `127.0.0.1`. O painel principal encaminha as chamadas para a conta escolhida no seletor do topo.
+
+No painel principal, as contas adicionais são informadas no `.env`:
+
+```ini
+PAINEL_ACCOUNT_BACKENDS_JSON={"conta-2":"http://127.0.0.1:8781"}
+PAINEL_ACCOUNT_NAMES_JSON={"principal":"Número principal","conta-2":"Segundo número"}
+```
+
+Somente endereços locais são aceitos. Estoque e financeiro são da empresa e ficam sempre no painel principal.
 
 ## Limites
 
-A criação de um terceiro espaço exige provisionar outro par de processos e diretórios; o botão usa o espaço vazio já configurado. O pareamento efetivo depende de escanear o QR no telefone. O notificador e o transcritor em segundo plano continuam lendo somente a conta principal; a adaptação deles é uma tarefa separada. O envio de arquivo de 2 GB e a entrega real por um segundo número não foram testados.
+- A imagem Docker não provisiona o segundo par de processos automaticamente.
+- A entrega real de mensagens por um segundo número ainda não foi homologada nesta distribuição.

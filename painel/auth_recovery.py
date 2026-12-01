@@ -14,6 +14,7 @@ import contextlib
 import base64
 from urllib.parse import urlsplit
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid
 from urllib.parse import quote
 
 _g = None
@@ -137,6 +138,8 @@ def _send(email, token=None):
     msg["Subject"] = "Teste de envio do painel WhatsApp" if token is None else "Redefinição de senha do painel WhatsApp"
     msg["From"] = sender
     msg["To"] = email
+    msg["Date"] = formatdate(localtime=True)
+    msg["Message-ID"] = make_msgid(domain=sender.rsplit("@", 1)[-1])
     if token is None:
         msg.set_content("O envio de e-mail de recuperação do painel funcionou.")
     else:

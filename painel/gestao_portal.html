@@ -128,14 +128,14 @@
         p.balance<=p.minimum?'<span class="g-alert">'+p.minimum+'</span>':String(p.minimum),
         p.cost_cents==null?'—':money(p.cost_cents),p.price_cents==null?'—':money(p.price_cents),
         can('estoque','write')?'<button type="button" class="pill g-edit-product" data-id="'+p.id+'">Editar</button>':''
-      ]))+(demos.length?'<h4>Catálogo de demonstração — Top Game Brasil</h4><p class="g-demo-banner">'+demos.length+' produtos de exemplo extraídos do catálogo público em '+escape(demos[0].captured_on)+'. Não representam mercadoria em estoque. Quantidade e custo são desconhecidos; o preço anunciado pode mudar.</p><label>Buscar no catálogo <input id="g-demo-search" type="search" placeholder="Produto ou categoria"></label><div id="g-demo-products"></div>':'')+'<h4>Movimentos recentes</h4>'+table(['Data','Produto','Quantidade','Motivo','Responsável'],(data.history||[]).map(m=>[
+      ]))+(demos.length?'<h4>Catálogo de demonstração</h4><p class="g-demo-banner">'+demos.length+' produtos de exemplo extraídos do catálogo público em '+escape(demos[0].captured_on)+'. Não representam mercadoria em estoque. Quantidade e custo são desconhecidos; o preço anunciado pode mudar.</p><label>Buscar no catálogo <input id="g-demo-search" type="search" placeholder="Produto ou categoria"></label><div id="g-demo-products"></div>':'')+'<h4>Movimentos recentes</h4>'+table(['Data','Produto','Quantidade','Motivo','Responsável'],(data.history||[]).map(m=>[
         new Date(m.created*1000).toLocaleString('pt-BR'),escape(m.sku),String(m.delta),escape(m.reason),escape(m.actor_name)]));
     if(demos.length){
       const renderDemo=()=>{
         const term=q('#g-demo-search').value.trim().toLowerCase();
         const rows=demos.filter(p=>!term||[p.name,p.category,String(p.source_id)].some(v=>String(v).toLowerCase().includes(term)));
         q('#g-demo-products').innerHTML=table(['Referência','Produto','Categoria','Preço anunciado','Fonte'],rows.map(p=>[
-          'TG-DEMO-'+p.source_id,escape(p.name),escape(p.category),p.price_cents==null?'—':money(p.price_cents),
+          'DEMO-'+p.source_id,escape(p.name),escape(p.category),p.price_cents==null?'—':money(p.price_cents),
           '<a href="'+escape(p.source_url)+'" target="_blank" rel="noopener noreferrer">Ver produto</a>'
         ]));
       };

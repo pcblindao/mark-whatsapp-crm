@@ -2088,6 +2088,10 @@ function estadoDownloadDoc(chave){
       const texto = pct === null ? "Baixando…" : `Baixando ${pct}% · ${tamanhoLegivel(enviados) || "0 B"} de ${tamanhoLegivel(total)}`;
       return {texto, titulo:"Download em andamento", ativo:true, pct, estado};
     }
+    if(estado === "fila"){
+      const pos = atual.posicao;
+      return {texto: pos ? `Na fila · posição ${pos}` : "Na fila…", titulo:"Aguardando a vez na fila de downloads", ativo:true, pct:null, estado};
+    }
     return {texto: estado === "preparando" ? "Preparando o arquivo…" : "Iniciando download…",
             titulo:"Download em andamento", ativo:true, pct:null, estado};
   }
@@ -3434,15 +3438,15 @@ $("#bt-integracoes").onclick = async () => { await carregarIA(); const c = iaCfg
       <label class="ia-lab">Modelo</label><select id="ia-modelo">${opts(c.modelos[prov] || [], pc.modelo)}</select>
       <div class="ia-acoes"><button type="button" class="pill" id="ia-testar">${luc("zap", 14)} Testar conexão</button>${pc.chave ? `<button type="button" class="pill" id="ia-remover">Desconectar</button>` : ""}</div>`;
     $("#ia-testar").onclick = async () => { const t = $("#ia-teste"); t.className = "ia-teste"; t.textContent = "Testando…";
-      try { const d = {provedor: prov}; d["chave_" + prov] = $("#ia-chave").value.trim(); d["modelo_" + prov] = $("#ia-modelo").value; await post("/api/ia/salvar", d);
-        const r = await post("/api/ia/testar", {}); t.className = "ia-teste ok"; t.textContent = "✓ " + r.texto; await carregarIA(); }
+      try { const d = {provedor: prov, manter_provedor: true}; d["chave_" + prov] = $("#ia-chave").value.trim(); d["modelo_" + prov] = $("#ia-modelo").value; await post("/api/ia/salvar", d);
+        const r = await post("/api/ia/testar", {provedor: prov}); t.className = "ia-teste ok"; t.textContent = "✓ " + r.texto; await carregarIA(); }
       catch(e){ t.className = "ia-teste erro"; t.textContent = e.message; } };
-    const rm = $("#ia-remover"); if(rm) rm.onclick = async () => { const d = {provedor: ""}; d["chave_" + prov] = "-"; await post("/api/ia/salvar", d); await carregarIA(); fecharDlg2(); toast("Integração desconectada", "ok"); }; };
+    const rm = $("#ia-remover"); if(rm) rm.onclick = async () => { const d = {provedor: "", manter_provedor: prov !== c.provedor}; d["chave_" + prov] = "-"; await post("/api/ia/salvar", d); await carregarIA(); fecharDlg2(); toast("Integração desconectada", "ok"); }; };
   document.querySelectorAll('input[name="ia-prov"]').forEach(r => r.onchange = campos); campos(); };
 // ✨ sugerir resposta: escreve um rascunho na caixa (não envia)
 $("#bt-ia").onclick = async () => { const jid = st.jid; if(!jid) return; const bt = $("#bt-ia"), t = $("#texto");
   const orientacao = t.value.trim(); bt.disabled = true; bt.classList.add("pensando");
-  try { const r = await post("/api/ia/sugerir", {jid, orientacao}); if(st.jid !== jid) return;
+  try { const r = await post("/api/ia/sugerir", {jid, orientacao, personalidade: localStorage.getItem(chaveEstiloResposta) || ""}); if(st.jid !== jid) return;
     t.value = r.texto; ajustarTexto(); t.focus(); t.setSelectionRange(t.value.length, t.value.length); t.dispatchEvent(new Event("input"));
     toast("Sugestão da IA na caixa — revise antes de enviar", "ok"); }
   catch(e){ toast(e.message, "erro"); } finally { bt.disabled = false; bt.classList.remove("pensando"); } };
@@ -5629,7 +5633,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
   function desenharVars(){ const ed = CP.ed, n = ed.variacoes.length;
     $("#cp-vars").innerHTML = ed.variacoes.map((v, i) => `<div class="cp-var"><div class="cp-var-cab"><b>${n > 1 ? "Variação " + (i + 1) : "Texto do anúncio"}</b>
       <button type="button" class="bt" data-emo="${i}" title="Emojis">${luc("smile", 18)}</button>${n > 1 ? `<button type="button" class="bt" data-rm="${i}" title="Tirar esta variação">${luc("trash-2", 17)}</button>` : ""}</div>
-      <textarea data-var="${i}" rows="5" maxlength="4000" placeholder="Ex.: Vendo itens Shaiya, chama no privado"></textarea><div class="cp-emojis" data-emos="${i}" hidden>${EMOJIS_RAP.map(x => `<button type="button" data-ins="${x}">${x}</button>`).join("")}</div></div>`).join("");
+      <textarea data-var="${i}" rows="5" maxlength="4000" placeholder="Ex.: Promoção da semana, chama no privado"></textarea><div class="cp-emojis" data-emos="${i}" hidden>${EMOJIS_RAP.map(x => `<button type="button" data-ins="${x}">${x}</button>`).join("")}</div></div>`).join("");
     document.querySelectorAll("#cp-vars textarea").forEach((t, i) => { t.value = ed.variacoes[i] || ""; });
     $("#cp-vars").onclick = e => { const em = e.target.closest("[data-emo]"); if(em){ const p = $(`#cp-vars [data-emos="${em.dataset.emo}"]`); p.hidden = !p.hidden; return; }
       const rm = e.target.closest("[data-rm]"); if(rm){ lerVars(); ed.variacoes.splice(+rm.dataset.rm, 1); CP.sujo = true; desenharVars(); return; }
@@ -8489,12 +8493,12 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     if(!s || (s.success === false && !s.conectado)){ box.innerHTML = `<div class="co-msg erro">${esc((s && s.erro) || "Não deu para consultar a conta.")}</div>${extra}`; return; }
     if(!s.instalado){ box.innerHTML = `<div class="co-msg erro">O login por conta não está instalado neste servidor.</div>${extra}`; return; }
     if(s.conectado){
-      box.innerHTML = `<div class="co-ok">${luc("user-check", 20)}<span><b>Conta OpenAI conectada</b><small>${s.erro ? "Falha ao sair: " + esc(s.erro) : s.provedor === "chatgpt" ? "Em uso: correção, sugestões e resumos usam o seu plano." : "Conectada, mas não está em uso. Clique em Salvar para usar."}</small></span></div>
+      box.innerHTML = `<div class="co-ok">${luc("user-check", 20)}<span><b>Conta OpenAI conectada</b><small>${s.erro ? "Falha ao sair: " + esc(s.erro) : s.provedor === "chatgpt" ? "Em uso: correção, sugestões e resumos usam o seu plano." : "Conectada. Para usar, escolha acima como IA em uso ou reserva."}</small></span></div>
         <div class="ia-acoes"><button type="button" class="pill" id="co-testar">${luc("zap", 14)} Testar</button><button type="button" class="pill" id="co-sair">Sair da conta</button></div>
         <p class="co-nota">Áudios: a transcrição não usa o plano do ChatGPT (a OpenAI não libera). Correção e sugestões podem levar alguns segundos a mais que pela chave de API.</p>${extra}`;
       document.getElementById("co-sair").onclick = async () => { if(!confirm("Sair da conta OpenAI neste painel?")) return; const s = await post("/api/ia/conta", {acao: "sair"}).catch(async e => ({...(await status()), success: false, erro: e.message})); pintar(s); if(s && s.success && !s.conectado) toast("Conta OpenAI desconectada", "ok"); else if(s && s.conectado) toast("A conta OpenAI continua conectada", "erro"); if(typeof carregarIA === "function") carregarIA(); };
       document.getElementById("co-testar").onclick = async () => { const t = document.getElementById("ia-teste"); if(t){ t.className = "ia-teste"; t.textContent = "Testando (pode levar uns segundos)…"; }
-        try { await post("/api/ia/conta", {acao: "usar"}); const r = await post("/api/ia/testar", {}); if(t){ t.className = "ia-teste ok"; t.textContent = "✓ " + r.texto; } if(typeof carregarIA === "function") carregarIA(); }
+        try { const r = await post("/api/ia/testar", {provedor: "chatgpt"}); if(t){ t.className = "ia-teste ok"; t.textContent = "✓ " + r.texto; } if(typeof carregarIA === "function") carregarIA(); }
         catch(e){ if(t){ t.className = "ia-teste erro"; t.textContent = e.message; } } };
       parar(); return; }
     if(s.em_andamento && s.codigo){
@@ -8563,12 +8567,12 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     if(!s || s.success === false){ box.innerHTML = `<div class="co-msg erro">${esc((s && s.erro) || "Não deu para consultar a conta.")}</div>${extra}`; return; }
     if(!s.instalado){ box.innerHTML = `<div class="co-msg erro">O login por conta Claude não está instalado neste servidor.</div>${extra}`; return; }
     if(s.conectado){
-      box.innerHTML = `<div class="co-ok">${luc("user-check", 20)}<span><b>Conta Claude conectada</b><small>${s.provedor === "claude_conta" ? "Em uso: correção, sugestões e resumos usam o seu plano do Claude." : "Conectada, mas não está em uso. Clique em Salvar para usar."}</small></span></div>
+      box.innerHTML = `<div class="co-ok">${luc("user-check", 20)}<span><b>Conta Claude conectada</b><small>${s.provedor === "claude_conta" ? "Em uso: correção, sugestões e resumos usam o seu plano do Claude." : "Conectada. Para usar, escolha acima como IA em uso ou reserva."}</small></span></div>
         <div class="ia-acoes"><button type="button" class="pill" id="cc-testar">${luc("zap", 14)} Testar</button><button type="button" class="pill" id="cc-sair">Sair da conta</button></div>
         <p class="co-nota">O acesso vale 1 ano e fica guardado só no servidor. Áudios não usam o Claude (ele não transcreve áudio).</p>${extra}`;
       document.getElementById("cc-sair").onclick = async () => { if(!confirm("Sair da conta Claude neste painel?")) return; pintar(await post("/api/ia/conta-claude", {acao: "sair"}).catch(e => ({success: false, erro: e.message}))); if(typeof carregarIA === "function") carregarIA(); };
       document.getElementById("cc-testar").onclick = async () => { const t = document.getElementById("ia-teste"); if(t){ t.className = "ia-teste"; t.textContent = "Testando (pode levar uns segundos)…"; }
-        try { await post("/api/ia/conta-claude", {acao: "usar"}); const r = await post("/api/ia/testar", {}); if(t){ t.className = "ia-teste ok"; t.textContent = "✓ " + r.texto; } if(typeof carregarIA === "function") carregarIA(); }
+        try { const r = await post("/api/ia/testar", {provedor: "claude_conta"}); if(t){ t.className = "ia-teste ok"; t.textContent = "✓ " + r.texto; } if(typeof carregarIA === "function") carregarIA(); }
         catch(e){ if(t){ t.className = "ia-teste erro"; t.textContent = e.message; } } };
       return; }
     if(s.em_andamento && s.url){
@@ -8605,6 +8609,67 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
   };
 })();
 </script>
+<script id="ia-escolha">
+// [ia-escolha] Escolha de qual IA é usada e qual entra de reserva.
+(() => {
+  const bt = document.getElementById("bt-integracoes"); if(!bt || typeof bt.onclick !== "function") return;
+  const cfg = () => (typeof iaCfg !== "undefined" && iaCfg) || {};
+  let mexeu = false;
+  const el = id => document.getElementById(id);
+  function opcoes(atual, vazio){
+    return `<option value="">${esc(vazio)}</option>` + (cfg().opcoes || []).map(o =>
+      `<option value="${esc(o.id)}"${o.id === atual ? " selected" : ""}${o.conectada ? "" : " disabled"}>${esc(o.nome)}${o.conectada ? "" : " — não conectada"}</option>`).join("");
+  }
+  function nota(){
+    const p = el("ia-principal"), r = el("ia-reserva"), n = el("ia-escolha-nota"); if(!p || !r || !n) return;
+    [...r.options].forEach(o => { const dados = (cfg().opcoes || []).find(x => x.id === o.value); if(dados) o.disabled = !dados.conectada || o.value === p.value; });
+    if(r.value && r.value === p.value) r.value = "";
+    const nome = s => s.options[s.selectedIndex].textContent;
+    n.textContent = !p.value ? "Nenhuma IA escolhida: sugestões e resumos ficam desligados."
+      : r.value ? `Usa ${nome(p)}. Se ela falhar, usa ${nome(r)} automaticamente.` : `Usa ${nome(p)}. Sem reserva: se ela falhar, aparece o erro.`;
+  }
+  function desenhar(){
+    const p = el("ia-principal"), r = el("ia-reserva"); if(!p || !r) return;
+    const vp = mexeu ? p.value : (cfg().provedor || ""), vr = mexeu ? r.value : (cfg().reserva || "");
+    p.innerHTML = opcoes(vp, "Nenhuma"); r.innerHTML = opcoes(vr, "Sem reserva"); nota();
+  }
+  if(typeof carregarIA === "function"){ const carregar = carregarIA; carregarIA = async function(){ await carregar(); desenhar(); }; }
+  const orig = bt.onclick;
+  bt.onclick = async function(ev){
+    await orig.call(this, ev);
+    const cards = document.querySelector("#dlg2-corpo .ia-cards"); if(!cards || el("ia-principal")) return;
+    mexeu = false;
+    const u = cfg().ultima_reserva || {};
+    const box = document.createElement("div"); box.className = "ia-escolha";
+    box.innerHTML = `<label class="ia-lab" for="ia-principal">IA em uso</label><select id="ia-principal"></select>
+      <label class="ia-lab" for="ia-reserva">Reserva, se a primeira falhar</label><select id="ia-reserva"></select>
+      <p id="ia-escolha-nota" class="co-nota"></p>
+      ${u.quando ? `<p class="co-nota">A reserva entrou em ${esc(u.quando)}: ${esc(u.de)} falhou (${esc(u.motivo)}) e ${esc(u.para)} respondeu.</p>` : ""}
+      <div class="ia-conexoes">Conexões (clique para conectar, testar ou sair)</div>`;
+    cards.before(box); desenhar();
+    box.addEventListener("change", () => { mexeu = true; nota(); });
+    dlg2Acao = async () => {
+      let principal = el("ia-principal").value; const reserva = el("ia-reserva").value;
+      const marcado = (document.querySelector('input[name="ia-prov"]:checked') || {}).value || "";
+      const chave = (el("ia-chave") && el("ia-chave").value.trim()) || "";
+      if(["claude", "openai", "qwen"].includes(marcado) && el("ia-modelo")){
+        const d = {provedor: marcado, manter_provedor: true}; d["chave_" + marcado] = chave; d["modelo_" + marcado] = el("ia-modelo").value;
+        await post("/api/ia/salvar", d);
+        if(!principal && chave && !mexeu) principal = marcado;
+      }
+      await post("/api/ia/escolha", {principal, reserva});
+      await carregarIA(); toast(principal ? "Escolha da IA salva" : "IA desligada", "ok");
+    };
+  };
+})();
+</script>
+<style id="estilo-ia-escolha">
+.ia-escolha{display:flex;flex-direction:column;margin-bottom:12px}
+.ia-escolha select{width:100%;box-sizing:border-box;min-height:40px;padding:6px 10px;border-radius:10px;border:1.5px solid var(--borda);background:var(--sel);color:var(--texto);font:inherit;font-size:14px}
+.ia-escolha .co-nota{margin-top:6px}
+.ia-conexoes{margin-top:12px;font-size:12.5px;color:var(--sub);font-weight:600}
+</style>
+
 <style id="estilo-conta-claude">
 .ia-cards.cc-4{grid-template-columns:repeat(2,1fr)}
 @media (max-width:520px){.ia-cards.cc-4{grid-template-columns:1fr}}
@@ -8756,14 +8821,14 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
         p.balance<=p.minimum?'<span class="g-alert">'+p.minimum+'</span>':String(p.minimum),
         p.cost_cents==null?'—':money(p.cost_cents),p.price_cents==null?'—':money(p.price_cents),
         can('estoque','write')?'<button type="button" class="pill g-edit-product" data-id="'+p.id+'">Editar</button>':''
-      ]))+(demos.length?'<h4>Catálogo de demonstração — Top Game Brasil</h4><p class="g-demo-banner">'+demos.length+' produtos de exemplo extraídos do catálogo público em '+escape(demos[0].captured_on)+'. Não representam mercadoria em estoque. Quantidade e custo são desconhecidos; o preço anunciado pode mudar.</p><label>Buscar no catálogo <input id="g-demo-search" type="search" placeholder="Produto ou categoria"></label><div id="g-demo-products"></div>':'')+'<h4>Movimentos recentes</h4>'+table(['Data','Produto','Quantidade','Motivo','Responsável'],(data.history||[]).map(m=>[
+      ]))+(demos.length?'<h4>Catálogo de demonstração</h4><p class="g-demo-banner">'+demos.length+' produtos de exemplo extraídos do catálogo público em '+escape(demos[0].captured_on)+'. Não representam mercadoria em estoque. Quantidade e custo são desconhecidos; o preço anunciado pode mudar.</p><label>Buscar no catálogo <input id="g-demo-search" type="search" placeholder="Produto ou categoria"></label><div id="g-demo-products"></div>':'')+'<h4>Movimentos recentes</h4>'+table(['Data','Produto','Quantidade','Motivo','Responsável'],(data.history||[]).map(m=>[
         new Date(m.created*1000).toLocaleString('pt-BR'),escape(m.sku),String(m.delta),escape(m.reason),escape(m.actor_name)]));
     if(demos.length){
       const renderDemo=()=>{
         const term=q('#g-demo-search').value.trim().toLowerCase();
         const rows=demos.filter(p=>!term||[p.name,p.category,String(p.source_id)].some(v=>String(v).toLowerCase().includes(term)));
         q('#g-demo-products').innerHTML=table(['Referência','Produto','Categoria','Preço anunciado','Fonte'],rows.map(p=>[
-          'TG-DEMO-'+p.source_id,escape(p.name),escape(p.category),p.price_cents==null?'—':money(p.price_cents),
+          'DEMO-'+p.source_id,escape(p.name),escape(p.category),p.price_cents==null?'—':money(p.price_cents),
           '<a href="'+escape(p.source_url)+'" target="_blank" rel="noopener noreferrer">Ver produto</a>'
         ]));
       };

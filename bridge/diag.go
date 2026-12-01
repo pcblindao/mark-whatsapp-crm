@@ -75,7 +75,7 @@ func handleDeleteForMe(store *MessageStore, v *events.DeleteForMe) {
 	}
 }
 
-// editTestChat: while edits are not verified, they are only allowed in Marcos's own chat and the "Arquivos" group.
+// editTestChat: while edits are not verified, they are only allowed in the operator's own chat and the "Arquivos" group.
 func editTestChat(own bool, j types.JID) bool {
 	return own
 }

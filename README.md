@@ -1,50 +1,307 @@
 # Mark WhatsApp CRM
 
-**Atendimento no WhatsApp e gestão de clientes no seu servidor.**
+**WhatsApp, CRM, estoque e financeiro no seu próprio servidor.**
 
-Criado por **Marcos Roberto**. Distribuição gratuita. VPS e serviços de IA contratados pelo instalador podem ter custos próprios.
+Criado por **Marcos Roberto**. Distribuição gratuita. A VPS, o domínio e os serviços de IA que você contratar têm custo próprio.
 
-## Recursos
+> **Projeto em melhoria constante.** Recursos são adicionados e ajustados com frequência. Faça [backup](#backup-e-atualização) antes de atualizar e leia as [limitações atuais](#limitações-atuais).
 
-- Conversas, contatos, arquivos, etiquetas e respostas rápidas.
-- Mensagens agendadas e acompanhamento de conversas.
-- CRM: ficha do cliente vinculada à conversa, origem e responsável.
-- Funil configurável: criar, renomear, ordenar e colorir colunas, definir ganho/perda, arrastar oportunidades, previsão e motivo de perda.
-- Produtos e serviços; propostas com itens, quantidades, desconto, validade, status e impressão em PDF pelo navegador.
-- Tarefas com prazos, prioridades, conclusão e reabertura; atividades de ligação, reunião e retorno.
-- Visão geral e relatórios por responsável, conversão e valores do funil.
-- Busca, filtros, CSV de clientes e exportação, arquivamento com restauração e histórico.
-- Campos personalizados por módulo: texto, número, data, lista e sim/não; obrigatoriedade e desativação sem apagar valores.
-- Configurações de empresa, validade e condições padrão das propostas.
-- Tema claro/escuro/automático compartilhado com o WhatsApp.
-- Ficha CRM dentro da conversa, oportunidades e tarefas do cliente, registro rápido de notas.
-- Conversa dentro do CRM, atualização de mensagens e envio manual de texto pelo canal existente.
-- Integrações existentes de IA para sugestões, resumos e correção de mensagens.
+![Funil de vendas](docs/img/funil.jpg)
 
-O cadastro e motor de agentes de atendimento automático ainda estão em planejamento. Consulte [a análise de implementação](docs/ARQUITETURA-IA.md).
+*As imagens desta página usam dados fictícios.*
 
-## Instalar na VPS
+## Sumário
 
-Requer Linux com Docker Engine e Docker Compose. O provedor da VPS é livre. A primeira compilação precisa de internet e espaço para imagens e dependências. Esta versão inicial ainda precisa concluir a homologação em VPS limpa; não há garantia de compatibilidade com toda distribuição ou arquitetura.
+- [O que o sistema faz](#o-que-o-sistema-faz)
+- [Requisitos](#requisitos)
+- [Onde hospedar](#onde-hospedar)
+- [Instalação passo a passo](#instalação-passo-a-passo)
+- [Domínio próprio com HTTPS](#domínio-próprio-com-https)
+- [Configuração](#configuração)
+- [Usuários de estoque e financeiro](#usuários-de-estoque-e-financeiro)
+- [Inteligência artificial](#inteligência-artificial)
+- [API e webhooks](#api-e-webhooks)
+- [Backup e atualização](#backup-e-atualização)
+- [Problemas comuns](#problemas-comuns)
+- [Limitações atuais](#limitações-atuais)
+- [Segurança e uso responsável](#segurança-e-uso-responsável)
+- [Implementação sob medida](#implementação-sob-medida)
+- [Autoria, créditos e licença](#autoria-créditos-e-licença)
+
+## O que o sistema faz
+
+### WhatsApp
+
+- Conversas, grupos, contatos, arquivos, figurinhas e agenda de contatos.
+- Etiquetas (manuais e por regras), favoritas, respostas rápidas e busca.
+- Mensagens agendadas, rascunhos para aprovação e fila de downloads de documentos.
+- Programação de mensagens em grupos, sequências de retorno e acompanhamento de orçamento. São envios automáticos: só funcionam quando você cria e liga.
+- Indicadores de tempo de resposta, clientes esperando retorno e relatório do dia.
+
+### CRM
+
+- Ficha do cliente ligada à conversa, com origem e responsável.
+- Funil configurável: criar, renomear, ordenar e colorir etapas, arrastar oportunidades, registrar ganho, perda e motivo.
+- Produtos e serviços; propostas com itens, desconto, validade, situação e impressão em PDF pelo navegador.
+- Tarefas, atividades, relatórios, histórico, arquivamento com restauração, importação e exportação CSV.
+- Campos personalizados (texto, número, data, lista, sim/não).
+
+### Estoque
+
+![Estoque](docs/img/estoque.jpg)
+
+- Cadastro de produtos com SKU, unidade, depósito, categoria, fornecedor, código de barras, custo, preço e estoque mínimo.
+- Entradas e saídas com motivo, sem permitir saldo negativo, e conferência de contagem física.
+- Alerta de estoque mínimo, sugestão de reposição, valor em estoque a custo e histórico recente.
+
+### Financeiro
+
+![Financeiro](docs/img/financeiro.jpg)
+
+- Contas a pagar e a receber, parcelamento em até 24 vezes e categorias.
+- Baixa total ou parcial com data, forma de pagamento e observação.
+- Vencidos, vencimentos em 7 dias, fluxo mensal previsto e realizado.
+- Consulta por pergunta sobre estoque e financeiro, respondida com os dados cadastrados.
+
+### Plataforma
+
+- Login com e-mail e senha, recuperação de senha por e-mail (com o seu SMTP).
+- Usuários com permissão separada para estoque e financeiro.
+- Chaves de API por módulo e webhooks assinados.
+- Tema claro, escuro ou automático.
+
+## Requisitos
+
+| Item | Recomendação |
+| --- | --- |
+| Servidor | VPS Linux 64 bits (x86_64), por exemplo Ubuntu LTS |
+| Programas | `git`, [Docker Engine](https://docs.docker.com/engine/install/) e o plugin [Docker Compose](https://docs.docker.com/compose/install/linux/) |
+| Memória | 2 GB ou mais (a compilação consome bem mais que o uso diário) |
+| Disco | 10 GB livres ou mais, além do espaço para as mídias das conversas |
+| Rede | Internet liberada para compilar e para conectar ao WhatsApp |
+| WhatsApp | Um celular com o número que será conectado |
+| Domínio | Opcional, para acessar sem túnel SSH |
+
+## Onde hospedar
+
+Funciona em qualquer provedor de VPS. Se for contratar, use o meu link da **Hostinger**:
+
+**https://www.hostinger.com/br?REFERRALCODE=1MARCOSROBE85**
+
+É um link de indicação: você pode receber desconto e eu posso receber uma comissão, o que ajuda a manter o projeto. Escolha um plano **VPS** (não a hospedagem de sites) com Ubuntu LTS.
+
+## Instalação passo a passo
+
+Os comandos abaixo são executados no servidor, conectado por SSH.
+
+**1. Instale o Docker e o Compose** seguindo a [documentação oficial](https://docs.docker.com/engine/install/) da sua distribuição. Confira:
+
+```bash
+docker --version
+docker compose version
+```
+
+**2. Baixe o projeto:**
 
 ```bash
 git clone https://github.com/pcblindao/mark-whatsapp-crm.git
 cd mark-whatsapp-crm
+```
+
+**3. Instale:**
+
+```bash
 bash install.sh
 ```
 
-Depois siga [acesso, senha e conexão do WhatsApp](docs/INSTALACAO.md). Para abrir o CRM, acesse `/crm` após entrar.
+O instalador pergunta o **e-mail que você usará para entrar**, cria o arquivo `.env`, gera a chave dos webhooks e compila o sistema. A primeira compilação leva alguns minutos.
 
-## Estado do projeto
+Sem terminal interativo, informe o e-mail no próprio comando:
 
-Versão inicial de desenvolvimento. O CRM usa uma instalação e uma equipe com acesso compartilhado; usuários e permissões individuais ainda não estão implementados. A ficha permite abrir a conversa vinculada no WhatsApp. O cadastro de responsáveis organiza atribuições; não cria logins individuais. A operação de contas adicionais permanece em homologação e não está pronta para produção; veja [MULTI-CONTA](docs/MULTI-CONTA.md).
+```bash
+PAINEL_LOGIN_EMAIL=voce@seudominio.com bash install.sh
+```
 
-A integração WhatsApp usa uma ponte baseada em whatsmeow, sem afiliação à Meta. A disponibilidade depende do protocolo do WhatsApp.
+**4. Veja a senha inicial:**
 
-## Autoria e créditos
+```bash
+docker compose exec crm cat /data/WhatsApp-Assistente/painel/ACESSO.txt
+```
 
-**Marcos Roberto — criador do Mark WhatsApp CRM.**
+**5. Abra o painel.** A porta 8780 só responde dentro do servidor. No **seu computador**, abra um túnel e deixe a janela aberta:
 
-A ponte deriva de [whatsapp-mcp](https://github.com/lharries/whatsapp-mcp), de Luke Harries. A licença original está preservada em `licenses/whatsapp-mcp-MIT.txt`. Dependências mantêm suas próprias licenças.
+```bash
+ssh -L 8780:127.0.0.1:8780 usuario@IP_DA_VPS
+```
 
-Código original do Mark WhatsApp CRM: uso gratuito, conforme [LICENSE](LICENSE).
+Acesse `https://localhost:8780`. O navegador avisa sobre o certificado, que é criado pelo próprio painel: clique em *Avançado* e *Continuar*. Entre com o e-mail e a senha.
+
+**6. Conecte o WhatsApp:** clique em **Escanear QR code** e, no celular, abra *WhatsApp > Aparelhos conectados > Conectar um aparelho*. A sincronização do histórico depende do WhatsApp e pode demorar.
+
+O CRM fica em `/crm` e o estoque e financeiro em `/gestao`.
+
+**7. Troque a senha** em *Configurações > Acesso pela rede*, ou pelo terminal:
+
+```bash
+docker compose exec crm python /data/WhatsApp-Assistente/painel/server.py --nova-senha "SUA-SENHA-LONGA"
+```
+
+## Domínio próprio com HTTPS
+
+1. Crie um registro DNS do tipo A apontando, por exemplo, `crm.seudominio.com` para o IP da VPS.
+2. Edite o `.env`:
+
+```ini
+CRM_DOMAIN=crm.seudominio.com
+CRM_PROXY_CONFIAVEL=1
+```
+
+3. Aplique: `docker compose up -d`
+4. Coloque um proxy HTTPS na frente. Com o [Caddy](https://caddyserver.com/docs/install) instalado no servidor, o `/etc/caddy/Caddyfile` fica assim:
+
+```caddy
+crm.seudominio.com {
+    reverse_proxy 127.0.0.1:8780 {
+        flush_interval -1
+    }
+}
+```
+
+5. Recarregue: `sudo systemctl reload caddy`. Libere as portas 80 e 443 no firewall e **não** libere a 8780.
+
+Outro proxy (Nginx, Nginx Proxy Manager, Traefik) também serve, desde que mantenha o cabeçalho `Host`, envie `X-Forwarded-For` e `X-Forwarded-Proto: https`, não use buffer (as atualizações são em tempo real) e aceite arquivos grandes se você for enviar anexos pelo painel.
+
+Com `CRM_DOMAIN` preenchido, o painel passa a atender somente por esse endereço; o HTTPS é responsabilidade do proxy.
+
+Marque `CRM_PROXY_CONFIAVEL=1` apenas quando o proxy for seu. Sem isso, a API não aceita chamadas pelo domínio.
+
+## Configuração
+
+Variáveis do arquivo `.env` (depois de alterar, rode `docker compose up -d`):
+
+| Variável | Para que serve | Padrão |
+| --- | --- | --- |
+| `PAINEL_LOGIN_EMAIL` | E-mail de acesso, aplicado quando ainda não há um cadastrado | perguntado na instalação |
+| `PANEL_WEBHOOK_MASTER_KEY` | Assina os webhooks. Não troque depois de criar webhooks | gerada na instalação |
+| `CRM_DOMAIN` | Domínio público do painel | vazio (acesso por túnel) |
+| `CRM_PROXY_CONFIAVEL` | `1` quando há um proxy HTTPS seu na frente | vazio |
+| `CRM_PORT` | Porta no servidor. Se mudar, faça o túnel como `-L 8780:127.0.0.1:NOVA_PORTA` | `8780` |
+| `TZ` | Fuso horário | `America/Sao_Paulo` |
+
+Para trocar o e-mail de acesso depois:
+
+```bash
+docker compose exec crm python /data/WhatsApp-Assistente/painel/server.py --definir-email voce@seudominio.com
+```
+
+Pela própria tela de configurações você ajusta empresa, etapas do funil, campos personalizados, avisos, e-mail de recuperação (SMTP), integrações de IA e API.
+
+## Usuários de estoque e financeiro
+
+Quem entra com o login principal é administrador. Para criar um usuário com acesso somente a estoque e/ou financeiro:
+
+```bash
+docker compose exec -w /data/WhatsApp-Assistente/painel crm \
+  python manage_gestao_users.py maria '{"estoque":["write"],"financeiro":["read"]}'
+```
+
+O comando pede uma senha de pelo menos 12 caracteres. Permissões disponíveis: `read`, `write` e `admin`. O usuário entra em `/gestao`.
+
+O CRM e o WhatsApp usam o acesso principal, compartilhado pela equipe.
+
+## Inteligência artificial
+
+Opcional. Serve para sugerir respostas, resumir e corrigir mensagens e responder perguntas sobre o seu atendimento. A IA **não envia mensagens sozinha**.
+
+No painel, abra as integrações de IA e conecte um provedor com a **sua chave de API**: Claude (Anthropic), OpenAI ou Qwen (Alibaba). Cada provedor cobra pelo uso.
+
+Você escolhe a **IA em uso** e uma **reserva**, usada automaticamente se a primeira falhar.
+
+Ao usar a IA, trechos das conversas são enviados ao provedor escolhido. Avalie isso antes de ativar, especialmente quanto à LGPD.
+
+O login com conta de assinatura (ChatGPT ou Claude) exige programas externos que a imagem Docker não inclui. A transcrição de áudios e a leitura de documentos anexados à IA também dependem de componentes que não vêm nesta instalação.
+
+## API e webhooks
+
+- **API REST** em `/api/v1/` para conversas, CRM, estoque e financeiro, com chaves por módulo (leitura ou escrita), válidas por 90 dias.
+- **Webhooks** assinados com HMAC-SHA256: `conversas.sent`, `crm.updated`, `estoque.created`, `estoque.movement`, `financeiro.created` e `financeiro.settled`.
+
+Crie chaves e webhooks em *Configurações > API e Webhooks*.
+
+```bash
+curl -H "Authorization: Bearer SUA_CHAVE" https://crm.seudominio.com/api/v1/estoque
+```
+
+Endereços, campos, exemplos e verificação de assinatura: **[documentação da API](docs/API.md)**.
+
+## Backup e atualização
+
+Todos os dados (conversas, sessão do WhatsApp, CRM, estoque, financeiro, senhas e chaves) ficam no volume `mark-whatsapp-crm_crm_data`. Guarde também o arquivo `.env`.
+
+Backup, com o sistema parado:
+
+```bash
+docker compose stop
+docker run --rm -v mark-whatsapp-crm_crm_data:/data -v "$PWD":/saida debian:bookworm-slim \
+  tar -czf /saida/backup-crm.tar.gz -C /data .
+docker compose start
+```
+
+Esse arquivo dá acesso ao seu WhatsApp: guarde em local seguro e não compartilhe.
+
+Atualização, depois do backup:
+
+```bash
+git pull --ff-only
+bash install.sh
+```
+
+**Nunca** use `docker compose down -v`: o `-v` apaga todos os dados.
+
+## Problemas comuns
+
+```bash
+docker compose ps
+docker compose logs --tail=100
+docker compose exec crm tail -n 60 /data/painel-error.log
+docker compose exec crm tail -n 60 /data/bridge.log
+```
+
+| Sintoma | O que conferir |
+| --- | --- |
+| A página não abre | O túnel SSH está aberto? O container aparece como `Up` em `docker compose ps`? |
+| "Dados de acesso incorretos" | Confira o e-mail e a senha; após 5 erros, aguarde 15 minutos |
+| Abre pelo túnel, mas não pelo domínio | `CRM_DOMAIN` igual ao endereço digitado e proxy enviando `Host` e `X-Forwarded-Proto` |
+| API responde "requer HTTPS e proxy confiável" | `CRM_PROXY_CONFIAVEL=1` no `.env` |
+| QR code expirou | Gere outro em **Escanear QR code** |
+
+## Limitações atuais
+
+- Uma empresa por instalação. Usuários individuais existem para estoque e financeiro; CRM e WhatsApp compartilham o acesso principal.
+- Estoque com um depósito por produto e quantidades inteiras; sem estorno de movimento nem ligação automática entre estoque e financeiro.
+- Financeiro sem edição de lançamento, estorno de baixa, contas bancárias, recorrência ou exportação. Não substitui contabilidade nem emite nota fiscal.
+- Webhooks de estoque e financeiro disparam para operações feitas pela API, não pelas telas.
+- A instalação Docker configura **um** número. O uso de [vários números](docs/MULTI-CONTA.md) está em homologação e exige configuração manual.
+- O cadastro de agentes de atendimento automático ainda não existe.
+- A instalação foi testada com Docker em Linux x86_64. Outras arquiteturas não foram verificadas.
+
+## Segurança e uso responsável
+
+- A conexão usa uma ponte não oficial baseada em [whatsmeow](https://github.com/tulir/whatsmeow), **sem afiliação ou aprovação da Meta**. O WhatsApp pode limitar ou banir números, principalmente em envios em massa ou para quem não pediu contato. O funcionamento depende do protocolo do WhatsApp e pode parar após mudanças dele.
+- Envie mensagens apenas para quem autorizou e cumpra a LGPD.
+- Mantenha a porta 8780 fechada para a internet, use senha longa e atualize o servidor.
+- O software é fornecido sem garantias.
+
+## Implementação sob medida
+
+Quer ajuda para instalar, adaptar ao seu negócio, integrar com outro sistema pela API ou criar um recurso novo? Para uma **implementação sob medida**, [abra uma issue](https://github.com/pcblindao/mark-whatsapp-crm/issues/new) com o título **Implementação sob medida** e descreva o que precisa.
+
+As issues também servem para relatar erros e enviar sugestões. Elas são **públicas**: não publique senhas, chaves, telefones, dados de clientes ou conversas.
+
+## Autoria, créditos e licença
+
+**Marcos Roberto**, criador do Mark WhatsApp CRM.
+
+A ponte deriva do [whatsapp-mcp](https://github.com/lharries/whatsapp-mcp), de Luke Harries; a licença original está em [`licenses/whatsapp-mcp-MIT.txt`](licenses/whatsapp-mcp-MIT.txt). As dependências mantêm suas próprias licenças.
+
+O código original do Mark WhatsApp CRM tem uso gratuito, conforme a [LICENSE](LICENSE).
