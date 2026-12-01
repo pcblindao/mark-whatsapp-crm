@@ -117,6 +117,16 @@ def _rate_ok(ip, email_hash):
     return True
 
 
+def _tls_context(host, saved):
+    """Verifica o certificado. Servidor próprio com autoassinado: confia só no arquivo indicado, para aquele host."""
+    ca = saved.get("smtp_ca_file", "")
+    if ca and host == saved.get("smtp_ca_host", ""):
+        context = ssl.create_default_context(cafile=ca)
+        context.check_hostname = False  # o certificado fixado não traz o nome do host
+        return context
+    return ssl.create_default_context()
+
+
 def _send(email, token=None):
     saved = _g.get("_cfg_painel", lambda: {})()
     host = os.environ.get("PAINEL_SMTP_HOST", saved.get("smtp_host", "")).strip()
@@ -132,7 +142,7 @@ def _send(email, token=None):
     else:
         msg.set_content("Use o link em até 30 minutos para redefinir sua senha. Ele vale uma única vez.\n\n"
                         + public + "/login#reset=" + quote(token, safe="") + "\n\nSe você não solicitou, ignore esta mensagem.")
-    context = ssl.create_default_context()
+    context = _tls_context(host, saved)
     if port == 465:
         connection = smtplib.SMTP_SSL(host, port, timeout=8, context=context)
     else:
