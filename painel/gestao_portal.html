@@ -35,6 +35,24 @@
 #gestao-modal #g-status.g-error{color:var(--erro)}
 #gestao-modal .g-empty{color:var(--sub);font-size:13px}
 #gestao-modal .g-demo-banner{padding:12px 14px;border:1px solid #b68a26;border-radius:10px;background:#fff4d9;color:#593f00;margin:14px 0;font-weight:600}
+#gestao-modal .g-wrap{display:inline-block;white-space:normal;min-width:260px;max-width:520px}
+#gestao-modal .g-subtabs{border-bottom:1px solid var(--borda);padding-bottom:10px}
+#gestao-modal .g-subtabs button.on{background:var(--verde);color:white;border-color:var(--verde)}
+#gestao-modal .g-filters label{display:flex;align-items:center;gap:6px}
+#gestao-modal .g-filters input,#gestao-modal .g-filters select{padding:8px;border:1px solid var(--borda);border-radius:8px;background:var(--painel);color:var(--texto)}
+#gestao-modal form.g-form textarea{width:100%;box-sizing:border-box;padding:9px;font:inherit;background:var(--painel);color:var(--texto);border:1px solid var(--borda);border-radius:8px}
+#gestao-modal form.g-form label.g-check{display:flex;align-items:center;gap:8px}
+#gestao-modal form.g-form label.g-check input{width:auto}
+#gestao-modal .g-box{border:1px dashed var(--borda);border-radius:9px;padding:12px}
+#gestao-modal .g-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
+#gestao-modal .g-fields[hidden]{display:none}
+#gestao-modal .g-product{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+#gestao-modal .g-product img{max-width:180px;max-height:180px;border:1px solid var(--borda);border-radius:10px}
+#gestao-modal button:disabled{opacity:.5;cursor:default}
+#gestao-modal .g-demo-banner .pill{margin-left:10px}
+#gestao-modal .g-tag{display:inline-block;margin-left:6px;padding:1px 7px;border:1px solid #b68a26;border-radius:999px;background:#fff4d9;color:#593f00;font-size:11px}
+#gestao-modal td .pill{padding:5px 9px;font-size:12px;margin-right:4px}
+#gestao-modal #g-status:not(:empty){position:sticky;bottom:0;z-index:2;padding:10px 12px;border:1px solid var(--borda);border-radius:9px;background:var(--painel)}
 @media(max-width:650px){#gestao-modal .caixa{padding:14px}#gestao-modal form.g-form{grid-template-columns:1fr}}
 </style>
 <script>
@@ -45,7 +63,7 @@
   box.innerHTML=`<div class="caixa" role="dialog" aria-modal="true" aria-labelledby="g-title">
     <header><div><h2 id="g-title">Gestão da empresa</h2><p>Dados da empresa, independentes do número WhatsApp ativo.</p></div><button type="button" id="g-close" class="pill">Fechar</button></header>
     <form id="g-login" class="g-form" hidden><label>Usuário<input name="username" autocomplete="username" required></label><label>Senha<input name="password" type="password" autocomplete="current-password" required></label><button class="pill prim g-submit" type="submit">Entrar</button></form>
-    <div id="g-app" hidden><div class="g-tabs" role="tablist"><button type="button" class="pill" data-g-tab="estoque">Estoque</button><button type="button" class="pill" data-g-tab="financeiro">Financeiro</button><button type="button" class="pill" data-g-tab="consulta">Consultar dados</button><button type="button" class="pill" data-g-tab="acessos">Acessos</button><button type="button" class="pill" id="g-logout">Sair</button></div><div id="g-view"></div></div>
+    <div id="g-app" hidden><div class="g-tabs" role="tablist"><button type="button" class="pill" data-g-tab="estoque">Estoque</button><button type="button" class="pill" data-g-tab="financeiro">Financeiro</button><button type="button" class="pill" data-g-tab="fiscal">Nota fiscal</button><button type="button" class="pill" data-g-tab="consulta">Consultar dados</button><button type="button" class="pill" data-g-tab="acessos">Acessos</button><button type="button" class="pill" id="g-logout">Sair</button></div><div id="g-view"></div></div>
     <p id="g-status" role="status"></p></div>`;
   document.body.append(box);
   const q=s=>box.querySelector(s), qa=s=>[...box.querySelectorAll(s)];
@@ -56,7 +74,9 @@
   async function api(path,body){
     const options={cache:'no-store',credentials:'same-origin'};
     if(body!==undefined){options.method='POST';options.headers={'Content-Type':'application/json','X-Painel':'1'};options.body=JSON.stringify(body);}
-    const r=await fetch('/api/gestao/'+path,options), data=await r.json();
+    let r,data;
+    try{r=await fetch('/api/gestao/'+path,options);}catch{throw Error('Sem conexão com o painel. Confira a internet e tente de novo.');}
+    try{data=await r.json();}catch{throw Error('O painel não respondeu como esperado (código '+r.status+'). Tente de novo.');}
     if(!r.ok||data.success===false) throw Error(data.erro||'Não foi possível concluir.');
     return data;
   }
@@ -76,6 +96,7 @@
     try{
       me=await api('eu');q('#g-login').hidden=true;q('#g-app').hidden=false;
       for(const module of ['estoque','financeiro'])q(`[data-g-tab="${module}"]`).hidden=!can(module,'read');
+      q('[data-g-tab="fiscal"]').hidden=!can('financeiro','read');
       q('[data-g-tab="consulta"]').hidden=!(can('estoque','read')||can('financeiro','read'));
       const canAccess=can('estoque','admin')||can('financeiro','admin');q('[data-g-tab="acessos"]').hidden=true;
       if(active==='acessos'?!canAccess:q(`[data-g-tab="${active}"]`).hidden)active=qa('[data-g-tab]:not([hidden])')[0]?.dataset.gTab||'';
@@ -101,6 +122,7 @@
     try{
       if(tab==='estoque')await stock(view);
       else if(tab==='financeiro')await finance(view);
+      else if(tab==='fiscal')await fiscal(view);
       else if(tab==='acessos')await access(view);
       else await query(view);
     }catch(err){view.textContent='';formError(err);}
@@ -117,87 +139,498 @@
     const now=new Date();
     return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
   }
-  async function stock(view){
-    const data=await api('estoque'), products=data.products||[], low=data.low_stock||[], demos=data.demo_products||[];
-    view.innerHTML='<h3>Estoque</h3><p class="g-empty">Saldo e custo informado por produto. A avaliação não inclui produtos sem custo.</p>'+
-      '<div class="g-grid">'+[['Produtos ativos',products.length],['No mínimo ou abaixo',low.length],['Valor a custo informado',money(data.stock_value_cents||0)],['Sem custo informado',data.unpriced_count||0]].map(([k,v])=>'<div class="g-card"><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div>'+
-      '<div class="g-actions"><button type="button" class="pill" id="g-new-product">Cadastrar produto</button><button type="button" class="pill" id="g-new-move">Entrada ou saída</button><button type="button" class="pill" id="g-new-adjust">Conferir contagem</button></div><div id="g-form-area"></div><h4>Reposição sugerida</h4>'+
-      table(['SKU','Produto','Saldo','Mínimo','Sugestão'],(data.reorder||[]).map(p=>[escape(p.sku),escape(p.name),String(p.balance),String(p.minimum),String(p.suggested)]))+
-      '<h4>Produtos</h4>'+table(['SKU','Produto','Categoria','Fornecedor','Depósito','Saldo','Mínimo','Custo','Preço',''],products.map(p=>[
-        escape(p.sku),escape(p.name),escape(p.category||''),escape(p.supplier||''),escape(p.warehouse),escape(p.balance+' '+p.unit),
-        p.balance<=p.minimum?'<span class="g-alert">'+p.minimum+'</span>':String(p.minimum),
-        p.cost_cents==null?'—':money(p.cost_cents),p.price_cents==null?'—':money(p.price_cents),
-        can('estoque','write')?'<button type="button" class="pill g-edit-product" data-id="'+p.id+'">Editar</button>':''
-      ]))+(demos.length?'<h4>Catálogo de demonstração</h4><p class="g-demo-banner">'+demos.length+' produtos de exemplo extraídos do catálogo público em '+escape(demos[0].captured_on)+'. Não representam mercadoria em estoque. Quantidade e custo são desconhecidos; o preço anunciado pode mudar.</p><label>Buscar no catálogo <input id="g-demo-search" type="search" placeholder="Produto ou categoria"></label><div id="g-demo-products"></div>':'')+'<h4>Movimentos recentes</h4>'+table(['Data','Produto','Quantidade','Motivo','Responsável'],(data.history||[]).map(m=>[
-        new Date(m.created*1000).toLocaleString('pt-BR'),escape(m.sku),String(m.delta),escape(m.reason),escape(m.actor_name)]));
-    if(demos.length){
-      const renderDemo=()=>{
-        const term=q('#g-demo-search').value.trim().toLowerCase();
-        const rows=demos.filter(p=>!term||[p.name,p.category,String(p.source_id)].some(v=>String(v).toLowerCase().includes(term)));
-        q('#g-demo-products').innerHTML=table(['Referência','Produto','Categoria','Preço anunciado','Fonte'],rows.map(p=>[
-          'DEMO-'+p.source_id,escape(p.name),escape(p.category),p.price_cents==null?'—':money(p.price_cents),
-          '<a href="'+escape(p.source_url)+'" target="_blank" rel="noopener noreferrer">Ver produto</a>'
-        ]));
-      };
-      q('#g-demo-search').oninput=renderDemo;renderDemo();
-    }
-    q('#g-new-product').hidden=q('#g-new-move').hidden=q('#g-new-adjust').hidden=!can('estoque','write');
-    const productForm=p=>{
-      q('#g-form-area').innerHTML=`<form class="g-form" id="g-product-form"><label>SKU<input name="sku" maxlength="80" value="${escape(p?.sku||'')}" ${p?'readonly':''} required></label><label>Produto<input name="name" maxlength="160" value="${escape(p?.name||'')}" required></label><label>Categoria<input name="category" maxlength="80" value="${escape(p?.category||'')}"></label><label>Fornecedor<input name="supplier" maxlength="160" value="${escape(p?.supplier||'')}"></label><label>Código de barras<input name="barcode" maxlength="80" value="${escape(p?.barcode||'')}"></label><label>Unidade<input name="unit" placeholder="un, kg, caixa" maxlength="24" value="${escape(p?.unit||'')}" required></label><label>Depósito<input name="warehouse" maxlength="100" value="${escape(p?.warehouse||'')}" ${p?.balance?'readonly title="Zere o saldo antes de trocar o depósito"':''} required></label><label>Mínimo<input name="minimum" type="number" min="0" step="1" value="${p?.minimum??0}" required></label><label>Quantidade de reposição<input name="reorder_qty" type="number" min="0" step="1" value="${p?.reorder_qty??0}" required></label><label>Custo unitário (R$)<input name="cost" type="number" min="0" step="0.01" value="${p?.cost_cents==null?'':(p.cost_cents/100).toFixed(2)}"></label><label>Preço de venda (R$)<input name="price" type="number" min="0" step="0.01" value="${p?.price_cents==null?'':(p.price_cents/100).toFixed(2)}"></label><button class="pill prim g-submit">${p?'Salvar alterações':'Salvar produto'}</button></form>`;
-      q('#g-product-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;
-        try{await api('estoque',{action:p?'product_update':'product',product_id:p?.id,sku:f.elements.sku.value,name:f.elements.name.value,category:f.elements.category.value,supplier:f.elements.supplier.value,barcode:f.elements.barcode.value,unit:f.elements.unit.value,warehouse:f.elements.warehouse.value,minimum:Number(f.elements.minimum.value),reorder_qty:Number(f.elements.reorder_qty.value),cost_cents:optionalMoney(f,'cost'),price_cents:optionalMoney(f,'price')});await show('estoque');status(p?'Produto atualizado.':'Produto cadastrado.');}catch(err){formError(err);}};
-    };
-    q('#g-new-product').onclick=()=>productForm(null);
-    view.querySelectorAll('.g-edit-product').forEach(b=>b.onclick=()=>productForm(products.find(p=>p.id===Number(b.dataset.id))));
-    q('#g-new-move').onclick=()=>{
-      if(!products.length){status('Cadastre um produto primeiro.',true);return;}
-      q('#g-form-area').innerHTML=`<form class="g-form" id="g-move-form"><label>Produto<select name="product_id" required>${products.map(p=>'<option value="'+p.id+'">'+escape(p.sku)+' · '+escape(p.name)+'</option>').join('')}</select></label><label>Tipo<select name="direction"><option value="in">Entrada</option><option value="out">Saída</option></select></label><label>Quantidade<input name="quantity" type="number" min="1" step="1" required></label><label>Motivo<input name="reason" maxlength="240" required></label><button class="pill prim g-submit">Registrar movimento</button></form>`;
-      q('#g-move-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,quantity=Number(f.elements.quantity.value);try{await api('estoque',{action:'move',product_id:Number(f.elements.product_id.value),delta:f.elements.direction.value==='in'?quantity:-quantity,reason:f.elements.reason.value});await show('estoque');status('Movimento registrado.');}catch(err){formError(err);}};
-    };
-    q('#g-new-adjust').onclick=()=>{
-      if(!products.length){status('Cadastre um produto primeiro.',true);return;}
-      q('#g-form-area').innerHTML=`<form class="g-form" id="g-adjust-form"><label>Produto<select name="product_id" required>${products.map(p=>'<option value="'+p.id+'">'+escape(p.sku)+' · '+escape(p.name)+'</option>').join('')}</select></label><label>Quantidade contada<input name="counted" type="number" min="0" step="1" required></label><label>Motivo da diferença<input name="reason" maxlength="240" required></label><button class="pill prim g-submit">Registrar contagem</button></form>`;
-      const f=q('#g-adjust-form');const sync=()=>{f.elements.counted.value=products.find(p=>p.id===Number(f.elements.product_id.value))?.balance??0;};f.elements.product_id.onchange=sync;sync();
-      f.onsubmit=async e=>{e.preventDefault();try{const r=await api('estoque',{action:'adjust',product_id:Number(f.elements.product_id.value),counted:Number(f.elements.counted.value),reason:f.elements.reason.value});await show('estoque');status(r.unchanged?'Contagem sem diferença.':'Contagem registrada.');}catch(err){formError(err);}};
+  const reais=c=>c==null?'':(c/100).toFixed(2);
+  const br=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?d.split('-').reverse().join('/'):(d||'');
+  const brMonth=m=>String(m).replace(/(\d{4})-(\d{2})/,'$2/$1');
+  const tag=x=>x.is_example?' <span class="g-tag">Exemplo</span>':'';
+  const rowButton=(label,cls,id)=>'<button type="button" class="pill '+cls+'" data-id="'+id+'">'+label+'</button>';
+  const option=(value,label,selected)=>'<option value="'+escape(value)+'"'+(selected!==undefined&&String(value)===String(selected??'')?' selected':'')+'>'+escape(label)+'</option>';
+  const field=(label,input,wide)=>'<label'+(wide?' class="g-wide"':'')+'>'+label+input+'</label>';
+  const cards=list=>'<div class="g-grid">'+list.map(([k,v])=>'<div class="g-card"><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div>';
+  const actionButtons=list=>'<div class="g-actions">'+list.filter(Boolean).map(([id,label])=>'<button type="button" class="pill" id="'+id+'">'+label+'</button>').join('')+'</div>';
+  const sub={estoque:'produtos',financeiro:'geral',fiscal:'notas'};
+  const filters={term:'',category:'',state:'',page:0,entry:'all',search:''};
+  function onRows(root,cls,run){root.querySelectorAll('.'+cls).forEach(b=>b.onclick=()=>run(Number(b.dataset.id)));}
+  function showForm(html){
+    const area=q('#g-form-area');area.innerHTML=html;status('');
+    area.scrollIntoView({block:'center'});
+    area.querySelector('input:not([readonly]):not([disabled]):not([type=file]),select:not([disabled])')?.focus({preventScroll:true});
+    return area.firstElementChild;
+  }
+  const formHtml=(id,title,body,submit)=>'<form class="g-form" id="'+id+'"><p class="g-wide"><strong>'+title+'</strong></p>'+body+'<button class="pill prim g-submit">'+submit+'</button></form>';
+  function onSubmit(f,run){
+    f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.g-submit');if(b.disabled)return;b.disabled=true;
+      try{await run();}catch(err){formError(err);}finally{b.disabled=false;}};
+  }
+  async function done(module,message){await show(module);status(message);}
+  async function act(module,body,message){try{await api(module,body);await done(module,message);}catch(err){formError(err);}}
+  function reasonForm(module,title,submit,body,message){
+    const f=showForm(formHtml('g-reason-form',title,field('Motivo','<input name="reason" maxlength="200" required>',true),submit));
+    onSubmit(f,async()=>{await api(module,{...body,reason:f.elements.reason.value});await done(module,message);});
+  }
+  function subTabs(module,list,render){
+    const nav=q('#g-subtabs'), content=q('#g-sub');
+    nav.innerHTML=list.map(([key,label])=>'<button type="button" class="pill'+(sub[module]===key?' on':'')+'" data-sub="'+key+'">'+label+'</button>').join('');
+    nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{sub[module]=b.dataset.sub;q('#g-form-area').innerHTML='';status('');
+      nav.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));render(content,b.dataset.sub);});
+    render(content,sub[module]);
+  }
+  function exampleBanner(module,count,noun){
+    if(!count)return '';
+    return '<div class="g-demo-banner">'+count+' '+noun+' são de exemplo (marcados como "Exemplo") e entram nos totais.'+(can(module,'admin')?' <button type="button" class="pill" id="g-purge">Apagar dados de exemplo</button>':'')+'</div>';
+  }
+  function bindPurge(module,count){
+    const b=q('#g-purge');if(!b)return;
+    b.onclick=async()=>{
+      const typed=prompt('Isto apaga '+count+' registros de exemplo, junto com tudo o que foi lançado neles. Uma cópia do banco é salva no servidor antes.\n\nPara confirmar, digite APAGAR:');
+      if(typed===null)return;
+      try{const r=await api(module,{action:'purge_examples',confirm:typed.trim().toUpperCase()});await done(module,r.removed+' registros de exemplo apagados.');}catch(err){formError(err);}
     };
   }
-  async function finance(view){
-    const data=await api('financeiro'), entries=data.entries||[], demo=data.demo_entries||[], ds=data.demo_summary||{};
-    const demoHtml=demo.length?'<h3>Financeiro — demonstração</h3><p class="g-demo-banner">Valores, clientes e fornecedores fictícios. Esta demonstração fica separada dos lançamentos reais e não altera os totais da empresa.</p>'+
-      '<div class="g-grid">'+[['A pagar',ds.payable_open_cents],['A receber',ds.receivable_open_cents],['Vencido',ds.overdue_cents],['Vence em 7 dias',ds.due_7_days_cents],['Resultado das baixas',ds.cash_realized_cents],['Líquido previsto aberto',ds.cash_forecast_cents]].map(([k,v])=>'<div class="g-card"><small>'+k+'</small><strong>'+money(v)+'</strong></div>').join('')+'</div>'+
-      '<h4>Fluxo mensal fictício</h4>'+table(['Mês','A receber (aberto)','A pagar (aberto)','Recebido','Pago'],(data.demo_monthly||[]).map(m=>[escape(m.month),money(m.forecast_in_cents),money(m.forecast_out_cents),money(m.realized_in_cents),money(m.realized_out_cents)]))+
-      '<h4>Lançamentos fictícios</h4>'+table(['Tipo','Descrição','Categoria','Pessoa/empresa','Valor','Vencimento','Situação'],demo.map(x=>[x.kind==='payable'?'A pagar':'A receber',escape(x.description),escape(x.category),escape(x.party),money(x.amount_cents),escape(x.due_date),x.status==='open'?'Em aberto':x.status==='received'?'Recebido':'Pago'])):'';
-    view.innerHTML=demoHtml+'<h3>Financeiro real</h3><p class="g-empty">Lançamentos e baixas registrados pela equipe; os valores não são saldo bancário.</p>'+
-      '<div class="g-grid">'+[['A pagar',data.payable_open_cents],['A receber',data.receivable_open_cents],['Vencido',data.overdue_cents],['Vence em 7 dias',data.due_7_days_cents],['Resultado das baixas',data.cash_realized_cents],['Líquido previsto aberto',data.cash_forecast_cents]].map(([k,v])=>'<div class="g-card"><small>'+k+'</small><strong>'+money(v)+'</strong></div>').join('')+'</div>'+
-      '<div class="g-actions"><button type="button" class="pill" id="g-new-entry">Novo lançamento ou parcelas</button><button type="button" class="pill" id="g-new-settle">Registrar pagamento ou recebimento</button></div><div id="g-form-area"></div><h4>Fluxo mensal</h4>'+
-      table(['Mês','A receber (aberto)','A pagar (aberto)','Recebido','Pago'],(data.monthly||[]).map(m=>[escape(m.month),money(m.forecast_in_cents),money(m.forecast_out_cents),money(m.realized_in_cents),money(m.realized_out_cents)]))+
-      '<h4>Lançamentos</h4><div class="g-actions"><label>Filtrar <select id="g-fin-filter"><option value="all">Todos</option><option value="open">Em aberto</option><option value="overdue">Vencidos</option><option value="settled">Quitados</option><option value="cancelled">Cancelados</option></select></label><label>Buscar <input id="g-fin-search" type="search" placeholder="Descrição, categoria ou pessoa"></label></div><div id="g-fin-rows"></div>'+ 
-      '<h4>Últimas baixas</h4>'+table(['Data','Lançamento','Valor','Meio','Observação','Responsável'],(data.settlements||[]).map(s=>[
-        escape(s.paid_on||'Data anterior não disponível'),escape(s.description),money(s.amount_cents),escape(s.method),escape(s.note),escape(s.actor_name)]));
-    const renderRows=()=>{
-      const filter=q('#g-fin-filter').value, term=q('#g-fin-search').value.trim().toLowerCase(), today=localDate();
-      const filtered=entries.filter(x=>(filter==='all'||(filter==='overdue'?x.status==='open'&&x.due_date<today:filter==='settled'?['paid','received'].includes(x.status):x.status===filter))&&(!term||[x.description,x.party,x.category].some(v=>String(v||'').toLowerCase().includes(term))));
-      q('#g-fin-rows').innerHTML=table(['Tipo','Descrição','Categoria','Pessoa/empresa','Valor','Aberto','Vencimento','Situação',''],filtered.map(x=>[
-        x.kind==='payable'?'A pagar':'A receber',escape(x.description),escape(x.category||''),escape(x.party),money(x.amount_cents),money(x.amount_cents-x.settled_cents),escape(x.due_date),
-        x.status==='open'?(x.due_date<today?'Vencido':'Em aberto'):x.status==='paid'?'Pago':x.status==='received'?'Recebido':'Cancelado',
-        can('financeiro','admin')&&x.status==='open'&&!x.settled_cents?'<button type="button" class="pill g-cancel-entry" data-id="'+x.id+'">Cancelar</button>':''
-      ]));
-      q('#g-fin-rows').querySelectorAll('.g-cancel-entry').forEach(b=>b.onclick=async()=>{
-        if(!confirm('Cancelar este lançamento ainda sem baixa? O histórico ficará registrado.'))return;
-        try{await api('financeiro',{action:'cancel',entry_id:Number(b.dataset.id)});await show('financeiro');status('Lançamento cancelado.');}catch(err){formError(err);}
+  // ---- planilhas (CSV no padrão do Excel em português)
+  function downloadCsv(name,rows){
+    const cell=v=>{let s=v==null?'':String(v);if(typeof v==='string'&&/^[=+\-@\t\r]/.test(s)&&!/^-?[\d.]+(,\d+)?$/.test(s))s="'"+s;return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+    const blob=new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  }
+  const decimal=c=>c==null?'':(c/100).toFixed(2).replace('.',',');
+  function parseCsv(text){
+    const first=text.split(/\r?\n/)[0]||'', sep=first.split(';').length>=first.split(',').length?';':',';
+    const rows=[];let row=[],value='',quoted=false;
+    for(let i=0;i<text.length;i++){
+      const c=text[i];
+      if(quoted){if(c==='"'){if(text[i+1]==='"'){value+='"';i++;}else quoted=false;}else value+=c;}
+      else if(c==='"'&&value==='')quoted=true;
+      else if(c===sep){row.push(value);value='';}
+      else if(c==='\n'){row.push(value);rows.push(row);row=[];value='';}
+      else if(c!=='\r')value+=c;
+    }
+    if(value!==''||row.length){row.push(value);rows.push(row);}
+    return rows;
+  }
+  const columns=[['sku','sku'],['nome','name'],['categoria','category'],['marca','brand'],['fornecedor','supplier'],['codigo_barras','barcode'],['unidade','unit'],['deposito','warehouse'],['minimo','minimum'],['reposicao','reorder_qty'],['custo','cost_cents'],['preco','price_cents'],['ncm','ncm'],['descricao','description'],['saldo_inicial','opening']];
+  function csvProducts(text){
+    const [head,...body]=parseCsv(text.replace(/^\ufeff/,''));
+    const clean=h=>h.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,'_');
+    const keys=(head||[]).map(h=>columns.find(c=>c[0]===clean(h))?.[1]);
+    if(!keys.includes('sku')&&!keys.includes('name'))throw Error('A primeira linha precisa ter os nomes das colunas (use o modelo).');
+    const rows=[];
+    body.forEach((line,i)=>{
+      if(!line.some(v=>v.trim()))return;
+      const row={line:i+2};
+      keys.forEach((key,k)=>{
+        if(!key)return;let v=(line[k]||'').trim().replace(/^'(?=[=+\-@])/,'');if(v==='')return;
+        if(key.endsWith('_cents')){const n=Number(v.replace(/[R$\s]/g,'').replace(v.includes(',')?/\./g:/(?!)/g,'').replace(',','.'));
+          if(!Number.isFinite(n))throw Error('Linha '+(i+2)+': valor inválido "'+v+'".');v=Math.round(n*100);}
+        row[key]=v;
+      });
+      rows.push(row);
+    });
+    if(!rows.length)throw Error('A planilha não tem produtos.');
+    if(rows.length>500)throw Error('Envie no máximo 500 produtos por arquivo.');
+    return rows;
+  }
+  async function readText(file){
+    const bytes=await file.arrayBuffer();
+    try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes);}catch{return new TextDecoder('windows-1252').decode(bytes);}
+  }
+  async function smallPhoto(file){
+    const url=URL.createObjectURL(file);
+    try{
+      const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(Error('Não consegui abrir essa imagem.'));img.src=url;});
+      const scale=Math.min(1,480/Math.max(img.width,img.height)), canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+      const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      return canvas.toDataURL('image/jpeg',0.82);
+    }finally{URL.revokeObjectURL(url);}
+  }
+  // ---- estoque
+  const kinds={purchase:['Compra',1],sale:['Venda',-1],return_in:['Devolução de cliente',1],return_out:['Devolução ao fornecedor',-1],loss:['Perda ou quebra',-1],adjust_in:['Ajuste de entrada',1],adjust_out:['Ajuste de saída',-1]};
+  const kindName=m=>kinds[m.kind]?.[0]||({count:'Contagem',reversal:'Estorno',opening:'Saldo inicial'})[m.kind]||(m.delta>0?'Entrada':'Saída');
+  const moveDate=m=>m.occurred_on?br(m.occurred_on):new Date(m.created*1000).toLocaleDateString('pt-BR');
+  const signed=n=>(n>0?'+':'')+n;
+  const moveNote=m=>[m.party,m.document?'doc. '+m.document:''].filter(Boolean).join(' · ');
+  async function stock(view){
+    const data=await api('estoque'), products=data.products||[], low=data.low_stock||[], inactive=data.inactive_products||[], history=data.history||[];
+    const writer=can('estoque','write'), admin=can('estoque','admin');
+    view.innerHTML='<h3>Estoque</h3>'+exampleBanner('estoque',data.example_count,'produtos')+
+      cards([['Produtos ativos',products.length],['No mínimo ou abaixo',low.length],['Valor a custo médio',money(data.stock_value_cents||0)],['Sem custo informado',data.unpriced_count||0]])+
+      actionButtons([writer&&['g-new-product','Cadastrar produto'],writer&&['g-new-move','Registrar movimento'],writer&&['g-new-adjust','Conferir contagem'],writer&&['g-import','Importar planilha'],['g-export','Exportar planilha']])+
+      '<div id="g-form-area"></div><div id="g-subtabs" class="g-actions g-subtabs"></div><div id="g-sub"></div>';
+    const find=id=>[...products,...inactive].find(p=>p.id===id);
+    const label=p=>p.sku+' · '+p.name;
+    const picker=selected=>field('Produto (digite o nome, SKU ou código de barras)','<input name="product" list="g-products" autocomplete="off" value="'+escape(selected?label(selected):'')+'" required><datalist id="g-products">'+products.map(p=>'<option value="'+escape(label(p))+'">').join('')+'</datalist>',true);
+    const picked=f=>{const v=f.elements.product.value.trim(), low=v.toLowerCase();return products.find(p=>label(p)===v)||products.find(p=>p.sku.toLowerCase()===low||(p.barcode&&p.barcode===v));};
+    const need=f=>{const p=picked(f);if(!p)throw Error('Escolha um produto da lista.');return p;};
+    async function extract(id){
+      try{
+        const d=await api('estoque',{action:'product_history',product_id:id}), p=d.product, content=q('#g-sub');
+        content.innerHTML='<h4>Extrato de '+escape(p.sku)+' · '+escape(p.name)+'</h4><div class="g-product">'+(d.photo?'<img src="'+escape(d.photo)+'" alt="Foto do produto">':'')+'<p>'+
+          [['Categoria',p.category],['Marca',p.brand],['Fornecedor',p.supplier],['Código de barras',p.barcode],['NCM',p.ncm],['Depósito',p.warehouse],['Saldo',p.balance+' '+p.unit],['Custo médio',p.cost_cents==null?'':money(p.cost_cents)],['Preço',p.price_cents==null?'':money(p.price_cents)],['Descrição',p.description]].filter(x=>x[1]!==''&&x[1]!=null).map(([k,v])=>'<b>'+k+':</b> '+escape(v)).join('<br>')+'</p></div>'+
+          actionButtons([['g-back','Voltar'],['g-export-moves','Exportar extrato']])+
+          table(['Nº','Data','Tipo','Quantidade','Saldo','Valor unit.','Custo','Pessoa / documento','Observação','Responsável'],[...d.moves].reverse().map(m=>[String(m.id),moveDate(m),kindName(m)+(m.reversed_by_move?' (estornado)':''),signed(m.delta),String(m.balance_after),m.unit_value_cents==null?'—':money(m.unit_value_cents),m.unit_cost_cents==null?'—':money(m.unit_cost_cents),escape(moveNote(m)),escape(m.reason),escape(m.actor_name)]));
+        q('#g-back').onclick=()=>show('estoque');
+        q('#g-export-moves').onclick=()=>downloadCsv('extrato-'+p.sku+'.csv',[['numero','data','tipo','quantidade','saldo','valor_unitario','custo','pessoa','documento','observacao'],...d.moves.map(m=>[m.id,moveDate(m),kindName(m),m.delta,m.balance_after,decimal(m.unit_value_cents),decimal(m.unit_cost_cents),m.party||'',m.document||'',m.reason])]);
+        content.scrollIntoView();
+      }catch(err){formError(err);}
+    }
+    const productForm=async p=>{
+      let photo='';
+      if(p?.has_photo){try{photo=(await api('estoque',{action:'photo_get',product_id:p.id})).data;}catch(err){formError(err);}}
+      const text=(name,title,max,extra)=>field(title,'<input name="'+name+'" maxlength="'+max+'" value="'+escape(p?.[name]??'')+'" '+(extra||'')+'>');
+      const categories=[...new Set(products.map(x=>x.category).filter(Boolean))].sort();
+      const f=showForm(formHtml('g-product-form',p?'Editar produto':'Cadastrar produto',
+        field('SKU','<input name="sku" maxlength="80" value="'+escape(p?.sku||'')+'" '+(p?'readonly':'placeholder="Em branco = automático"')+'>')+
+        text('name','Produto',160,'required')+text('category','Categoria',80,'list="g-categories"')+'<datalist id="g-categories">'+categories.map(c=>'<option value="'+escape(c)+'">').join('')+'</datalist>'+
+        text('brand','Marca',80)+text('supplier','Fornecedor',160)+text('barcode','Código de barras',80)+
+        field('Unidade','<input name="unit" maxlength="24" placeholder="un, kg, caixa" value="'+escape(p?.unit||'un')+'" required>')+
+        field('Depósito','<input name="warehouse" maxlength="100" value="'+escape(p?.warehouse||'Depósito principal')+'" '+(p?.balance?'readonly title="Zere o saldo antes de trocar o depósito"':'')+' required>')+
+        field('Estoque mínimo','<input name="minimum" type="number" min="0" step="1" value="'+(p?.minimum??0)+'" required>')+
+        field('Quantidade de reposição','<input name="reorder_qty" type="number" min="0" step="1" value="'+(p?.reorder_qty??0)+'" required>')+
+        field('Custo médio (R$)','<input name="cost" type="number" min="0" step="0.01" value="'+reais(p?.cost_cents)+'">')+
+        field('Preço de venda (R$)','<input name="price" type="number" min="0" step="0.01" value="'+reais(p?.price_cents)+'">')+
+        text('ncm','NCM (8 números, opcional)',10,'inputmode="numeric"')+
+        field('Foto (opcional)','<input name="photo" type="file" accept="image/*">')+
+        (photo?'<div class="g-wide g-product"><img src="'+escape(photo)+'" alt="Foto atual"><label><span><input type="checkbox" name="remove_photo"> Remover a foto</span></label></div>':'')+
+        field('Descrição','<textarea name="description" maxlength="2000" rows="3">'+escape(p?.description||'')+'</textarea>',true),
+        p?'Salvar alterações':'Salvar produto'));
+      onSubmit(f,async()=>{
+        const e=f.elements, body={action:p?'product_update':'product',product_id:p?.id,cost_cents:optionalMoney(f,'cost'),price_cents:optionalMoney(f,'price'),minimum:Number(e.minimum.value),reorder_qty:Number(e.reorder_qty.value)};
+        for(const key of ['sku','name','category','brand','supplier','barcode','unit','warehouse','ncm','description'])body[key]=e[key].value;
+        const picture=e.photo.files[0]?await smallPhoto(e.photo.files[0]):'';
+        const r=await api('estoque',body);
+        try{
+          if(picture)await api('estoque',{action:'photo_set',product_id:r.id,data:picture});
+          else if(e.remove_photo?.checked)await api('estoque',{action:'photo_remove',product_id:r.id});
+        }catch(err){await show('estoque');throw Error('Produto salvo, mas a foto não: '+err.message);}
+        await done('estoque',p?'Produto atualizado.':'Produto cadastrado'+(r.sku?' com o SKU '+r.sku:'')+'.');
       });
     };
-    q('#g-fin-filter').onchange=renderRows;q('#g-fin-search').oninput=renderRows;renderRows();
-    q('#g-new-entry').hidden=q('#g-new-settle').hidden=!can('financeiro','write');
-    q('#g-new-entry').onclick=()=>{
-      q('#g-form-area').innerHTML=`<form class="g-form" id="g-entry-form"><label>Tipo<select name="kind"><option value="payable">Conta a pagar</option><option value="receivable">Conta a receber</option></select></label><label>Descrição<input name="description" maxlength="240" required></label><label>Categoria<input name="category" maxlength="80" placeholder="Ex.: aluguel, vendas"></label><label>Pessoa/empresa<input name="party" maxlength="160"></label><label>Valor total (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Primeiro vencimento<input name="due_date" type="date" required></label><label>Parcelas mensais<input name="installments" type="number" min="1" max="24" step="1" value="1" required></label><button class="pill prim g-submit">Salvar lançamento</button></form>`;
-      q('#g-entry-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;try{await api('financeiro',{action:'entry',kind:f.elements.kind.value,description:f.elements.description.value,category:f.elements.category.value,party:f.elements.party.value,amount_cents:inputMoney(f),due_date:f.elements.due_date.value,installments:Number(f.elements.installments.value)});await show('financeiro');status('Lançamento registrado.');}catch(err){formError(err);}};
+    const moveForm=async selected=>{
+      if(!products.length){status('Cadastre um produto primeiro.',true);return;}
+      const money_ok=can('financeiro','write');
+      let accounts=[];
+      if(money_ok&&can('financeiro','read')){try{accounts=(await api('financeiro')).accounts.filter(a=>a.enabled);}catch{accounts=[];}}
+      const f=showForm(formHtml('g-move-form','Registrar movimento',picker(selected)+'<p class="g-wide g-empty" id="g-move-info"></p>'+
+        field('Tipo','<select name="kind">'+Object.entries(kinds).map(([k,v])=>option(k,v[0]+(v[1]>0?' (entra)':' (sai)'),'purchase')).join('')+'</select>')+
+        field('Quantidade','<input name="quantity" type="number" min="1" step="1" required>')+
+        field('Data','<input name="occurred_on" type="date" max="'+localDate()+'" value="'+localDate()+'" required>')+
+        field('<span id="g-value-label">Valor unitário (R$)</span>','<input name="value" type="number" min="0" step="0.01">')+
+        field('Cliente ou fornecedor','<input name="party" maxlength="160">')+field('Documento ou nota','<input name="document" maxlength="60">')+
+        field('Observação','<input name="reason" maxlength="240">',true)+
+        (money_ok?'<div class="g-wide g-box" id="g-move-money"><label class="g-check"><input type="checkbox" name="make_entry"> Lançar no financeiro</label><div class="g-fields" id="g-move-fields" hidden>'+
+          field('Parcelas mensais','<input name="installments" type="number" min="1" max="24" step="1" value="1">')+field('Primeiro vencimento','<input name="first_due" type="date" value="'+localDate()+'">')+
+          field('Categoria','<input name="category" maxlength="80" placeholder="Em branco = Compras ou Vendas">')+
+          '<label class="g-check g-wide"><input type="checkbox" name="paid_now"> Já foi pago ou recebido nessa data (à vista)</label>'+
+          field('Conta','<select name="account_id">'+accounts.map(a=>option(a.id,a.name)).join('')+option('','Sem conta')+'</select>')+
+          field('Meio','<select name="method">'+['Pix','Dinheiro','Cartão','Transferência','Boleto','Outro'].map(m=>option(m,m)).join('')+'</select>')+'</div></div>':''),
+        'Registrar movimento'));
+      const e=f.elements;let touched=false;
+      const sync=()=>{
+        const p=picked(f), kind=e.kind.value, paid=kind==='purchase'||kind==='sale';
+        q('#g-move-info').textContent=p?'Saldo atual: '+p.balance+' '+p.unit+(p.cost_cents==null?'':' · custo médio '+money(p.cost_cents))+(e.quantity.value&&e.value.value?' · total '+money(Math.round(Number(e.value.value)*100)*Number(e.quantity.value)):''):'';
+        q('#g-value-label').textContent=kind==='purchase'?'Custo unitário (R$)':kind==='sale'?'Preço unitário (R$)':'Valor unitário (R$, opcional)';
+        if(p&&!touched)e.value.value=reais(kind==='sale'?p.price_cents:kind==='purchase'?p.cost_cents:null);
+        if(money_ok){q('#g-move-money').hidden=!paid;q('#g-move-fields').hidden=!e.make_entry.checked;
+          for(const x of [e.account_id,e.method])x.disabled=!e.paid_now.checked;}
+      };
+      e.value.oninput=()=>{touched=true;};f.oninput=sync;f.onchange=sync;sync();
+      onSubmit(f,async()=>{
+        const p=need(f), kind=e.kind.value, quantity=Number(e.quantity.value);
+        const body={action:'move',product_id:p.id,kind,delta:kinds[kind][1]*quantity,occurred_on:e.occurred_on.value,unit_value_cents:optionalMoney(f,'value'),party:e.party.value,document:e.document.value,reason:e.reason.value};
+        if(money_ok&&e.make_entry.checked&&(kind==='purchase'||kind==='sale'))body.finance={installments:Number(e.installments.value),first_due:e.first_due.value,category:e.category.value,paid_now:e.paid_now.checked,account_id:e.paid_now.checked?e.account_id.value:'',method:e.method.value};
+        const r=await api('estoque',body);await done('estoque','Movimento registrado. Saldo: '+r.balance+(r.entry_ids?.length?' · '+r.entry_ids.length+' lançamento(s) no financeiro.':'.'));
+      });
     };
-    q('#g-new-settle').onclick=()=>{
+    const adjustForm=()=>{
+      if(!products.length){status('Cadastre um produto primeiro.',true);return;}
+      const f=showForm(formHtml('g-adjust-form','Conferir contagem',picker()+'<p class="g-wide g-empty" id="g-count-info"></p>'+field('Quantidade contada','<input name="counted" type="number" min="0" step="1" required>')+field('Motivo da diferença','<input name="reason" maxlength="240" required>'),'Registrar contagem'));
+      f.elements.product.onchange=()=>{const p=picked(f);q('#g-count-info').textContent=p?'Saldo no sistema: '+p.balance+' '+p.unit:'';if(p)f.elements.counted.value=p.balance;};
+      onSubmit(f,async()=>{const r=await api('estoque',{action:'adjust',product_id:need(f).id,counted:Number(f.elements.counted.value),reason:f.elements.reason.value});await done('estoque',r.unchanged?'Contagem sem diferença.':'Contagem registrada.');});
+    };
+    const importForm=()=>{
+      const f=showForm(formHtml('g-import-form','Importar produtos de planilha (CSV)','<p class="g-wide g-empty">SKU que já existe é atualizado (célula vazia não muda nada). SKU novo ou em branco cria produto. "saldo_inicial" vale só para produto novo.</p>'+field('Arquivo CSV','<input name="file" type="file" accept=".csv,text/csv" required>',true)+'<div class="g-wide g-actions"><button type="button" class="pill" id="g-template">Baixar modelo</button></div><div class="g-wide" id="g-import-result"></div>','Conferir arquivo'));
+      let ready=null;
+      q('#g-template').onclick=()=>downloadCsv('modelo-produtos.csv',[columns.map(c=>c[0]),['','Produto de exemplo','Categoria','Marca','Fornecedor','','un','Depósito principal',1,5,'10,00','15,00','','',0]]);
+      f.elements.file.onchange=()=>{ready=null;f.querySelector('.g-submit').textContent='Conferir arquivo';q('#g-import-result').innerHTML='';};
+      onSubmit(f,async()=>{
+        if(ready){const r=await api('estoque',{action:'import',rows:ready,dry_run:false});if(!r.applied)throw Error('A importação não foi aplicada. Confira o arquivo de novo.');return done('estoque','Importação feita: '+r.created+' criados, '+r.updated+' atualizados.');}
+        const rows=csvProducts(await readText(f.elements.file.files[0])), r=await api('estoque',{action:'import',rows,dry_run:true});
+        q('#g-import-result').innerHTML='<p><strong>'+r.created+'</strong> para criar, <strong>'+r.updated+'</strong> para atualizar, <strong>'+r.error_count+'</strong> com erro. Nada foi gravado ainda.</p>'+(r.errors.length?table(['Linha','SKU','Problema'],r.errors.map(x=>[String(x.line),escape(x.sku),escape(x.error)])):'');
+        if(!r.error_count&&r.created+r.updated){ready=rows;f.querySelector('.g-submit').textContent='Aplicar importação';}
+      });
+    };
+    const renderProducts=content=>{
+      const categories=[...new Set(products.map(p=>p.category).filter(Boolean))].sort();
+      content.innerHTML='<div class="g-actions g-filters"><label>Buscar <input id="g-p-search" type="search" placeholder="Nome, SKU, código, fornecedor" value="'+escape(filters.term)+'"></label><label>Categoria <select id="g-p-category">'+option('','Todas')+categories.map(c=>option(c,c,filters.category)).join('')+'</select></label><label>Mostrar <select id="g-p-state">'+[['','Ativos'],['low','No mínimo ou abaixo'],['off','Desativados']].map(([v,t])=>option(v,t,filters.state)).join('')+'</select></label></div><div id="g-p-rows"></div>';
+      const draw=()=>{
+        const term=filters.term.trim().toLowerCase(), base=filters.state==='off'?inactive:filters.state==='low'?low:products;
+        const found=base.filter(p=>(!filters.category||p.category===filters.category)&&(!term||[p.sku,p.name,p.barcode,p.supplier,p.brand].some(v=>String(v||'').toLowerCase().includes(term))));
+        const pages=Math.max(1,Math.ceil(found.length/50));filters.page=Math.min(filters.page,pages-1);
+        const rows=q('#g-p-rows');
+        rows.innerHTML=table(['SKU','Produto','Categoria','Saldo','Mínimo','Custo médio','Preço','Ações'],found.slice(filters.page*50,filters.page*50+50).map(p=>[
+          escape(p.sku),escape(p.name)+tag(p),escape(p.category||''),escape(p.balance+' '+p.unit),p.balance<=p.minimum?'<span class="g-alert">'+p.minimum+'</span>':String(p.minimum),
+          p.cost_cents==null?'—':money(p.cost_cents),p.price_cents==null?'—':money(p.price_cents),
+          rowButton('Extrato','g-extract',p.id)+(p.enabled?(writer?rowButton('Movimentar','g-move-product',p.id)+rowButton('Editar','g-edit-product',p.id):'')+(admin?rowButton('Desativar','g-disable-product',p.id):''):(admin?rowButton('Reativar','g-enable-product',p.id):''))+(admin&&!p.has_moves?rowButton('Excluir','g-delete-product',p.id):'')
+        ]))+'<div class="g-actions"><button type="button" class="pill" id="g-prev"'+(filters.page?'':' disabled')+'>Anterior</button><span>'+found.length+' produto(s) · página '+(filters.page+1)+' de '+pages+'</span><button type="button" class="pill" id="g-next"'+(filters.page<pages-1?'':' disabled')+'>Próxima</button></div>';
+        q('#g-prev').onclick=()=>{filters.page--;draw();};q('#g-next').onclick=()=>{filters.page++;draw();};
+        onRows(rows,'g-extract',extract);
+        onRows(rows,'g-move-product',id=>moveForm(find(id)));
+        onRows(rows,'g-edit-product',id=>productForm(find(id)));
+        onRows(rows,'g-disable-product',id=>{if(confirm('Desativar o produto '+find(id).sku+'? Ele sai das listas, mas o histórico fica guardado.'))act('estoque',{action:'product_disable',product_id:id},'Produto desativado.');});
+        onRows(rows,'g-enable-product',id=>act('estoque',{action:'product_enable',product_id:id},'Produto reativado.'));
+        onRows(rows,'g-delete-product',id=>{if(confirm('Excluir de vez o produto '+find(id).sku+'? Ele nunca teve movimento. Não dá para desfazer.'))act('estoque',{action:'product_delete',product_id:id},'Produto excluído.');});
+      };
+      const change=()=>{filters.term=q('#g-p-search').value;filters.category=q('#g-p-category').value;filters.state=q('#g-p-state').value;filters.page=0;draw();};
+      q('#g-p-search').oninput=change;q('#g-p-category').onchange=change;q('#g-p-state').onchange=change;draw();
+    };
+    subTabs('estoque',[['produtos','Produtos'],['movimentos','Movimentos'],['reposicao','Reposição']],(content,key)=>{
+      if(key==='produtos')return renderProducts(content);
+      if(key==='reposicao'){content.innerHTML=table(['SKU','Produto','Saldo','Mínimo','Sugestão de compra'],(data.reorder||[]).map(p=>[escape(p.sku),escape(p.name),String(p.balance),String(p.minimum),String(p.suggested)]));return;}
+      content.innerHTML='<p class="g-empty">Os 100 movimentos mais recentes. O histórico completo está no Extrato de cada produto.</p>'+table(['Nº','Data','Produto','Tipo','Quantidade','Valor unit.','Pessoa / documento','Observação','Responsável','Estorno'],history.map(m=>[
+        String(m.id),moveDate(m),escape(m.sku),kindName(m),signed(m.delta),m.unit_value_cents==null?'—':money(m.unit_value_cents),escape(moveNote(m)),escape(m.reason),escape(m.actor_name),
+        m.reverses_id!=null?'É estorno':m.reversed_by_move?'Estornado':writer&&m.product_enabled?rowButton('Estornar','g-reverse-move',m.id):'—']));
+      onRows(content,'g-reverse-move',id=>{const m=history.find(x=>x.id===id);reasonForm('estoque','Estornar o movimento '+id+' ('+escape(m.sku)+', '+signed(m.delta)+'). Lança o movimento contrário e cancela o lançamento financeiro sem baixa ligado a ele.','Estornar movimento',{action:'reverse_move',move_id:id},'Movimento estornado.');});
+    });
+    bindPurge('estoque',data.example_count);
+    const bind=(id,run)=>{const b=q(id);if(b)b.onclick=run;};
+    bind('#g-new-product',()=>productForm(null));bind('#g-new-move',()=>moveForm());bind('#g-new-adjust',adjustForm);bind('#g-import',importForm);
+    bind('#g-export',()=>downloadCsv('produtos-'+localDate()+'.csv',[[...columns.slice(0,-1).map(c=>c[0]),'saldo'],...products.map(p=>[...columns.slice(0,-1).map(([,k])=>k.endsWith('_cents')?decimal(p[k]):p[k]),p.balance])]));
+  }
+  // ---- financeiro
+  async function finance(view){
+    const data=await api('financeiro'), entries=data.entries||[], settlements=data.settlements||[], accounts=data.accounts||[], transfers=data.transfers||[], recurrences=data.recurrences||[];
+    const writer=can('financeiro','write'), admin=can('financeiro','admin'), active=accounts.filter(a=>a.enabled);
+    const accountName=id=>accounts.find(a=>a.id===id)?.name||'—';
+    const kindText=k=>k==='payable'?'A pagar':'A receber';
+    const categoryList='<datalist id="g-fin-categories">'+(data.categories||[]).map(c=>'<option value="'+escape(c)+'">').join('')+'</datalist>';
+    const kindSelect=(selected,locked)=>field('Tipo','<select name="kind"'+(locked?' disabled':'')+'>'+option('payable','Conta a pagar',selected)+option('receivable','Conta a receber',selected)+'</select>');
+    const textFields=x=>field('Descrição','<input name="description" maxlength="240" value="'+escape(x?.description||'')+'" required>')+field('Categoria','<input name="category" maxlength="80" list="g-fin-categories" placeholder="Ex.: aluguel, vendas" value="'+escape(x?.category||'')+'">'+categoryList)+field('Pessoa/empresa','<input name="party" maxlength="160" value="'+escape(x?.party||'')+'">');
+    const texts=f=>({description:f.elements.description.value,category:f.elements.category.value,party:f.elements.party.value});
+    view.innerHTML='<h3>Financeiro</h3>'+exampleBanner('financeiro',data.example_count,'lançamentos')+
+      actionButtons([writer&&['g-new-entry','Novo lançamento ou parcelas'],writer&&['g-new-settle','Registrar pagamento ou recebimento'],writer&&active.length>1&&['g-new-transfer','Transferir entre contas']])+
+      '<div id="g-form-area"></div><div id="g-subtabs" class="g-actions g-subtabs"></div><div id="g-sub"></div>';
+    const entryForm=()=>{
+      const f=showForm(formHtml('g-entry-form','Novo lançamento',kindSelect()+textFields()+field('Valor total (R$)','<input name="amount" type="number" min="0.01" step="0.01" required>')+field('Primeiro vencimento','<input name="due_date" type="date" required>')+field('Parcelas mensais','<input name="installments" type="number" min="1" max="24" step="1" value="1" required>'),'Salvar lançamento'));
+      onSubmit(f,async()=>{await api('financeiro',{action:'entry',kind:f.elements.kind.value,...texts(f),amount_cents:inputMoney(f),due_date:f.elements.due_date.value,installments:Number(f.elements.installments.value)});await done('financeiro','Lançamento registrado.');});
+    };
+    const editForm=x=>{
+      const closed=x.status!=='open', paid=x.settled_cents>0, lock=closed?' disabled':'';
+      const note=closed?' Quitado: para mudar tipo, valor ou vencimento, estorne a baixa.':paid?' Já há baixa: o tipo não muda e o valor precisa ser maior que o já baixado.':'';
+      const f=showForm(formHtml('g-edit-entry','Editar lançamento.'+note,kindSelect(x.kind,closed||paid)+textFields(x)+field('Valor (R$)','<input name="amount" type="number" min="0.01" step="0.01" value="'+reais(x.amount_cents)+'"'+lock+' required>')+field('Vencimento','<input name="due_date" type="date" value="'+escape(x.due_date)+'"'+lock+' required>'),'Salvar alterações'));
+      onSubmit(f,async()=>{const body={action:'update',entry_id:x.id,...texts(f)};
+        if(!closed){body.amount_cents=inputMoney(f);body.due_date=f.elements.due_date.value;if(!paid)body.kind=f.elements.kind.value;}
+        await api('financeiro',body);await done('financeiro','Lançamento atualizado.');});
+    };
+    const settleForm=id=>{
       const open=entries.filter(x=>x.status==='open');if(!open.length){status('Não há lançamento aberto.',true);return;}
-      q('#g-form-area').innerHTML=`<form class="g-form" id="g-settle-form"><label>Lançamento<select name="entry_id" required>${open.map(x=>'<option value="'+x.id+'">'+escape(x.description)+' · '+money(x.amount_cents-x.settled_cents)+'</option>').join('')}</select></label><label>Valor pago/recebido (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Data<input name="paid_on" type="date" value="${localDate()}" required></label><label>Meio<select name="method"><option>Pix</option><option>Transferência</option><option>Boleto</option><option>Cartão</option><option>Dinheiro</option><option>Outro</option></select></label><label>Observação<input name="note" maxlength="240"></label><button class="pill prim g-submit">Registrar baixa</button></form>`;
-      q('#g-settle-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;try{await api('financeiro',{action:'settle',entry_id:Number(f.elements.entry_id.value),amount_cents:inputMoney(f),paid_on:f.elements.paid_on.value,method:f.elements.method.value,note:f.elements.note.value});await show('financeiro');status('Baixa registrada.');}catch(err){formError(err);}};
+      const money_input=(name,title)=>field(title,'<input name="'+name+'" type="number" min="0" step="0.01">');
+      const f=showForm(formHtml('g-settle-form','Registrar pagamento ou recebimento',field('Lançamento','<select name="entry_id" required>'+open.map(x=>option(x.id,(x.kind==='payable'?'Pagar':'Receber')+' · '+x.description+(x.party?' · '+x.party:'')+' · vence '+br(x.due_date)+' · aberto '+money(x.amount_cents-x.settled_cents),id)).join('')+'</select>',true)+
+        field('Valor do título a quitar (R$)','<input name="amount" type="number" min="0.01" step="0.01" required>')+money_input('interest','Juros (R$)')+money_input('fine','Multa (R$)')+money_input('discount','Desconto (R$)')+'<p class="g-wide" id="g-settle-total" aria-live="polite"></p>'+
+        field('Data','<input name="paid_on" type="date" value="'+localDate()+'" max="'+localDate()+'" required>')+field('Conta','<select name="account_id">'+active.map(a=>option(a.id,a.name+' · saldo '+money(a.balance_cents))).join('')+option('','Sem conta')+'</select>')+
+        field('Meio','<select name="method">'+['Pix','Transferência','Boleto','Cartão','Dinheiro','Outro'].map(m=>option(m,m)).join('')+'</select>')+field('Observação','<input name="note" maxlength="240">'),'Registrar baixa'));
+      const current=()=>open.find(x=>x.id===Number(f.elements.entry_id.value));
+      const part=name=>Math.round((Number(f.elements[name].value)||0)*100);
+      const total=()=>{q('#g-settle-total').innerHTML='Total em dinheiro a '+(current().kind==='payable'?'pagar':'receber')+': <strong>'+money(part('amount')+part('interest')+part('fine')-part('discount'))+'</strong>';};
+      const sync=()=>{const x=current();f.elements.amount.value=reais(x.amount_cents-x.settled_cents);total();};
+      f.elements.entry_id.onchange=sync;f.oninput=total;sync();
+      onSubmit(f,async()=>{await api('financeiro',{action:'settle',entry_id:current().id,amount_cents:inputMoney(f),interest_cents:optionalMoney(f,'interest')||0,fine_cents:optionalMoney(f,'fine')||0,discount_cents:optionalMoney(f,'discount')||0,paid_on:f.elements.paid_on.value,account_id:f.elements.account_id.value,method:f.elements.method.value,note:f.elements.note.value});await done('financeiro','Baixa registrada.');});
     };
+    const accountForm=a=>{
+      const f=showForm(formHtml('g-account-form',a?'Editar conta':'Nova conta de caixa ou banco',field('Nome','<input name="name" maxlength="80" placeholder="Ex.: Caixa, Banco Inter" value="'+escape(a?.name||'')+'" required>')+field('Tipo','<select name="kind">'+option('bank','Banco',a?.kind)+option('cash','Caixa (dinheiro)',a?.kind)+'</select>')+field('Saldo inicial (R$, pode ser negativo)','<input name="opening" type="number" step="0.01" value="'+reais(a?a.opening_cents:0)+'" required>')+field('Data desse saldo','<input name="opening_date" type="date" max="'+localDate()+'" value="'+escape(a?.opening_date||localDate())+'" required>')+'<p class="g-wide g-empty">Só entram no saldo os pagamentos e transferências a partir dessa data.</p>','Salvar conta'));
+      onSubmit(f,async()=>{await api('financeiro',{action:'account',account_id:a?.id||'',name:f.elements.name.value,kind:f.elements.kind.value,opening_cents:Math.round(Number(f.elements.opening.value)*100),opening_date:f.elements.opening_date.value});await done('financeiro','Conta salva.');});
+    };
+    const transferForm=()=>{
+      const list=selected=>active.map(a=>option(a.id,a.name+' · saldo '+money(a.balance_cents),selected)).join('');
+      const f=showForm(formHtml('g-transfer-form','Transferir entre contas',field('De','<select name="from_id">'+list(active[0]?.id)+'</select>')+field('Para','<select name="to_id">'+list(active[1]?.id)+'</select>')+field('Valor (R$)','<input name="amount" type="number" min="0.01" step="0.01" required>')+field('Data','<input name="moved_on" type="date" max="'+localDate()+'" value="'+localDate()+'" required>')+field('Observação','<input name="note" maxlength="240">',true),'Transferir'));
+      onSubmit(f,async()=>{await api('financeiro',{action:'transfer',from_id:Number(f.elements.from_id.value),to_id:Number(f.elements.to_id.value),amount_cents:inputMoney(f),moved_on:f.elements.moved_on.value,note:f.elements.note.value});await done('financeiro','Transferência registrada.');});
+    };
+    const settlementAccountForm=s=>{
+      const f=showForm(formHtml('g-assign-form','Em qual conta entrou ou saiu '+money(s.cash_cents)+' de "'+escape(s.description)+'"?',field('Conta','<select name="account_id">'+active.map(a=>option(a.id,a.name,s.account_id)).join('')+option('','Sem conta',s.account_id??'')+'</select>',true),'Salvar'));
+      onSubmit(f,async()=>{await api('financeiro',{action:'settlement_account',settlement_id:s.id,account_id:f.elements.account_id.value});await done('financeiro','Conta da baixa atualizada.');});
+    };
+    const frequencies={weekly:'Semanal',monthly:'Mensal',yearly:'Anual'};
+    const recurrenceForm=r=>{
+      const f=showForm(formHtml('g-recurrence-form',r?'Editar conta recorrente (vale para os próximos títulos ainda sem baixa)':'Nova conta recorrente',kindSelect(r?.kind,!!r)+textFields(r)+field('Valor (R$)','<input name="amount" type="number" min="0.01" step="0.01" value="'+reais(r?.amount_cents)+'" required>')+field('Repete','<select name="frequency"'+(r?' disabled':'')+'>'+Object.entries(frequencies).map(([k,v])=>option(k,v,r?.frequency||'monthly')).join('')+'</select>')+field('Primeiro vencimento','<input name="first_due" type="date" value="'+escape(r?.first_due||'')+'"'+(r?' disabled':' required')+'>')+field('Último vencimento (em branco = sem fim)','<input name="end_date" type="date" value="'+escape(r?.end_date||'')+'">')+'<p class="g-wide g-empty">Os títulos são criados sozinhos até o fim do segundo mês à frente.</p>','Salvar recorrência'));
+      onSubmit(f,async()=>{await api('financeiro',{action:'recurrence',recurrence_id:r?.id||'',kind:f.elements.kind.value,...texts(f),amount_cents:inputMoney(f),frequency:f.elements.frequency.value,first_due:f.elements.first_due.value,end_date:f.elements.end_date.value});await done('financeiro','Recorrência salva.');});
+    };
+    const renderOverview=content=>{
+      const monthly=data.monthly||[], flow=monthly.map(m=>({...m,month:brMonth(m.month)}));
+      const has=m=>m&&[m.forecast_in_cents,m.forecast_out_cents,m.realized_in_cents,m.realized_out_cents].some(Boolean);
+      if(has(data.flow_before))flow.unshift({...data.flow_before,month:'Antes de '+brMonth(monthly[0].month)});
+      if(has(data.flow_after))flow.push({...data.flow_after,month:'Depois de '+brMonth(monthly[monthly.length-1].month)});
+      content.innerHTML=cards([['Saldo nas contas',active.length?money(data.balance_cents):'sem conta'],['A pagar',money(data.payable_open_cents)],['A receber',money(data.receivable_open_cents)],['Vencido a pagar',money(data.overdue_payable_cents)],['Vencido a receber',money(data.overdue_receivable_cents)],['A pagar em 7 dias',money(data.due_7_days_payable_cents)],['A receber em 7 dias',money(data.due_7_days_receivable_cents)],['Resultado das baixas',money(data.cash_realized_cents)]])+
+        (active.length?'':'<p class="g-empty">Cadastre uma conta na aba Contas para acompanhar o saldo de caixa e banco.</p>')+
+        '<h4>Fluxo mensal</h4>'+table(['Mês','A receber (aberto)','A pagar (aberto)','Recebido','Pago'],flow.map(m=>[escape(m.month),money(m.forecast_in_cents),money(m.forecast_out_cents),money(m.realized_in_cents),money(m.realized_out_cents)]));
+    };
+    const renderEntries=content=>{
+      content.innerHTML='<div class="g-actions g-filters"><label>Filtrar <select id="g-fin-filter">'+[['all','Todos'],['open','Em aberto'],['overdue','Vencidos'],['payable','A pagar em aberto'],['receivable','A receber em aberto'],['settled','Quitados'],['cancelled','Cancelados']].map(([v,t])=>option(v,t,filters.entry)).join('')+'</select></label><label>Buscar <input id="g-fin-search" type="search" placeholder="Descrição, categoria ou pessoa" value="'+escape(filters.search)+'"></label></div><div id="g-fin-rows"></div>';
+      const draw=()=>{
+        filters.entry=q('#g-fin-filter').value;filters.search=q('#g-fin-search').value;
+        const f=filters.entry, term=filters.search.trim().toLowerCase(), today=localDate();
+        const list=entries.filter(x=>{const open=x.status==='open';
+          const ok=f==='all'||(f==='overdue'?open&&x.due_date<today:f==='settled'?['paid','received'].includes(x.status):f==='payable'||f==='receivable'?open&&x.kind===f:x.status===f);
+          return ok&&(!term||[x.description,x.party,x.category].some(v=>String(v||'').toLowerCase().includes(term)));});
+        const rows=q('#g-fin-rows');
+        rows.innerHTML=table(['Tipo','Descrição','Categoria','Pessoa/empresa','Valor','Aberto','Vencimento','Situação','Ações'],list.map(x=>[
+          kindText(x.kind),escape(x.description)+tag(x)+(x.recurrence_id?' <span class="g-tag">Recorrente</span>':'')+(x.stock_move_id?' <span class="g-tag">Estoque nº '+x.stock_move_id+'</span>':''),escape(x.category||''),escape(x.party),money(x.amount_cents),money(x.status==='cancelled'?0:x.amount_cents-x.settled_cents),br(x.due_date),
+          x.status==='open'?(x.due_date<today?'<span class="g-alert">Vencido</span>':'Em aberto'):x.status==='paid'?'Pago':x.status==='received'?'Recebido':'Cancelado',
+          (writer&&x.status==='open'?rowButton('Baixar','g-settle-entry',x.id):'')+(writer&&x.status!=='cancelled'?rowButton('Editar','g-edit-entry-row',x.id):'')+(admin&&x.status==='open'&&!x.settled_cents?rowButton('Cancelar','g-cancel-entry',x.id):'')
+        ]));
+        onRows(rows,'g-settle-entry',settleForm);
+        onRows(rows,'g-edit-entry-row',id=>editForm(entries.find(x=>x.id===id)));
+        onRows(rows,'g-cancel-entry',id=>{if(confirm('Cancelar este lançamento ainda sem baixa? O histórico ficará registrado.'))act('financeiro',{action:'cancel',entry_id:id},'Lançamento cancelado.');});
+      };
+      q('#g-fin-filter').onchange=draw;q('#g-fin-search').oninput=draw;draw();
+    };
+    const renderSettlements=content=>{
+      content.innerHTML=table(['Data','Lançamento','Quitado','Juros','Multa','Desconto','Em dinheiro','Conta','Meio','Observação','Responsável','Ações'],settlements.map(s=>[
+        br(s.paid_on)||'Sem data',escape(s.description),money(s.amount_cents),money(s.interest_cents),money(s.fine_cents),money(s.discount_cents),money(s.cash_cents),escape(accountName(s.account_id)),escape(s.method),escape(s.note),escape(s.actor_name),
+        s.reversed_at?'<span class="g-alert">Estornada: '+escape(s.reversal_reason)+'</span>':(writer&&active.length?rowButton('Conta','g-assign',s.id):'')+(admin?rowButton('Estornar','g-reverse-settle',s.id):'')]));
+      onRows(content,'g-assign',id=>settlementAccountForm(settlements.find(x=>x.id===id)));
+      onRows(content,'g-reverse-settle',id=>{const s=settlements.find(x=>x.id===id);reasonForm('financeiro','Estornar a baixa de '+money(s.cash_cents)+' em "'+escape(s.description)+'". O lançamento volta a ficar em aberto.','Estornar baixa',{action:'reverse_settlement',settlement_id:id},'Baixa estornada.');});
+    };
+    const renderAccounts=content=>{
+      content.innerHTML=actionButtons([admin&&['g-new-account','Nova conta']])+(data.unassigned_settlements&&active.length?'<p class="g-demo-banner">'+data.unassigned_settlements+' baixa(s) sem conta não entram em nenhum saldo. Use o botão "Conta" na aba Baixas.</p>':'')+
+        table(['Conta','Tipo','Saldo inicial','Desde','Saldo atual','Ações'],accounts.map(a=>[escape(a.name)+(a.enabled?'':' (desativada)'),a.kind==='cash'?'Caixa':'Banco',money(a.opening_cents),br(a.opening_date),'<strong>'+money(a.balance_cents)+'</strong>',
+          admin?(a.enabled?rowButton('Editar','g-edit-account',a.id)+rowButton('Desativar','g-disable-account',a.id):rowButton('Reativar','g-enable-account',a.id)):'—']))+
+        '<h4>Transferências</h4>'+table(['Data','De','Para','Valor','Observação','Responsável','Estorno'],transfers.map(t=>[br(t.moved_on),escape(t.from_name),escape(t.to_name),money(t.amount_cents),escape(t.note),escape(t.actor_name),t.reversed_at?'<span class="g-alert">Estornada: '+escape(t.reversal_reason)+'</span>':admin?rowButton('Estornar','g-reverse-transfer',t.id):'—']));
+      const b=q('#g-new-account');if(b)b.onclick=()=>accountForm(null);
+      onRows(content,'g-edit-account',id=>accountForm(accounts.find(a=>a.id===id)));
+      onRows(content,'g-disable-account',id=>act('financeiro',{action:'account_disable',account_id:id},'Conta desativada.'));
+      onRows(content,'g-enable-account',id=>act('financeiro',{action:'account_enable',account_id:id},'Conta reativada.'));
+      onRows(content,'g-reverse-transfer',id=>reasonForm('financeiro','Estornar a transferência '+id+'.','Estornar transferência',{action:'reverse_transfer',transfer_id:id},'Transferência estornada.'));
+    };
+    const renderRecurrences=content=>{
+      content.innerHTML=actionButtons([writer&&['g-new-recurrence','Nova conta recorrente']])+table(['Tipo','Descrição','Categoria','Pessoa/empresa','Valor','Repete','Primeiro','Último','Ações'],recurrences.map(r=>[kindText(r.kind),escape(r.description)+(r.enabled?'':' (encerrada)'),escape(r.category),escape(r.party),money(r.amount_cents),frequencies[r.frequency],br(r.first_due),br(r.end_date)||'Sem fim',
+        r.enabled?(writer?rowButton('Editar','g-edit-recurrence',r.id):'')+(admin?rowButton('Encerrar','g-stop-recurrence',r.id):''):'—']));
+      const b=q('#g-new-recurrence');if(b)b.onclick=()=>recurrenceForm(null);
+      onRows(content,'g-edit-recurrence',id=>recurrenceForm(recurrences.find(r=>r.id===id)));
+      onRows(content,'g-stop-recurrence',id=>{if(confirm('Encerrar esta recorrência? Os títulos futuros sem baixa serão cancelados.'))act('financeiro',{action:'recurrence_stop',recurrence_id:id},'Recorrência encerrada.');});
+    };
+    const renderReport=content=>{
+      const today=localDate(), last=new Date(Number(today.slice(0,4)),Number(today.slice(5,7)),0).getDate();
+      content.innerHTML='<form class="g-form" id="g-report-form">'+field('De','<input name="from" type="date" value="'+today.slice(0,8)+'01" required>')+field('Até','<input name="to" type="date" value="'+today.slice(0,8)+last+'" required>')+field('Considerar','<select name="basis">'+option('due','Vencimento (o que foi lançado)')+option('cash','Pagamento (o dinheiro que se moveu)')+'</select>',true)+'<button class="pill prim g-submit">Gerar relatório</button></form><div id="g-report"></div>';
+      const f=q('#g-report-form');
+      onSubmit(f,async()=>{
+        const r=await api('financeiro',{action:'report',from:f.elements.from.value,to:f.elements.to.value,basis:f.elements.basis.value});status('');
+        q('#g-report').innerHTML=cards([['Entradas',money(r.in_cents)],['Saídas',money(r.out_cents)],['Resultado',money(r.in_cents-r.out_cents)]])+table(['Categoria','Entradas','Saídas','Resultado'],r.categories.map(c=>[escape(c.category),money(c.in_cents),money(c.out_cents),money(c.in_cents-c.out_cents)]))+actionButtons([['g-report-categories','Exportar resumo'],['g-report-lines','Exportar lançamentos']]);
+        q('#g-report-categories').onclick=()=>downloadCsv('categorias-'+r.from+'-a-'+r.to+'.csv',[['categoria','entradas','saidas','resultado'],...r.categories.map(c=>[c.category,decimal(c.in_cents),decimal(c.out_cents),decimal(c.in_cents-c.out_cents)])]);
+        q('#g-report-lines').onclick=()=>downloadCsv('lancamentos-'+r.from+'-a-'+r.to+'.csv',[['data','tipo','descricao','pessoa','categoria','valor'],...r.lines.map(x=>[br(x.day),kindText(x.kind),x.description,x.party,x.category,decimal(x.value_cents)])]);
+      });
+    };
+    subTabs('financeiro',[['geral','Visão geral'],['lancamentos','Lançamentos'],['baixas','Baixas'],['contas','Contas'],['recorrentes','Recorrentes'],['relatorio','Relatório']],(content,key)=>
+      ({geral:renderOverview,lancamentos:renderEntries,baixas:renderSettlements,contas:renderAccounts,recorrentes:renderRecurrences,relatorio:renderReport})[key](content));
+    bindPurge('financeiro',data.example_count);
+    const bind=(id,run)=>{const b=q(id);if(b)b.onclick=run;};
+    bind('#g-new-entry',entryForm);bind('#g-new-settle',()=>settleForm());bind('#g-new-transfer',transferForm);
+  }
+  // ---- nota fiscal (pronta para conectar: ainda não transmite)
+  async function fiscal(view){
+    const call=body=>api('financeiro',body);
+    const data=await call({action:'fiscal_list'}), company=data.company||{}, customers=data.customers||[], services=data.services||[], products=data.products||[], documents=data.documents||[], sales=data.sales||[];
+    const writer=can('financeiro','write'), admin=can('financeiro','admin');
+    sub.fiscal=sub.fiscal||'notas';
+    view.innerHTML='<h3>Nota fiscal</h3><p class="g-demo-banner">Este módulo ainda não transmite notas. Ele guarda os cadastros, monta o rascunho, mostra o que falta e registra a nota emitida em outro emissor, com XML e PDF.</p><div id="g-form-area"></div><div id="g-subtabs" class="g-actions g-subtabs"></div><div id="g-sub"></div>';
+    const done_=message=>done('fiscal',message);
+    const save=async(body,message)=>{await call(body);await done_(message);};
+    const input=(name,title,value,attrs,wide)=>field(title,'<input name="'+name+'" value="'+escape(value??'')+'" '+(attrs||'')+'>',wide);
+    const select=(name,title,list,value)=>field(title,'<select name="'+name+'">'+list.map(([v,t])=>option(v,t,value??'')).join('')+'</select>');
+    const values=(f,names)=>Object.fromEntries(names.map(n=>[n,f.elements[n].value]));
+    const address=x=>input('street','Rua',x.street,'maxlength="160"')+input('number','Número',x.number,'maxlength="20"')+input('complement','Complemento',x.complement,'maxlength="80"')+input('district','Bairro',x.district,'maxlength="80"')+input('city','Município',x.city,'maxlength="80"')+input('city_code','Código IBGE do município',x.city_code,'maxlength="7" inputmode="numeric"')+input('uf','UF',x.uf,'maxlength="2"')+input('zip','CEP',x.zip,'maxlength="9" inputmode="numeric"');
+    const addressNames=['street','number','complement','district','city','city_code','uf','zip'];
+    const customerForm=x=>{
+      x=x||{};
+      const f=showForm(formHtml('g-customer-form',x.key?'Editar cliente':'Novo cliente',input('name','Nome ou razão social',x.name,'maxlength="160" required')+input('doc','CPF ou CNPJ',x.doc,'maxlength="20"')+select('ie_indicator','Contribuinte de ICMS',[['9','Não contribuinte'],['1','Contribuinte (tem inscrição)'],['2','Isento de inscrição']],x.ie_indicator||'9')+input('ie','Inscrição estadual',x.ie,'maxlength="20"')+input('email','E-mail',x.email,'maxlength="120" type="email"')+input('phone','Telefone',x.phone,'maxlength="30"')+address(x),'Salvar cliente'));
+      onSubmit(f,()=>save({action:'fiscal_customer',key:x.key||'',...values(f,['name','doc','ie_indicator','ie','email','phone',...addressNames])},'Cliente salvo.'));
+    };
+    const serviceForm=x=>{
+      x=x||{};
+      const f=showForm(formHtml('g-service-form',x.key?'Editar serviço':'Novo serviço',input('description','Descrição do serviço',x.description,'maxlength="300" required',true)+input('service_code','Código de tributação nacional (6 números)',x.service_code,'maxlength="8"')+input('nbs','Código NBS (9 números, se exigido)',x.nbs,'maxlength="12"')+input('municipal_code','Código municipal (se houver)',x.municipal_code,'maxlength="20"')+input('price','Valor padrão (R$)',reais(x.value_cents),'type="number" min="0" step="0.01"')+input('iss','Alíquota do ISS (%)',x.iss_basis_points?(x.iss_basis_points/100):'','type="number" min="0" max="100" step="0.01"')+input('ibs_cbs_cst','CST do IBS/CBS (quando exigido)',x.ibs_cbs_cst,'maxlength="3"')+input('ibs_cbs_class','Classificação do IBS/CBS (quando exigida)',x.ibs_cbs_class,'maxlength="6"'),'Salvar serviço'));
+      onSubmit(f,()=>save({action:'fiscal_service',key:x.key||'',...values(f,['description','service_code','nbs','municipal_code','ibs_cbs_cst','ibs_cbs_class']),value_cents:optionalMoney(f,'price')||0,iss_basis_points:Math.round((Number(f.elements.iss.value)||0)*100)},'Serviço salvo.'));
+    };
+    const productForm=p=>{
+      const f=showForm(formHtml('g-fp-form','Dados fiscais de '+escape(p.sku+' · '+p.name),input('ncm','NCM (8 números)',p.ncm,'maxlength="10"')+input('cfop','CFOP (4 números)',p.cfop,'maxlength="4"')+select('origin','Origem',[['','Escolha'],['0','0 - Nacional'],['1','1 - Estrangeira, importação direta'],['2','2 - Estrangeira, comprada no Brasil'],['3','3 - Nacional, importação acima de 40%'],['4','4 - Nacional, processo produtivo básico'],['5','5 - Nacional, importação até 40%'],['6','6 - Estrangeira direta, sem similar'],['7','7 - Estrangeira no Brasil, sem similar'],['8','8 - Nacional, importação acima de 70%']],p.origin)+input('csosn','CSOSN (Simples e MEI)',p.csosn,'maxlength="3"')+input('cest','CEST (se houver)',p.cest,'maxlength="7"')+input('ibs_cbs_cst','CST do IBS/CBS (quando exigido)',p.ibs_cbs_cst,'maxlength="3"')+input('ibs_cbs_class','Classificação do IBS/CBS (quando exigida)',p.ibs_cbs_class,'maxlength="6"')+'<p class="g-wide g-empty">Confirme esses códigos com o contador.</p>','Salvar dados fiscais'));
+      onSubmit(f,()=>save({action:'fiscal_product',product_id:p.product_id,...values(f,['ncm','cfop','origin','csosn','cest','ibs_cbs_cst','ibs_cbs_class'])},'Dados fiscais salvos.'));
+    };
+    const customerList=[['','Sem cliente'],...customers.map(c=>[c.key,c.name+(c.doc?' · '+c.doc:'')])];
+    const saleDraft=()=>{
+      if(!sales.length){status('Não há venda sem nota. Registre uma venda no Estoque.',true);return;}
+      const f=showForm(formHtml('g-draft-form','Rascunho de nota a partir de vendas',select('type','Tipo',[['nfe','NF-e (produto)'],['nfce','NFC-e (consumidor)']],'nfe')+select('customer','Cliente',customerList,'')+'<div class="g-wide g-box">'+sales.map(s=>'<label class="g-check"><input type="checkbox" name="move" value="'+s.move_id+'"> '+escape(br(s.occurred_on)+' · '+s.sku+' '+s.name+' · '+s.quantity+' × '+(s.unit_value_cents==null?'sem valor':money(s.unit_value_cents))+(s.party?' · '+s.party:''))+'</label>').join('')+'</div>'+input('note','Observação','','maxlength="500"',true),'Criar rascunho'));
+      onSubmit(f,async()=>{const ids=[...f.querySelectorAll('input[name=move]:checked')].map(x=>Number(x.value));if(!ids.length)throw Error('Marque pelo menos uma venda.');
+        await save({action:'fiscal_draft',type:f.elements.type.value,customer_key:f.elements.customer.value,move_ids:ids,note:f.elements.note.value},'Rascunho criado.');});
+    };
+    const serviceDraft=()=>{
+      if(!services.length){status('Cadastre um serviço na aba Serviços.',true);return;}
+      const f=showForm(formHtml('g-sdraft-form','Rascunho de NFS-e',select('service','Serviço',services.map(s=>[s.key,s.description]),services[0].key)+select('customer','Cliente',customerList,'')+input('quantity','Quantidade',1,'type="number" min="1" step="1" required')+input('price','Valor unitário (R$)',reais(services[0].value_cents),'type="number" min="0.01" step="0.01" required')+input('description','Descrição na nota','','maxlength="300"',true),'Criar rascunho'));
+      f.elements.service.onchange=()=>{f.elements.price.value=reais(services.find(s=>s.key===Number(f.elements.service.value)).value_cents);};
+      onSubmit(f,()=>save({action:'fiscal_draft',type:'nfse',service_key:f.elements.service.value,customer_key:f.elements.customer.value,quantity:Number(f.elements.quantity.value),value_cents:Math.round(Number(f.elements.price.value)*100),description:f.elements.description.value},'Rascunho criado.'));
+    };
+    const registerForm=d=>{
+      const needsKey=d.type!=='nfse';
+      const f=showForm(formHtml('g-register-form','Registrar a nota já emitida (rascunho '+d.id+')',input('number','Número da nota','','inputmode="numeric" maxlength="15" required')+input('series','Série','','maxlength="5"')+input('access_key','Chave de acesso'+(needsKey?' (44 caracteres)':' (se houver)'),'','maxlength="80"'+(needsKey?' required':''),true)+input('protocol','Protocolo (se houver)','','maxlength="40"')+input('issued_on','Data de emissão',localDate(),'type="date" max="'+localDate()+'" required')+select('environment','Ambiente',[['homologacao','Homologação (teste)'],['producao','Produção (vale de verdade)']],d.environment),'Registrar'));
+      onSubmit(f,()=>save({action:'fiscal_register',document_id:d.id,...values(f,['number','series','access_key','protocol','issued_on','environment'])},'Nota registrada.'));
+    };
+    const attachForm=d=>{
+      const f=showForm(formHtml('g-attach-form','Anexar XML ou PDF à nota '+d.id,field('Arquivo (XML até 500 KB, PDF até 700 KB)','<input name="file" type="file" accept=".xml,.pdf" required>',true),'Anexar'));
+      onSubmit(f,async()=>{const file=f.elements.file.files[0], kind=file.name.toLowerCase().endsWith('.pdf')?'pdf':'xml';
+        if(file.size>(kind==='pdf'?700000:500000))throw Error('Arquivo grande demais.');
+        const encoded=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(Error('Não consegui ler o arquivo.'));r.readAsDataURL(file);});
+        await save({action:'fiscal_attach',document_id:d.id,kind,name:file.name,data:encoded},'Arquivo anexado.');});
+    };
+    const download=async id=>{
+      try{const r=await call({action:'fiscal_file_get',file_id:id}), bytes=Uint8Array.from(atob(r.data),c=>c.charCodeAt(0));
+        const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:r.kind==='pdf'?'application/pdf':'application/xml'}));a.download=r.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}catch(err){formError(err);}
+    };
+    const detail=d=>{
+      const content=q('#g-sub');
+      content.innerHTML='<h4>'+escape(data.types[d.type])+' · rascunho/registro '+d.id+' · '+escape(data.statuses[d.status])+'</h4>'+actionButtons([['g-back','Voltar']])+
+        '<p>'+[['Cliente',d.customer||'—'],['Total',money(d.total_cents)],['Ambiente',d.environment==='producao'?'Produção':'Homologação (teste)'],['Número',d.number],['Série',d.series],['Chave de acesso',d.access_key],['Protocolo',d.protocol],['Emissão',br(d.issued_on)],['Cancelamento',d.cancel_reason],['Observação',d.note]].filter(x=>x[1]).map(([k,v])=>'<b>'+k+':</b> '+escape(v)).join('<br>')+'</p>'+
+        (d.status==='draft'?'<h4>O que falta para emitir</h4>'+(d.pending.length?'<ul>'+d.pending.map(x=>'<li>'+escape(x)+'</li>').join('')+'</ul>':'<p>Cadastros completos. Emita no seu emissor e registre aqui.</p>'):'')+
+        '<h4>Itens</h4>'+table(['Item','Quantidade','Valor unitário','Total'],d.items.map(i=>[escape((i.sku?i.sku+' · ':'')+i.description),String(i.quantity),money(i.value_cents),money(i.quantity*i.value_cents)]))+
+        '<h4>Arquivos</h4>'+table(['Arquivo','Tipo','Tamanho',''],d.files.map(x=>[escape(x.name),x.kind.toUpperCase(),Math.ceil(x.size/1024)+' KB',rowButton('Baixar','g-download',x.id)]))+
+        '<h4>Histórico</h4>'+table(['Data','Evento','Detalhe','Responsável'],d.events.map(x=>[new Date(x.created*1000).toLocaleString('pt-BR'),escape(x.event),escape(x.detail),escape(x.actor_name)]));
+      q('#g-back').onclick=()=>show('fiscal');onRows(content,'g-download',download);content.scrollIntoView();
+    };
+    const renderDocuments=content=>{
+      content.innerHTML=actionButtons([writer&&['g-sale-draft','Nota de venda (NF-e ou NFC-e)'],writer&&['g-service-draft','Nota de serviço (NFS-e)']])+
+        table(['Nº','Tipo','Situação','Cliente','Total','Número','Emissão','Pendências','Ações'],documents.map(d=>[String(d.id),escape(data.types[d.type]),escape(data.statuses[d.status])+(d.environment==='homologacao'?' <span class="g-tag">Teste</span>':''),escape(d.customer||'—'),money(d.total_cents),escape(d.number||'—'),br(d.issued_on)||'—',d.status==='draft'?(d.pending.length?'<span class="g-alert">'+d.pending.length+'</span>':'Nenhuma'):'—',
+          rowButton('Ver','g-view-doc',d.id)+(writer?rowButton('Anexar','g-attach',d.id):'')+(writer&&d.status==='draft'?rowButton('Registrar emitida','g-register',d.id)+rowButton('Excluir','g-delete-doc',d.id):'')+(admin&&d.status==='registered'?rowButton('Registrar cancelamento','g-cancel-doc',d.id):'')]));
+      const byId=id=>documents.find(d=>d.id===id), bind=(id,run)=>{const b=q(id);if(b)b.onclick=run;};
+      bind('#g-sale-draft',saleDraft);bind('#g-service-draft',serviceDraft);
+      onRows(content,'g-view-doc',id=>detail(byId(id)));onRows(content,'g-attach',id=>attachForm(byId(id)));onRows(content,'g-register',id=>registerForm(byId(id)));
+      onRows(content,'g-delete-doc',id=>{if(confirm('Excluir o rascunho '+id+'?'))save({action:'fiscal_delete',document_id:id},'Rascunho excluído.').catch(formError);});
+      onRows(content,'g-cancel-doc',id=>{const f=showForm(formHtml('g-cancel-form','Registrar cancelamento da nota '+id+'. Cancele primeiro no emissor onde ela foi emitida: aqui só fica o registro.',field('Motivo','<input name="reason" maxlength="240" required>',true),'Registrar cancelamento'));onSubmit(f,()=>save({action:'fiscal_cancel',document_id:id,reason:f.elements.reason.value},'Cancelamento registrado.'));});
+    };
+    const renderCompany=content=>{
+      if(!admin){content.innerHTML='<p class="g-empty">Só um administrador do Financeiro altera os dados da empresa.</p>';return;}
+      const x=company;
+      content.innerHTML='<form class="g-form" id="g-company-form">'+input('legal_name','Razão social',x.legal_name,'maxlength="160"')+input('trade_name','Nome fantasia',x.trade_name,'maxlength="120"')+input('cnpj','CNPJ',x.cnpj,'maxlength="20"')+select('regime','Regime tributário',[['','Escolha'],['mei','MEI'],['simples','Simples Nacional'],['presumido','Lucro presumido'],['real','Lucro real']],x.regime)+input('ie','Inscrição estadual',x.ie,'maxlength="20"')+input('im','Inscrição municipal',x.im,'maxlength="20"')+input('cnae','CNAE principal',x.cnae,'maxlength="10"')+input('email','E-mail',x.email,'maxlength="120" type="email"')+input('phone','Telefone',x.phone,'maxlength="30"')+address(x)+select('environment','Ambiente',[['homologacao','Homologação (teste)'],['producao','Produção']],x.environment||'homologacao')+input('series_nfe','Série da NF-e',x.series_nfe,'maxlength="3"')+input('series_nfce','Série da NFC-e',x.series_nfce,'maxlength="3"')+input('series_nfse','Série da DPS (NFS-e)',x.series_nfse,'maxlength="5"')+'<button class="pill prim g-submit">Salvar dados da empresa</button></form>';
+      const f=q('#g-company-form');
+      onSubmit(f,()=>save({action:'fiscal_company',...values(f,['legal_name','trade_name','cnpj','regime','ie','im','cnae','email','phone',...addressNames,'environment','series_nfe','series_nfce','series_nfse'])},'Dados da empresa salvos.'));
+    };
+    const renderCustomers=content=>{
+      content.innerHTML=actionButtons([writer&&['g-new-customer','Novo cliente']])+table(['Nome','CPF/CNPJ','Município','UF','E-mail',''],customers.map(c=>[escape(c.name),escape(c.doc),escape(c.city),escape(c.uf),escape(c.email),writer?rowButton('Editar','g-edit-customer',c.key):'']));
+      const b=q('#g-new-customer');if(b)b.onclick=()=>customerForm();onRows(content,'g-edit-customer',id=>customerForm(customers.find(c=>c.key===id)));
+    };
+    const renderServices=content=>{
+      content.innerHTML=actionButtons([writer&&['g-new-service','Novo serviço']])+table(['Serviço','Código de tributação','Valor','ISS',''],services.map(s=>[escape(s.description),escape(s.service_code||'—'),money(s.value_cents),s.iss_basis_points?(s.iss_basis_points/100).toLocaleString('pt-BR')+'%':'—',writer?rowButton('Editar','g-edit-service',s.key):'']));
+      const b=q('#g-new-service');if(b)b.onclick=()=>serviceForm();onRows(content,'g-edit-service',id=>serviceForm(services.find(s=>s.key===id)));
+    };
+    const renderProducts=content=>{
+      content.innerHTML='<div class="g-actions g-filters"><label>Buscar <input id="g-fp-search" type="search" placeholder="Nome ou SKU"></label></div><div id="g-fp-rows"></div>';
+      const draw=()=>{const term=q('#g-fp-search').value.trim().toLowerCase(), found=products.filter(p=>!term||(p.sku+' '+p.name).toLowerCase().includes(term)), rows=q('#g-fp-rows');
+        rows.innerHTML='<p class="g-empty">'+found.length+' produto(s); mostrando até 50. Use a busca.</p>'+table(['SKU','Produto','NCM','CFOP','Origem','CSOSN',''],found.slice(0,50).map(p=>[escape(p.sku),escape(p.name),escape(p.ncm||'—'),escape(p.cfop||'—'),escape(p.origin||'—'),escape(p.csosn||'—'),writer?rowButton('Editar','g-edit-fp',p.product_id):'']));
+        onRows(rows,'g-edit-fp',id=>productForm(products.find(p=>p.product_id===id)));};
+      q('#g-fp-search').oninput=draw;draw();
+    };
+    const renderConnect=content=>{
+      content.innerHTML='<h4>Formas de emitir</h4>'+table(['Forma','Custo da forma','Situação','O que precisa'],data.connectors.map(c=>[escape(c.name),escape(c.cost),c.ready?'<strong>Disponível</strong>':'Ainda não instalado','<span class="g-wrap">'+escape(c.needs)+'</span>']))+
+        '<h4>O que o dono precisa fornecer</h4><ul><li>CNPJ, regime tributário, inscrições e endereço com código IBGE.</li><li>Com o contador: NCM, CFOP, origem e CSOSN dos produtos; código de tributação dos serviços.</li><li>Para transmitir daqui: certificado digital A1 do CNPJ (é pago) e, para NFC-e, o CSC da SEFAZ.</li><li>Certificado, CSC e senhas não são digitados nesta tela. Entram no servidor quando o conector for instalado.</li></ul><p class="g-empty">IBS e CBS: há campos previstos. A obrigação para o Simples Nacional está prevista para 2027; confirme a data e o preenchimento com o contador.</p>';
+    };
+    subTabs('fiscal',[['notas','Notas'],['empresa','Empresa'],['clientes','Clientes'],['produtos','Produtos'],['servicos','Serviços'],['conexao','Como emitir']],(content,key)=>
+      ({notas:renderDocuments,empresa:renderCompany,clientes:renderCustomers,produtos:renderProducts,servicos:renderServices,conexao:renderConnect})[key](content));
   }
   async function access(view){
     const users=await api('usuarios');

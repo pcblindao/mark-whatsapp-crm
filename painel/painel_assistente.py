@@ -119,9 +119,9 @@ def ask(g, data, anexos=None, imagens=None, fala=""):
     stock = g["gestao_mod"].inventory(owner, {"action": "list"})
     finance = g["gestao_mod"].finance(owner, {"action": "summary"})
     context["fontes"]["estoque"] = {
-        "total_produtos": len(stock["products"]), "valor_custo_centavos": stock["stock_value_cents"],
+        "produtos_de_exemplo": stock["example_count"], "total_produtos": len(stock["products"]), "valor_custo_centavos": stock["stock_value_cents"],
         "sem_custo": stock["unpriced_count"], "abaixo_minimo": len(stock["low_stock"]),
-        "produtos": [_trim(x, ("id", "sku", "name", "category", "supplier", "balance", "minimum", "reorder_qty", "cost_cents", "price_cents")) for x in _pick(stock["products"], terms, 35)] if want_stock else [],
+        "produtos": [_trim(x, ("id", "sku", "name", "category", "supplier", "balance", "minimum", "reorder_qty", "cost_cents", "price_cents", "is_example")) for x in _pick(stock["products"], terms, 35)] if want_stock else [],
         "reposicao": [_trim(x, ("sku", "name", "balance", "minimum", "suggested")) for x in stock["reorder"][:30]] if want_stock else [],
         "movimentos_recentes": [_trim(x, ("sku", "name", "delta", "reason", "created")) for x in stock["history"][:12]] if want_stock else []}
     context["fontes"]["estoque_demonstacao"] = {
@@ -129,10 +129,12 @@ def ask(g, data, anexos=None, imagens=None, fala=""):
         "total_produtos": len(stock.get("demo_products", [])),
         "produtos": [_trim(x, ("source_id", "name", "category", "source_url", "price_cents", "captured_on")) for x in _pick(stock.get("demo_products", []), terms, 25)] if want_demo else []}
     context["fontes"]["financeiro"] = {
-        k: finance[k] for k in ("payable_open_cents", "receivable_open_cents", "overdue_cents", "cash_realized_cents", "cash_forecast_cents", "monthly")}
+        k: finance[k] for k in ("payable_open_cents", "receivable_open_cents", "overdue_payable_cents", "overdue_receivable_cents", "due_7_days_payable_cents", "due_7_days_receivable_cents", "cash_realized_cents", "cash_forecast_cents", "monthly")}
     context["fontes"]["financeiro"].update({
         "total_lancamentos": len(finance["entries"]),
-        "lancamentos": [_trim(x, ("id", "kind", "description", "party", "category", "amount_cents", "due_date", "status", "settled_cents")) for x in _pick(finance["entries"], terms, 35)] if want_finance else [],
+        "lancamentos_de_exemplo": finance["example_count"],
+        "contas": [_trim(x, ("name", "kind", "balance_cents", "enabled")) for x in finance["accounts"]], "saldo_total_centavos": finance["balance_cents"],
+        "lancamentos": [_trim(x, ("id", "kind", "description", "party", "category", "amount_cents", "due_date", "status", "settled_cents", "is_example")) for x in _pick(finance["entries"], terms, 35)] if want_finance else [],
         "vencidos": [_trim(x, ("id", "kind", "description", "party", "amount_cents", "due_date", "settled_cents")) for x in finance["entries"] if x.get("status") == "open" and str(x.get("due_date", "")) < g["time"].strftime("%Y-%m-%d")][:25] if want_finance else []})
     context["fontes"]["financeiro_demonstacao"] = {
         "tipo": "clientes_e_valores_ficticios_separados_dos_totais_reais",

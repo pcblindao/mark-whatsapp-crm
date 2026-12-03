@@ -124,7 +124,7 @@ def _reject_bearer(handler, *, limited=False, reason="invalid_or_revoked"):
     if _g:
         _g.get("registrar", lambda *a, **k: None)("api_bearer_rejected", ip, repetir=60,
                                                     reason=reason, rota=urllib.parse.urlsplit(handler.path).path)
-    message = "Muitas tentativas de API inválidas." if limited else "API key inválida ou revogada."
+    message = "Muitas tentativas de API invÃ¡lidas." if limited else "API key invÃ¡lida ou revogada."
     code = 429 if limited else 401
     return handler.json({"success": False, "erro": message}, code, {"Connection": "close", **({"Retry-After": "600"} if limited else {})})
 
@@ -337,7 +337,7 @@ def _admin_module(user, module):
         return False
     if module in ("estoque", "financeiro"):
         return gm.allowed(user, module, "admin")
-    # Gestão has no separate CRM/conversation grants. These scopes require a
+    # GestÃ£o has no separate CRM/conversation grants. These scopes require a
     # company-wide manager with admin on both existing management modules.
     if module in ("conversas", "crm"):
         return all(gm.allowed(user, m, "admin") for m in ("estoque", "financeiro"))
@@ -486,6 +486,8 @@ def api(handler, method, path, query, body, key):
     if len(parts) < 3 or parts[:2] != ["api", "v1"]:
         return handler.json({"success": False, "erro": "Rota inexistente."}, 404)
     module = parts[2]
+    if module == "ligacoes":   # POST /api/v1/ligacoes usa a chave de conversas (escrita)
+        module, parts = "conversas", ["api", "v1", "conversas", "ligacoes"]
     permission = "read" if method == "GET" else "write"
     if module not in MODULES or not _has(key, module, permission):
         return _close_json(handler, {"success": False, "erro": "Escopo insuficiente."}, 403)
@@ -498,6 +500,10 @@ def api(handler, method, path, query, body, key):
                 if not jid or not _g["jid_conhecido"](jid): return handler.json({"success": False, "erro": "Conversa desconhecida."}, 404)
                 lim = max(1, min(int((query.get("limit") or ["200"])[0]), 5000))
                 return handler.json(_g["api_mensagens"](jid, lim, "", (query.get("before") or [""])[0][:80]))
+        if module == "conversas" and method == "POST" and len(parts) == 4 and parts[3] == "ligacoes":
+            result = _g["ligacao_registrar"](body)
+            _g.get("registrar", lambda *a, **k: None)("api_call_transcript", key["id"], repetir=1, key_id=key["id"])
+            return handler.json(result)
         if module == "conversas" and method == "POST" and len(parts) == 3:
             if not isinstance(body, dict) or set(body) - {"jid", "texto"}:
                 raise ValueError("Envie somente jid e texto.")
@@ -570,8 +576,7 @@ def install(Handler, g):
             _close_json(self, {"success": False, "erro": "A API aceita somente rede privada/VPN ou proxy configurado."}, 403); return False
         if not g["host_ok"](self.headers.get("Host", "")):
             _close_json(self, {"success": False, "erro": "Host inválido."}, 403); return False
-        seguro = (self.connection.__class__.__name__ == "SSLSocket" or self.headers.get("X-Forwarded-Proto") == "https")
-        if post and (self.headers.get("Origin") != ("https://" if seguro else "http://") + self.headers.get("Host", "")
+        if post and (self.headers.get("Origin") != ("https://" if self.headers.get("X-Forwarded-Proto") == "https" else "http://") + self.headers.get("Host", "")
                      or self.headers.get("X-Painel") != "1"):
             _close_json(self, {"success": False, "erro": "Origem inválida."}, 403); return False
         self._pa_via_proxy = bool(g["_pa_estrito"](self))

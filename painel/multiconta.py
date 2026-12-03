@@ -1,4 +1,4 @@
-"""Loopback-only account API gateway for isolated panel worker processes."""
+﻿"""Loopback-only account API gateway for isolated panel worker processes."""
 from __future__ import annotations
 
 import http.client
