@@ -202,7 +202,7 @@ def _overview(c):
           AND NOT EXISTS(SELECT 1 FROM fiscal_document_moves l JOIN fiscal_documents d ON d.id=l.document_id WHERE l.move_id=m.id AND d.status<>'cancelled')
         ORDER BY m.id DESC LIMIT 100""")]
     catalog = [{"product_id": r["id"], "sku": r["sku"], "name": r["name"], "unit": r["unit"], **products.get(r["id"], {})}
-               for r in c.execute("SELECT id,sku,name,unit FROM products WHERE enabled=1 ORDER BY name")]
+               for r in c.execute("SELECT id,sku,name,unit FROM products WHERE enabled=1 AND kind='product' ORDER BY name")]
     return {"company": company, "customers": customers, "services": _json_rows(c, "fiscal_services"), "products": catalog,
             "documents": documents, "sales": sales, "connectors": list(CONNECTORS), "types": TYPES, "statuses": STATUS}
 

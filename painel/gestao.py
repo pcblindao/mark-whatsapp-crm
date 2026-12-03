@@ -144,6 +144,15 @@ def _migrate_package(c):
         frequency TEXT NOT NULL CHECK(frequency IN ('weekly','monthly','yearly')), first_due TEXT NOT NULL, end_date TEXT NOT NULL DEFAULT '',
         enabled INTEGER NOT NULL DEFAULT 1, actor INTEGER NOT NULL REFERENCES users(id), created INTEGER NOT NULL)""")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_recurrence_occurrence ON finance_entries(recurrence_id,recurrence_date) WHERE recurrence_id IS NOT NULL")
+    _add_columns(c, "recurrences", [("client_jid", text)])   # [cobranca-cliente] cobrança recorrente ligada à conversa/ficha do cliente
+    c.execute("CREATE INDEX IF NOT EXISTS idx_recurrence_client ON recurrences(client_jid)")
+    # [servicos 03/12] catálogo único de produtos E serviços: tipo, unidade de cobrança, recorrência e ligação com o catálogo do CRM.
+    # Todo item que já existia fica como "product" (valor padrão); nada é apagado.
+    _add_columns(c, "products", [("kind", "TEXT NOT NULL DEFAULT 'product'"), ("billing_unit", text),
+                                 ("recurring", "INTEGER NOT NULL DEFAULT 0"), ("crm_id", text)])
+    _add_columns(c, "finance_entries", [("product_id", "INTEGER")])
+    _add_columns(c, "recurrences", [("product_id", "INTEGER"), ("end_reason", text)])
+    c.execute("CREATE INDEX IF NOT EXISTS idx_entries_product ON finance_entries(product_id)")
     c.commit()
 
 
@@ -264,10 +273,29 @@ def _optional_cents(value, field):
     return cents
 
 
-def _product_fields(data):
+ITEM_KINDS = ("product", "service")
+BILLING_UNITS = {"month": "mês", "hour": "hora", "project": "projeto", "once": "único", "year": "ano", "week": "semana"}
+
+
+def _product_fields(data, old=None):
+    kind = str(data.get("kind") or (old["kind"] if old else "product")).strip()
+    if kind not in ITEM_KINDS: raise ValueError("Escolha se o item é Produto ou Serviço.")
     fields = {key: str(data.get(key, "")).strip()[:limit] for key, limit in
               (("name", 160), ("unit", 24), ("warehouse", 100),
                ("category", 80), ("supplier", 160), ("barcode", 80))}
+    fields["kind"] = kind
+    if kind == "service":
+        # Serviço não tem saldo, mínimo, reposição, depósito nem código de barras.
+        unit = str(data.get("billing_unit") or (old["billing_unit"] if old else "") or "month").strip()
+        if unit not in BILLING_UNITS: raise ValueError("Escolha a unidade de cobrança: mês, hora, projeto, único, ano ou semana.")
+        if not fields["name"]: raise ValueError("Preencha o nome do serviço.")
+        recurring = data.get("recurring", old["recurring"] if old else 0)
+        fields.update(unit=BILLING_UNITS[unit], warehouse="", barcode="", minimum=0, reorder_qty=0, billing_unit=unit,
+                      recurring=1 if str(recurring).lower() in ("1", "true", "sim", "yes") else 0)
+        fields["cost_cents"] = _optional_cents(data.get("cost_cents"), "cost_cents")
+        fields["price_cents"] = _optional_cents(data.get("price_cents"), "price_cents")
+        return fields
+    fields.update(billing_unit="", recurring=0)
     if not all(fields[key] for key in ("name", "unit", "warehouse")):
         raise ValueError("Preencha o nome do produto, a unidade e o depósito.")
     fields["minimum"] = _whole(data.get("minimum", 0), "minimum")
@@ -280,7 +308,7 @@ def _product_fields(data):
 
 
 PRODUCT_COLUMNS = ("name","unit","warehouse","minimum","category","supplier","barcode","cost_cents","price_cents",
-                   "reorder_qty","description","brand","ncm")
+                   "reorder_qty","description","brand","ncm","kind","billing_unit","recurring")
 
 
 def _detail_fields(data, old=None):
@@ -295,15 +323,22 @@ def _detail_fields(data, old=None):
     return result
 
 
-def _next_sku(c):
+def _next_sku(c, prefix="P"):
     numbers = [int(m.group(1)) for (sku,) in c.execute("SELECT sku FROM products")
-               if (m := re.fullmatch(r"[Pp](\d{1,9})", sku.strip()))]
-    return f"P{max(numbers, default=0)+1:06d}"
+               if (m := re.fullmatch(prefix + r"(\d{1,9})", sku.strip(), re.I))]
+    return f"{prefix}{max(numbers, default=0)+1:06d}"
+
+
+def _all_fields(data, old=None):
+    """Campos do item (produto ou serviço). Serviço nunca guarda NCM."""
+    fields = {**_product_fields(data, old), **_detail_fields(data, old)}
+    if fields["kind"] == "service": fields["ncm"] = ""
+    return fields
 
 
 def _create_product(c, user, data):
-    sku = str(data.get("sku", "")).strip()[:80] or _next_sku(c)
-    fields = {**_product_fields(data), **_detail_fields(data)}
+    fields = _all_fields(data)
+    sku = str(data.get("sku", "")).strip()[:80] or _next_sku(c, "S" if fields["kind"] == "service" else "P")
     _check_unique(c, sku=sku, barcode=fields["barcode"])
     cur = c.execute("INSERT INTO products(sku," + ",".join(PRODUCT_COLUMNS) + ") VALUES(" + ",".join("?" * (len(PRODUCT_COLUMNS)+1)) + ")",
                     [sku] + [fields[k] for k in PRODUCT_COLUMNS])
@@ -334,7 +369,8 @@ def _import_products(user, data):
                     if not old["enabled"]: raise ValueError("O produto deste SKU está desativado.")
                     if opening: raise ValueError("Saldo inicial só vale para produto novo; use um movimento.")
                     merged = {**old, **row}
-                    fields = {**_product_fields(merged), **_detail_fields(row, old)}
+                    fields = _all_fields(merged, old)
+                    if fields["kind"] != old["kind"]: raise ValueError("A planilha não muda o tipo (Produto/Serviço) de um item que já existe.")
                     if fields["warehouse"] != old["warehouse"] and old["balance"]:
                         raise ValueError("O depósito não pode mudar enquanto o produto tem saldo.")
                     if fields["barcode"] != old["barcode"]: _check_unique(c, barcode=fields["barcode"], ignore_id=old["id"])
@@ -344,6 +380,7 @@ def _import_products(user, data):
                         _audit(c, user["id"], "product_imported", "product", old["id"], {"before": old, "after": fields})
                         updated += 1
                 else:
+                    if opening and str(row.get("kind", "")) == "service": raise ValueError("Serviço não tem saldo inicial.")
                     pid, _ = _create_product(c, user, {"unit": "un", "warehouse": "Depósito principal", **row})
                     if opening:
                         c.execute("UPDATE products SET balance=? WHERE id=?", (opening, pid))
@@ -440,6 +477,7 @@ def _stock_move(c, user, data, finance_request):
     reason = str(data.get("reason", "")).strip()[:240] or (MOVE_KINDS[kind][1] if kind else "")
     p = c.execute("SELECT * FROM products WHERE id=? AND enabled=1", (pid,)).fetchone()
     if not p: raise ValueError("Produto não encontrado.")
+    if p["kind"] == "service": raise ValueError("Serviço não tem estoque. Para cobrar, lance no Financeiro.")
     if delta == 0 or not reason: raise ValueError("Informe uma quantidade diferente de zero e o motivo.")
     if kind and (delta > 0) != (MOVE_KINDS[kind][0] > 0): raise ValueError("A quantidade não combina com o tipo do movimento.")
     occurred = _iso_date(data.get("occurred_on") or date.today().isoformat(), "Informe uma data válida.")
@@ -482,7 +520,7 @@ def _stock_move(c, user, data, finance_request):
     return {"id": move_id, "balance": balance, "entry_ids": entry_ids}
 
 
-def _create_entries(c, user, kind, desc, party, category, amount, due, installments, stock_move_id=None, is_example=0):
+def _create_entries(c, user, kind, desc, party, category, amount, due, installments, stock_move_id=None, is_example=0, product_id=None):
     first_due = date.fromisoformat(_iso_date(due, "Informe um vencimento válido."))
     if kind not in ("payable", "receivable"): raise ValueError("Escolha conta a pagar ou a receber.")
     if not desc or amount <= 0: raise ValueError("Preencha a descrição e um valor maior que zero.")
@@ -493,13 +531,22 @@ def _create_entries(c, user, kind, desc, party, category, amount, due, installme
         part = amount // installments + (1 if n < amount % installments else 0)
         part_due = _due_month(first_due, n)
         part_desc = desc + (f" ({n+1}/{installments})" if installments > 1 else "")
-        cur = c.execute("""INSERT INTO finance_entries(kind,description,party,amount_cents,due_date,category,series_id,actor,created,stock_move_id,is_example)
-                      VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
-                        (kind, part_desc, party, part, part_due, category, series, user["id"], int(time.time()), stock_move_id, is_example))
+        cur = c.execute("""INSERT INTO finance_entries(kind,description,party,amount_cents,due_date,category,series_id,actor,created,stock_move_id,is_example,product_id)
+                      VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                        (kind, part_desc, party, part, part_due, category, series, user["id"], int(time.time()), stock_move_id, is_example, product_id))
         _audit(c, user["id"], "finance_entry_created", "finance_entry", cur.lastrowid,
                {"kind": kind, "amount_cents": part, "due_date": part_due, "series_id": series, "stock_move_id": stock_move_id})
         ids.append(cur.lastrowid)
     return ids
+
+
+def _catalog_ref(c, data):
+    """[servicos 03/12] Item do catálogo (produto ou serviço) escolhido num lançamento ou cobrança. Devolve a linha ou None."""
+    raw = data.get("product_id")
+    if raw in (None, "", 0, "0"): return None
+    row = c.execute("SELECT * FROM products WHERE id=? AND enabled=1", (_whole(raw, "product_id"),)).fetchone()
+    if not row: raise ValueError("Item do catálogo não encontrado.")
+    return row
 
 
 def _account(c, account_id, on_date=None):
@@ -566,6 +613,33 @@ def _horizon():
     return (start - timedelta(days=1)).isoformat()
 
 
+_CLIENT_JID = re.compile(r"^[0-9A-Za-z._:@\-]{1,120}$")
+
+
+def _client_charges(data):
+    """[cobranca-cliente] Cobranças recorrentes ligadas a uma conversa: próxima cobrança, pagas e últimos títulos."""
+    jid = str(data.get("jid", "")).strip()[:120]
+    if not _CLIENT_JID.match(jid): raise ValueError("Informe a conversa do cliente.")
+    today = date.today().isoformat(); out = []
+    with db() as c:
+        for r in c.execute("SELECT * FROM recurrences WHERE client_jid=? ORDER BY enabled DESC,id DESC", (jid,)).fetchall():
+            rows = [dict(x) for x in c.execute("""SELECT id,due_date,amount_cents,settled_cents,status,settled_at FROM finance_entries
+                WHERE recurrence_id=? AND status!='cancelled' ORDER BY due_date""", (r["id"],))]
+            done = [x for x in rows if x["status"] in ("paid", "received")]
+            opened = [x for x in rows if x["status"] == "open"]
+            nxt = opened[0] if opened else None
+            out.append({"id": r["id"], "product_id": r["product_id"], "kind": r["kind"], "description": r["description"], "party": r["party"], "category": r["category"],
+                        "amount_cents": r["amount_cents"], "frequency": r["frequency"], "first_due": r["first_due"], "end_date": r["end_date"],
+                        "enabled": bool(r["enabled"]),
+                        "next": {"due_date": nxt["due_date"], "amount_cents": nxt["amount_cents"] - nxt["settled_cents"], "overdue": nxt["due_date"] < today} if nxt else None,
+                        "overdue_count": sum(1 for x in opened if x["due_date"] < today),
+                        "paid_count": len(done), "paid_cents": sum(x["settled_cents"] for x in done),
+                        "last_paid_on": max((x["settled_at"] or "" for x in done), default=""),
+                        "entries": [{"due_date": x["due_date"], "amount_cents": x["amount_cents"], "status": x["status"],
+                                     "overdue": x["status"] == "open" and x["due_date"] < today} for x in rows[-6:]]})
+    return {"charges": out}
+
+
 def _generate_recurrences():
     """Create the missing titles of active recurrences up to the horizon (safe to repeat)."""
     limit = _horizon()
@@ -580,8 +654,8 @@ def _generate_recurrences():
                 if day not in done: pending.append((dict(r), day))
         if not pending: return
         for r, day in pending:
-            cur = c.execute("""INSERT OR IGNORE INTO finance_entries(kind,description,party,amount_cents,due_date,category,series_id,actor,created,recurrence_id,recurrence_date)
-                SELECT kind,description,party,amount_cents,?,category,'',actor,?,id,? FROM recurrences WHERE id=? AND enabled=1""",
+            cur = c.execute("""INSERT OR IGNORE INTO finance_entries(kind,description,party,amount_cents,due_date,category,series_id,actor,created,recurrence_id,recurrence_date,product_id)
+                SELECT kind,description,party,amount_cents,?,category,'',actor,?,id,?,product_id FROM recurrences WHERE id=? AND enabled=1""",
                             (day, int(time.time()), day, r["id"]))
             if cur.rowcount:
                 _audit(c, r["actor"], "finance_entry_recurring", "finance_entry", cur.lastrowid, {"recurrence_id": r["id"], "due_date": day})
@@ -677,6 +751,9 @@ def _cash_action(c, user, data, action):
         rid = data.get("recurrence_id")
         desc = str(data.get("description", "")).strip()[:240]; party = str(data.get("party", "")).strip()[:160]
         category = str(data.get("category", "")).strip()[:80]; amount = _whole(data.get("amount_cents", 0), "amount_cents")
+        client_jid = str(data.get("client_jid", "")).strip()[:120]
+        if client_jid and not _CLIENT_JID.match(client_jid): raise ValueError("Conversa do cliente inválida.")
+        item = _catalog_ref(c, data)
         end = _iso_date(data["end_date"], "Informe uma data final válida.") if data.get("end_date") else ""
         if not desc or amount <= 0: raise ValueError("Preencha a descrição e um valor maior que zero.")
         if rid:
@@ -687,6 +764,10 @@ def _cash_action(c, user, data, action):
             today = date.today().isoformat()
             c.execute("UPDATE recurrences SET description=?,party=?,category=?,amount_cents=?,end_date=? WHERE id=?",
                       (desc, party, category, amount, end, rid))
+            if "client_jid" in data: c.execute("UPDATE recurrences SET client_jid=? WHERE id=?", (client_jid, rid))
+            if "product_id" in data:
+                c.execute("UPDATE recurrences SET product_id=? WHERE id=?", (item["id"] if item else None, rid))
+                c.execute("UPDATE finance_entries SET product_id=? WHERE recurrence_id=? AND status='open' AND settled_cents=0", (item["id"] if item else None, rid))
             c.execute("""UPDATE finance_entries SET description=?,party=?,category=?,amount_cents=?
                 WHERE recurrence_id=? AND status='open' AND settled_cents=0 AND due_date>=?""", (desc, party, category, amount, rid, today))
             if end:
@@ -699,17 +780,18 @@ def _cash_action(c, user, data, action):
             if frequency not in ("weekly", "monthly", "yearly"): raise ValueError("Escolha a frequência.")
             if first < (date.today() - timedelta(days=400)).isoformat(): raise ValueError("O primeiro vencimento é antigo demais.")
             if end and end < first: raise ValueError("A data final é antes do primeiro vencimento.")
-            rid = c.execute("""INSERT INTO recurrences(kind,description,party,category,amount_cents,frequency,first_due,end_date,actor,created)
-                VALUES(?,?,?,?,?,?,?,?,?,?)""", (kind, desc, party, category, amount, frequency, first, end, user["id"], int(time.time()))).lastrowid
-            _audit(c, user["id"], "recurrence_created", "recurrence", rid, {"kind": kind, "amount_cents": amount, "frequency": frequency, "first_due": first})
+            rid = c.execute("""INSERT INTO recurrences(kind,description,party,category,amount_cents,frequency,first_due,end_date,actor,created,client_jid,product_id)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""", (kind, desc, party, category, amount, frequency, first, end, user["id"], int(time.time()), client_jid, item["id"] if item else None)).lastrowid
+            _audit(c, user["id"], "recurrence_created", "recurrence", rid, {"kind": kind, "amount_cents": amount, "frequency": frequency, "first_due": first, "client_jid": client_jid})
         return {"recurrence_id": rid}
     if action == "recurrence_stop":
         rid = _whole(data.get("recurrence_id", 0), "recurrence_id")
-        if not c.execute("UPDATE recurrences SET enabled=0 WHERE id=? AND enabled=1", (rid,)).rowcount:
+        reason = str(data.get("reason", "")).strip()[:80]   # motivo do cancelamento: lista definida pelo cliente nas Configurações do CRM (opcional)
+        if not c.execute("UPDATE recurrences SET enabled=0,end_reason=? WHERE id=? AND enabled=1", (reason, rid)).rowcount:
             raise ValueError("Recorrência não encontrada ou já encerrada.")
         cancelled = c.execute("UPDATE finance_entries SET status='cancelled' WHERE recurrence_id=? AND status='open' AND settled_cents=0 AND due_date>?",
                               (rid, date.today().isoformat())).rowcount
-        _audit(c, user["id"], "recurrence_stopped", "recurrence", rid, {"cancelled": cancelled})
+        _audit(c, user["id"], "recurrence_stopped", "recurrence", rid, {"cancelled": cancelled, "reason": reason})
         return {"recurrence_id": rid, "cancelled": cancelled}
     raise ValueError("Ação financeira desconhecida.")
 
@@ -719,6 +801,19 @@ CASH_ACTIONS = CASH_ADMIN + ("transfer", "settlement_account", "recurrence")
 
 
 def inventory(user, data):
+    result = _inventory(user, data)
+    action = data.get("action", "list")
+    try:   # [servicos 03/12] o catálogo é um só: o que muda aqui vai para o catálogo do CRM
+        if action == "list": sync_catalog()
+        elif action == "import": push_to_crm(None)
+        elif action in ("product", "product_update", "product_disable", "product_enable"):
+            push_to_crm([result.get("id") or result.get("product_id")])
+    except Exception:
+        pass
+    return result
+
+
+def _inventory(user, data):
     init(); action=data.get("action","list")
     if action == "list":
         if not allowed(user,"estoque","read"): raise PermissionError("estoque read")
@@ -728,12 +823,13 @@ def inventory(user, data):
             everything = [dict(x) for x in c.execute(query)]
             products = [p for p in everything if p["enabled"]]
             demo_products = [dict(x) for x in c.execute("SELECT * FROM demo_products ORDER BY name")]
-            low = [p for p in products if p["balance"] <= p["minimum"]]
-            return {"products":products,"demo_products":demo_products,"low_stock":low,
+            low = [p for p in products if p["kind"] == "product" and p["balance"] <= p["minimum"]]
+            return {"products":products,"product_count":sum(p["kind"]=="product" for p in products),
+                    "service_count":sum(p["kind"]=="service" for p in products),"demo_products":demo_products,"low_stock":low,
                     "inactive_products":[p for p in everything if not p["enabled"]],
                     "example_count":sum(p["is_example"] for p in everything),
                     "stock_value_cents":sum(p["balance"]*p["cost_cents"] for p in products if p["cost_cents"] is not None),
-                    "unpriced_count":sum(p["cost_cents"] is None for p in products),
+                    "unpriced_count":sum(p["cost_cents"] is None for p in products if p["kind"]=="product"),
                     "reorder":[{"id":p["id"],"sku":p["sku"],"name":p["name"],"balance":p["balance"],
                                 "minimum":p["minimum"],"suggested":max(p["reorder_qty"], p["minimum"]-p["balance"]+1)} for p in low],
                     "history":[dict(x) for x in c.execute("""SELECT m.*,p.sku,p.name,p.enabled product_enabled,u.username actor_name,
@@ -775,7 +871,10 @@ def inventory(user, data):
             pid=_whole(data.get("product_id",0),"product_id")
             old=c.execute("SELECT * FROM products WHERE id=? AND enabled=1",(pid,)).fetchone()
             if not old: raise ValueError("Produto não encontrado.")
-            fields={**_product_fields(data), **_detail_fields(data, old)}
+            fields=_all_fields(data, old)
+            if fields["kind"] != old["kind"]:
+                if c.execute("SELECT 1 FROM stock_moves WHERE product_id=?",(pid,)).fetchone() or old["balance"]:
+                    raise ValueError("Este item já teve movimento de estoque; o tipo (Produto/Serviço) não muda mais.")
             if old["balance"] and fields["warehouse"] != old["warehouse"]:
                 raise ValueError("O depósito não pode mudar enquanto o produto tem saldo.")
             if fields["barcode"] != old["barcode"]:
@@ -811,8 +910,9 @@ def inventory(user, data):
             counted=_whole(data.get("counted",-1),"counted")
             reason=str(data.get("reason","")).strip()[:240]
             if counted < 0 or not reason: raise ValueError("Informe a quantidade contada (zero ou mais) e o motivo.")
-            old=c.execute("SELECT balance FROM products WHERE id=? AND enabled=1",(pid,)).fetchone()
+            old=c.execute("SELECT balance,kind FROM products WHERE id=? AND enabled=1",(pid,)).fetchone()
             if not old: raise ValueError("Produto não encontrado.")
+            if old["kind"]=="service": raise ValueError("Serviço não tem estoque para conferir.")
             delta=counted-old["balance"]
             if not delta: return {"id":None,"balance":counted,"unchanged":True}
             c.execute("UPDATE products SET balance=? WHERE id=?",(counted,pid))
@@ -867,6 +967,39 @@ def inventory(user, data):
 def _cash(s):
     """Money that actually changed hands in one settlement."""
     return s["amount_cents"]+s["interest_cents"]+s["fine_cents"]-s["discount_cents"]
+
+
+def _service_metrics(rows, recurrences, settlements):
+    """[servicos 03/12] Receita recorrente mensal (MRR), clientes ativos, cancelamentos de 30 dias, receita por serviço e inadimplência por cliente."""
+    today = date.today().isoformat(); factor = {"monthly": 1.0, "weekly": 52 / 12, "yearly": 1 / 12}
+    live = [r for r in recurrences if r["kind"] == "receivable" and r["enabled"] and (not r["end_date"] or r["end_date"] >= today)]
+    mrr = int(round(sum(r["amount_cents"] * factor.get(r["frequency"], 1.0) for r in live)))
+    clients = {(r.get("client_jid") or r["party"] or "#" + str(r["id"])) for r in live}
+    names = {}
+    with db() as c:
+        names = {x["id"]: x["name"] for x in c.execute("SELECT id,name FROM products")}
+        since = int(time.time()) - 30 * 86400
+        stops = [x["detail"] for x in c.execute("SELECT detail FROM audit WHERE action='recurrence_stopped' AND created>=?", (since,))]
+        churn = len(stops); reasons = {}
+        for raw in stops:
+            try: why = (json.loads(raw).get("reason") or "").strip()
+            except ValueError: why = ""
+            reasons[why or "Sem motivo informado"] = reasons.get(why or "Sem motivo informado", 0) + 1
+    by_item = {}
+    for s in settlements:
+        if s["reversed_at"] is None and s["kind"] == "receivable":
+            e = next((r for r in rows if r["id"] == s["entry_id"]), None)
+            if e and e.get("product_id"):
+                by_item[e["product_id"]] = by_item.get(e["product_id"], 0) + s["cash_cents"]
+    overdue = {}
+    for r in rows:
+        if r["status"] == "open" and r["kind"] == "receivable" and r["due_date"] < today:
+            k = r["party"] or "(sem cliente)"
+            o = overdue.setdefault(k, {"party": k, "cents": 0, "count": 0, "oldest": r["due_date"]})
+            o["cents"] += r["amount_cents"] - r["settled_cents"]; o["count"] += 1; o["oldest"] = min(o["oldest"], r["due_date"])
+    return {"mrr_cents": mrr, "recurring_clients": len(clients), "churn_30d": churn, "churn_reasons": sorted(({"reason": k, "count": v} for k, v in reasons.items()), key=lambda x: -x["count"]),
+            "revenue_by_item": sorted([{"product_id": k, "name": names.get(k, "(removido)"), "received_cents": v} for k, v in by_item.items()], key=lambda x: -x["received_cents"])[:10],
+            "overdue_by_client": sorted(overdue.values(), key=lambda x: -x["cents"])[:10]}
 
 
 def finance(user, data):
@@ -924,7 +1057,8 @@ def finance(user, data):
         for kind in ("payable","receivable"):
             split[f"overdue_{kind}_cents"]=total(open_rows,lambda r:r["kind"]==kind and r["due_date"]<today)
             split[f"due_7_days_{kind}_cents"]=total(open_rows,lambda r:r["kind"]==kind and today<=r["due_date"]<=week)
-        return {"entries":rows,"demo_entries":demo_rows,"demo_summary":demo_stats,"demo_monthly":list(demo_months.values()),
+        return {"service_metrics":_service_metrics(rows,recurrences,settlements),
+                "entries":rows,"demo_entries":demo_rows,"demo_summary":demo_stats,"demo_monthly":list(demo_months.values()),
                 "settlements":settlements,"monthly":list(months.values()),"flow_before":before,"flow_after":after,
                 "accounts":accounts,"transfers":transfers,"recurrences":recurrences,
                 "balance_cents":sum(a["balance_cents"] for a in accounts if a["enabled"]),
@@ -938,6 +1072,10 @@ def finance(user, data):
                 "due_7_days_cents":split["due_7_days_payable_cents"]+split["due_7_days_receivable_cents"],
                 "cash_realized_cents":sum(s["cash_cents"]*(1 if s["kind"]=="receivable" else -1) for s in active),
                 "cash_forecast_cents":sum((r["amount_cents"]-r["settled_cents"])*(1 if r["kind"]=="receivable" else -1) for r in open_rows)}
+    if action == "client_charges":
+        if not allowed(user,"financeiro","read"): raise PermissionError("financeiro read")
+        _generate_recurrences()
+        return _client_charges(data)
     if action == "report":
         if not allowed(user,"financeiro","read"): raise PermissionError("financeiro read")
         _generate_recurrences()
@@ -953,9 +1091,10 @@ def finance(user, data):
         if action in CASH_ACTIONS:
             result=_cash_action(c,user,data,action)
         elif action == "entry":
-            ids=_create_entries(c,user,str(data.get("kind","")),str(data.get("description","")).strip()[:240],str(data.get("party",""))[:160],
-                                str(data.get("category","")).strip()[:80],_whole(data.get("amount_cents",0),"amount_cents"),
-                                data.get("due_date"),_whole(data.get("installments",1),"installments"))
+            item=_catalog_ref(c,data)
+            ids=_create_entries(c,user,str(data.get("kind","")),(str(data.get("description","")).strip() or (item["name"] if item else ""))[:240],str(data.get("party",""))[:160],
+                                (str(data.get("category","")).strip() or (item["category"] if item else ""))[:80],_whole(data.get("amount_cents",0),"amount_cents"),
+                                data.get("due_date"),_whole(data.get("installments",1),"installments"),product_id=item["id"] if item else None)
             return {"id":ids[0],"ids":ids}
         if action == "update":
             eid=_whole(data.get("entry_id",0),"entry_id")
@@ -1004,6 +1143,107 @@ def finance(user, data):
         if action == "recurrence": _generate_recurrences()
         return result
     raise ValueError("Ação financeira desconhecida.")
+
+
+# ---------------------------------------------------------------- catálogo único (Gestão <-> CRM)
+# [servicos 03/12] O catálogo de verdade é o desta Gestão (tabela products, campo kind = Produto ou Serviço).
+# O CRM mostra um espelho (tabela produtos do crm.db, ligado por products.crm_id) para montar propostas.
+# Salvar de um lado copia nome, descrição, preço, tipo, unidade e recorrência para o outro. Nada é apagado: arquivar vira "desativado".
+CRM_DB = os.environ.get("CRM_DB", os.path.join(os.path.dirname(os.path.abspath(__file__)), "crm.db"))
+_sync_lock = threading.Lock()
+_sync_last = [0.0]
+
+
+def _crm_conn():
+    if not os.path.exists(CRM_DB): return None
+    k = sqlite3.connect(CRM_DB, timeout=10); k.row_factory = sqlite3.Row
+    cols = {r[1] for r in k.execute("PRAGMA table_info(produtos)")}
+    if not {"tipo_item", "unidade", "recorrente"} <= cols: k.close(); return None
+    return k
+
+
+def _now_iso():
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _crm_write(k, crm_id, p):
+    now = _now_iso(); vals = (p["name"][:200], p["description"] or "", p["price_cents"] or 0, p["kind"], p["billing_unit"] or "",
+                              "1" if p["recurring"] else "", int(not p["enabled"]))
+    if k.execute("SELECT 1 FROM produtos WHERE id=?", (crm_id,)).fetchone():
+        k.execute("UPDATE produtos SET nome=?,descricao=?,valor_centavos=?,tipo_item=?,unidade=?,recorrente=?,arquivado=?,atualizado=? WHERE id=?", vals + (now, crm_id))
+    else:
+        k.execute("INSERT INTO produtos(id,criado,nome,descricao,valor_centavos,tipo_item,unidade,recorrente,arquivado,atualizado) VALUES(?,?,?,?,?,?,?,?,?,?)", (crm_id, now) + vals + (now,))
+        k.execute("INSERT INTO historico(entidade,registro_id,evento,em) VALUES('produtos',?,?,?)", (crm_id, "Criado pelo catálogo da Gestão: " + p["name"], now))
+
+
+def push_to_crm(pids):
+    """Copia itens da Gestão para o catálogo do CRM (pids=None: todos)."""
+    init(); k = _crm_conn()
+    if not k: return
+    try:
+        with db() as c, k:
+            q = "SELECT * FROM products" + ("" if pids is None else " WHERE id IN (%s)" % ",".join("?" * len(pids)))
+            for p in c.execute(q, [] if pids is None else [int(x) for x in pids]).fetchall():
+                crm_id = p["crm_id"] or "g" + secrets.token_hex(8)
+                _crm_write(k, crm_id, p)
+                if not p["crm_id"]: c.execute("UPDATE products SET crm_id=? WHERE id=?", (crm_id, p["id"]))
+    finally:
+        k.close()
+
+
+def sync_from_crm(crm_id=None):
+    """Traz itens do CRM para a Gestão: cria o que não existe e, se crm_id for dado, atualiza o item ligado a ele."""
+    init(); k = _crm_conn()
+    if not k: return
+    actor = panel_owner()["id"]
+    try:
+        with db() as c, k:
+            c.execute("BEGIN IMMEDIATE")
+            rows = k.execute("SELECT * FROM produtos" + (" WHERE id=?" if crm_id else ""), (crm_id,) if crm_id else ()).fetchall()
+            for r in rows:
+                kind = r["tipo_item"] if r["tipo_item"] in ITEM_KINDS else "product"
+                unit = r["unidade"] if r["unidade"] in BILLING_UNITS else "month"
+                data = {"name": r["nome"], "description": r["descricao"] or "", "price_cents": r["valor_centavos"] or 0, "kind": kind,
+                        "billing_unit": unit, "recurring": 1 if r["recorrente"] in ("1", "sim", "true") else 0,
+                        "unit": "un", "warehouse": "Depósito principal"}
+                p = c.execute("SELECT * FROM products WHERE crm_id=?", (r["id"],)).fetchone()
+                if not p and not crm_id:   # primeira vez: ligar por nome a item igual que ainda não tem ligação (evita duplicar)
+                    p = c.execute("SELECT * FROM products WHERE crm_id='' AND lower(name)=lower(?) ORDER BY id LIMIT 1", (r["nome"].strip(),)).fetchone()
+                    if p: c.execute("UPDATE products SET crm_id=? WHERE id=?", (r["id"], p["id"])); continue
+                if p:
+                    if not crm_id: continue          # reconciliação geral só cria; quem sobrescreve é o salvar de um dos lados
+                    hist = c.execute("SELECT 1 FROM stock_moves WHERE product_id=?", (p["id"],)).fetchone()
+                    if hist or p["balance"]: data["kind"] = p["kind"]; data["billing_unit"] = p["billing_unit"]
+                    if data["kind"] == "product": data.update(unit=p["unit"], warehouse=p["warehouse"], minimum=p["minimum"], reorder_qty=p["reorder_qty"], cost_cents=p["cost_cents"])
+                    else: data["cost_cents"] = p["cost_cents"]
+                    try: fields = _all_fields({**data, "category": p["category"], "supplier": p["supplier"], "barcode": p["barcode"], "brand": p["brand"], "ncm": p["ncm"]}, p)
+                    except ValueError: continue
+                    c.execute("UPDATE products SET " + ",".join(k_ + "=?" for k_ in PRODUCT_COLUMNS) + " WHERE id=?", [fields[x] for x in PRODUCT_COLUMNS] + [p["id"]])
+                    want = int(not r["arquivado"])
+                    if want != p["enabled"] and (want or not p["balance"]): c.execute("UPDATE products SET enabled=? WHERE id=?", (want, p["id"]))
+                elif not r["arquivado"]:
+                    try: fields = _all_fields(data)
+                    except ValueError: continue
+                    sku = _next_sku(c, "S" if kind == "service" else "P")
+                    cur = c.execute("INSERT INTO products(sku," + ",".join(PRODUCT_COLUMNS) + ",crm_id) VALUES(?" + ",?" * (len(PRODUCT_COLUMNS) + 1) + ")",
+                                    [sku] + [fields[x] for x in PRODUCT_COLUMNS] + [r["id"]])
+                    _audit(c, actor, "product_created", "product", cur.lastrowid, {"sku": sku, "name": fields["name"], "origem": "crm"})
+    finally:
+        k.close()
+
+
+def sync_catalog():
+    """Reconciliação leve (no máximo a cada 30 s): cria no CRM o que só existe aqui e aqui o que só existe no CRM."""
+    now = time.time()
+    if now - _sync_last[0] < 30 or not _sync_lock.acquire(False): return
+    try:
+        _sync_last[0] = now
+        init(); sync_from_crm(None)
+        with db() as c: pend = [r["id"] for r in c.execute("SELECT id FROM products WHERE crm_id=''")]
+        if pend: push_to_crm(pend)
+    finally:
+        _sync_lock.release()
 
 
 def ask(user, question):

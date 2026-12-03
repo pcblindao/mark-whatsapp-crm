@@ -232,7 +232,7 @@ def definir_senha(senha):
         f.write("\nNa primeira vez o navegador avisa \"Sua conexão não é particular\": clique em Avançado > Continuar.\n")
         f.write("Para não ver mais o aviso, instale painel\\certificado\\painel-ca.crt no aparelho como certificado confiável.\n")
         f.write(f"\nNeste computador continua funcionando sem senha: http://localhost:{PORT}\n\n")
-        f.write("Trocar a senha: dê dois cliques em C:\\Users\\Marcos\\WhatsApp-Assistente\\trocar-senha-painel.cmd\n")
+        f.write("Trocar a senha: dê dois cliques em trocar-senha-painel.cmd\n")
         f.write("  (gera uma senha nova aleatória e abre este arquivo). Para escolher a senha, no terminal:\n")
         f.write("  trocar-senha-painel.cmd MinhaSenhaNova123   (mínimo 8 caracteres)\n")
         f.write("  Não precisa reiniciar o painel; quem estava logado precisa entrar de novo.\n\n")
@@ -12070,22 +12070,32 @@ FX_ARQ = os.path.join(AQUI, "automacoes.json")
 FX_EST = os.path.join(AQUI, "automacoes_estado.json")
 FX_HIST = os.path.join(AQUI, "automacoes_historico.json")
 FX_MAX_FLUXOS, FX_MAX_COND, FX_MAX_ACOES = 60, 10, 10
+FX_MAX_NOS, FX_MAX_GATILHOS, FX_MAX_PASSOS = 40, 5, 60
 FX_HIST_MAX, FX_AVISOS_MAX = 400, 100
 FX_LIM_HORA_FLUXO = 200     # trava de laço: execuções de um fluxo por hora
 FX_ENVIO_GLOBAL_HORA = 30   # envios automáticos de todos os fluxos juntos, por hora
+FX_ESPERA_MAX_MIN = 30 * 24 * 60   # "Esperar" vai até 30 dias
+FX_PEND_MAX = 2000          # continuações guardadas (passos depois de um "Esperar")
+FX_GANCHO_MIN, FX_GANCHO_MIN_TOTAL = 20, 120   # webhooks recebidos por minuto (por fluxo / no total)
 FX_SEM_PESSOAIS = ["Pessoal", "Família"]
 
 FX_GATILHOS = {
     "mensagem": "Mensagem recebida", "novo_contato": "Novo contato (primeira mensagem)", "etiqueta": "Etiqueta adicionada",
-    "sem_resposta": "Cliente sem resposta há X horas", "horario": "Horário e dia da semana",
+    "sem_resposta": "Cliente sem resposta há X horas", "horario": "Horário (dia da semana ou do mês)",
     "comprovante": "Comprovante detectado", "etapa_crm": "Etapa do CRM mudou",
-    "vencimento": "Vencimento da mensalidade (ficha)", "orcamento": "Cliente pediu tempo após orçamento"}
+    "vencimento": "Vencimento da cobrança do cliente", "vencida": "Cobrança vencida (sem baixa)",
+    "pagamento": "Pagamento recebido (baixa no Financeiro)", "webhook": "Webhook recebido",
+    "orcamento": "Cliente pediu tempo após orçamento"}
 FX_CONDICOES = {"etiqueta": "Etiqueta da conversa", "tipo_chat": "Contato ou grupo", "horario": "Horário de atendimento",
-                "crm": "Campo do CRM", "texto": "Texto da mensagem"}
-FX_ACOES = {"etiqueta_por": "Pôr etiqueta", "etiqueta_tirar": "Tirar etiqueta", "rascunho": "Criar rascunho de resposta",
+                "ficha_status": "Situação da ficha", "valor": "Valor", "crm": "Campo do CRM", "texto": "Texto da mensagem"}
+FX_ACOES = {"etiqueta_por": "Pôr etiqueta", "etiqueta_tirar": "Tirar etiqueta", "rascunho": "Criar rascunho para aprovar",
             "aviso": "Avisar no painel", "tarefa": "Criar tarefa no CRM", "oportunidade": "Criar oportunidade no CRM",
             "etapa_crm": "Mover etapa no CRM", "comprovante_lista": "Pôr em \"comprovantes para conferir\"",
             "webhook": "Chamar webhook", "enviar": "Enviar mensagem sozinho", "retorno_orcamento": "Programar retorno (envia sozinho)"}
+FX_PARA = {"cliente": "O próprio cliente (a conversa do gatilho)",
+           "cobranca": "Contato de cobrança da ficha (ou o próprio cliente, se não houver)",
+           "fixo": "Um contato escolhido"}
+FX_FICHA_ST = ("Ativo", "Em negociação", "Inadimplente", "Cancelado", "")
 FX_ACOES_ENVIAM = ("enviar", "retorno_orcamento")
 FX_CRM_CAMPOS = {"cliente": "Está no CRM", "etapa": "Etapa da oportunidade", "empresa": "Empresa", "origem": "Origem",
                  "responsavel": "Responsável", "email": "E-mail"}
@@ -12120,6 +12130,40 @@ def _fx_gravar(path, obj):
     os.replace(tmp, path)
 
 
+def _fx_normal(f):
+    """Fluxo do formato antigo (gatilho + condições + ações em fila) vira desenho: gatilhos -> nó SE -> ações ligadas.
+    Ids fixos (c1, a1, a2...) para o histórico e as continuações apontarem sempre para o mesmo nó."""
+    if not isinstance(f, dict) or "gatilhos" in f:
+        return f
+    f = dict(f)
+    g = dict(f.pop("gatilho", None) or {"tipo": "mensagem", "palavras": []})
+    if g.get("tipo") == "vencimento" and isinstance(g.get("hora"), int):
+        g["hora"] = "%02d:00" % g["hora"]
+    conds, acoes = f.pop("condicoes", None) or [], f.pop("acoes", None) or []
+    x, y = 260, 40
+    nos, lig, ant, saida = [], [], "inicio", ""
+    f["inicio"] = {"x": x, "y": y}
+    y += 190
+    if conds:
+        nos.append({"id": "c1", "tipo": "se", "x": x, "y": y, "condicoes": conds})
+        lig.append({"de": ant, "saida": saida, "para": "c1"})
+        ant, saida, y = "c1", "sim", y + 170
+    for i, a in enumerate(acoes, 1):
+        nos.append({"id": "a%d" % i, "tipo": "acao", "x": x, "y": y, "acao": a})
+        lig.append({"de": ant, "saida": saida, "para": "a%d" % i})
+        ant, saida, y = "a%d" % i, "", y + 150
+    f.update(gatilhos=[g], nos=nos, ligacoes=lig)
+    return f
+
+
+def _fx_acoes(f):
+    return [n["acao"] for n in f.get("nos") or [] if n.get("tipo") == "acao" and isinstance(n.get("acao"), dict)]
+
+
+def _fx_envia(f):
+    return any(a.get("tipo") in FX_ACOES_ENVIAM for a in _fx_acoes(f))
+
+
 def _fx_dados():
     """{"fluxos": [...], "migrado": {...}} lido do disco (com cache pela data do arquivo). SÓ LEITURA."""
     try:
@@ -12129,7 +12173,7 @@ def _fx_dados():
     with _fx_lock:
         if _fx_mem["fluxos"] is None or _fx_mem["mtime"] != mt:
             d = _fx_ler(FX_ARQ, {})
-            d.setdefault("fluxos", [])
+            d["fluxos"] = [_fx_normal(f) for f in d.get("fluxos") or [] if isinstance(f, dict)]
             d.setdefault("migrado", {})
             _fx_mem.update(fluxos=d, mtime=mt)
         return _fx_mem["fluxos"]
@@ -12207,7 +12251,14 @@ def _fx_url(v):
     return s
 
 
-def _fx_limpar_gatilho(g):
+def _fx_hora_g(v, campo):
+    """Hora de gatilho: aceita o formato antigo (número da hora) e o novo ("09:30")."""
+    if isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 23:
+        return "%02d:00" % v
+    return _fx_hora(v, campo)
+
+
+def _fx_limpar_gatilho(g, antigo=None):
     if not isinstance(g, dict) or g.get("tipo") not in FX_GATILHOS:
         raise FxErro("escolha o gatilho")
     t, o = g["tipo"], {"tipo": g["tipo"]}
@@ -12221,14 +12272,38 @@ def _fx_limpar_gatilho(g):
         o["horas"] = _fx_int(g.get("horas"), 1, 720, "gatilho: horas", 24)
     elif t == "horario":
         o["hora"] = _fx_hora(g.get("hora"), "gatilho: hora")
-        o["dias"] = _fx_dias(g.get("dias") or [1, 2, 3, 4, 5], "gatilho")
+        o["modo"] = "mes" if g.get("modo") == "mes" else "semana"
+        if o["modo"] == "mes":
+            try:
+                dm = sorted({int(x) for x in (g.get("dias_mes") if isinstance(g.get("dias_mes"), list) else [])})
+            except (TypeError, ValueError):
+                raise FxErro("gatilho: dias do mês inválidos")
+            if not dm or any(not 1 <= x <= 31 for x in dm):
+                raise FxErro("gatilho: escolha pelo menos um dia do mês (1 a 31)")
+            o["dias_mes"] = dm
+        else:
+            o["dias"] = _fx_dias(g.get("dias") or [1, 2, 3, 4, 5], "gatilho")
         o["etiqueta"] = _fx_etq(g.get("etiqueta"), "gatilho: etiqueta", False)
     elif t == "etapa_crm":
         o["de"] = _fx_txt(g.get("de"), 60, "gatilho: etapa de origem")
         o["para"] = _fx_txt(g.get("para"), 60, "gatilho: etapa de destino")
+        o["funil"] = _fx_funil_ok(g.get("funil"), "gatilho: funil")
+        for k_, r_ in (("de", "etapa de origem"), ("para", "etapa de destino")):
+            if o["funil"] and o[k_]:
+                _fx_etapa_no_funil(o[k_], o["funil"], "gatilho: " + r_)
     elif t == "vencimento":
-        o["dias_antes"] = _fx_int(g.get("dias_antes"), 0, 5, "gatilho: dias antes", 0)
-        o["hora"] = _fx_int(g.get("hora"), 0, 23, "gatilho: hora", 9)
+        o["dias_antes"] = _fx_int(g.get("dias_antes"), 0, 15, "gatilho: dias antes", 0)
+        o["hora"] = _fx_hora_g(g.get("hora", "09:00"), "gatilho: hora")
+        o["fonte"] = g.get("fonte") if g.get("fonte") in ("ambos", "ficha", "financeiro") else "ambos"
+    elif t == "vencida":
+        o["dias_depois"] = _fx_int(g.get("dias_depois"), 1, 90, "gatilho: dias depois do vencimento", 1)
+        o["hora"] = _fx_hora_g(g.get("hora", "09:00"), "gatilho: hora")
+    elif t == "pagamento":
+        o["so_ligados"] = g.get("so_ligados") is not False
+    elif t == "webhook":
+        tok = str(g.get("token") or "")
+        velhos = {x.get("token") for x in ((antigo or {}).get("gatilhos") or []) if x.get("tipo") == "webhook"}
+        o["token"] = tok if re.fullmatch(r"[0-9a-f]{32}", tok) and tok in velhos else secrets.token_hex(16)
     return o
 
 
@@ -12262,6 +12337,22 @@ def _fx_limpar_condicao(c):
         o["palavras"] = _lista_palavras(c.get("palavras"))
         if not o["palavras"]:
             raise FxErro("condição de texto: informe ao menos uma palavra")
+    elif t == "ficha_status":
+        sts = c.get("status") if isinstance(c.get("status"), list) else []
+        o["status"] = [s for s in FX_FICHA_ST if s in sts]
+        if not o["status"]:
+            raise FxErro("condição de situação: escolha ao menos uma situação")
+    elif t == "valor":
+        o["fonte"] = "ficha" if c.get("fonte") == "ficha" else "evento"
+        o["op"] = c.get("op") if c.get("op") in ("maior", "maior_igual", "menor", "menor_igual", "igual") else "maior_igual"
+        try:
+            v = float(str(c.get("valor") if c.get("valor") not in (None, "") else 0).replace(".", "").replace(",", ".")
+                      if isinstance(c.get("valor"), str) and "," in c.get("valor") else c.get("valor") or 0)
+        except (TypeError, ValueError):
+            raise FxErro("condição de valor: número inválido")
+        if not 0 <= v <= 1e9:
+            raise FxErro("condição de valor: número inválido")
+        o["valor"] = round(v, 2)
     return o
 
 
@@ -12271,7 +12362,15 @@ def _fx_limpar_acao(a):
     t, o = a["tipo"], {"tipo": a["tipo"]}
     if t in ("etiqueta_por", "etiqueta_tirar"):
         o["etiqueta"] = _fx_etq(a.get("etiqueta"), "ação: etiqueta")
-    elif t == "rascunho":
+    if t in ("rascunho", "enviar"):
+        o["para"] = a.get("para") if a.get("para") in FX_PARA else "cliente"
+        if o["para"] == "fixo":
+            pj = _fx_txt(a.get("para_jid"), 120, "destino: contato")
+            if not _fx_jid_valido(pj):
+                raise FxErro("destino: escolha o contato que recebe")
+            o["para_jid"] = pj
+            o["para_nome"] = _fx_txt(a.get("para_nome"), 80, "destino: nome")
+    if t == "rascunho":
         o["texto"] = _fx_txt(a.get("texto"), 4000, "rascunho: texto", True, linhas=True)
     elif t == "aviso":
         o["texto"] = _fx_txt(a.get("texto"), 300, "aviso: texto", True)
@@ -12282,6 +12381,8 @@ def _fx_limpar_acao(a):
     elif t == "oportunidade":
         o["titulo"] = _fx_txt(a.get("titulo"), 200, "oportunidade: título", True)
         o["etapa"] = _fx_txt(a.get("etapa"), 60, "oportunidade: etapa")
+        o["funil"] = _fx_funil_ok(a.get("funil"), "oportunidade: funil")
+        _fx_etapa_no_funil(o["etapa"], o["funil"] or _fx_funil_padrao(), "oportunidade")
         try:
             v = float(str(a.get("valor") or 0).replace(",", "."))
         except ValueError:
@@ -12291,6 +12392,9 @@ def _fx_limpar_acao(a):
         o["valor"] = round(v, 2)
     elif t == "etapa_crm":
         o["etapa"] = _fx_txt(a.get("etapa"), 60, "mover etapa: etapa", True)
+        o["funil"] = _fx_funil_ok(a.get("funil"), "mover etapa: funil")
+        if o["funil"]:
+            _fx_etapa_no_funil(o["etapa"], o["funil"], "mover etapa")
     elif t == "webhook":
         o["url"] = _fx_url(a.get("url"))
     elif t == "enviar":
@@ -12307,21 +12411,113 @@ def _fx_limpar_acao(a):
     return o
 
 
+def _fx_jid_valido(j):
+    j = str(j or "")
+    return bool(re.fullmatch(r"[0-9]{8,15}@s\.whatsapp\.net|[0-9]{5,25}@(lid|g\.us)", j)) and (j.endswith("@s.whatsapp.net") or jid_conhecido(j))
+
+
+def _fx_pos(v, padrao):
+    try:
+        return max(-4000, min(20000, int(round(float(v)))))
+    except (TypeError, ValueError):
+        return padrao
+
+
+def _fx_limpar_grafo(d, antigo):
+    """Desenho do fluxo: gatilhos (1 a 5), nós (SE, ação, esperar) com posição e ligações sem volta (sem ciclo)."""
+    gs = d.get("gatilhos")
+    if not isinstance(gs, list) or not gs:
+        raise FxErro("inclua pelo menos um gatilho")
+    if len(gs) > FX_MAX_GATILHOS:
+        raise FxErro(f"no máximo {FX_MAX_GATILHOS} gatilhos por fluxo")
+    gatilhos = [_fx_limpar_gatilho(g, antigo) for g in gs]
+    ini = d.get("inicio") if isinstance(d.get("inicio"), dict) else {}
+    inicio = {"x": _fx_pos(ini.get("x"), 260), "y": _fx_pos(ini.get("y"), 40)}
+    brutos = d.get("nos") if isinstance(d.get("nos"), list) else []
+    if len(brutos) > FX_MAX_NOS:
+        raise FxErro(f"no máximo {FX_MAX_NOS} blocos por fluxo")
+    nos, ids = [], set()
+    for n in brutos:
+        if not isinstance(n, dict):
+            raise FxErro("bloco inválido")
+        nid = str(n.get("id") or "")
+        if not re.fullmatch(r"[a-z0-9]{1,12}", nid) or nid in ids or nid == "inicio":
+            raise FxErro("bloco com identificação inválida (atualize a tela)")
+        ids.add(nid)
+        o = {"id": nid, "tipo": n.get("tipo"), "x": _fx_pos(n.get("x"), 260), "y": _fx_pos(n.get("y"), 200)}
+        if o["tipo"] == "se":
+            cs = n.get("condicoes") if isinstance(n.get("condicoes"), list) else []
+            if not cs:
+                raise FxErro("bloco SE sem condição: inclua uma condição ou tire o bloco")
+            if len(cs) > FX_MAX_COND:
+                raise FxErro(f"no máximo {FX_MAX_COND} condições por bloco SE")
+            o["condicoes"] = [_fx_limpar_condicao(c) for c in cs]
+        elif o["tipo"] == "acao":
+            o["acao"] = _fx_limpar_acao(n.get("acao"))
+        elif o["tipo"] == "esperar":
+            q = _fx_int(n.get("quantidade"), 1, 999, "esperar: quantidade", 1)
+            u = n.get("unidade") if n.get("unidade") in ("min", "h", "d") else "h"
+            mins = q * {"min": 1, "h": 60, "d": 1440}[u]
+            if mins > FX_ESPERA_MAX_MIN:
+                raise FxErro("esperar: no máximo 30 dias")
+            o.update(quantidade=q, unidade=u, minutos=mins)
+        else:
+            raise FxErro("tipo de bloco inválido")
+        nos.append(o)
+    tipos = {n["id"]: n["tipo"] for n in nos}
+    lig, usadas = [], set()
+    for l in d.get("ligacoes") if isinstance(d.get("ligacoes"), list) else []:
+        if not isinstance(l, dict):
+            continue
+        de, para, sai = str(l.get("de") or ""), str(l.get("para") or ""), str(l.get("saida") or "")
+        if para not in tipos or (de != "inicio" and de not in tipos) or de == para:
+            raise FxErro("ligação para um bloco que não existe (atualize a tela)")
+        if sai not in (("sim", "nao") if tipos.get(de) == "se" else ("",)):
+            raise FxErro("ligação inválida")
+        if (de, sai) in usadas:
+            raise FxErro("cada saída liga a um bloco só")
+        usadas.add((de, sai))
+        lig.append({"de": de, "saida": sai, "para": para})
+    filhos = {}
+    for l in lig:
+        filhos.setdefault(l["de"], []).append(l["para"])
+    cor = {}
+
+    def visita(n):   # procura volta (ciclo): o fluxo tem de andar só para frente
+        cor[n] = 1
+        for m in filhos.get(n, []):
+            if cor.get(m) == 1 or (not cor.get(m) and visita(m)):
+                return True
+        cor[n] = 2
+        return False
+    if any(not cor.get(n) and visita(n) for n in ["inicio"] + list(tipos)):
+        raise FxErro("o desenho tem uma volta (um bloco leva de novo a um anterior); tire essa ligação")
+    alcan, pilha = set(), ["inicio"]
+    while pilha:
+        n = pilha.pop()
+        for m in filhos.get(n, []):
+            if m not in alcan:
+                alcan.add(m)
+                pilha.append(m)
+    if not any(tipos[n] == "acao" for n in alcan):
+        raise FxErro("ligue pelo menos uma ação ao gatilho (pelo “+” abaixo dele)")
+    if sum(1 for n in nos if n["tipo"] == "acao") > FX_MAX_NOS:
+        raise FxErro("ações demais")
+    return gatilhos, inicio, nos, lig
+
+
 def _fx_limpar(d, antigo=None):
     if not isinstance(d, dict):
         raise FxErro("fluxo inválido")
+    d = _fx_normal(d)
+    gatilhos, inicio, nos, lig = _fx_limpar_grafo(d, antigo)
     f = {"id": (antigo or {}).get("id") or secrets.token_hex(5),
          "nome": _fx_txt(d.get("nome"), 80, "nome do fluxo", True),
          "ativo": bool(d.get("ativo", (antigo or {}).get("ativo", False))),
-         "gatilho": _fx_limpar_gatilho(d.get("gatilho")),
-         "condicoes": [_fx_limpar_condicao(c) for c in (d.get("condicoes") or [])[:FX_MAX_COND + 1]],
-         "acoes": [_fx_limpar_acao(a) for a in (d.get("acoes") or [])[:FX_MAX_ACOES + 1]],
+         "gatilhos": gatilhos, "inicio": inicio, "nos": nos, "ligacoes": lig,
+         "layout": "horizontal" if d.get("layout", (antigo or {}).get("layout")) == "horizontal" else "vertical",
          "criado": (antigo or {}).get("criado") or _fx_quando(), "atualizado": _fx_quando(),
-         "origem": (antigo or {}).get("origem", "")}
-    if len(f["condicoes"]) > FX_MAX_COND or len(f["acoes"]) > FX_MAX_ACOES:
-        raise FxErro(f"no máximo {FX_MAX_COND} condições e {FX_MAX_ACOES} ações por fluxo")
-    if not f["acoes"]:
-        raise FxErro("inclua pelo menos uma ação")
+         "origem": (antigo or {}).get("origem", ""), "alterado_por": (antigo or {}).get("alterado_por", "")}
     env0 = (antigo or {}).get("envio") or {}
     env = d.get("envio") if isinstance(d.get("envio"), dict) else env0
     f["envio"] = {"permitido": env.get("permitido") is True,
@@ -12363,14 +12559,57 @@ def _fx_ctx(jid="", **kw):
     return ctx
 
 
+def _fx_ficha(jid):
+    if not jid:
+        return {}
+    fs = estado_ler_cache().get("fichas") or {}
+    try:
+        canon = ficha_jid(jid)
+    except Exception:
+        canon = jid
+    return dict(fs.get(canon) or next((fs[j] for j in jids_da_conversa(canon) if j in fs), None) or {})
+
+
+def _fx_brl(v):
+    try:
+        return _rasc_fmt_valor(v)
+    except Exception:
+        return ("R$ %.2f" % float(v)).replace(".", ",")
+
+
+def _fx_ctx_ficha(ctx):
+    """Completa {empresa} {valor} {vencimento} com a ficha do cliente quando o gatilho não trouxe."""
+    jid = ctx.get("jid") or ""
+    if not jid or ctx.get("_ficha_ok"):
+        return ctx
+    fi = _fx_ficha(jid)
+    ctx["_ficha_ok"] = True
+    ctx.setdefault("empresa", fi.get("empresa") or "")
+    if "valor" not in ctx:
+        ctx["valor"] = _fx_brl(fi["valor"]) if fi.get("valor") not in (None, "") else ""
+        if fi.get("valor") not in (None, ""):
+            ctx.setdefault("valor_num", float(fi["valor"]))
+    if "vencimento" not in ctx:
+        ctx["vencimento"] = "dia %02d" % fi["vencimento"] if isinstance(fi.get("vencimento"), int) else ""
+    return ctx
+
+
+def _fx_primeiro(n):
+    n = str(n or "").strip()
+    return "" if not n or n.startswith("+") or n.isdigit() else n.split()[0]
+
+
 def _fx_render(modelo, ctx):
     completo = str(ctx.get("nome") or "")
-    primeiro = "" if not completo or completo.startswith("+") or completo.isdigit() else completo.split()[0]
+    primeiro = _fx_primeiro(completo)
     jid = ctx.get("jid") or ""
     agora = _fx_agora()
+    cliente = completo if completo and not completo.startswith("+") else (str(ctx.get("empresa") or "") or completo)
     vals = {"nome": primeiro, "nome_completo": completo if not completo.startswith("+") else "", "mensagem": str(ctx.get("texto") or "")[:500],
             "telefone": jid.split("@")[0] if jid.endswith("@s.whatsapp.net") else "", "empresa": str(ctx.get("empresa") or ""),
             "valor": str(ctx.get("valor") or ""), "vencimento": str(ctx.get("vencimento") or ""), "etapa": str(ctx.get("etapa_para") or ""),
+            "cliente": cliente, "contato": _fx_primeiro(ctx.get("_dest_nome")) or primeiro,
+            "descricao": str(ctx.get("descricao") or ""),
             "data": agora.strftime("%d/%m/%Y"), "hora": agora.strftime("%H:%M")}
     t = re.sub(r"\{(\w+)\}", lambda m: vals.get(m.group(1).lower(), m.group(0)), str(modelo or ""))
     t = re.sub(r"\b(Oi|Olá|Ola|Bom dia|Boa tarde|Boa noite) ,", r"\1,", t)
@@ -12404,25 +12643,64 @@ def _fx_cliente(jid, criar=False, nome_=""):
     return dict(row) if row else None
 
 
-def _fx_oportunidade(cli_id):
+def _fx_oportunidade(cli_id, funil=""):
+    """Oportunidade aberta mais recente do contato (a mais recente de qualquer tipo, se não houver aberta). Com funil: só as desse funil."""
     crm = _fx_crm()
     if not crm or not cli_id:
         return None
     with crm.db() as c:
-        abertas = {e["nome"] for e in crm.config(c)["etapas"] if e["tipo"] == "aberta"}
+        cfg = crm.config(c)
         rows = [dict(r) for r in c.execute("select * from oportunidades where cliente_id=? and arquivado=0 order by atualizado desc", (cli_id,))]
-    return next((r for r in rows if r["etapa"] in abertas), rows[0] if rows else None)
+    if funil:
+        rows = [r for r in rows if (r.get("funil_id") or cfg["funil_padrao"]) == funil]
+    return next((r for r in rows if crm.tipo_etapa(cfg, r.get("funil_id"), r["etapa"]) == "aberta"), rows[0] if rows else None)
 
 
-def _fx_etapas():
+def _fx_funis():
+    """Funis do CRM para as automações: [{id, nome, padrao, etapas:[nomes]}] (lista vazia se o CRM não estiver disponível)."""
     crm = _fx_crm()
     if not crm:
         return []
     try:
         with crm.db() as c:
-            return [e["nome"] for e in crm.config(c)["etapas"]]
+            cfg = crm.config(c)
+        return [{"id": f["id"], "nome": f["nome"], "padrao": f["id"] == cfg["funil_padrao"], "etapas": [e["nome"] for e in f["etapas"]]} for f in cfg["funis"]]
     except Exception:
         return []
+
+
+def _fx_etapas(funil=""):
+    """Nomes das colunas: do funil dado, ou (sem funil) de todos os funis, sem repetir."""
+    out = []
+    for f in _fx_funis():
+        if funil and f["id"] != funil:
+            continue
+        for n in f["etapas"]:
+            if n not in out:
+                out.append(n)
+    return out
+
+
+def _fx_funil_padrao():
+    return next((f["id"] for f in _fx_funis() if f["padrao"]), "")
+
+
+def _fx_etapa_no_funil(etapa, fid, rotulo):
+    """Recusa ao salvar uma etapa que não existe no funil escolhido (só confere quando o CRM está disponível)."""
+    if etapa and _fx_funis() and etapa not in _fx_etapas(fid):
+        raise FxErro("%s: a etapa “%s” não existe no funil “%s”" % (rotulo, etapa, _fx_nome_funil(fid)))
+
+
+def _fx_nome_funil(fid):
+    return next((f["nome"] for f in _fx_funis() if f["id"] == fid), fid)
+
+
+def _fx_funil_ok(fid, rotulo):
+    """Valida o id de funil de um gatilho ou ação ('' = padrão/qualquer)."""
+    fid = _fx_txt(fid, 80, rotulo)
+    if fid and fid not in {f["id"] for f in _fx_funis()}:
+        raise FxErro(rotulo + ": esse funil não existe mais no CRM")
+    return fid
 
 
 def _fx_campos_crm():
@@ -12469,6 +12747,19 @@ def _fx_cond(c, ctx, cache):
     if t == "texto":
         achou = _tem_palavra(_norm_auto(ctx.get("texto") or ""), c["palavras"])
         return (achou if c["modo"] == "tem" else not achou), ("o texto tem a palavra" if achou else "o texto não tem as palavras")
+    if t == "ficha_status":
+        s = str(_fx_ficha(jid).get("status") or "") if jid else ""
+        return s in c["status"], (s or "sem situação")
+    if t == "valor":
+        if c["fonte"] == "ficha":
+            v = _fx_ficha(jid).get("valor") if jid else None
+        else:
+            v = ctx.get("valor_num")
+        if v in (None, ""):
+            return False, "sem valor" + (" na ficha" if c["fonte"] == "ficha" else " neste gatilho")
+        v, a = float(v), c["valor"]
+        ok = {"maior": v > a, "maior_igual": v >= a, "menor": v < a, "menor_igual": v <= a, "igual": abs(v - a) < 0.005}[c["op"]]
+        return ok, "valor: " + _fx_brl(v)
     if t == "crm":
         if "cli" not in cache:
             try:
@@ -12649,32 +12940,60 @@ def _fx_desc_acao(a, ctx):
     t = a["tipo"]
     if t in ("etiqueta_por", "etiqueta_tirar"):
         return ("pôr" if t == "etiqueta_por" else "tirar") + " a etiqueta “%s”" % a["etiqueta"]
-    if t == "rascunho":
-        return "rascunho para aprovar: “%s”" % _fx_render(a["texto"], ctx)[:300]
+    if t in ("rascunho", "enviar"):
+        dest, dnome, porque = _fx_destino(a, ctx)
+        ctx2 = dict(ctx, _dest_nome=dnome)
+        onde = "na conversa de %s (%s)" % (dnome or dest.split("@")[0] or "?", porque) if dest else "(sem conversa)"
+        if t == "rascunho":
+            return "rascunho para aprovar %s: “%s”" % (onde, _fx_render(a["texto"], ctx2)[:300])
+        return "ENVIAR sozinho %s: “%s”" % (onde, _fx_render(a["texto"], ctx2)[:300])
     if t == "aviso":
         return "aviso no painel: “%s”" % _fx_render(a["texto"], ctx)[:200]
     if t == "tarefa":
         return "tarefa “%s” com prazo em %d dia(s)" % (_fx_render(a["titulo"], ctx), a["prazo_dias"])
     if t == "oportunidade":
-        return "oportunidade “%s”%s" % (_fx_render(a["titulo"], ctx), " na etapa " + a["etapa"] if a.get("etapa") else "")
+        return "oportunidade “%s”%s%s" % (_fx_render(a["titulo"], ctx), " no funil " + _fx_nome_funil(a["funil"]) if a.get("funil") else "", " na etapa " + a["etapa"] if a.get("etapa") else "")
     if t == "etapa_crm":
-        return "mover a oportunidade para “%s”" % a["etapa"]
+        return "mover a oportunidade para “%s”%s" % (a["etapa"], " (funil " + _fx_nome_funil(a["funil"]) + ")" if a.get("funil") else "")
     if t == "comprovante_lista":
         return "pôr em “comprovantes para conferir” no Início"
     if t == "webhook":
         return "chamar %s" % (urlparse(a["url"]).hostname or "o webhook")
-    if t == "enviar":
-        return "ENVIAR sozinho: “%s”" % _fx_render(a["texto"], ctx)[:300]
     if t == "retorno_orcamento":
         return "programar retorno que ENVIA sozinho após %s" % ", ".join("%dh" % h for h in a["horas"])
     return t
 
 
+def _fx_destino(a, ctx):
+    """(jid, nome, explicação) de quem recebe o rascunho ou a mensagem."""
+    jid = ctx.get("jid") or ""
+    para = a.get("para") or "cliente"
+    if para == "fixo":
+        j = a.get("para_jid") or ""
+        if jid_conhecido(j):
+            j = ficha_jid(j)
+        return j, a.get("para_nome") or _fx_nome(j) or j.split("@")[0], "contato escolhido"
+    if para == "cobranca" and jid:
+        fi = _fx_ficha(jid)
+        j = str(fi.get("cobranca_para") or "")
+        if j:
+            if jid_conhecido(j):
+                j = ficha_jid(j)
+            return j, fi.get("cobranca_para_nome") or _fx_nome(j) or j.split("@")[0], "contato de cobrança da ficha"
+        return jid, ctx.get("nome") or "", "a ficha não tem contato de cobrança: vai para o próprio cliente"
+    return jid, ctx.get("nome") or "", "o próprio cliente"
+
+
 def _fx_acao(f, a, ctx, chave):
     """Executa uma ação. Devolve o detalhe (texto) ou levanta erro."""
     t, jid = a["tipo"], ctx.get("jid") or ""
-    precisa_conversa = t not in ("aviso", "webhook")
-    if precisa_conversa and not jid:
+    if t in ("rascunho", "enviar"):
+        dest, dnome, porque = _fx_destino(a, ctx)
+        if not dest:
+            return None, "pulado: este gatilho não tem conversa"
+        ctx = dict(ctx, _dest_nome=dnome)
+        quem = "" if dest == jid else " para %s (%s)" % (dnome or dest.split("@")[0], porque)
+    elif t not in ("aviso", "webhook") and not jid:
         return None, "pulado: este gatilho não tem conversa"
     if t in ("etiqueta_por", "etiqueta_tirar"):
         return True, _fx_etiqueta(jid, a["etiqueta"], t == "etiqueta_por")
@@ -12682,13 +13001,13 @@ def _fx_acao(f, a, ctx, chave):
         texto = _fx_render(a["texto"], ctx)
         if not texto:
             return None, "pulado: texto vazio"
-        j2 = ficha_jid(jid)
+        j2 = ficha_jid(dest) if jid_conhecido(dest) else dest
         with _estado_lock:
             e = estado_ler()
             r, novo = _rasc_criar(e, j2, texto[:4000], "automação", ("fx:%s:%s" % (f["id"], chave))[:80])
             if novo:
                 estado_gravar(e)
-        return True, "rascunho criado para aprovar" if novo else "rascunho igual já estava na fila"
+        return True, ("rascunho criado para aprovar" if novo else "rascunho igual já estava na fila") + quem
     if t == "aviso":
         _fx_aviso(f, ctx, _fx_render(a["texto"], ctx)[:300])
         return True, "aviso mostrado no painel"
@@ -12720,12 +13039,16 @@ def _fx_acao(f, a, ctx, chave):
             return True, "tarefa criada (prazo %s)" % prazo
         if t == "oportunidade":
             titulo = _fx_render(a["titulo"], ctx)[:200] or "Oportunidade"
-            etapas = _fx_etapas()
             dados = {"entidade": "oportunidades", "acao": "salvar", "titulo": titulo, "cliente_id": cli["id"],
                      "valor_centavos": int(round(a.get("valor", 0) * 100)), "notas": "Criada pela automação “%s”." % f["nome"]}
+            if a.get("funil"):
+                if a["funil"] not in {x["id"] for x in _fx_funis()}:
+                    raise FxErro("o funil “%s” não existe mais no CRM" % a["funil"])
+                dados["funil_id"] = a["funil"]
             if a.get("etapa"):
-                if a["etapa"] not in etapas:
-                    raise FxErro("a etapa “%s” não existe mais no CRM" % a["etapa"])
+                fid = a.get("funil") or next((x["id"] for x in _fx_funis() if x["padrao"]), "")
+                if a["etapa"] not in _fx_etapas(fid):
+                    raise FxErro("a etapa “%s” não existe mais nesse funil do CRM" % a["etapa"])
                 dados["etapa"] = a["etapa"]
             with crm.db() as c:
                 if c.execute("select 1 from oportunidades where cliente_id=? and titulo=? and arquivado=0", (cli["id"], titulo)).fetchone():
@@ -12735,31 +13058,44 @@ def _fx_acao(f, a, ctx, chave):
         opp = _fx_oportunidade(cli["id"])
         if not opp:
             return None, "pulado: o contato não tem oportunidade"
-        if opp["etapa"] == a["etapa"]:
+        funis = {x["id"]: x for x in _fx_funis()}
+        padrao = next((x["id"] for x in funis.values() if x["padrao"]), "")
+        atual = opp.get("funil_id") or padrao
+        alvo = a.get("funil") or atual     # sem funil na ação: a oportunidade fica no funil em que está
+        if alvo not in funis:
+            raise FxErro("o funil “%s” não existe mais no CRM" % alvo)
+        if a["etapa"] not in funis[alvo]["etapas"]:
+            raise FxErro("a etapa “%s” não existe no funil “%s”" % (a["etapa"], funis[alvo]["nome"]))
+        if opp["etapa"] == a["etapa"] and alvo == atual:
             return True, "já estava em “%s”" % a["etapa"]
-        if a["etapa"] not in _fx_etapas():
-            raise FxErro("a etapa “%s” não existe mais no CRM" % a["etapa"])
-        crm.salvar({"entidade": "oportunidades", "acao": "salvar", "id": opp["id"], "etapa": a["etapa"]})
+        dados = {"entidade": "oportunidades", "acao": "salvar", "id": opp["id"], "etapa": a["etapa"]}
+        if alvo != atual:
+            dados["funil_id"] = alvo
+        crm.salvar(dados)
+        if alvo != atual:
+            return True, "“%s”: funil %s → %s, etapa %s" % (opp["titulo"], funis[atual]["nome"] if atual in funis else atual, funis[alvo]["nome"], a["etapa"])
         return True, "“%s”: %s → %s" % (opp["titulo"], opp["etapa"], a["etapa"])
     if t == "webhook":
-        corpo = {"evento": "automacao", "fluxo": {"id": f["id"], "nome": f["nome"]}, "gatilho": f["gatilho"]["tipo"],
+        corpo = {"evento": "automacao", "fluxo": {"id": f["id"], "nome": f["nome"]}, "gatilho": ctx.get("gatilho_tipo") or "",
                  "quando": _fx_quando(), "contato": {"jid": jid, "nome": ctx.get("nome") or ""},
-                 "mensagem": str(ctx.get("texto") or "")[:2000], "detalhe": ctx.get("evento") or ""}
+                 "mensagem": str(ctx.get("texto") or "")[:2000], "detalhe": ctx.get("evento") or "",
+                 "empresa": str(ctx.get("empresa") or ""), "valor": str(ctx.get("valor") or ""), "vencimento": str(ctx.get("vencimento") or "")}
         return True, _fx_webhook(a["url"], corpo)
     if t in FX_ACOES_ENVIAM:
-        motivo = _fx_pode_enviar(f, jid)
+        alvo = dest if t == "enviar" else jid
+        motivo = _fx_pode_enviar(f, alvo)
         if motivo:
-            return False, "bloqueado: " + motivo
+            return False, "bloqueado: " + motivo + (quem if t == "enviar" else "")
         if t == "enviar":
             texto = _fx_render(a["texto"], ctx)
             if not texto:
                 return None, "pulado: texto vazio"
-            _fx_anotar_envio(f, jid)   # anota antes: se cair no meio, não repete
-            r = enviar_mensagem({"jid": jid, "texto": texto, "sem_ler": True})
+            _fx_anotar_envio(f, alvo)   # anota antes: se cair no meio, não repete
+            r = enviar_mensagem({"jid": alvo, "texto": texto, "sem_ler": True})
             if not r.get("success"):
                 raise FxErro(r.get("erro") or r.get("message") or "a ponte não confirmou o envio")
             registrar("automacao_envio", fluxo=f["id"])
-            return True, "mensagem enviada"
+            return True, "mensagem enviada" + quem
         if not ctx.get("mid") or not ctx.get("ts"):
             return None, "pulado: precisa da mensagem do cliente"
         det = _fx_orc_agendar(f["id"], jid, ctx["mid"], ctx["ts"], a["horas"], a["textos"])
@@ -12771,7 +13107,7 @@ def _fx_acao(f, a, ctx, chave):
 
 def _fx_registrar_exec(f, ctx, resultado, passos):
     item = {"id": secrets.token_hex(5), "fluxo": f["id"], "nome": f["nome"], "quando": _fx_quando(),
-            "gatilho": FX_GATILHOS.get(f["gatilho"]["tipo"], ""), "evento": str(ctx.get("evento") or "")[:200],
+            "gatilho": FX_GATILHOS.get(ctx.get("gatilho_tipo") or "", ""), "evento": str(ctx.get("evento") or "")[:200],
             "jid": ctx.get("jid") or "", "contato": ctx.get("nome") or "", "resultado": resultado, "passos": passos}
     with _fx_lock:
         _fx_hist.append(item)
@@ -12780,27 +13116,128 @@ def _fx_registrar_exec(f, ctx, resultado, passos):
     return item
 
 
-def _fx_rodar(f, ctx, chave, ttl=None):
-    """Confere repetição, trava de laço e condições; executa as ações em ordem e registra. True se executou."""
+def _fx_mapa(f):
+    return {n["id"]: n for n in f.get("nos") or []}, {(l["de"], l["saida"]): l["para"] for l in f.get("ligacoes") or []}
+
+
+def _fx_se(n, ctx, cache):
+    """Bloco SE: todas as condições valem? (passou, explicação)."""
+    dets = []
+    for c in n["condicoes"]:
+        try:
+            ok, det = _fx_cond(c, ctx, cache)
+        except Exception as ex:
+            ok, det = False, "erro: %s" % type(ex).__name__
+        dets.append(("✓ " if ok else "✗ ") + FX_CONDICOES.get(c["tipo"], c["tipo"]) + ": " + str(det))
+        if not ok:
+            return False, "; ".join(dets)
+    return True, "; ".join(dets)
+
+
+def _fx_espera_txt(n):
+    q, u = n.get("quantidade", n.get("minutos", 0)), n.get("unidade", "min")
+    return "%d %s" % (q, {"min": "min", "h": "h", "d": "dia(s)"}[u])
+
+
+def _fx_resultado(passos, esperando=False):
+    acoes = [p for p in passos if p.get("tipo") == "acao"]
+    erros = sum(p["ok"] is False for p in acoes)
+    oks = sum(p["ok"] is True for p in acoes)
+    bloq = sum(p["ok"] is False and str(p["detalhe"]).startswith("bloqueado") for p in acoes)
+    if esperando:
+        return "esperando"
+    return ("bloqueado" if bloq == erros else "erro") if erros and not oks else "parcial" if erros else "ok" if oks else "pulado"
+
+
+_FX_CTX_GUARDA = ("jid", "nome", "texto", "evento", "mid", "hora", "ts", "empresa", "valor", "valor_num", "vencimento", "descricao",
+                  "etapa_de", "etapa_para", "gatilho_tipo", "pago_item", "_ficha_ok")
+
+
+def _fx_exec(f, ctx, cur, chave, passos, item=None):
+    """Anda pelo desenho a partir do bloco `cur`. Para no fim, num "Esperar" (guarda a continuação) ou na trava de passos."""
+    nos, lig = _fx_mapa(f)
+    cache, n_passos, esperando = {}, 0, False
+    while cur and n_passos < FX_MAX_PASSOS:
+        n = nos.get(cur)
+        if not n:
+            break
+        n_passos += 1
+        if n["tipo"] == "se":
+            ok, det = _fx_se(n, ctx, cache)
+            passos.append({"no": cur, "tipo": "se", "acao": "SE", "ok": ok, "detalhe": ("sim: " if ok else "não: ") + det[:280]})
+            cur = lig.get((cur, "sim" if ok else "nao"))
+            continue
+        if n["tipo"] == "esperar":
+            prox = lig.get((cur, ""))
+            if not prox:
+                passos.append({"no": cur, "tipo": "esperar", "acao": "Esperar", "ok": True, "detalhe": "nada depois da espera"})
+                break
+            quando = time.time() + n["minutos"] * 60
+            with _fx_lock:
+                pend = _fx_st.setdefault("pendentes", [])
+                if len(pend) >= FX_PEND_MAX:
+                    passos.append({"no": cur, "tipo": "acao", "acao": "Esperar", "ok": False,
+                                   "detalhe": "erro: muitas esperas guardadas (%d); o resto não foi programado" % FX_PEND_MAX})
+                    break
+                if item is None:
+                    item = _fx_registrar_exec(f, ctx, "esperando", passos)
+                pend.append({"fluxo": f["id"], "no": prox, "quando": quando, "chave": chave, "exec": item["id"],
+                             "ctx": {k: ctx[k] for k in _FX_CTX_GUARDA if k in ctx}})
+                _fx_sujo["st"] = True
+            passos.append({"no": cur, "tipo": "esperar", "acao": "Esperar " + _fx_espera_txt(n), "ok": True,
+                           "detalhe": "continua em " + _cad_datetime.fromtimestamp(quando, CAD_TZ).strftime("%d/%m %H:%M")})
+            esperando = True
+            break
+        a = n["acao"]
+        try:
+            ok, det = _fx_acao(f, a, ctx, chave + ":" + cur)
+        except Exception as ex:
+            ok, det = False, "erro: " + (str(ex) if isinstance(ex, (ErroEnvio, ValueError)) else type(ex).__name__ + ": " + str(ex))[:200]
+        passos.append({"no": cur, "tipo": "acao", "acao": FX_ACOES.get(a["tipo"], a["tipo"]), "ok": ok, "detalhe": str(det)[:300]})
+        cur = lig.get((cur, ""))
+    if cur and n_passos >= FX_MAX_PASSOS:
+        passos.append({"no": cur, "tipo": "acao", "acao": "Trava de segurança", "ok": False, "detalhe": "erro: passos demais"})
+    res = _fx_resultado(passos, esperando)
+    with _fx_lock:
+        if item is None:
+            item = _fx_registrar_exec(f, ctx, res, passos)
+        else:
+            item.update(resultado=res, passos=passos[-80:])
+            _fx_sujo["hist"] = True
+    return item
+
+
+def _fx_rodar(f, ctx, chave, ttl=None, gi=0):
+    """Confere repetição, trava de laço e os blocos SE do começo; executa o desenho e registra. True se executou.
+    Se o primeiro caminho já para num SE sem saída, o fluxo "não rodou" (nada no histórico), como antes."""
+    if gi:
+        chave = "%s#%d" % (chave, gi)
     k = f["id"] + "|" + chave
     agora = time.time()
     feitos = _fx_st.setdefault("feitos", {})
     if k in feitos and (ttl is None or agora - feitos[k] < ttl):
         return False
-    cache = {}
-    for c in f["condicoes"]:
-        try:
-            ok, _ = _fx_cond(c, ctx, cache)
-        except Exception:
-            ok = False
-        if not ok:
-            return False
+    pulo = (_fx_st.get("pulos") or {}).get(k)
+    if pulo:
+        _fx_marcar_pulado(f, ctx, chave, pulo)
+        return False
+    g = (f.get("gatilhos") or [{}])[gi] if gi < len(f.get("gatilhos") or []) else {}
+    ctx.setdefault("gatilho_tipo", g.get("tipo") or "")
+    _fx_ctx_ficha(ctx)
+    nos, lig = _fx_mapa(f)
+    cur, cache, pre = lig.get(("inicio", "")), {}, []
+    while cur and nos.get(cur, {}).get("tipo") == "se" and len(pre) < FX_MAX_PASSOS:
+        ok, det = _fx_se(nos[cur], ctx, cache)
+        pre.append({"no": cur, "tipo": "se", "acao": "SE", "ok": ok, "detalhe": ("sim: " if ok else "não: ") + det[:280]})
+        cur = lig.get((cur, "sim" if ok else "nao"))
+    if not cur or cur not in nos:
+        return False
     feitos[k] = agora
     _fx_sujo["st"] = True
     rod = [x for x in _fx_rodadas.get(f["id"], []) if agora - x < 3600]
     if len(rod) >= FX_LIM_HORA_FLUXO:
         if len(rod) == FX_LIM_HORA_FLUXO:
-            _fx_registrar_exec(f, ctx, "bloqueado", [{"acao": "Trava de segurança", "ok": False,
+            _fx_registrar_exec(f, ctx, "bloqueado", [{"tipo": "acao", "acao": "Trava de segurança", "ok": False,
                                                       "detalhe": "mais de %d execuções em 1 hora; o fluxo espera a próxima hora" % FX_LIM_HORA_FLUXO}])
             rod.append(agora)
         _fx_rodadas[f["id"]] = rod
@@ -12809,26 +13246,70 @@ def _fx_rodar(f, ctx, chave, ttl=None):
     _fx_rodadas[f["id"]] = rod
     if ctx.get("jid") and "nome" not in ctx:
         ctx["nome"] = _fx_nome(ctx["jid"])
-    passos, erros, oks, bloq = [], 0, 0, 0
-    for a in f["acoes"]:
-        try:
-            ok, det = _fx_acao(f, a, ctx, chave)
-        except Exception as ex:
-            ok, det = False, "erro: " + (str(ex) if isinstance(ex, (ErroEnvio, ValueError)) else type(ex).__name__ + ": " + str(ex))[:200]
-        passos.append({"acao": FX_ACOES.get(a["tipo"], a["tipo"]), "ok": ok, "detalhe": str(det)[:300]})
-        erros += ok is False
-        oks += ok is True
-        bloq += ok is False and str(det).startswith("bloqueado")
-    res = ("bloqueado" if bloq == erros else "erro") if erros and not oks else "parcial" if erros else "ok" if oks else "pulado"
-    _fx_registrar_exec(f, ctx, res, passos)
+    _fx_exec(f, ctx, cur, chave, pre)
     return True
+
+
+def _fx_continuar():
+    """Retoma os fluxos que estavam num "Esperar" e cujo prazo chegou."""
+    agora = time.time()
+    with _fx_lock:
+        pend = _fx_st.get("pendentes") or []
+        prontos = [p for p in pend if p.get("quando", 0) <= agora]
+        if not prontos:
+            return 0
+        _fx_st["pendentes"] = [p for p in pend if p.get("quando", 0) > agora]
+        _fx_sujo["st"] = True
+    fluxos = {f["id"]: f for f in _fx_dados()["fluxos"]}
+    for p in prontos[:200]:
+        f = fluxos.get(p.get("fluxo"))
+        with _fx_lock:
+            item = next((x for x in reversed(_fx_hist) if x["id"] == p.get("exec")), None)
+        ctx = dict(p.get("ctx") or {})
+        if not f or not f.get("ativo") or p.get("no") not in {n["id"] for n in f.get("nos") or []}:
+            motivo = "fluxo apagado" if not f else "fluxo desligado" if not f.get("ativo") else "o bloco seguinte foi tirado do desenho"
+            if item is not None:
+                with _fx_lock:
+                    item["passos"] = (item.get("passos") or []) + [{"tipo": "acao", "acao": "Continuação", "ok": None, "detalhe": "cancelada: " + motivo}]
+                    item["resultado"] = _fx_resultado(item["passos"]) if any(x.get("tipo") == "acao" and x.get("ok") is not None for x in item["passos"]) else "pulado"
+                    _fx_sujo["hist"] = True
+            continue
+        pulo = (_fx_st.get("pulos") or {}).get("%s|pend:%s:%s" % (f["id"], p.get("exec"), p.get("no")))
+        if pulo:
+            det = "continuação pulada por %s em %s" % (pulo.get("por") or "?", pulo.get("em") or "?")
+            with _fx_lock:
+                if item is not None:
+                    item["passos"] = (item.get("passos") or []) + [{"tipo": "acao", "acao": "Pulado", "ok": None, "detalhe": det}]
+                    item["resultado"] = "pulado" if not any(x.get("tipo") == "acao" and x.get("ok") is not None for x in item["passos"]) else _fx_resultado(item["passos"])
+                    _fx_sujo["hist"] = True
+                _fx_st.setdefault("feitos", {})["%s|pend:%s:%s" % (f["id"], p.get("exec"), p.get("no"))] = time.time()
+                _fx_sujo["st"] = True
+            continue
+        passos = list((item or {}).get("passos") or [])
+        try:
+            _fx_exec(f, ctx, p["no"], p.get("chave") or "", passos, item)
+        except Exception as ex:
+            print("automações (continuar): %s %s" % (type(ex).__name__, ex), flush=True)
+    return len(prontos)
+
+
+def _fx_cancelar_pendentes(fid):
+    with _fx_lock:
+        pend = _fx_st.get("pendentes") or []
+        n = sum(1 for p in pend if p.get("fluxo") == fid)
+        if n:
+            _fx_st["pendentes"] = [p for p in pend if p.get("fluxo") != fid]
+            _fx_sujo["st"] = True
+    return n
 
 
 # ---- leitura dos eventos ----
 def _fx_por_tipo(fluxos):
+    """tipo de gatilho -> [(fluxo, gatilho, índice do gatilho)]."""
     d = {}
     for f in fluxos:
-        d.setdefault(f["gatilho"]["tipo"], []).append(f)
+        for gi, g in enumerate(f.get("gatilhos") or []):
+            d.setdefault(g.get("tipo"), []).append((f, g, gi))
     return d
 
 
@@ -12881,9 +13362,9 @@ def _fx_varrer_msgs(por):
             previa = content or (fn if mt == "document" else "") or ({"image": "📷 Foto", "video": "🎥 Vídeo", "audio": "🎤 Áudio",
                                                                          "document": "📄 Documento", "sticker": "Figurinha"}.get(mt or "", ""))
             base = dict(texto=content or "", mid=mid, hora=str(ts or ""), ts=_cad_ts(ts) or time.time(), evento=str(previa)[:140])
-            for f in por.get("mensagem", []):
-                if not f["gatilho"]["palavras"] or _tem_palavra(txt, f["gatilho"]["palavras"]):
-                    _fx_rodar(f, _fx_ctx(canon, **base), "m:" + mid)
+            for f, g, gi in por.get("mensagem", []):
+                if not g["palavras"] or _tem_palavra(txt, g["palavras"]):
+                    _fx_rodar(f, _fx_ctx(canon, **base), "m:" + mid, gi=gi)
             if tc != "individual":
                 continue
             if por.get("novo_contato"):
@@ -12891,21 +13372,21 @@ def _fx_varrer_msgs(por):
                 antes = db.execute(f"select 1 from messages where chat_jid in ({','.join('?' * len(jids))}) and timestamp < ? limit 1",
                                    (*jids, ts)).fetchone()
                 if not antes:
-                    for f in por["novo_contato"]:
-                        _fx_rodar(f, _fx_ctx(canon, **base), "n:" + canon)
-            for f in por.get("comprovante", []):
-                ok, eh_doc = _fx_comprovante(db, canon, mid, mt, fn, ts, txt, f["gatilho"]["palavras"])
+                    for f, g, gi in por["novo_contato"]:
+                        _fx_rodar(f, _fx_ctx(canon, **base), "n:" + canon, gi=gi)
+            for f, g, gi in por.get("comprovante", []):
+                ok, eh_doc = _fx_comprovante(db, canon, mid, mt, fn, ts, txt, g["palavras"])
                 if ok:
                     item = {"jid": canon, "id": mid, "hora": str(ts or ""), "doc": eh_doc,
                             "texto": (content or (fn if mt == "document" else "") or ("📷 Foto" if mt == "image" else "📄 Documento"))[:140]}
-                    _fx_rodar(f, _fx_ctx(canon, pago_item=item, **base), "c:" + canon, ttl=1200)
+                    _fx_rodar(f, _fx_ctx(canon, pago_item=item, **base), "c:" + canon, ttl=1200, gi=gi)
             if por.get("orcamento") and cj.endswith(("@s.whatsapp.net", "@lid")):
                 t0 = content or ""
                 tsn = base["ts"]
                 if (_ORC_ADIAR.search(t0) and not _ORC_RECUSA.search(t0) and tsn <= time.time() + 60
                         and _orc_ainda_pendente(db, cj, mid) and _orc_cotacao_antes(db, cj, tsn)):
-                    for f in por["orcamento"]:
-                        _fx_rodar(f, _fx_ctx(canon, **dict(base, evento="cliente: “%s”" % t0[:120])), "o:" + mid)
+                    for f, g, gi in por["orcamento"]:
+                        _fx_rodar(f, _fx_ctx(canon, **dict(base, evento="cliente: “%s”" % t0[:120])), "o:" + mid, gi=gi)
         novo = max(str(r[5] or "") for r in rows)
         ids = [r[0] for r in rows if str(r[5] or "") == novo] + (list(vistos) if novo == cursor else [])
         st.update(msg_cursor=novo, msg_ids=ids[-200:])
@@ -12927,9 +13408,9 @@ def _fx_varrer_etiquetas(por):
         for t in tags:
             if t.lower() in antes:
                 continue
-            for f in por["etiqueta"]:
-                if f["gatilho"]["etiqueta"].lower() == t.lower():
-                    _fx_rodar(f, _fx_ctx(jid, evento="etiqueta “%s” adicionada" % t), "e:%s:%s" % (jid, t.lower()), ttl=600)
+            for f, g, gi in por["etiqueta"]:
+                if g["etiqueta"].lower() == t.lower():
+                    _fx_rodar(f, _fx_ctx(jid, evento="etiqueta “%s” adicionada" % t), "e:%s:%s" % (jid, t.lower()), ttl=600, gi=gi)
 
 
 def _fx_varrer_crm(por):
@@ -12952,7 +13433,7 @@ def _fx_varrer_crm(por):
             if i < 0 or ": " not in ev[:i]:
                 continue
             de, para_ = ev[:i].rsplit(": ", 1)[1], ev[i + 3:]
-            opp = c.execute("select o.titulo, o.cliente_id, c.jid, c.telefone, c.nome from oportunidades o left join clientes c on c.id=o.cliente_id "
+            opp = c.execute("select o.titulo, o.cliente_id, o.funil_id, c.jid, c.telefone, c.nome from oportunidades o left join clientes c on c.id=o.cliente_id "
                             "where o.id=?", (r["registro_id"],)).fetchone()
             jid = ""
             if opp:
@@ -12967,20 +13448,244 @@ def _fx_varrer_crm(por):
     _fx_st["hist_id"] = max(cur, mx if not rows or not por.get("etapa_crm") else max(r["id"] for r in rows))
     _fx_sujo["st"] = True
     for hid, de, para_, opp, jid in eventos:
-        for f in por["etapa_crm"]:
-            g = f["gatilho"]
+        for f, g, gi in por["etapa_crm"]:
             if (g.get("de") and g["de"].lower() != de.lower()) or (g.get("para") and g["para"].lower() != para_.lower()):
+                continue
+            if g.get("funil") and opp and (opp["funil_id"] or _fx_funil_padrao()) != g["funil"]:
                 continue
             ctx = _fx_ctx(jid, etapa_de=de, etapa_para=para_, evento="“%s”: %s → %s" % ((opp["titulo"] if opp else "?"), de, para_))
             if not jid and opp:
                 ctx["nome"] = opp["nome"] or ""
-            _fx_rodar(f, ctx, "k:%d" % hid)
+            _fx_rodar(f, ctx, "k:%d" % hid, gi=gi)
+
+
+# ---- Financeiro (gestão): cobranças ligadas à conversa do cliente (recurrences.client_jid) ----
+def _fx_gestao_db():
+    gm = globals().get("gestao_mod")
+    caminho = getattr(gm, "DB", "") if gm else ""
+    if not caminho or not os.path.exists(caminho):
+        return None
+    c = sqlite3.connect(f"file:{caminho}?mode=ro", uri=True, timeout=5)
+    c.row_factory = sqlite3.Row
+    return c
+
+
+def _fx_cols(c, tabela):
+    try:
+        return {r[1] for r in c.execute(f"PRAGMA table_info({tabela})")}
+    except sqlite3.Error:
+        return set()
+
+
+def _fx_jid_cliente(j):
+    j = str(j or "").strip()
+    if not j:
+        return ""
+    try:
+        return ficha_jid(jids_da_conversa(j)[0]) if jid_conhecido(j) else j
+    except Exception:
+        return j
+
+
+def _fx_titulos(dia_iso):
+    """Títulos a receber, em aberto, que vencem em `dia_iso` e pertencem a uma cobrança ligada a uma conversa."""
+    c = _fx_gestao_db()
+    if c is None:
+        return []
+    try:
+        if "client_jid" not in _fx_cols(c, "recurrences") or "recurrence_id" not in _fx_cols(c, "finance_entries"):
+            return []
+        rows = c.execute("""select e.id, e.description, e.amount_cents, e.settled_cents, e.due_date, r.client_jid
+                            from finance_entries e join recurrences r on r.id = e.recurrence_id
+                            where e.kind = 'receivable' and e.status = 'open' and e.due_date = ?
+                              and coalesce(r.client_jid, '') <> '' order by e.id""", (dia_iso,)).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        c.close()
+
+
+def _fx_venc_txt(d, hoje):
+    dt = (d - hoje).days
+    base = d.strftime("%d/%m")
+    return "hoje (%s)" % base if dt == 0 else "amanhã (%s)" % base if dt == 1 else "ontem (%s)" % base if dt == -1 else base
+
+
+def _fx_hora_ok(agora, hora):
+    h, m = map(int, str(hora or "09:00").split(":"))
+    return (agora.hour, agora.minute) >= (h, m)
+
+
+def _fx_varrer_vencimentos(por, agora):
+    import calendar
+    hoje = agora.date()
+    for f, g, gi in por.get("vencimento", []):
+        if not _fx_hora_ok(agora, g.get("hora")):
+            continue
+        alvo = hoje + _td_auto(days=g.get("dias_antes", 0))
+        fonte = g.get("fonte") or "ambos"
+        com_fin = set()
+        if fonte in ("ambos", "financeiro"):
+            for t in _fx_titulos(alvo.isoformat()):
+                jid = _fx_jid_cliente(t["client_jid"])
+                com_fin.add(jid)
+                resta = (t["amount_cents"] - (t["settled_cents"] or 0)) / 100
+                _fx_rodar(f, _fx_ctx(jid, valor=_fx_brl(resta), valor_num=resta, vencimento=_fx_venc_txt(alvo, hoje),
+                                     descricao=t["description"] or "", evento="%s vence %s" % (t["description"] or "cobrança", alvo.strftime("%d/%m"))),
+                          "v:%s:e%d" % (jid, t["id"]), gi=gi)
+        if fonte in ("ambos", "ficha"):
+            if fonte == "ambos":   # quem já tem cobrança no Financeiro não recebe duas vezes pela ficha
+                com_fin |= {_fx_jid_cliente(t["client_jid"]) for t in _fx_titulos_abertos_desde(alvo.replace(day=1).isoformat())}
+            ultimo = calendar.monthrange(alvo.year, alvo.month)[1]
+            mes = alvo.strftime("%Y-%m")
+            for jid, fi in (estado_ler_cache().get("fichas") or {}).items():
+                v = fi.get("vencimento")
+                if fi.get("status") not in RASC_COB_STATUS or not isinstance(v, int) or min(v, ultimo) != alvo.day or jid in com_fin:
+                    continue
+                _fx_rodar(f, _fx_ctx(jid, empresa=fi.get("empresa") or "", valor=_fx_brl(fi.get("valor")) if fi.get("valor") not in (None, "") else "",
+                                     valor_num=fi.get("valor"), vencimento=_fx_venc_txt(alvo, hoje),
+                                     evento="vencimento da ficha %s" % alvo.strftime("%d/%m")), "v:%s:%s" % (jid, mes), gi=gi)
+    for f, g, gi in por.get("vencida", []):
+        if not _fx_hora_ok(agora, g.get("hora")):
+            continue
+        alvo = hoje - _td_auto(days=g.get("dias_depois", 1))
+        for t in _fx_titulos(alvo.isoformat()):
+            jid = _fx_jid_cliente(t["client_jid"])
+            resta = (t["amount_cents"] - (t["settled_cents"] or 0)) / 100
+            _fx_rodar(f, _fx_ctx(jid, valor=_fx_brl(resta), valor_num=resta, vencimento=alvo.strftime("%d/%m"),
+                                 descricao=t["description"] or "", evento="%s vencida desde %s" % (t["description"] or "cobrança", alvo.strftime("%d/%m"))),
+                      "vv:%s:e%d" % (jid, t["id"]), gi=gi)
+
+
+def _fx_titulos_abertos_desde(dia_iso):
+    c = _fx_gestao_db()
+    if c is None:
+        return []
+    try:
+        if "client_jid" not in _fx_cols(c, "recurrences"):
+            return []
+        return [dict(r) for r in c.execute("""select distinct r.client_jid from finance_entries e join recurrences r on r.id = e.recurrence_id
+                                               where e.kind = 'receivable' and e.status <> 'cancelled' and e.due_date >= ?
+                                                 and coalesce(r.client_jid, '') <> ''""", (dia_iso,))]
+    finally:
+        c.close()
+
+
+def _fx_varrer_pagamentos(por):
+    c = _fx_gestao_db()
+    if c is None:
+        return
+    try:
+        if "finance_settlements" not in {r[0] for r in c.execute("select name from sqlite_master where type='table'")}:
+            return
+        cur = _fx_st.get("pag_id")
+        if cur is None:   # primeira vez: começa do que existe agora (não dispara o passado)
+            _fx_st["pag_id"] = int((c.execute("select max(id) from finance_settlements").fetchone() or [0])[0] or 0)
+            _fx_sujo["st"] = True
+            return
+        tem_cli = "client_jid" in _fx_cols(c, "recurrences") and "recurrence_id" in _fx_cols(c, "finance_entries")
+        rows = [dict(r) for r in c.execute(
+            f"""select s.id, s.amount_cents, s.paid_on, e.description, e.due_date, e.kind,
+                       {"coalesce(r.client_jid, '')" if tem_cli else "''"} as client_jid
+                from finance_settlements s join finance_entries e on e.id = s.entry_id
+                {"left join recurrences r on r.id = e.recurrence_id" if tem_cli else ""}
+                where s.id > ? order by s.id limit 200""", (cur,))]
+    finally:
+        c.close()
+    if not rows:
+        return
+    _fx_st["pag_id"] = max(r["id"] for r in rows)
+    _fx_sujo["st"] = True
+    for r in rows:
+        if r["kind"] != "receivable":
+            continue
+        jid = _fx_jid_cliente(r["client_jid"])
+        v = r["amount_cents"] / 100
+        for f, g, gi in por.get("pagamento", []):
+            if g.get("so_ligados", True) and not jid:
+                continue
+            ctx = _fx_ctx(jid, valor=_fx_brl(v), valor_num=v, vencimento=str(r["due_date"] or "")[8:10] + "/" + str(r["due_date"] or "")[5:7],
+                          descricao=r["description"] or "", evento="%s: %s recebido em %s" % (r["description"] or "baixa", _fx_brl(v),
+                                                                                              str(r["paid_on"] or "")[8:10] + "/" + str(r["paid_on"] or "")[5:7]))
+            if not jid:
+                ctx["nome"] = r["description"] or ""
+            _fx_rodar(f, ctx, "p:%d" % r["id"], gi=gi)
+
+
+# ---- webhook recebido: POST /gancho/<código> (público, com limite por minuto) ----
+_fx_ganchos = []          # pedidos recebidos esperando o laço (no máximo 200)
+_fx_gancho_vez = {}       # código -> [epochs] (limite por minuto)
+
+
+def fx_gancho_receber(token, corpo):
+    """Chamado pela rota pública. Só põe na fila; quem roda é o laço das automações."""
+    if not re.fullmatch(r"[0-9a-f]{32}", token or ""):
+        return 404, "não encontrado"
+    alvos = [(f["id"], gi) for f in _fx_dados()["fluxos"] if f.get("ativo")
+             for gi, g in enumerate(f.get("gatilhos") or []) if g.get("tipo") == "webhook" and hmac.compare_digest(g.get("token") or "", token)]
+    if not alvos:
+        return 404, "não encontrado"
+    agora = time.time()
+    with _fx_lock:
+        vez = [x for x in _fx_gancho_vez.get(token, []) if agora - x < 60]
+        total = sum(1 for v in _fx_gancho_vez.values() for x in v if agora - x < 60)
+        if len(vez) >= FX_GANCHO_MIN or total >= FX_GANCHO_MIN_TOTAL or len(_fx_ganchos) >= 200:
+            return 429, "muitos pedidos; tente daqui a 1 minuto"
+        vez.append(agora)
+        _fx_gancho_vez[token] = vez
+        for k in [k for k, v in _fx_gancho_vez.items() if not v or agora - v[-1] > 120]:
+            _fx_gancho_vez.pop(k, None)
+        for fid, gi in alvos:
+            _fx_ganchos.append({"fluxo": fid, "gi": gi, "corpo": corpo, "quando": agora})
+    _fx_evento.set()
+    return 200, "recebido"
+
+
+def _fx_gancho_ctx(corpo):
+    corpo = corpo if isinstance(corpo, dict) else {}
+    txt = lambda k, n: re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", str(corpo.get(k) if corpo.get(k) is not None else ""))[:n].strip()
+    jid = ""
+    bruto = txt("jid", 120) or txt("telefone", 40) or txt("phone", 40)
+    if "@" in bruto:
+        jid = bruto if _fx_jid_valido(bruto) else ""
+    else:
+        dig = re.sub(r"\D", "", bruto)
+        if 10 <= len(dig) <= 13:
+            dig = dig if dig.startswith("55") and len(dig) >= 12 else "55" + dig
+            jid = dig + "@s.whatsapp.net"
+    if jid and jid_conhecido(jid):
+        jid = ficha_jid(jids_da_conversa(jid)[0])
+    ctx = _fx_ctx(jid, texto=txt("mensagem", 2000) or txt("texto", 2000), evento="webhook: " + (txt("evento", 80) or "recebido"))
+    for k in ("empresa", "valor", "vencimento", "descricao"):
+        if txt(k, 200):
+            ctx[k] = txt(k, 200)
+    try:
+        ctx["valor_num"] = float(str(corpo.get("valor")).replace("R$", "").replace(".", "").replace(",", ".")) if corpo.get("valor") not in (None, "") else None
+    except ValueError:
+        pass
+    if ctx.get("valor_num") is None:
+        ctx.pop("valor_num", None)
+    if not jid and txt("nome", 80):
+        ctx["nome"] = txt("nome", 80)
+    return ctx
+
+
+def _fx_varrer_ganchos():
+    with _fx_lock:
+        fila = _fx_ganchos[:]
+        del _fx_ganchos[:]
+    if not fila:
+        return
+    fluxos = {f["id"]: f for f in _fx_dados()["fluxos"] if f.get("ativo")}
+    for p in fila:
+        f = fluxos.get(p["fluxo"])
+        if f:
+            _fx_rodar(f, _fx_gancho_ctx(p["corpo"]), "w:" + secrets.token_hex(6), gi=p["gi"])
 
 
 def _fx_varrer_tempo(por):
     agora = _fx_agora()
     if por.get("sem_resposta"):
-        hs = [f["gatilho"]["horas"] for f in por["sem_resposta"]]
+        hs = [g["horas"] for f, g, gi in por["sem_resposta"]]
         ini = (agora - _td_auto(hours=max(hs) + 24)).strftime("%Y-%m-%d %H:%M:%S")
         db = ro(MSG_DB)
         try:
@@ -12999,7 +13704,7 @@ def _fx_varrer_tempo(por):
                     continue
                 d = d if d.tzinfo is None else d.astimezone(CAD_TZ).replace(tzinfo=None)
                 espera_h = (agora - d).total_seconds() / 3600
-                alvo = [f for f in por["sem_resposta"] if f["gatilho"]["horas"] <= espera_h < f["gatilho"]["horas"] + 24]
+                alvo = [(f, g, gi) for f, g, gi in por["sem_resposta"] if g["horas"] <= espera_h < g["horas"] + 24]
                 if not alvo:
                     continue
                 jids = jids_da_conversa(canon)
@@ -13007,47 +13712,42 @@ def _fx_varrer_tempo(por):
                                "order by timestamp desc limit 1", jids).fetchone()
                 if not r or r[1]:
                     continue
-                for f in alvo:
-                    _fx_rodar(f, _fx_ctx(canon, texto=r[2] or "", mid=r[0], evento="esperando há %d h" % int(espera_h)), "s:%s:%s" % (canon, r[0]))
+                for f, g, gi in alvo:
+                    _fx_rodar(f, _fx_ctx(canon, texto=r[2] or "", mid=r[0], evento="esperando há %d h" % int(espera_h)), "s:%s:%s" % (canon, r[0]), gi=gi)
         finally:
             db.close()
+    import calendar
     hoje = agora.strftime("%Y-%m-%d")
-    for f in por.get("horario", []):
-        g = f["gatilho"]
+    ultimo_dia = calendar.monthrange(agora.year, agora.month)[1]
+    for f, g, gi in por.get("horario", []):
         h, m = map(int, g["hora"].split(":"))
         marco = agora.replace(hour=h, minute=m, second=0, microsecond=0)
-        if _fx_dia_js(agora) not in g["dias"] or not marco <= agora < marco + _td_auto(minutes=30):
+        if g.get("modo") == "mes":
+            dia_ok = any(agora.day == min(x, ultimo_dia) for x in g.get("dias_mes") or [])
+            quando = "dia %d às %s" % (agora.day, g["hora"])
+        else:
+            dia_ok = _fx_dia_js(agora) in (g.get("dias") or [])
+            quando = "%s às %s" % (FX_DIAS[_fx_dia_js(agora)], g["hora"])
+        if not dia_ok or not marco <= agora < marco + _td_auto(minutes=30):
             continue
         if g.get("etiqueta"):
             et = estado_ler_cache().get("etiquetas") or {}
             alvos = [j for j, v in et.items() if any(x.lower() == g["etiqueta"].lower() for x in v or [])][:200]
             for j in alvos:
-                _fx_rodar(f, _fx_ctx(j, evento="%s às %s (etiqueta %s)" % (FX_DIAS[_fx_dia_js(agora)], g["hora"], g["etiqueta"])), "h:%s:%s" % (hoje, j))
+                _fx_rodar(f, _fx_ctx(j, evento="%s (etiqueta %s)" % (quando, g["etiqueta"])), "h:%s:%s" % (hoje, j), gi=gi)
         else:
-            _fx_rodar(f, _fx_ctx("", evento="%s às %s" % (FX_DIAS[_fx_dia_js(agora)], g["hora"])), "h:" + hoje)
-    if por.get("vencimento"):
-        import calendar
-        fichas = estado_ler_cache().get("fichas") or {}
-        for f in por["vencimento"]:
-            g = f["gatilho"]
-            if agora.hour < g["hora"]:
-                continue
-            alvo = (agora + _td_auto(days=g["dias_antes"])).date()
-            ultimo = calendar.monthrange(alvo.year, alvo.month)[1]
-            mes = alvo.strftime("%Y-%m")
-            for jid, fi in fichas.items():
-                v = fi.get("vencimento")
-                if fi.get("status") not in RASC_COB_STATUS or not isinstance(v, int) or min(v, ultimo) != alvo.day:
-                    continue
-                dias = g["dias_antes"]
-                venc = "dia %02d" % alvo.day
-                venc = ("hoje (%s)" % venc) if dias == 0 else ("amanhã (%s)" % venc) if dias == 1 else ("no %s/%02d" % (venc, alvo.month))
-                _fx_rodar(f, _fx_ctx(jid, empresa=fi.get("empresa") or "", valor=_rasc_fmt_valor(fi.get("valor")), vencimento=venc,
-                                     evento="vencimento %s" % alvo.strftime("%d/%m")), "v:%s:%s" % (jid, mes))
+            _fx_rodar(f, _fx_ctx("", evento=quando), "h:" + hoje, gi=gi)
+    if por.get("vencimento") or por.get("vencida"):
+        _fx_varrer_vencimentos(por, agora)
 
 
 def _fx_podar():
     corte = time.time() - 45 * 86400
+    dia_corte = (_fx_agora() - _td_auto(days=45)).strftime("%Y-%m-%d")
+    pulos = _fx_st.get("pulos") or {}
+    if any(str(v.get("dia") or "") < dia_corte for v in pulos.values()):
+        _fx_st["pulos"] = {k: v for k, v in pulos.items() if str(v.get("dia") or "") >= dia_corte}
+        _fx_sujo["st"] = True
     feitos = _fx_st.get("feitos") or {}
     if len(feitos) > 3000 or any(v < corte for v in list(feitos.values())[:50]):
         _fx_st["feitos"] = {k: v for k, v in feitos.items() if v >= corte}
@@ -13073,7 +13773,9 @@ def fx_tick(com_tempo=True):
     fluxos = [f for f in _fx_dados()["fluxos"] if f.get("ativo")]
     por = _fx_por_tipo(fluxos)
     for nome_, fn in (("mensagens", lambda: _fx_varrer_msgs(por)), ("etiquetas", lambda: _fx_varrer_etiquetas(por)),
-                      ("crm", lambda: _fx_varrer_crm(por)), ("tempo", lambda: com_tempo and _fx_varrer_tempo(por))):
+                      ("crm", lambda: _fx_varrer_crm(por)), ("webhook", _fx_varrer_ganchos),
+                      ("pagamentos", lambda: _fx_varrer_pagamentos(por)), ("continuar", _fx_continuar),
+                      ("tempo", lambda: com_tempo and _fx_varrer_tempo(por))):
         try:
             fn()
         except Exception as ex:
@@ -13099,8 +13801,34 @@ def _fx_laco():
 
 
 # ---- teste (simulação, sem efeito) ----
+def _fx_teste_cobranca(jid, ctx, g):
+    """No teste de gatilho de cobrança: usa o próximo título em aberto do cliente no Financeiro (senão, a ficha)."""
+    c = _fx_gestao_db()
+    if c is None:
+        return
+    try:
+        if "client_jid" not in _fx_cols(c, "recurrences"):
+            return
+        jids = set(jids_da_conversa(jid)) | {jid, ficha_jid(jid)}
+        marc = ",".join("?" * len(jids))
+        ordem = "desc" if g.get("tipo") == "vencida" else "asc"
+        filtro = "e.due_date < date('now','localtime')" if g.get("tipo") == "vencida" else "1=1"
+        r = c.execute(f"""select e.description, e.amount_cents, e.settled_cents, e.due_date from finance_entries e
+                          join recurrences r on r.id = e.recurrence_id where r.client_jid in ({marc}) and e.kind='receivable'
+                          and e.status='open' and {filtro} order by e.due_date {ordem} limit 1""", tuple(jids)).fetchone()
+    finally:
+        c.close()
+    if r:
+        resta = (r["amount_cents"] - (r["settled_cents"] or 0)) / 100
+        d = _cad_datetime.strptime(r["due_date"], "%Y-%m-%d").date()
+        ctx.update(valor=_fx_brl(resta), valor_num=resta, descricao=r["description"] or "",
+                   vencimento=_fx_venc_txt(d, _fx_agora().date()) if g.get("tipo") != "vencida" else d.strftime("%d/%m"))
+        return "título do Financeiro: %s, %s, vence %s" % (r["description"] or "cobrança", _fx_brl(resta), d.strftime("%d/%m"))
+
+
 def fx_testar(d):
-    f = _fx_limpar(dict(d.get("fluxo") or {}, confirmo_envio=True), None)
+    """Simula o fluxo numa conversa: confere o gatilho escolhido, avalia os SE de verdade e descreve as ações, sem fazer nada."""
+    f = _fx_limpar(dict(d.get("fluxo") or {}, confirmo_envio=True), {"gatilhos": (d.get("fluxo") or {}).get("gatilhos") or []})
     jid = str(d.get("jid") or "")
     if not jid or not jid_conhecido(jid):
         raise FxErro("escolha uma conversa para o teste")
@@ -13115,11 +13843,14 @@ def fx_testar(d):
         finally:
             db.close()
         texto = (r[0] if r else "") or ""
-    ctx = _fx_ctx(jid, texto=texto, evento="teste")
-    fi = (estado_ler_cache().get("fichas") or {}).get(ficha_jid(jid)) or {}
-    ctx.update(empresa=fi.get("empresa") or "", valor=_rasc_fmt_valor(fi.get("valor")) if fi.get("valor") not in (None, "") else "",
-               vencimento="dia %02d" % fi["vencimento"] if isinstance(fi.get("vencimento"), int) else "")
-    g = f["gatilho"]
+    gi = _fx_int(d.get("gatilho"), 0, FX_MAX_GATILHOS - 1, "gatilho do teste", 0)
+    gi = min(gi, len(f["gatilhos"]) - 1)
+    g = f["gatilhos"][gi]
+    ctx = _fx_ctx(jid, texto=texto, evento="teste", gatilho_tipo=g["tipo"])
+    extra = ""
+    if g["tipo"] in ("vencimento", "vencida", "pagamento"):
+        extra = _fx_teste_cobranca(jid, ctx, g) or ""
+    _fx_ctx_ficha(ctx)
     txt = _norm_auto(texto)
     if g["tipo"] == "mensagem":
         ok = not g["palavras"] or _tem_palavra(txt, g["palavras"])
@@ -13133,37 +13864,350 @@ def fx_testar(d):
     elif g["tipo"] == "orcamento":
         ok = bool(_ORC_ADIAR.search(texto) and not _ORC_RECUSA.search(texto))
         gat = (ok, ("a frase parece “vou avaliar”" if ok else "a frase não parece “vou avaliar”") + "; no ar também precisa de orçamento enviado nos 7 dias antes")
+    elif g["tipo"] in ("vencimento", "vencida"):
+        fi = _fx_ficha(jid)
+        tem = bool(extra) or (g["tipo"] == "vencimento" and isinstance(fi.get("vencimento"), int))
+        gat = (tem, extra or ("ficha: vencimento dia %02d, %s" % (fi["vencimento"], ctx.get("valor") or "sem valor") if tem else
+                              "este cliente não tem cobrança ligada no Financeiro" + ("" if g["tipo"] == "vencida" else " nem vencimento na ficha")))
+    elif g["tipo"] == "pagamento":
+        gat = (True, "simulado: quando uma baixa for lançada" + (" (" + extra + ")" if extra else ""))
     else:
         gat = (True, "simulado: " + FX_GATILHOS[g["tipo"]].lower())
-    cache, conds = {}, []
-    for c in f["condicoes"]:
-        try:
-            ok, det = _fx_cond(c, ctx, cache)
-        except Exception as ex:
-            ok, det = False, "erro: %s" % ex
-        conds.append({"condicao": FX_CONDICOES[c["tipo"]], "ok": ok, "detalhe": det})
-    acoes = []
-    for a in f["acoes"]:
-        det = _fx_desc_acao(a, ctx)
-        if a["tipo"] in FX_ACOES_ENVIAM and not (d.get("fluxo") or {}).get("envio", {}).get("permitido"):
-            det += " — ficaria BLOQUEADO: envio automático não autorizado"
-        acoes.append({"acao": FX_ACOES[a["tipo"]], "detalhe": det})
-    roda = gat[0] and all(c["ok"] for c in conds)
+    nos, lig = _fx_mapa(f)
+    cache, passos, cur, n = {}, [], lig.get(("inicio", "")), 0
+    while cur and n < FX_MAX_PASSOS and cur in nos:
+        n += 1
+        no = nos[cur]
+        if no["tipo"] == "se":
+            ok, det = _fx_se(no, ctx, cache)
+            passos.append({"no": cur, "tipo": "se", "acao": "SE", "ok": ok, "detalhe": ("sim: " if ok else "não: ") + det[:300]})
+            cur = lig.get((cur, "sim" if ok else "nao"))
+            continue
+        if no["tipo"] == "esperar":
+            passos.append({"no": cur, "tipo": "esperar", "acao": "Esperar " + _fx_espera_txt(no), "ok": None, "detalhe": "esperaria e seguiria"})
+        else:
+            a = no["acao"]
+            det = _fx_desc_acao(a, ctx)
+            if a["tipo"] in FX_ACOES_ENVIAM and not ((d.get("fluxo") or {}).get("envio") or {}).get("permitido"):
+                det += " — ficaria BLOQUEADO: envio automático não autorizado"
+            passos.append({"no": cur, "tipo": "acao", "acao": FX_ACOES[a["tipo"]], "ok": None, "detalhe": "faria: " + det})
+        cur = lig.get((cur, ""))
+    roda = gat[0] and any(p["tipo"] != "se" for p in passos)
     return {"success": True, "rodaria": roda, "contato": ctx.get("nome") or jid, "texto": texto[:300],
-            "gatilho": {"ok": gat[0], "detalhe": gat[1]}, "condicoes": conds, "acoes": acoes}
+            "gatilho": {"ok": gat[0], "detalhe": gat[1], "tipo": FX_GATILHOS[g["tipo"]]}, "passos": passos}
+
+
+# ---- próximos disparos (agenda calculada, só leitura) e "pular este" ----
+FX_PULO_RE = re.compile(r"(v|vv|h|pend):[^|\s]{1,200}")
+FX_PULOS_MAX = 2000
+FX_POR_EVENTO = ("mensagem", "etiqueta", "novo_contato", "comprovante", "sem_resposta", "etapa_crm", "webhook", "pagamento", "orcamento")
+
+
+def _fx_marcar_pulado(f, ctx, chave, p):
+    """O motor chegou num disparo que alguém mandou pular: conta como feito e fica no histórico (uma vez só)."""
+    _fx_st.setdefault("feitos", {})[f["id"] + "|" + chave] = time.time()
+    _fx_sujo["st"] = True
+    if ctx.get("jid") and "nome" not in ctx:
+        ctx["nome"] = _fx_nome(ctx["jid"])
+    _fx_registrar_exec(f, ctx, "pulado", [{"tipo": "acao", "acao": "Pulado", "ok": None,
+                                          "detalhe": "pulado por %s em %s" % (p.get("por") or "?", p.get("em") or "?")}])
+
+
+def _fx_titulos_janela(ini_iso, fim_iso):
+    """Títulos a receber em aberto, ligados a uma conversa, que vencem entre as duas datas (inclusive)."""
+    c = _fx_gestao_db()
+    if c is None:
+        return []
+    try:
+        if "client_jid" not in _fx_cols(c, "recurrences") or "recurrence_id" not in _fx_cols(c, "finance_entries"):
+            return []
+        return [dict(r) for r in c.execute("""select e.id, e.description, e.amount_cents, e.settled_cents, e.due_date, r.client_jid
+                                              from finance_entries e join recurrences r on r.id = e.recurrence_id
+                                              where e.kind = 'receivable' and e.status = 'open' and e.due_date between ? and ?
+                                                and coalesce(r.client_jid, '') <> '' order by e.due_date, e.id""", (ini_iso, fim_iso))]
+    finally:
+        c.close()
+
+
+def _fx_clientes_nomes():
+    """Nome do cliente para a tela: o cliente da conta recorrente no Financeiro, senão a empresa da ficha."""
+    r = {}
+    for jid, fi in (estado_ler_cache().get("fichas") or {}).items():
+        if fi.get("empresa"):
+            r[jid] = fi["empresa"]
+    c = _fx_gestao_db()
+    if c is None:
+        return r
+    try:
+        if "client_jid" in _fx_cols(c, "recurrences") and "party" in _fx_cols(c, "recurrences"):
+            for jid, party in c.execute("select client_jid, party from recurrences where coalesce(client_jid, '') <> '' and coalesce(party, '') <> '' order by id"):
+                r.setdefault(_fx_jid_cliente(jid), party)
+    except Exception:
+        pass
+    finally:
+        c.close()
+    return r
+
+
+def _fx_prever(f, ctx, gi=0, inicio=None):
+    """O que o fluxo faria com este contexto, sem fazer nada: quem recebe, rascunho ou envio, o texto já preenchido."""
+    ctx = dict(ctx)
+    gs = f.get("gatilhos") or [{}]
+    ctx.setdefault("gatilho_tipo", (gs[gi] if gi < len(gs) else {}).get("tipo") or "")
+    _fx_ctx_ficha(ctx)
+    nos, lig = _fx_mapa(f)
+    cur, cache, passos, n = inicio or lig.get(("inicio", "")), {}, [], 0
+    quem, previa, modo, acoes = None, "", "", 0
+    permitido = bool((f.get("envio") or {}).get("permitido"))
+    while cur and cur in nos and n < FX_MAX_PASSOS:
+        n += 1
+        no = nos[cur]
+        try:
+            if no["tipo"] == "se":
+                ok, det = _fx_se(no, ctx, cache)
+                passos.append({"acao": "SE", "detalhe": ("sim: " if ok else "não: ") + det[:200]})
+                cur = lig.get((cur, "sim" if ok else "nao"))
+                continue
+            if no["tipo"] == "esperar":
+                passos.append({"acao": "Esperar " + _fx_espera_txt(no), "detalhe": "espera e continua"})
+            else:
+                a = no["acao"]
+                if (a["tipo"] in ("rascunho", "enviar") and not _fx_destino(a, ctx)[0]) or (a["tipo"] not in ("rascunho", "enviar", "aviso", "webhook") and not ctx.get("jid")):
+                    passos.append({"acao": FX_ACOES.get(a["tipo"], a["tipo"]), "detalhe": "não acontece: este gatilho não tem conversa"})
+                    cur = lig.get((cur, ""))
+                    continue
+                acoes += 1
+                if a["tipo"] in ("rascunho", "enviar") and quem is None:
+                    dest, dn, porque = _fx_destino(a, ctx)
+                    quem = {"nome": dn or dest.split("@")[0], "porque": porque, "jid": dest}
+                    previa = _fx_render(a["texto"], dict(ctx, _dest_nome=dn))
+                    modo = "rascunho" if a["tipo"] == "rascunho" else ("envio" if permitido else "bloqueado")
+                elif a["tipo"] == "retorno_orcamento" and not modo:
+                    modo = "envio" if permitido else "bloqueado"
+                passos.append({"acao": FX_ACOES.get(a["tipo"], a["tipo"]), "detalhe": _fx_desc_acao(a, ctx)[:400]})
+        except Exception as ex:
+            passos.append({"acao": "?", "detalhe": "não foi possível prever: %s" % type(ex).__name__})
+        cur = lig.get((cur, ""))
+    return {"passos": passos, "quem": quem, "previa": previa[:1500], "modo": modo or ("acoes" if acoes else "nada"), "roda": acoes > 0,
+            "nome": ctx.get("nome") or "", "empresa": ctx.get("empresa") or "", "valor": ctx.get("valor") or "", "descricao": ctx.get("descricao") or ""}
+
+
+def fx_proximos(dias=30):
+    """Agenda dos próximos disparos dos fluxos ligados, com as mesmas regras e chaves do motor; não executa nada."""
+    import calendar
+    dias = max(1, min(90, int(dias)))
+    agora = _fx_agora()
+    hoje = agora.date()
+    fim = hoje + _td_auto(days=dias)
+    td = lambda n: _td_auto(days=n)
+    data = lambda s: _cad_datetime.strptime(str(s)[:10], "%Y-%m-%d").date()
+    ativos = [f for f in _fx_dados()["fluxos"] if f.get("ativo")]
+    por_id = {f["id"]: f for f in ativos}
+    por = _fx_por_tipo(ativos)
+    with _fx_lock:
+        feitos = dict(_fx_st.get("feitos") or {})
+        pulos = dict(_fx_st.get("pulos") or {})
+        pend = [dict(p) for p in _fx_st.get("pendentes") or []]
+        hist = [dict(x) for x in _fx_hist if str(x.get("quando", ""))[:10] == hoje.isoformat()]
+    nomes = {}
+
+    def ctx_de(jid, **kw):
+        if jid and jid not in nomes:
+            nomes[jid] = _fx_nome(jid)
+        return _fx_ctx(jid, **(dict(nome=nomes[jid]) if jid else {}), **kw)
+
+    itens = []
+    clientes = _fx_clientes_nomes()
+
+    def add(f, gi, chave, dia, hora, ctx, origem, inicio=None, pular=True):
+        if gi:
+            chave = "%s#%d" % (chave, gi)
+        k = f["id"] + "|" + chave
+        if k in feitos:
+            return
+        pv = _fx_prever(f, ctx, gi, inicio)
+        p = pulos.get(k)
+        itens.append(dict(pv, fluxo=f["id"], fluxo_nome=f["nome"], chave=chave, dia=dia.isoformat(), hora=hora, origem=origem,
+                          jid=ctx.get("jid") or "", cliente=clientes.get(ctx.get("jid") or "") or pv["empresa"] or pv["nome"], pular=pular, pulado=({"por": p.get("por"), "em": p.get("em")} if p else None)))
+
+    vencs, vencidas = por.get("vencimento", []), por.get("vencida", [])
+    tits = []
+    if vencs or vencidas:
+        mx_a = max([g.get("dias_antes", 0) for f, g, gi in vencs] or [0])
+        mx_d = max([g.get("dias_depois", 1) for f, g, gi in vencidas] or [1])
+        tits = _fx_titulos_janela((hoje - td(mx_d)).isoformat(), (fim + td(mx_a)).isoformat())
+    com_fin_mes = {}
+    for f, g, gi in vencs:
+        fonte, ant, hora = g.get("fonte") or "ambos", g.get("dias_antes", 0), g.get("hora") or "09:00"
+        if fonte in ("ambos", "financeiro"):
+            for t in tits:
+                due = data(t["due_date"])
+                run = due - td(ant)
+                if not hoje <= run <= fim:
+                    continue
+                jid = _fx_jid_cliente(t["client_jid"])
+                resta = (t["amount_cents"] - (t["settled_cents"] or 0)) / 100
+                add(f, gi, "v:%s:e%d" % (jid, t["id"]), run, hora,
+                    ctx_de(jid, valor=_fx_brl(resta), valor_num=resta, vencimento=_fx_venc_txt(due, run), descricao=t["description"] or "",
+                           evento="%s vence %s" % (t["description"] or "cobrança", due.strftime("%d/%m"))),
+                    "Financeiro: %s, vence %s" % (t["description"] or "cobrança", due.strftime("%d/%m")))
+        if fonte in ("ambos", "ficha"):
+            fichas = estado_ler_cache().get("fichas") or {}
+            for i in range(dias + 1):
+                run = hoje + td(i)
+                alvo = run + td(ant)
+                ultimo = calendar.monthrange(alvo.year, alvo.month)[1]
+                com_fin = set()
+                if fonte == "ambos":
+                    m0 = alvo.replace(day=1).isoformat()
+                    if m0 not in com_fin_mes:
+                        com_fin_mes[m0] = {_fx_jid_cliente(t["client_jid"]) for t in _fx_titulos_abertos_desde(m0)}
+                    com_fin = com_fin_mes[m0]
+                for jid, fi in fichas.items():
+                    v = fi.get("vencimento")
+                    if fi.get("status") not in RASC_COB_STATUS or not isinstance(v, int) or min(v, ultimo) != alvo.day or jid in com_fin:
+                        continue
+                    add(f, gi, "v:%s:%s" % (jid, alvo.strftime("%Y-%m")), run, hora,
+                        ctx_de(jid, empresa=fi.get("empresa") or "", valor=_fx_brl(fi.get("valor")) if fi.get("valor") not in (None, "") else "",
+                               valor_num=fi.get("valor"), vencimento=_fx_venc_txt(alvo, run), evento="vencimento da ficha %s" % alvo.strftime("%d/%m")),
+                        "ficha: vence dia %02d" % v)
+    for f, g, gi in vencidas:
+        dep, hora = g.get("dias_depois", 1), g.get("hora") or "09:00"
+        for t in tits:
+            due = data(t["due_date"])
+            run = due + td(dep)
+            if not hoje <= run <= fim:
+                continue
+            jid = _fx_jid_cliente(t["client_jid"])
+            resta = (t["amount_cents"] - (t["settled_cents"] or 0)) / 100
+            add(f, gi, "vv:%s:e%d" % (jid, t["id"]), run, hora,
+                ctx_de(jid, valor=_fx_brl(resta), valor_num=resta, vencimento=due.strftime("%d/%m"), descricao=t["description"] or "",
+                       evento="%s vencida desde %s" % (t["description"] or "cobrança", due.strftime("%d/%m"))),
+                "Financeiro: %s, venceu %s, sem baixa" % (t["description"] or "cobrança", due.strftime("%d/%m")))
+    for f, g, gi in por.get("horario", []):
+        h, m = map(int, g["hora"].split(":"))
+        for i in range(dias + 1):
+            d = hoje + td(i)
+            if g.get("modo") == "mes":
+                ok = any(d.day == min(x, calendar.monthrange(d.year, d.month)[1]) for x in g.get("dias_mes") or [])
+                quando = "dia %d às %s" % (d.day, g["hora"])
+            else:
+                ok = _fx_dia_js(d) in (g.get("dias") or [])
+                quando = "%s às %s" % (FX_DIAS[_fx_dia_js(d)], g["hora"])
+            if not ok or (i == 0 and agora >= agora.replace(hour=h, minute=m, second=0, microsecond=0) + _td_auto(minutes=30)):
+                continue
+            if g.get("etiqueta"):
+                et = estado_ler_cache().get("etiquetas") or {}
+                for j in [j for j, v in et.items() if any(x.lower() == g["etiqueta"].lower() for x in v or [])][:30]:
+                    add(f, gi, "h:%s:%s" % (d.isoformat(), j), d, g["hora"], ctx_de(j, evento="%s (etiqueta %s)" % (quando, g["etiqueta"])),
+                        "%s, etiqueta %s" % (quando, g["etiqueta"]))
+            else:
+                add(f, gi, "h:" + d.isoformat(), d, g["hora"], _fx_ctx("", evento=quando), quando)
+    for p in pend:
+        f = por_id.get(p.get("fluxo"))
+        if not f:
+            continue
+        q = _cad_datetime.fromtimestamp(p.get("quando", 0), CAD_TZ).replace(tzinfo=None)
+        if q.date() > fim:
+            continue
+        add(f, 0, "pend:%s:%s" % (p.get("exec"), p.get("no")), max(q.date(), hoje), q.strftime("%H:%M"), dict(p.get("ctx") or {}),
+            "continuação depois de “Esperar” (%s)" % (dict(p.get("ctx") or {}).get("evento") or "execução anterior"), inicio=p.get("no"))
+    todos = {f["id"]: f for f in _fx_dados()["fluxos"]}
+    for c in _cad_ro()["lista"]:
+        ao = c.get("auto_orcamento")
+        if not ao or c.get("status") not in CAD_STATUS_ATIVOS:
+            continue
+        f = todos.get(ao.get("fluxo") or "") or next((x for x in todos.values() if x.get("origem") == "migrado:orcamento"), None)
+        ct = c.get("contato") or {}
+        for i, ps in enumerate(c.get("passos") or []):
+            if ps.get("status") != "agendado":
+                continue
+            try:
+                q = _cad_datetime.strptime(str(ps.get("quando"))[:16], "%Y-%m-%dT%H:%M")
+            except ValueError:
+                continue
+            if not hoje <= q.date() <= fim:
+                continue
+            itens.append({"fluxo": (f or {}).get("id", ""), "fluxo_nome": (f or {}).get("nome") or "Retorno após orçamento", "chave": "",
+                          "dia": q.date().isoformat(), "hora": q.strftime("%H:%M"), "origem": "retorno programado (passo %d)" % (i + 1),
+                          "jid": ct.get("jid_resolvido") or "", "pular": False, "pulado": None, "nome": ct.get("nome") or ct.get("numero") or "", "cliente": ct.get("nome") or ct.get("numero") or "",
+                          "empresa": "", "valor": "", "descricao": "", "roda": True, "modo": "envio",
+                          "quem": {"nome": ct.get("nome") or ct.get("numero") or "?", "porque": "o próprio cliente"},
+                          "previa": str(ps.get("texto") or "")[:1500], "passos": [], "nota": "Para cancelar, use Cadências."})
+    itens.sort(key=lambda x: (x["dia"], x["hora"], x["fluxo_nome"], x["nome"]))
+    nomes_g = FX_GATILHOS
+    evento = [{"fluxo": f["id"], "fluxo_nome": f["nome"], "gatilhos": [nomes_g.get(g.get("tipo"), g.get("tipo")) for g in f.get("gatilhos") or []
+                                                                      if g.get("tipo") in FX_POR_EVENTO]}
+              for f in ativos if any(g.get("tipo") in FX_POR_EVENTO for g in f.get("gatilhos") or [])]
+    feitos_hoje = [{"fluxo": x.get("fluxo"), "fluxo_nome": x.get("nome"), "quando": x.get("quando"), "contato": x.get("contato"),
+                    "resultado": x.get("resultado"), "evento": x.get("evento"), "gatilho": x.get("gatilho"),
+                    "detalhe": "; ".join(str(p.get("detalhe") or "") for p in (x.get("passos") or []) if p.get("tipo") != "se")[:400]}
+                   for x in reversed(hist)]
+    return {"success": True, "agora": agora.strftime("%Y-%m-%d %H:%M"), "dias": dias, "itens": itens[:1500],
+            "por_evento": evento, "hoje_feitos": feitos_hoje[:200],
+            "fluxos": [{"id": f["id"], "nome": f["nome"]} for f in ativos]}
+
+
+def _fx_pular(d, nome_quem, desfazer=False):
+    chave = str(d.get("chave") or "")
+    fid = str(d.get("fluxo") or "")
+    if not FX_PULO_RE.fullmatch(chave):
+        raise FxErro("disparo inválido")
+    if not any(f["id"] == fid for f in _fx_dados()["fluxos"]):
+        raise FxErro("fluxo não encontrado (atualize a tela)")
+    dia = str(d.get("dia") or "")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", dia):
+        raise FxErro("dia inválido")
+    k = fid + "|" + chave
+    with _fx_lock:
+        pulos = _fx_st.setdefault("pulos", {})
+        if k in (_fx_st.get("feitos") or {}):
+            raise FxErro("este disparo já aconteceu" + (" (foi pulado)" if k in pulos else "") + "; atualize a tela")
+        if desfazer:
+            if not pulos.pop(k, None):
+                raise FxErro("este disparo não estava pulado")
+        else:
+            if k in pulos:
+                raise FxErro("este disparo já estava pulado")
+            if len(pulos) >= FX_PULOS_MAX:
+                raise FxErro("pulos demais guardados")
+            pulos[k] = {"por": nome_quem, "em": _fx_quando(), "dia": dia, "rotulo": _fx_txt(d.get("rotulo"), 160, "descrição")}
+        _fx_sujo["st"] = True
+    _fx_gravar_estado(forcar=True)
+    return {"success": True}
 
 
 # ---- API ----
-def _fx_publico(f):
+def _fx_publico(f, ver_codigo=True):
     with _fx_lock:
         rod = [x for x in _fx_hist if x["fluxo"] == f["id"]]
+        esp = sum(1 for p in _fx_st.get("pendentes") or [] if p.get("fluxo") == f["id"])
     dia = (_fx_agora() - _td_auto(days=1)).strftime("%Y-%m-%d %H:%M:%S")
-    return dict(f, execucoes_24h=sum(1 for x in rod if x["quando"] >= dia), ultima=(rod[-1]["quando"] if rod else ""),
-                ultimo_resultado=(rod[-1]["resultado"] if rod else ""))
+    sem = (_fx_agora() - _td_auto(days=7)).strftime("%Y-%m-%d %H:%M:%S")
+    o = dict(f, execucoes_24h=sum(1 for x in rod if x["quando"] >= dia), ultima=(rod[-1]["quando"] if rod else ""),
+             execucoes_7d=sum(1 for x in rod if x["quando"] >= sem),
+             erros_24h=sum(1 for x in rod if x["quando"] >= dia and x.get("resultado") in ("erro", "bloqueado", "parcial")),
+             ultimo_resultado=(rod[-1]["resultado"] if rod else ""), esperando=esp)
+    if not ver_codigo:
+        o["gatilhos"] = [dict(g, token="") if g.get("tipo") == "webhook" else g for g in f.get("gatilhos") or []]
+    return o
 
 
-def fx_listar():
+def _fx_quem_info(quem):
+    """(é gestor?, pode editar?, nome) de quem está usando o painel (acessos.py; sem pessoa = dono)."""
+    if not quem or quem.get("tipo") == "dono":
+        return True, True, "Dono do painel"
+    nv = 0
+    try:
+        nv = _acessos_mod.nivel(quem, "automacoes")
+    except Exception:
+        nv = 0
+    return bool(quem.get("gestor")), nv >= 2, str(quem.get("nome") or "")[:60]
+
+
+def fx_listar(quem=None):
     d = _fx_dados()
+    gestor, edita, _ = _fx_quem_info(quem)
     try:
         cat = etiquetas_catalogo()
         etq = [x for x in cat["base"] + cat["extras"] if x not in cat["ocultas"]] + list(cat["sistema"])
@@ -13173,11 +14217,13 @@ def fx_listar():
         for x in v or []:
             if x not in etq and len(etq) < 200:
                 etq.append(x)
-    return {"success": True, "fluxos": [_fx_publico(f) for f in d["fluxos"]], "migrado": d.get("migrado") or {},
+    return {"success": True, "fluxos": [_fx_publico(f, edita) for f in d["fluxos"]], "migrado": d.get("migrado") or {},
             "catalogo": {"gatilhos": FX_GATILHOS, "condicoes": FX_CONDICOES, "acoes": FX_ACOES, "acoes_enviam": list(FX_ACOES_ENVIAM),
-                         "campos_crm": _fx_campos_crm()},
-            "etiquetas": etq, "etapas": _fx_etapas(), "limite_global_hora": FX_ENVIO_GLOBAL_HORA,
-            "aviso_seq": int(_fx_st.get("aviso_seq", 0))}
+                         "campos_crm": _fx_campos_crm(), "para": FX_PARA, "ficha_status": [s for s in FX_FICHA_ST if s]},
+            "etiquetas": etq, "etapas": _fx_etapas(), "funis": _fx_funis(), "limite_global_hora": FX_ENVIO_GLOBAL_HORA,
+            "aviso_seq": int(_fx_st.get("aviso_seq", 0)), "eu": {"gestor": gestor, "edita": edita},
+            "rascunhos_fila": len(estado_ler_cache().get("rascunhos") or []),
+            "limites": {"nos": FX_MAX_NOS, "gatilhos": FX_MAX_GATILHOS, "condicoes": FX_MAX_COND}}
 
 
 def fx_historico(fid="", limite=60):
@@ -13192,15 +14238,29 @@ def fx_avisos(desde=0):
                 "seq": int(_fx_st.get("aviso_seq", 0))}
 
 
-def fx_post(d):
+def _fx_urls(f):
+    return {a.get("url") for a in _fx_acoes(f) if a.get("tipo") == "webhook"}
+
+
+def _fx_tem_retorno(f):
+    return any(a.get("tipo") == "retorno_orcamento" for a in _fx_acoes(f))
+
+
+def fx_post(d, quem=None):
     acao = str(d.get("acao") or "")
+    gestor, edita, nome_quem = _fx_quem_info(quem)
+    if not edita:
+        raise FxErro("você não tem permissão para mexer nas automações")
     if acao == "testar":
         return fx_testar(d)
+    if acao in ("pular", "despular"):
+        return _fx_pular(d, nome_quem, acao == "despular")
     with _fx_lock:
         dados = json.loads(json.dumps(_fx_dados()))
         lst = dados["fluxos"]
         fid = str(d.get("id") or (d.get("fluxo") or {}).get("id") or "")
         atual = next((x for x in lst if x["id"] == fid), None) if fid else None
+        so_gestor = "Este fluxo envia mensagens sozinho: só o gestor pode alterá-lo, ligá-lo ou apagá-lo."
         if acao == "salvar":
             if fid and not atual:
                 raise FxErro("fluxo não encontrado (atualize a tela)")
@@ -13208,32 +14268,45 @@ def fx_post(d):
                 raise FxErro(f"no máximo {FX_MAX_FLUXOS} fluxos")
             fl = d.get("fluxo") if isinstance(d.get("fluxo"), dict) else {}
             novo = _fx_limpar(dict(fl, confirmo_envio=fl.get("confirmo_envio") is True or d.get("confirmo_envio") is True), atual)
+            if not gestor:
+                if atual and (atual.get("envio") or {}).get("permitido"):
+                    raise FxErro(so_gestor)
+                if novo["envio"]["permitido"]:
+                    raise FxErro("só o gestor pode autorizar um fluxo a enviar mensagens sozinho")
+                if _fx_urls(novo) - _fx_urls(atual or {}):
+                    raise FxErro("só o gestor pode pôr endereço novo de webhook (os dados das conversas saem do painel)")
+            novo["alterado_por"] = nome_quem
             if atual:
                 lst[lst.index(atual)] = novo
             else:
                 lst.append(novo)
             _fx_salvar_dados(dados)
-            desligou_envio = atual and any(a["tipo"] == "retorno_orcamento" for a in atual["acoes"]) and (not novo["ativo"] or not novo["envio"]["permitido"])
-            if desligou_envio:
+            if atual and _fx_tem_retorno(atual) and (not novo["ativo"] or not novo["envio"]["permitido"] or not _fx_tem_retorno(novo)):
                 _fx_orc_cancelar(novo["id"], novo.get("origem") == "migrado:orcamento")
+            if atual and not novo["ativo"]:
+                _fx_cancelar_pendentes(novo["id"])
             return {"success": True, "fluxo": _fx_publico(novo)}
         if not atual:
             raise FxErro("fluxo não encontrado (atualize a tela)")
+        if not gestor and (atual.get("envio") or {}).get("permitido") and acao in ("ligar", "apagar"):
+            raise FxErro(so_gestor)
         if acao == "ligar":
             ativo = d.get("ativo") is True
-            if ativo and any(a["tipo"] in FX_ACOES_ENVIAM for a in atual["acoes"]) and not atual["envio"]["permitido"]:
-                pass   # liga mesmo assim: os passos que enviam ficam bloqueados e o histórico mostra o motivo
             atual["ativo"] = ativo
             atual["atualizado"] = _fx_quando()
+            atual["alterado_por"] = nome_quem
             _fx_salvar_dados(dados)
-            if not ativo and any(a["tipo"] == "retorno_orcamento" for a in atual["acoes"]):
-                n = _fx_orc_cancelar(atual["id"], atual.get("origem") == "migrado:orcamento")
-                return {"success": True, "fluxo": _fx_publico(atual), "cancelados": n}
-            return {"success": True, "fluxo": _fx_publico(atual)}
+            extra = {}
+            if not ativo:
+                extra["esperas_canceladas"] = _fx_cancelar_pendentes(atual["id"])
+                if _fx_tem_retorno(atual):
+                    extra["cancelados"] = _fx_orc_cancelar(atual["id"], atual.get("origem") == "migrado:orcamento")
+            return dict({"success": True, "fluxo": _fx_publico(atual)}, **extra)
         if acao == "apagar":
             lst.remove(atual)
             _fx_salvar_dados(dados)
-            if any(a["tipo"] == "retorno_orcamento" for a in atual["acoes"]):
+            _fx_cancelar_pendentes(atual["id"])
+            if _fx_tem_retorno(atual):
                 _fx_orc_cancelar(atual["id"], atual.get("origem") == "migrado:orcamento")
             return {"success": True}
         if acao == "duplicar":
@@ -13241,7 +14314,9 @@ def fx_post(d):
                 raise FxErro(f"no máximo {FX_MAX_FLUXOS} fluxos")
             c = json.loads(json.dumps(atual))
             c.update(id=secrets.token_hex(5), nome=(atual["nome"] + " (cópia)")[:80], ativo=False, criado=_fx_quando(),
-                     atualizado=_fx_quando(), origem="", envio=dict(atual["envio"], permitido=False, autorizado_em=""))
+                     atualizado=_fx_quando(), origem="", alterado_por=nome_quem,
+                     envio=dict(atual.get("envio") or {}, permitido=False, autorizado_em=""))
+            c["gatilhos"] = [dict(g, token=secrets.token_hex(16)) if g.get("tipo") == "webhook" else g for g in c.get("gatilhos") or []]
             lst.insert(lst.index(atual) + 1, c)
             _fx_salvar_dados(dados)
             return {"success": True, "fluxo": _fx_publico(c)}
@@ -13338,8 +14413,49 @@ def fx_migrar():
     return len(novos)
 
 
+# ---- ficha: "Enviar a cobrança para" (contato que recebe a cobrança no lugar do cliente) ----
+_fx_ficha_salvar0 = ficha_salvar
+
+
+def ficha_salvar(dados):  # noqa: F811 — acrescenta cobranca_para / cobranca_para_nome à ficha
+    if not isinstance(dados, dict) or "cobranca_para" not in dados:
+        return _fx_ficha_salvar0(dados)
+    dados = dict(dados)
+    para = str(dados.pop("cobranca_para") or "").strip()
+    pnome = re.sub(r"[\x00-\x1f\x7f<>]", "", str(dados.pop("cobranca_para_nome", "") or "")).strip()[:80]
+    r = _fx_ficha_salvar0(dados) if set(dados) - {"jid"} else None
+    jid = str(dados.get("jid") or "")
+    if not jid or not jid_conhecido(jid):
+        raise ErroEnvio("conversa desconhecida")
+    jid = ficha_jid(jid)
+    if para:
+        if not _fx_jid_valido(para):
+            raise ErroEnvio("contato de cobrança inválido")
+        if jid_conhecido(para):
+            para = ficha_jid(para)
+        if para == jid:
+            para = ""   # o próprio cliente: é o padrão, não precisa guardar
+    with _estado_lock:
+        e = estado_ler()
+        fs = e.setdefault("fichas", {})
+        f = dict(fs.get(jid) or {})
+        if para:
+            f["cobranca_para"], f["cobranca_para_nome"] = para, pnome or _fx_nome(para) or para.split("@")[0]
+        else:
+            f.pop("cobranca_para", None)
+            f.pop("cobranca_para_nome", None)
+        f.pop("atualizado", None)
+        if f:
+            f["atualizado"] = time.strftime("%Y-%m-%dT%H:%M")
+            fs[jid] = f
+        else:
+            fs.pop(jid, None)
+        estado_gravar(e)
+    return {"success": True, "jid": jid, "ficha": f}
+
+
 _fx_get0, _fx_post0 = Handler.do_GET, Handler.do_POST
-_FX_ROTAS = ("/api/automacoes", "/api/automacoes/historico", "/api/automacoes/avisos")
+_FX_ROTAS = ("/api/automacoes", "/api/automacoes/historico", "/api/automacoes/avisos", "/api/automacoes/proximos")
 
 
 def _fx_do_GET(self):
@@ -13352,17 +14468,45 @@ def _fx_do_GET(self):
     try:
         if u.path == "/api/automacoes/historico":
             return self.json(fx_historico((q.get("fluxo") or [""])[0][:20], int((q.get("limite") or ["60"])[0] or 60)))
+        if u.path == "/api/automacoes/proximos":
+            return self.json(fx_proximos(int((q.get("dias") or ["30"])[0] or 30)))
         if u.path == "/api/automacoes/avisos":
             return self.json(fx_avisos(int((q.get("desde") or ["0"])[0] or 0)))
-        return self.json(fx_listar())
+        return self.json(fx_listar(getattr(self, "_ac_quem", None)))
     except ValueError:
         self.json({"success": False, "erro": "pedido inválido"}, 400)
     except Exception as e:
         self.json({"success": False, "erro": f"{type(e).__name__}: {e}"}, 500)
 
 
+def _fx_gancho(self):
+    """POST /gancho/<código>: webhook recebido de fora (sem login; o código de 32 letras é a chave). Só enfileira."""
+    self.close_connection = True
+    token = urlparse(self.path).path.rstrip("/").rsplit("/", 1)[-1]
+    try:
+        tam = int(self.headers.get("Content-Length") or 0)
+    except ValueError:
+        tam = -1
+    if not 0 <= tam <= 32 * 1024:
+        return self.json({"success": False, "erro": "corpo grande demais (máximo 32 KB)"}, 413)
+    corpo = {}
+    if tam:
+        try:
+            corpo = json.loads(self.rfile.read(tam) or b"{}")
+        except ValueError:
+            return self.json({"success": False, "erro": "envie JSON"}, 400)
+        if not isinstance(corpo, dict):
+            return self.json({"success": False, "erro": "envie um objeto JSON"}, 400)
+    cod, msg = fx_gancho_receber(token, corpo)
+    if cod != 200:
+        registrar("automacoes_gancho_recusado", repetir=60, codigo=cod)
+    return self.json({"success": cod == 200, ("ok" if cod == 200 else "erro"): msg}, cod)
+
+
 def _fx_do_POST(self):
     u = urlparse(self.path)
+    if u.path.startswith("/gancho/"):
+        return _fx_gancho(self)
     if u.path != "/api/automacoes":
         return _fx_post0(self)
     if not self.portaria(post=True):
@@ -13374,7 +14518,7 @@ def _fx_do_POST(self):
         dados = json.loads(self.rfile.read(tam))
         if not isinstance(dados, dict):
             raise ErroEnvio("requisição inválida")
-        r = fx_post(dados)
+        r = fx_post(dados, getattr(self, "_ac_quem", None))
         if dados.get("acao") != "testar":
             registrar("automacoes_" + str(dados.get("acao"))[:12])
         return self.json(r)
@@ -13406,6 +14550,614 @@ if __name__ == "__main__":
                          daemon=True, name="automacoes").start()
 # ---------- fim [automacoes 03/12] ----------
 
+
+# ---------- [canais 03/12] Configurações > Canais > WhatsApp: todos os números, conexão e sincronização do histórico ----------
+# GET  /api/canais                      -> canais disponíveis (hoje só o WhatsApp; a lista aceita outros depois)
+# GET  /api/canais/whatsapp             -> todos os números (estado, última atividade, conversas, mensagens, quem vê, sincronização)
+# GET  /api/canais/whatsapp/qr.png?conta=ID
+# POST /api/canais/whatsapp  {conta, acao, ...}
+#      acao: renomear | padrao | ocultar | mostrar | reconectar | conectar_qr | cancelar_qr | desvincular_qr
+#            | sync_config | sync_iniciar | sync_parar
+# Acesso (acessos.py): área "configuracoes", nível Administrar. Quem não é Gestor só enxerga e mexe nos números que a função dele libera.
+# Cada número é uma ponte (whatsapp-bridge) + um painel isolado. Esta tela fala direto com a ponte de cada número (só loopback).
+# Nunca apaga mensagem, nunca envia mensagem. "Tirar do painel" só esconde (reversível); os serviços do servidor ficam como estão.
+# Estado em canais.json (nomes, número padrão, números escondidos, ajustes e último resultado da sincronização).
+CN_ARQ = os.path.join(AQUI, "canais.json")
+CN_LOCK = threading.Lock()
+CN_CANAIS = [
+    {"id": "whatsapp", "nome": "WhatsApp", "icone": "message-square-text", "disponivel": True,
+     "desc": "Números conectados, conexão, sincronização do histórico e avisos."},
+    {"id": "instagram", "nome": "Instagram", "icone": "camera", "disponivel": False, "desc": "Em breve."},
+    {"id": "email", "nome": "E-mail", "icone": "send-horizontal", "disponivel": False, "desc": "Em breve."}]
+CN_SYNC_PADRAO = {"auto": False, "meses": 12, "conversas": 50}
+CN_RODADAS = 8                 # pedidos por conversa, no máximo, numa passada
+CN_ESPERA_PEDIDO = 5.0         # s entre dois pedidos à ponte (máquina fraca, e o celular precisa responder)
+CN_ESPERA_RESPOSTA = 20.0      # s esperando as mensagens chegarem depois de cada pedido
+CN_TZ = timezone(timedelta(hours=-3))
+_cn_cache = {}                 # conta -> (quando, dados) para estado e estatísticas
+_cn_sync = {}                  # conta -> estado da sincronização em andamento ou da última
+_cn_sync_lock = threading.Lock()
+
+
+def _cn_ler():
+    try:
+        with open(CN_ARQ, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _cn_gravar(d):
+    tmp = CN_ARQ + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, indent=1)
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
+    os.replace(tmp, CN_ARQ)
+
+
+def _cn_cfg_conta(d, aid):
+    c = d.setdefault("contas", {}).setdefault(aid, {})
+    s = c.setdefault("sync", {})
+    for k, v in CN_SYNC_PADRAO.items():
+        s.setdefault(k, v)
+    return c
+
+
+CANAIS_PADRAO = CONTA_ID
+ACCOUNT_IDS_TODOS = tuple(ACCOUNT_IDS)
+
+
+def _cn_aplicar(d=None):
+    """Aplica o canais.json no que o painel já usa: nomes, números escondidos e o número que abre primeiro."""
+    global ACCOUNT_IDS, CANAIS_PADRAO
+    d = d if d is not None else _cn_ler()
+    for aid, c in (d.get("contas") or {}).items():
+        n = str((c or {}).get("nome") or "").strip()[:40]
+        if aid in ACCOUNT_IDS_TODOS and n:
+            PAINEL_ACCOUNT_NAMES[aid] = n
+    ocultos = [a for a in (d.get("ocultos") or []) if a in ACCOUNT_IDS_TODOS]
+    ids = tuple(a for a in ACCOUNT_IDS_TODOS if a not in ocultos)
+    ACCOUNT_IDS = ids or ACCOUNT_IDS_TODOS
+    pad = d.get("padrao")
+    CANAIS_PADRAO = pad if pad in ACCOUNT_IDS else (CONTA_ID if CONTA_ID in ACCOUNT_IDS else ACCOUNT_IDS[0])
+
+
+try:
+    _cn_aplicar()
+except Exception as _cn_ex:
+    print("canais: não consegui aplicar canais.json:", type(_cn_ex).__name__, flush=True)
+
+
+def _cn_nome(aid):
+    return PAINEL_ACCOUNT_NAMES.get(aid, "Conta principal" if aid == CONTA_ID else aid)
+
+
+def _cn_ponte_url(aid):
+    if aid == CONTA_ID:
+        return PONTE
+    c = (_cn_ler().get("contas") or {}).get(aid) or {}
+    u = str(c.get("ponte") or "")
+    if re.fullmatch(r"http://(127\.0\.0\.1|localhost):\d{2,5}", u):
+        return u
+    try:
+        porta = int(urlparse(PAINEL_ACCOUNT_BACKENDS[aid]).port) - 700   # 8781 -> 8081 (como está no servidor)
+    except Exception:
+        return ""
+    return "http://127.0.0.1:%d" % porta if 1024 < porta < 65536 else ""
+
+
+def _cn_store(aid):
+    if aid == CONTA_ID:
+        return STORE
+    c = (_cn_ler().get("contas") or {}).get(aid) or {}
+    s = str(c.get("store") or "")
+    if s and os.path.isabs(s) and ".." not in s:
+        return s
+    return os.path.join(os.path.dirname(os.path.dirname(STORE)), "whatsapp-bridge-" + aid, "store")
+
+
+def _cn_req(aid, metodo, rota, corpo=None, timeout=6):
+    """(status, bytes). status 0 = a ponte deste número não respondeu."""
+    base = _cn_ponte_url(aid)
+    if not base:
+        return 0, b""
+    dados = json.dumps(corpo).encode() if corpo is not None else (b"" if metodo == "POST" else None)
+    req = urllib.request.Request(base + rota, data=dados, method=metodo,
+                                 headers={"Content-Type": "application/json"} if dados is not None else {})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.read(2_000_000)
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, e.read(200_000)
+        except Exception:
+            return e.code, b""
+    except Exception:
+        return 0, b""
+
+
+def _cn_json(b):
+    try:
+        v = json.loads(b.decode("utf-8", "replace"))
+        return v if isinstance(v, dict) else {}
+    except Exception:
+        return {}
+
+
+def _cn_cache_get(chave, ttl, fabrica):
+    agora = time.time()
+    h = _cn_cache.get(chave)
+    if h and agora - h[0] < ttl:
+        return h[1]
+    v = fabrica()
+    _cn_cache[chave] = (agora, v)
+    return v
+
+
+def _cn_estatisticas(aid):
+    def f():
+        arq = os.path.join(_cn_store(aid), "messages.db")
+        if not os.path.isfile(arq):
+            return {"conversas": 0, "mensagens": 0, "primeira": "", "ultima": ""}
+        try:
+            db = sqlite3.connect("file:" + arq.replace("\\", "/") + "?mode=ro", uri=True, timeout=3)
+            try:
+                db.execute("PRAGMA query_only=1")
+                ch = db.execute("select count(*) from chats where jid not like 'status@%'").fetchone()[0]
+                n, a, b = db.execute("select count(*), min(timestamp), max(timestamp) from messages").fetchone()
+            finally:
+                db.close()
+            return {"conversas": int(ch or 0), "mensagens": int(n or 0), "primeira": str(a or ""), "ultima": str(b or "")}
+        except sqlite3.Error:
+            return {"conversas": 0, "mensagens": 0, "primeira": "", "ultima": "", "erro": "banco ocupado"}
+    return _cn_cache_get(("est", aid), 120, f)
+
+
+def _cn_estado(aid):
+    """Estado da conexão deste número, direto da ponte dele (cache de 2 s)."""
+    def f():
+        st, b = _cn_req(aid, "GET", "/api/me", timeout=4)
+        if st != 200:
+            return {"estado": "fora", "texto": "Servidor do número fora do ar", "numero": "", "push_name": "", "conectado": False}
+        me = _cn_json(b)
+        st2, b2 = _cn_req(aid, "GET", "/api/pair/status", timeout=4)
+        ps = _cn_json(b2) if st2 == 200 else {}
+        logado = bool(me.get("logged_in") or me.get("jid"))
+        conectado = bool(me.get("connected") and me.get("jid"))
+        numero = re.sub(r"\D", "", str(me.get("jid") or "").split("@", 1)[0].split(":", 1)[0])
+        qr = bool(ps.get("active") or ps.get("has_qr"))
+        if qr:
+            estado, texto = "qr", "Aguardando a leitura do QR Code"
+        elif not logado:
+            estado, texto = "sem_numero", "Ainda não conectado (falta ler o QR Code)"
+        elif conectado:
+            estado, texto = "conectado", "Conectado"
+        else:
+            estado, texto = "desconectado", "Desconectado do celular"
+        return {"estado": estado, "texto": texto, "numero": numero, "push_name": str(me.get("push_name") or ""),
+                "conectado": conectado, "desde": me.get("state_since") or 0, "motivo": str(me.get("state_reason") or ""),
+                "qr": {"ativo": qr, "expira_em": ps.get("expires_in_s") or 0, "tem_qr": bool(ps.get("has_qr")),
+                       "tentativas_hora": ps.get("attempts_hour") or 0, "msg": str(ps.get("message") or "")[:200]}}
+    return _cn_cache_get(("me", aid), 2, f)
+
+
+def _cn_hist_ponte(aid):
+    def f():
+        st, b = _cn_req(aid, "GET", "/api/history/sync-status", timeout=5)
+        if st != 200:
+            return {"disponivel": False}
+        d = _cn_json(b)
+        s = d.get("status") or {}
+        return {"disponivel": True, "eventos": int(s.get("events") or 0), "progresso": int(s.get("progress") or 0),
+                "primeiro_evento": s.get("first_event_at") or "", "ultimo_evento": s.get("last_event_at") or "",
+                "conversas": int(s.get("conversations") or 0), "mensagens": int(s.get("messages_stored") or 0),
+                "mais_antiga": s.get("oldest_message") or "",
+                "pedido_no_pareamento": {"dias": (d.get("pair_config") or {}).get("full_sync_days_limit") or 0}}
+    return _cn_cache_get(("hist", aid), 3, f)
+
+
+def _cn_pessoas_do_numero(aid):
+    """Quem enxerga este número: gestores (todos) e pessoas cuja função libera este número."""
+    try:
+        dados = _acessos_mod._ler()
+        funcs = {f["id"]: f for f in dados.get("funcoes", [])}
+        out = []
+        for p in dados.get("pessoas", []):
+            if not p.get("ativo"):
+                continue
+            contas = p.get("contas") or ["*"]
+            gestor = bool((funcs.get(p.get("funcao")) or {}).get("gestor"))
+            if gestor or "*" in contas or aid in contas:
+                out.append({"nome": p.get("nome") or p.get("email"), "gestor": gestor,
+                            "todos": gestor or "*" in contas})
+        return out
+    except Exception:
+        return []
+
+
+def _cn_permitidas(quem):
+    if quem is None or quem.get("tipo") == "dono" or quem.get("gestor"):
+        return None
+    c = (quem.get("pessoa") or {}).get("contas") or ["*"]
+    return None if "*" in c else list(c)
+
+
+def _cn_sync_publico(aid):
+    e = _cn_sync.get(aid) or {}
+    cfg = _cn_cfg_conta(_cn_ler(), aid)["sync"]
+    em = {k: e.get(k) for k in ("rodando", "escopo", "total", "feitos", "atual", "pedidos", "novas", "inicio", "fim",
+                                "resultado", "parar", "motivo")}
+    em["erros"] = list(e.get("erros") or [])[-8:]
+    return {"config": {"auto": bool(cfg.get("auto")), "meses": int(cfg.get("meses") or 12), "conversas": int(cfg.get("conversas") or 50)},
+            "agora": em if e else None, "ultima": cfg.get("ultima") or None}
+
+
+def _cn_numero(aid, mostrar_pessoas, d=None):
+    d = d if d is not None else _cn_ler()
+    est = _cn_estado(aid)
+    stt = _cn_estatisticas(aid)
+    ponte = _cn_ponte_url(aid)
+    o = {"id": aid, "nome": _cn_nome(aid), "principal": aid == CONTA_ID, "padrao": aid == CANAIS_PADRAO,
+         "oculto": aid in (d.get("ocultos") or []), "ponte_ok": est["estado"] != "fora",
+         **est, "stats": stt, "hist": _cn_hist_ponte(aid), "sync": _cn_sync_publico(aid)}
+    if mostrar_pessoas:
+        o["pessoas"] = _cn_pessoas_do_numero(aid)
+    return o
+
+
+def cn_lista(quem):
+    d = _cn_ler()
+    perm = _cn_permitidas(quem)
+    ids = [a for a in ACCOUNT_IDS_TODOS if perm is None or a in perm]
+    nums = [_cn_numero(a, perm is None, d) for a in ids]
+    # as de fora da lista (tiradas do painel) vão no fim, só para quem vê todos os números
+    nums.sort(key=lambda n: (n["oculto"], not n["padrao"], ACCOUNT_IDS_TODOS.index(n["id"])))
+    return {"success": True, "numeros": nums, "padrao": CANAIS_PADRAO, "pode_tudo": perm is None,
+            "agora": int(time.time())}
+
+
+# ---------- sincronização do histórico antigo (pede ao celular, conversa por conversa, devagar) ----------
+def _cn_contar(arq, jid):
+    db = sqlite3.connect("file:" + arq.replace("\\", "/") + "?mode=ro", uri=True, timeout=5)
+    try:
+        r = db.execute("select count(*), min(timestamp) from messages where chat_jid=?", (jid,)).fetchone()
+        return int(r[0] or 0), str(r[1] or "")
+    finally:
+        db.close()
+
+
+def _cn_sync_job(aid, escopo, meses, maxc):
+    e = _cn_sync[aid]
+    erros = e["erros"]
+    arq = os.path.join(_cn_store(aid), "messages.db")
+    sucesso = sem_resp = 0
+    resultado = "ok"
+    try:
+        corte = (datetime.now(CN_TZ) - timedelta(days=int(meses) * 30)).strftime("%Y-%m-%d") if meses else ""
+        db = sqlite3.connect("file:" + arq.replace("\\", "/") + "?mode=ro", uri=True, timeout=5)
+        try:
+            chats = [(r[0], r[1] or r[0]) for r in db.execute(
+                "select jid, name from chats where jid not like 'status@%' and jid not like '%@newsletter' "
+                "order by last_message_time desc limit ?", (int(maxc),))]
+        finally:
+            db.close()
+        e.update(total=len(chats), feitos=0)
+        for jid, nome in chats:
+            if e["parar"]:
+                resultado = "cancelado"
+                break
+            e["atual"] = str(nome)[:60]
+            vazios = 0
+            for _ in range(CN_RODADAS):
+                if e["parar"]:
+                    break
+                antes, mais_antiga = _cn_contar(arq, jid)
+                if not mais_antiga:
+                    break
+                if corte and mais_antiga[:10] <= corte:
+                    break
+                st, b = _cn_req(aid, "POST", "/api/history", {"chat_jid": jid, "count": 50}, timeout=30)
+                if st != 200 or _cn_json(b).get("success") is False:
+                    sem_resp += 1
+                    msg = (_cn_json(b).get("message") or ("a ponte respondeu %s" % st if st else "a ponte não respondeu"))[:120]
+                    if len(erros) < 40:
+                        erros.append("%s: %s" % (str(nome)[:30], msg))
+                    if sem_resp >= 4 and not sucesso:
+                        resultado = "erro"
+                        e["motivo"] = "O celular ou a ponte não responderam a 4 pedidos seguidos. Veja se o número está conectado."
+                        break
+                    break
+                e["pedidos"] += 1
+                limite = time.time() + CN_ESPERA_RESPOSTA
+                depois = antes
+                while time.time() < limite and not e["parar"]:
+                    time.sleep(2)
+                    depois, _x = _cn_contar(arq, jid)
+                    if depois > antes:
+                        break
+                if depois > antes:
+                    e["novas"] += depois - antes
+                    sucesso += 1
+                    sem_resp = 0
+                    vazios = 0
+                else:
+                    vazios += 1
+                    if vazios >= 2:
+                        break
+                time.sleep(CN_ESPERA_PEDIDO)
+            if resultado == "erro":
+                break
+            e["feitos"] += 1
+    except Exception as ex:
+        resultado = "erro"
+        e["motivo"] = "Falhou: %s" % type(ex).__name__
+        if len(erros) < 40:
+            erros.append("%s: %s" % (type(ex).__name__, str(ex)[:100]))
+    finally:
+        e["fim"] = int(time.time())
+        e["resultado"] = resultado
+        e["rodando"] = False
+        e["atual"] = ""
+        with CN_LOCK:
+            d = _cn_ler()
+            c = _cn_cfg_conta(d, aid)
+            c["sync"]["ultima"] = {"quando": e["fim"], "resultado": resultado, "pedidos": e["pedidos"], "novas": e["novas"],
+                                   "conversas": e["feitos"], "escopo": e["escopo"], "motivo": e.get("motivo") or "",
+                                   "erros": erros[-5:]}
+            try:
+                _cn_gravar(d)
+            except OSError:
+                pass
+        registrar("canais_sync_fim", conta=aid, resultado=resultado, pedidos=e["pedidos"], novas=e["novas"])
+
+
+def cn_sync_iniciar(aid, escopo="manual", meses=None, maxc=None):
+    est = _cn_estado(aid)
+    if est["estado"] != "conectado":
+        raise ErroEnvio("Este número não está conectado. Conecte-o primeiro.", 409)
+    cfg = _cn_cfg_conta(_cn_ler(), aid)["sync"]
+    meses = int(cfg.get("meses") or 12) if meses is None else int(meses)
+    maxc = int(cfg.get("conversas") or 50) if maxc is None else int(maxc)
+    if not 0 <= meses <= 120 or not 1 <= maxc <= 1000:
+        raise ErroEnvio("Valores fora do limite (até 120 meses e 1000 conversas).")
+    with _cn_sync_lock:
+        if any(x.get("rodando") for x in _cn_sync.values()):
+            raise ErroEnvio("Já existe uma sincronização em andamento (uma por vez, para não pesar no servidor).", 409)
+        _cn_sync[aid] = {"rodando": True, "escopo": escopo, "total": 0, "feitos": 0, "atual": "", "pedidos": 0, "novas": 0,
+                         "inicio": int(time.time()), "fim": None, "resultado": "", "parar": False, "motivo": "", "erros": []}
+    threading.Thread(target=_cn_sync_job, args=(aid, escopo, meses, maxc), daemon=True, name="canais-sync-" + aid).start()
+
+
+def _cn_auto_laco():
+    """Sincronização automática: uma passada por dia, às 3h (Brasília), só nos números com ela ligada e conectados."""
+    while True:
+        time.sleep(300)
+        try:
+            agora = datetime.now(CN_TZ)
+            if agora.hour != 3:
+                continue
+            hoje = agora.strftime("%Y-%m-%d")
+            d = _cn_ler()
+            for aid in ACCOUNT_IDS_TODOS:
+                c = _cn_cfg_conta(d, aid)
+                if c["sync"].get("auto") and c.get("auto_dia") != hoje:
+                    try:
+                        cn_sync_iniciar(aid, "automática")
+                    except ErroEnvio:
+                        continue
+                    with CN_LOCK:
+                        d2 = _cn_ler()
+                        _cn_cfg_conta(d2, aid)["auto_dia"] = hoje
+                        _cn_gravar(d2)
+                    registrar("canais_sync_auto", conta=aid)
+                    break
+        except Exception as ex:
+            registrar("canais_auto_erro", repetir=600, erro=type(ex).__name__)
+
+
+if __name__ == "__main__" and os.environ.get("PAINEL_SEM_CANAIS") != "1":
+    threading.Thread(target=_cn_auto_laco, daemon=True, name="canais-auto").start()
+
+
+# ---------- rotas ----------
+def _cn_acao(self, d, quem):
+    aid = str(d.get("conta") or "")
+    acao = str(d.get("acao") or "")
+    if aid not in ACCOUNT_IDS_TODOS:
+        raise ErroEnvio("Número desconhecido.", 404)
+    perm = _cn_permitidas(quem)
+    if perm is not None and aid not in perm:
+        raise ErroEnvio("Você não tem acesso a este número de WhatsApp.", 403)
+    # ações que só quem vê todos os números pode fazer (mudam a lista para todo mundo)
+    if acao in ("padrao", "ocultar", "mostrar") and perm is not None:
+        raise ErroEnvio("Só o gestor muda a lista de números.", 403)
+    reg = lambda ev, **k: _pa_registrar(self, ev, conta=aid, **k)
+
+    if acao == "renomear":
+        nome = re.sub(r"\s+", " ", str(d.get("nome") or "")).strip()
+        if not 1 <= len(nome) <= 40 or re.search(r"[<>\x00-\x1f]", nome):
+            raise ErroEnvio("Escreva um nome de 1 a 40 letras.")
+        with CN_LOCK:
+            x = _cn_ler()
+            _cn_cfg_conta(x, aid)["nome"] = nome
+            _cn_gravar(x)
+            PAINEL_ACCOUNT_NAMES[aid] = nome
+        reg("canais_renomear", nome=nome)
+        return {"success": True}
+    if acao == "padrao":
+        if aid in (_cn_ler().get("ocultos") or []):
+            raise ErroEnvio("Este número está fora do painel. Volte a mostrá-lo antes.")
+        with CN_LOCK:
+            x = _cn_ler()
+            x["padrao"] = aid
+            _cn_gravar(x)
+            _cn_aplicar(x)
+        reg("canais_padrao")
+        return {"success": True}
+    if acao == "ocultar":
+        if aid == CANAIS_PADRAO:
+            raise ErroEnvio("Este é o número principal. Escolha outro como principal antes de tirá-lo do painel.", 409)
+        if (_cn_sync.get(aid) or {}).get("rodando"):
+            raise ErroEnvio("Há uma sincronização em andamento neste número. Pare-a antes.", 409)
+        if str(d.get("confirmacao") or "").strip().lower() != _cn_nome(aid).strip().lower():
+            raise ErroEnvio("Digite o nome do número para confirmar.", 400)
+        with CN_LOCK:
+            x = _cn_ler()
+            ocultos = set(x.get("ocultos") or [])
+            ocultos.add(aid)
+            x["ocultos"] = sorted(ocultos)
+            _cn_gravar(x)
+            _cn_aplicar(x)
+        reg("canais_ocultar")
+        return {"success": True}
+    if acao == "mostrar":
+        with CN_LOCK:
+            x = _cn_ler()
+            x["ocultos"] = [a for a in (x.get("ocultos") or []) if a != aid]
+            _cn_gravar(x)
+            _cn_aplicar(x)
+        reg("canais_mostrar")
+        return {"success": True}
+    if acao == "sync_config":
+        auto = d.get("auto") is True
+        try:
+            meses, maxc = int(d.get("meses")), int(d.get("conversas"))
+        except (TypeError, ValueError):
+            raise ErroEnvio("Valores inválidos.")
+        if not 0 <= meses <= 120 or not 1 <= maxc <= 1000:
+            raise ErroEnvio("Use até 120 meses e até 1000 conversas.")
+        with CN_LOCK:
+            x = _cn_ler()
+            s = _cn_cfg_conta(x, aid)["sync"]
+            s.update(auto=auto, meses=meses, conversas=maxc)
+            _cn_gravar(x)
+        reg("canais_sync_config", auto=auto, meses=meses, conversas=maxc)
+        return {"success": True}
+    if acao == "sync_iniciar":
+        cn_sync_iniciar(aid, "manual", d.get("meses"), d.get("conversas"))
+        reg("canais_sync_iniciar")
+        return {"success": True}
+    if acao == "sync_parar":
+        e = _cn_sync.get(aid)
+        if e and e.get("rodando"):
+            e["parar"] = True
+        reg("canais_sync_parar")
+        return {"success": True}
+
+    # ---- ações que falam com a conexão do número: limite de tentativas e confirmação clara ----
+    if acao in ("reconectar", "conectar_qr", "cancelar_qr", "desvincular_qr"):
+        if _cn_ponte_url(aid) == "":
+            raise ErroEnvio("Não achei o servidor deste número.", 404)
+        if acao != "cancelar_qr":
+            espera = _pa_limite(_pa_quem(self))
+            if espera:
+                reg("canais_limite", acao=acao, espera=espera)
+                raise ErroEnvio("Muitas tentativas seguidas. Tente de novo em %d s." % espera, 429)
+        est = _cn_estado(aid)
+        if acao == "reconectar":
+            if d.get("confirmar") is not True:
+                raise ErroEnvio("Confirme para reconectar.")
+            if est["estado"] in ("sem_numero", "qr"):
+                raise ErroEnvio("Este número ainda não foi conectado. Use “Conectar com QR Code”.", 409)
+            reg("canais_reconectar")
+            st, b = _cn_req(aid, "POST", "/api/reconnect", {}, timeout=15)
+            _cn_cache.pop(("me", aid), None)
+            dd = _cn_json(b)
+            if st == 409:
+                raise ErroEnvio("Há uma leitura de QR em andamento. Cancele-a antes de reconectar.", 409)
+            if st == 0:
+                raise ErroEnvio("O servidor deste número não respondeu.", 503)
+            if not 200 <= st < 300:
+                raise ErroEnvio(str(dd.get("message") or dd.get("erro") or "A ponte recusou (%s)." % st)[:200], 502)
+            return {"success": True, "msg": "Reconectando. Em alguns segundos o estado se atualiza."}
+        if acao == "cancelar_qr":
+            reg("canais_cancelar_qr")
+            st, b = _cn_req(aid, "POST", "/api/pair/cancel", {}, timeout=8)
+            _cn_cache.pop(("me", aid), None)
+            return {"success": st == 200}
+        forcar = acao == "desvincular_qr"
+        if forcar:
+            if str(d.get("confirmacao") or "") != "DESVINCULAR":
+                reg("canais_recusado", acao=acao, motivo="sem DESVINCULAR")
+                raise ErroEnvio("Para desvincular o aparelho, digite DESVINCULAR.", 400)
+            reg("CANAIS_DESVINCULA_APARELHO")
+            print("[canais] !!! desvincular aparelho do número %s pedido pela tela Canais (ip=%s)" % (aid, self.client_address[0]), flush=True)
+        elif est["estado"] in ("conectado", "desconectado"):
+            raise ErroEnvio("Este número já está ligado a um celular. Para ler outro QR é preciso desvincular o aparelho.", 409)
+        else:
+            reg("canais_qr_iniciar")
+        st, b = _cn_req(aid, "POST", "/api/pair/start", {"force": forcar}, timeout=15)
+        _cn_cache.pop(("me", aid), None)
+        dd = _cn_json(b)
+        if st == 0:
+            raise ErroEnvio("O servidor deste número não respondeu.", 503)
+        if st == 409 and not forcar:
+            raise ErroEnvio("Este número já está ligado a um celular.", 409)
+        if st == 429:
+            raise ErroEnvio("A ponte limitou as tentativas de QR. Espere alguns minutos.", 429)
+        if not 200 <= st < 300:
+            raise ErroEnvio(str(dd.get("message") or dd.get("erro") or "A ponte recusou (%s)." % st)[:200], 502)
+        return {"success": True}
+    raise ErroEnvio("Ação desconhecida.")
+
+
+def _cn_tratar(self, post):
+    u = urlparse(self.path)
+    caminho = u.path.rstrip("/")
+    if not self.portaria(post) or not _pa_autorizado(self):
+        return
+    quem = getattr(self, "_ac_quem", None)
+    nc = {"Cache-Control": "no-store"}
+    try:
+        if not post and caminho == "/api/canais":
+            perm = _cn_permitidas(quem)
+            return self.json({"success": True, "canais": CN_CANAIS, "pode_tudo": perm is None}, extra=nc)
+        if not post and caminho == "/api/canais/whatsapp":
+            return self.json(cn_lista(quem), extra=nc)
+        if not post and caminho == "/api/canais/whatsapp/qr.png":
+            aid = (parse_qs(u.query).get("conta") or [""])[0]
+            perm = _cn_permitidas(quem)
+            if aid not in ACCOUNT_IDS_TODOS or (perm is not None and aid not in perm):
+                return self.enviar(404, "sem QR", "text/plain; charset=utf-8", nc)
+            st, b = _cn_req(aid, "GET", "/api/pair/qr.png", timeout=5)
+            if st == 200 and b[:4] == b"\x89PNG":
+                return self.enviar(200, b, "image/png", {"Cache-Control": "no-store, max-age=0"})
+            return self.enviar(404, "sem QR no momento", "text/plain; charset=utf-8", nc)
+        if post and caminho == "/api/canais/whatsapp":
+            return self.json(_cn_acao(self, _pa_corpo(self, 8192), quem), extra=nc)
+    except ErroEnvio as e:
+        if post:
+            self.close_connection = True
+        return self.json({"success": False, "erro": str(e)}, e.code, extra=nc)
+    except Exception as e:
+        self.close_connection = True
+        registrar("canais_erro", self.client_address[0], repetir=60, erro="%s: %s" % (type(e).__name__, str(e)[:120]))
+        return self.json({"success": False, "erro": "Erro interno nesta tela."}, 500, extra=nc)
+    return self.json({"success": False, "erro": "Rota inexistente."}, 404, extra=nc)
+
+
+_cn_get0, _cn_post0 = Handler.do_GET, Handler.do_POST
+
+
+def _cn_do_GET(self):
+    if urlparse(self.path).path.rstrip("/").startswith("/api/canais"):
+        return _cn_tratar(self, False)
+    return _cn_get0(self)
+
+
+def _cn_do_POST(self):
+    if urlparse(self.path).path.rstrip("/").startswith("/api/canais"):
+        return _cn_tratar(self, True)
+    return _cn_post0(self)
+
+
+Handler.do_GET = _cn_do_GET
+Handler.do_POST = _cn_do_POST
+# ---------- fim [canais 03/12] ----------
 
 _multi_spec = _crm_import.spec_from_file_location("mark_multiconta", os.path.join(AQUI, "multiconta.py"))
 _multi_mod = _crm_import.module_from_spec(_multi_spec)

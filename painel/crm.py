@@ -13,15 +13,32 @@ Agenda = _agenda_mod.Agenda
 ETAPAS=('Novo','Em atendimento','Proposta','Negociação','Ganho','Perdido')
 CAMPOS={
  'clientes':('nome','telefone','email','empresa','jid','notas','origem','responsavel'),
- 'oportunidades':('titulo','cliente_id','etapa','valor_centavos','responsavel','notas','previsao','motivo_perda'),
+ 'oportunidades':('titulo','cliente_id','funil_id','etapa','valor_centavos','responsavel','notas','previsao','motivo_perda'),
  'tarefas':('titulo','cliente_id','prazo','concluida','notas','responsavel','prioridade'),
- 'produtos':('nome','descricao','valor_centavos'),
+ 'produtos':('nome','descricao','valor_centavos','tipo_item','unidade','recorrente'),
  'propostas':('titulo','cliente_id','status','validade','itens','desconto_centavos','notas'),
  'atividades':('titulo','cliente_id','tipo','notas'),
  'equipe':('nome','email','funcao'),
 }
-CONFIG_PADRAO={'empresa':{'nome':'','documento':'','email':'','telefone':'','endereco':''},'propostas':{'validade_dias':15,'condicoes':''},'etapas':[{'id':'etapa_'+str(i),'nome':n,'tipo':'ganho' if n=='Ganho' else 'perdido' if n=='Perdido' else 'aberta','cor':'#008069'} for i,n in enumerate(ETAPAS)],'campos':[],'versao':0}
-DEFAULTS={'etapa':'Novo','valor_centavos':0,'concluida':0,'prioridade':'Normal','status':'Rascunho','itens':[],'desconto_centavos':0,'tipo':'Nota'}
+def _etapas_padrao():
+ return [{'id':'etapa_'+str(i),'nome':n,'tipo':'ganho' if n=='Ganho' else 'perdido' if n=='Perdido' else 'aberta','cor':'#008069'} for i,n in enumerate(ETAPAS)]
+FUNIL_PADRAO_ID='funil_vendas'
+def _funil_vendas(etapas=None):
+ return {'id':FUNIL_PADRAO_ID,'nome':'Funil de vendas','cor':'#008069','ordem':0,'etapas':etapas if etapas is not None else _etapas_padrao()}
+def normalizar_config(cfg):
+ # Configuração antiga (só uma lista de colunas) vira um funil; 'etapas' fica como espelho do funil padrão para quem ainda lê o formato antigo.
+ cfg=copy.deepcopy(cfg)
+ if not isinstance(cfg.get('funis'),list) or not cfg['funis']:cfg['funis']=[_funil_vendas(cfg.get('etapas') or _etapas_padrao())]
+ for i,f in enumerate(cfg['funis']):f['ordem']=i;f.setdefault('cor','#008069')
+ ids=[f['id'] for f in cfg['funis']]
+ if cfg.get('funil_padrao') not in ids:cfg['funil_padrao']=ids[0]
+ cfg['etapas']=copy.deepcopy(next(f for f in cfg['funis'] if f['id']==cfg['funil_padrao'])['etapas'])
+ # Listas que o próprio cliente define (vazias por padrão): hoje, os motivos de cancelamento de uma cobrança recorrente.
+ if not isinstance(cfg.get('listas'),dict):cfg['listas']={}
+ if not isinstance(cfg['listas'].get('motivos_cancelamento'),list):cfg['listas']['motivos_cancelamento']=[]
+ return cfg
+CONFIG_PADRAO=normalizar_config({'empresa':{'nome':'','documento':'','email':'','telefone':'','endereco':''},'propostas':{'validade_dias':15,'condicoes':''},'campos':[],'listas':{'motivos_cancelamento':[]},'versao':0})
+DEFAULTS={'etapa':'Novo','funil_id':'','valor_centavos':0,'concluida':0,'prioridade':'Normal','status':'Rascunho','itens':[],'desconto_centavos':0,'tipo':'Nota'}
 class Conflito(ValueError):pass
 class CRM:
  def __init__(self,path):
@@ -38,6 +55,13 @@ class CRM:
       c.execute('ALTER TABLE '+t+' ADD COLUMN '+k+' '+tipo)
    # Compatibilidade com a primeira versão.
    c.execute("UPDATE tarefas SET prioridade='Normal' WHERE prioridade='' OR prioridade IS NULL")
+   # Vários funis: a configuração antiga vira o "Funil de vendas" (padrão) e toda oportunidade (inclusive arquivada) fica nele.
+   row=c.execute('SELECT dados FROM configuracao WHERE id=1').fetchone()
+   if row and 'funis' not in json.loads(row[0]):
+    raw=json.loads(row[0]);novo=normalizar_config(raw);novo['versao']=raw.get('versao',0)+1
+    c.execute('UPDATE configuracao SET dados=? WHERE id=1',(json.dumps(novo,ensure_ascii=False),))
+    c.execute('INSERT INTO historico(entidade,registro_id,evento,em) VALUES(?,?,?,?)',('configuracao','1','Funis: o funil atual virou "Funil de vendas"',datetime.now(timezone.utc).isoformat()))
+   c.execute("UPDATE oportunidades SET funil_id=? WHERE funil_id IS NULL OR funil_id=''",(self.config(c)['funil_padrao'],))
  @contextmanager
  def db(self):
   c=sqlite3.connect(self.path,timeout=15);c.row_factory=sqlite3.Row
@@ -55,7 +79,7 @@ class CRM:
   for p in d['propostas']:
    p['itens']=json.loads(p['itens'] or '[]')
    p['total_centavos']=sum(i['quantidade']*i['valor_centavos'] for i in p['itens'])-p['desconto_centavos']
-  return dict(d,etapas=[x['nome'] for x in cfg['etapas']],config=cfg,success=True)
+  return dict(d,etapas=[x['nome'] for x in cfg['etapas']],funis=cfg['funis'],funil_padrao=cfg['funil_padrao'],config=cfg,success=True)
  def salvar(self,d,conexao=None):
   if d.get('acao')=='configurar':return self.configurar(d)
   t=d.get('entidade')
@@ -73,7 +97,14 @@ class CRM:
    elif acao=='salvar':
     cfg=self.config(c)
     vals={k:d.get(k,antes[k] if antes else DEFAULTS.get(k,'')) for k in CAMPOS[t]}
-    if t=='oportunidades' and not antes and 'etapa' not in d:vals['etapa']=next(x['nome'] for x in cfg['etapas'] if x['tipo']=='aberta')
+    if t=='oportunidades':
+     fid=d.get('funil_id') or (antes['funil_id'] if antes and antes['funil_id'] else '') or cfg['funil_padrao']
+     funil=next((f for f in cfg['funis'] if f['id']==fid),None) if isinstance(fid,str) else None
+     if not funil:raise ValueError('Funil inválido')
+     funil_antes=next((f for f in cfg['funis'] if f['id']==(antes['funil_id'] or cfg['funil_padrao'])),None) if antes else None
+     mudou_funil=bool(antes) and funil_antes is not None and funil_antes['id']!=fid
+     vals['funil_id']=fid
+     if 'etapa' not in d and (not antes or mudou_funil):vals['etapa']=next(x['nome'] for x in funil['etapas'] if x['tipo']=='aberta')
     if antes and antes['arquivado']:raise ValueError('Restaure o registro antes de editar')
     for k,v in vals.items():
      if k in ('valor_centavos','concluida','desconto_centavos','itens'):continue
@@ -94,7 +125,7 @@ class CRM:
     if t=='clientes':
      if vals['jid'] and not re.fullmatch(r'[0-9]{5,25}@(s\.whatsapp\.net|lid|g\.us)',vals['jid']):raise ValueError('Conversa inválida')
      if vals['jid'] and c.execute('SELECT id FROM clientes WHERE jid=? AND id<>? AND arquivado=0',(vals['jid'],ident)).fetchone():raise ValueError('Essa conversa já está vinculada a um cliente')
-    if t=='oportunidades' and vals['etapa'] not in [x['nome'] for x in cfg['etapas']]:raise ValueError('Etapa inválida')
+    if t=='oportunidades' and vals['etapa'] not in [x['nome'] for x in funil['etapas']]:raise ValueError('Etapa inválida neste funil')
     if t=='tarefas':
      if vals['concluida'] not in (0,1):raise ValueError('Situação inválida')
      if vals['prioridade'] not in ('Baixa','Normal','Alta'):raise ValueError('Prioridade inválida')
@@ -110,42 +141,59 @@ class CRM:
       limpos.append({k:i[k] for k in ('nome','quantidade','valor_centavos')})
      if vals['desconto_centavos']>sum(i['quantidade']*i['valor_centavos'] for i in limpos):raise ValueError('Desconto maior que o total')
      vals['itens']=json.dumps(limpos,ensure_ascii=False)
+    if t=='produtos':
+     if vals['tipo_item'] not in ('product','service'):vals['tipo_item']='product' if (antes and not antes['tipo_item']) else 'service'
+     if vals['unidade'] not in ('','month','hour','project','once','year','week'):raise ValueError('Unidade de cobrança inválida')
+     if vals['tipo_item']=='service' and not vals['unidade']:vals['unidade']='month'
+     if vals['recorrente'] not in ('','1'):raise ValueError('Recorrência inválida')
     if t=='atividades' and vals['tipo'] not in ('Nota','Ligação','Reunião','Retorno'):raise ValueError('Tipo inválido')
     vals['extras']=json.dumps(self.validar_extras(t,d.get('extras'),antes,cfg),ensure_ascii=False)
     cols=tuple(vals)+('atualizado',);args=tuple(vals.values())+(agora,)
     if antes:c.execute('UPDATE '+t+' SET '+','.join(k+'=?' for k in cols)+' WHERE id=?',args+(ident,))
     else:c.execute('INSERT INTO '+t+'(id,criado,'+','.join(cols)+') VALUES('+','.join('?' for _ in range(len(cols)+2))+')',(ident,agora)+args)
     evento=('Criado: ' if not antes else 'Atualizado: ')+vals[obrig]
-    if antes and t=='oportunidades' and antes['etapa']!=vals['etapa']:evento=vals['titulo']+': '+antes['etapa']+' → '+vals['etapa']
+    if antes and t=='oportunidades' and mudou_funil:evento=vals['titulo']+': mudou do funil '+funil_antes['nome']+' para '+funil['nome']+' ('+vals['etapa']+')'
+    elif antes and t=='oportunidades' and antes['etapa']!=vals['etapa']:evento=vals['titulo']+': '+antes['etapa']+' → '+vals['etapa']
    else:raise ValueError('Ação inválida')
    c.execute('INSERT INTO historico(entidade,registro_id,evento,em) VALUES(?,?,?,?)',(t,ident,evento,agora))
   return {'success':True,'id':ident}
 
  def config(self,c):
   row=c.execute('SELECT dados FROM configuracao WHERE id=1').fetchone()
-  return json.loads(row[0]) if row else copy.deepcopy(CONFIG_PADRAO)
+  return normalizar_config(json.loads(row[0])) if row else copy.deepcopy(CONFIG_PADRAO)
  def configurar(self,d):
   novo=d.get('config')
   if not isinstance(novo,dict):raise ValueError('Configuração inválida')
   with self.db() as c:
    c.execute('BEGIN IMMEDIATE');old=self.config(c)
    if d.get('versao')!=old['versao']:raise Conflito('As configurações mudaram. Atualize antes de salvar.')
-   etapas=novo.get('etapas');campos=novo.get('campos')
-   if not isinstance(etapas,list) or not 3<=len(etapas)<=20:raise ValueError('Use de 3 a 20 colunas')
-   ids=set();nomes=set();clean=[]
-   for e in etapas:
-    if not isinstance(e,dict):raise ValueError('Coluna inválida')
-    id=e.get('id');nome=e.get('nome','').strip();tipo=e.get('tipo');cor=e.get('cor','#008069')
-    if not isinstance(id,str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,80}',id) or id in ids:raise ValueError('Identificador de coluna inválido')
-    if not nome or len(nome)>60 or nome.casefold() in nomes:raise ValueError('Os nomes das colunas devem ser únicos')
-    if tipo not in ('aberta','ganho','perdido') or not re.fullmatch(r'#[0-9a-fA-F]{6}',cor):raise ValueError('Tipo ou cor de coluna inválidos')
-    ids.add(id);nomes.add(nome.casefold());clean.append(dict(id=id,nome=nome,tipo=tipo,cor=cor))
-   if sum(e['tipo']=='ganho' for e in clean)!=1 or sum(e['tipo']=='perdido' for e in clean)!=1 or not any(e['tipo']=='aberta' for e in clean):raise ValueError('Mantenha uma coluna ganha, uma perdida e pelo menos uma aberta')
-   byid={e['id']:e for e in clean};renames={}
-   for e in old['etapas']:
-    if e['id'] not in byid:
-     if c.execute('SELECT 1 FROM oportunidades WHERE etapa=? LIMIT 1',(e['nome'],)).fetchone():raise ValueError('Mova as oportunidades da coluna '+e['nome']+' antes de removê-la (incluindo arquivadas)')
-    elif e['nome']!=byid[e['id']]['nome']:renames[e['nome']]=byid[e['id']]['nome']
+   campos=novo.get('campos');funis_in=novo.get('funis')
+   if funis_in is None:
+    # Formato antigo: só as colunas, que valem para o funil padrão.
+    funis_in=copy.deepcopy(old['funis'])
+    next(f for f in funis_in if f['id']==old['funil_padrao'])['etapas']=novo.get('etapas')
+   if not isinstance(funis_in,list) or not 1<=len(funis_in)<=20:raise ValueError('Use de 1 a 20 funis')
+   fids=set();fnomes=set();funis=[]
+   for f in funis_in:
+    if not isinstance(f,dict):raise ValueError('Funil inválido')
+    fid=f.get('id');fnome=f.get('nome','').strip() if isinstance(f.get('nome'),str) else '';fcor=f.get('cor','#008069')
+    if not isinstance(fid,str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,80}',fid) or fid in fids:raise ValueError('Identificador de funil inválido')
+    if not fnome or len(fnome)>60 or fnome.casefold() in fnomes:raise ValueError('Os nomes dos funis devem ser únicos (até 60 letras)')
+    if not isinstance(fcor,str) or not re.fullmatch(r'#[0-9a-fA-F]{6}',fcor):raise ValueError('Cor de funil inválida')
+    fids.add(fid);fnomes.add(fnome.casefold())
+    funis.append(dict(id=fid,nome=fnome,cor=fcor,ordem=len(funis),etapas=self.validar_etapas(f.get('etapas'),fnome)))
+   padrao=novo.get('funil_padrao',old['funil_padrao'])
+   if padrao not in fids:raise ValueError('Escolha qual funil será o padrão')
+   oldf={f['id']:f for f in old['funis']};newf={f['id']:f for f in funis};renames={}
+   for fid,of in oldf.items():
+    if fid not in newf:
+     if c.execute('SELECT 1 FROM oportunidades WHERE funil_id=? LIMIT 1',(fid,)).fetchone():raise ValueError('Mova as oportunidades do funil '+of['nome']+' antes de apagá-lo (incluindo arquivadas)')
+     continue
+    byid={e['id']:e for e in newf[fid]['etapas']};nomes_novos={e['nome'] for e in newf[fid]['etapas']}
+    for e in of['etapas']:
+     if e['id'] not in byid:
+      if e['nome'] not in nomes_novos and c.execute('SELECT 1 FROM oportunidades WHERE funil_id=? AND etapa=? LIMIT 1',(fid,e['nome'])).fetchone():raise ValueError('Mova as oportunidades da coluna '+e['nome']+' (funil '+of['nome']+') antes de removê-la (incluindo arquivadas)')
+     elif e['nome']!=byid[e['id']]['nome']:renames.setdefault(fid,{})[e['nome']]=byid[e['id']]['nome']
    if not isinstance(campos,list) or len(campos)>100:raise ValueError('Limite de 100 campos')
    fields=[];seen=set();oldfields={f['id']:f for f in old['campos']}
    for f in campos:
@@ -175,13 +223,35 @@ class CRM:
     company[k]=v.strip()
    days=proposal.get('validade_dias',15);terms=proposal.get('condicoes','')
    if type(days) is not int or not 1<=days<=365 or not isinstance(terms,str) or len(terms)>10000:raise ValueError('Padrões de proposta inválidos')
-   cfg=dict(empresa=company,propostas=dict(validade_dias=days,condicoes=terms),etapas=clean,campos=fields,versao=old['versao']+1)
-   if renames:
-    cases=' '.join('WHEN ? THEN ?' for _ in renames);args=[v for pair in renames.items() for v in pair]
-    c.execute('UPDATE oportunidades SET etapa=CASE etapa '+cases+' ELSE etapa END',args)
+   motivos=old['listas']['motivos_cancelamento']
+   if isinstance(novo.get('listas'),dict) and 'motivos_cancelamento' in novo['listas']:
+    motivos=novo['listas']['motivos_cancelamento']
+    if not isinstance(motivos,list) or len(motivos)>30 or any(not isinstance(m,str) or not m.strip() or len(m.strip())>80 for m in motivos):raise ValueError('Motivos de cancelamento: até 30, de até 80 letras cada')
+    motivos=[m.strip() for m in motivos]
+    if len({m.casefold() for m in motivos})!=len(motivos):raise ValueError('Motivos de cancelamento repetidos')
+   cfg=normalizar_config(dict(empresa=company,propostas=dict(validade_dias=days,condicoes=terms),funis=funis,funil_padrao=padrao,campos=fields,listas=dict(motivos_cancelamento=motivos),versao=old['versao']+1))
+   for fid,mp in renames.items():
+    cases=' '.join('WHEN ? THEN ?' for _ in mp);args=[v for pair in mp.items() for v in pair]+[fid]
+    c.execute('UPDATE oportunidades SET etapa=CASE etapa '+cases+' ELSE etapa END WHERE funil_id=?',args)
    c.execute('INSERT INTO configuracao(id,dados) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET dados=excluded.dados',(json.dumps(cfg,ensure_ascii=False),))
    c.execute('INSERT INTO historico(entidade,registro_id,evento,em) VALUES(?,?,?,?)',('configuracao','1','Configurações atualizadas',datetime.now(timezone.utc).isoformat()))
   return {'success':True,'config':cfg}
+ def validar_etapas(self,etapas,funil=''):
+  if not isinstance(etapas,list) or not 3<=len(etapas)<=20:raise ValueError('Use de 3 a 20 colunas'+(' no funil '+funil if funil else ''))
+  ids=set();nomes=set();clean=[]
+  for e in etapas:
+   if not isinstance(e,dict):raise ValueError('Coluna inválida')
+   id=e.get('id');nome=e.get('nome','').strip() if isinstance(e.get('nome'),str) else '';tipo=e.get('tipo');cor=e.get('cor','#008069')
+   if not isinstance(id,str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,80}',id) or id in ids:raise ValueError('Identificador de coluna inválido')
+   if not nome or len(nome)>60 or nome.casefold() in nomes:raise ValueError('Os nomes das colunas devem ser únicos'+(' (funil '+funil+')' if funil else ''))
+   if tipo not in ('aberta','ganho','perdido') or not isinstance(cor,str) or not re.fullmatch(r'#[0-9a-fA-F]{6}',cor):raise ValueError('Tipo ou cor de coluna inválidos')
+   ids.add(id);nomes.add(nome.casefold());clean.append(dict(id=id,nome=nome,tipo=tipo,cor=cor))
+  if sum(e['tipo']=='ganho' for e in clean)!=1 or sum(e['tipo']=='perdido' for e in clean)!=1 or not any(e['tipo']=='aberta' for e in clean):raise ValueError('Mantenha uma coluna ganha, uma perdida e pelo menos uma aberta'+(' no funil '+funil if funil else ''))
+  return clean
+ @staticmethod
+ def tipo_etapa(cfg,funil_id,nome):
+  f=next((x for x in cfg['funis'] if x['id']==(funil_id or cfg['funil_padrao'])),None)
+  return next((e['tipo'] for e in (f['etapas'] if f else []) if e['nome']==nome),'aberta')
  def validar_extras(self,t,novos,antes,cfg):
   result=json.loads(antes['extras'] or '{}') if antes else {}
   if novos is not None:
@@ -237,11 +307,14 @@ def instalar_crm(Handler,g):
   if not self.portaria(True):return
   try:
    n=int(self.headers.get('Content-Length','0'))
-   if not 0<n<=100000:
+   if not 0<n<=400000:
     self.close_connection=True;return self.json({'success':False,'erro':'Corpo inválido'},400)
    d=json.loads(self.rfile.read(n))
    if not isinstance(d,dict):raise ValueError('Corpo inválido')
    result=agenda.salvar(d) if p=='/api/contatos' else crm.salvar(d)
+   if p=='/api/crm' and result.get('success') and d.get('entidade')=='produtos' and g.get('gestao_mod'):
+    try:g['gestao_mod'].sync_from_crm(result.get('id'))   # catálogo único: o item salvo aqui vai para a Gestão
+    except Exception:pass
    if p=='/api/crm' and result.get('success') and g.get('_emit_integracao'):g['_emit_integracao']('crm.updated',{'id':result.get('id')})
    return self.json(result)
   except Conflito as e:return self.json({'success':False,'erro':str(e)},409)

@@ -94,6 +94,9 @@ def install(handler_class, context):
         if path.startswith("/api/gestao/"):
             return original[method](self)
         # The central panel owns login, the account list and the static SPA/CRM page.
+        # [canais 03/12] A tela Canais fala com todos os números: é do painel central, nunca de um worker.
+        if path.startswith("/api/canais"):
+            return original[method](self)
         if path in ("/api/login", "/api/contas") or not path.startswith("/api/"):
             return original[method](self)
         query_ids = parse_qs(urlsplit(self.path).query).get("account_id", [])

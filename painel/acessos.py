@@ -40,7 +40,7 @@ AREAS = [
      ["Ver", "Criar e programar", "—"]),
     ("ia", "IA", "Sugestões, resumos e base de conhecimento.",
      ["Usar a IA nas conversas", "Ajustar conhecimento e autonomia", "Conectar contas e chaves de IA"]),
-    ("estoque", "Estoque", "Produtos, movimentos e reposição.",
+    ("estoque", "Produtos e serviços", "Catálogo de produtos e serviços, preços, movimentos e reposição de estoque.",
      ["Consultar", "Lançar e alterar", "Apagar, importar e corrigir"]),
     ("financeiro", "Financeiro", "Contas a pagar e a receber, caixa, relatórios.",
      ["Consultar", "Lançar e baixar", "Contas, transferências e estornos"]),
@@ -114,6 +114,7 @@ _r("/api/gestao/ia", ("estoque", "financeiro"), 1, 1)
 _r("/api/gestao/assistente /api/gestao/usuarios /api/gestao", GESTOR, 0, 0)
 _r("/api/config-painel /api/conta /api/pareamento /api/pair /api/qr /api/reconnect /api/ponte/retomar /api/integrations "
    "/api/recursos", "configuracoes", 3, 3)
+_r("/api/canais", "configuracoes", 3, 3)   # [canais 03/12] Configurações > Canais: só quem administra Configurações
 _r("/api/saude /api/saude-sistema", "sistema", 1, 3)
 _r("/api/backup", "sistema", 1, 3)
 _r("/api/perfil", "perfil", 1, 2)
@@ -840,7 +841,8 @@ def instalar(Handler, g):
         todas = _contas()
         permitidas = ["*"] if (quem is None or quem["tipo"] == "dono" or quem.get("gestor")) else (quem["pessoa"].get("contas") or ["*"])
         ids = [c["id"] for c in todas if permitidas == ["*"] or c["id"] in permitidas]
-        atual = g["CONTA_ID"] if g["CONTA_ID"] in ids else (ids[0] if ids else g["CONTA_ID"])
+        pad = g.get("CANAIS_PADRAO") or g["CONTA_ID"]   # [canais 03/12] número que abre primeiro
+        atual = pad if pad in ids else (g["CONTA_ID"] if g["CONTA_ID"] in ids else (ids[0] if ids else g["CONTA_ID"]))
         return {"conta_atual": atual, "contas": {a: True for a in ids}, "nomes": {c["id"]: c["nome"] for c in todas if c["id"] in ids}}
 
     ROTAS = ("/api/acessos", "/api/acessos/eu", "/api/acessos/minha-senha", "/api/contas")
