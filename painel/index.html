@@ -9261,7 +9261,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 <script id="mark-crm-navigation">
 (function(){
   const header=document.querySelector('#conv .cab');
-  if(header&&!document.getElementById('crm-contact')){const a=document.createElement('a');a.id='crm-contact';a.className='pill';a.textContent='Ficha CRM';a.href='/crm';a.style.textDecoration='none';header.appendChild(a);}
+  if(header&&!document.getElementById('crm-contact')){const a=document.createElement('a');a.id='crm-contact';a.className='pill';a.textContent='Ficha CRM';a.href='/crm';a.hidden=true;a.style.textDecoration='none';header.appendChild(a);}
   const crmLink=document.getElementById('crm-contact');
   if(crmLink)crmLink.addEventListener('click',async ev=>{
     if(!st.jid)return;
