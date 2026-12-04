@@ -711,9 +711,9 @@ CSP_COMUM = (
     "default-src 'none'; img-src 'self' data: blob:; media-src 'self' blob:; "
     "font-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; "
     "form-action 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; "
-    "worker-src 'none'; manifest-src 'self'; frame-ancestors 'none'"
+    "worker-src 'none'; manifest-src 'self'; frame-ancestors 'self'"
 )
-CSP_API = "default-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+CSP_API = "default-src 'none'; base-uri 'none'; frame-ancestors 'self'"
 # Só a própria página usa microfone (áudio de voz), câmera (foto) e GPS (enviar localização).
 # Nada de pagamento, USB, gravação de tela ou sensores, aqui nem em quadro embutido.
 POLITICA_PERMISSOES = (
