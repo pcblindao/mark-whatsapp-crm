@@ -1399,6 +1399,7 @@ window.__waFetchAccount = function(accountId, url, init){
     <div class="cab"><h2>Resumo</h2></div>
     <nav class="lado-nav" aria-label="Menu direito">
       <button type="button" class="pill" id="aba-resumo-ia" title="Resumo de IA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg><span>Resumo de IA</span></button>
+      <button type="button" class="pill" id="aba-crm-contato" title="Card / Oportunidade no CRM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>CRM</span></button>
     </nav>
     <div id="dem">
       <section id="resumo-ia-geral">
@@ -11132,6 +11133,14 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       abaResumoIa.addEventListener('click', () => {
         const btLado = document.getElementById('bt-lado');
         if(btLado) btLado.click();
+      });
+    }
+    const abaCrmContato = document.getElementById('aba-crm-contato');
+    if(abaCrmContato){
+      abaCrmContato.addEventListener('click', () => {
+        const cc = document.getElementById('crm-contact');
+        if(cc && !cc.hidden){ cc.click(); }
+        else { const ac = document.getElementById('aba-crm'); if(ac) ac.click(); }
       });
     }
     if(abaCfg){
