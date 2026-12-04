@@ -15328,8 +15328,10 @@ Handler.do_GET = _cn_do_GET
 Handler.do_POST = _cn_do_POST
 # ---------- fim [canais 03/12] ----------
 
-import ia_uso
-ia_uso.instalar(Handler, globals())
+_uso_spec = _crm_import.spec_from_file_location("mark_ia_uso", os.path.join(AQUI, "ia_uso.py"))
+_uso_mod = _crm_import.module_from_spec(_uso_spec)
+_uso_spec.loader.exec_module(_uso_mod)
+_uso_mod.instalar(Handler, globals())
 
 _multi_spec = _crm_import.spec_from_file_location("mark_multiconta", os.path.join(AQUI, "multiconta.py"))
 _multi_mod = _crm_import.module_from_spec(_multi_spec)
