@@ -11125,7 +11125,32 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     const abaCrm = document.getElementById('aba-crm');
     if(abaCrm){
       abaCrm.addEventListener('click', () => {
-        window.location.href = '/crm';
+        const fr = document.getElementById('crm-frame');
+        if(!crmModal.classList.contains('on')){
+          if(!antes) antes = abas.filter(a => a && a.classList.contains('on'));
+          if(fr && !fr.getAttribute('src')) fr.src = '/crm';
+          crmModal.classList.add('on');
+          crmModal.setAttribute('aria-hidden', 'false');
+        }
+        abas.forEach(a => { if(!a) return; const on = a.id === 'aba-crm'; a.classList.toggle('on', on); a.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      });
+    }
+    // CRM dentro da área da direita: menu do CRM vira barra horizontal no topo (só dentro do quadro, a página /crm não muda)
+    const crmFrame = document.getElementById('crm-frame');
+    if(crmFrame){
+      crmFrame.addEventListener('load', () => {
+        try {
+          const d = crmFrame.contentDocument; if(!d || !d.head || d.getElementById('embed-crm-css')) return;
+          const s = d.createElement('style'); s.id = 'embed-crm-css';
+          s.textContent = 'aside{flex-direction:row!important;align-items:center;gap:10px!important;padding:6px 10px!important;border-right:0!important;border-bottom:1px solid var(--line,#dce4ea);overflow:hidden}' +
+            '.shell{grid-template-columns:minmax(0,1fr)!important}' +
+            'aside>div:first-child{display:none!important}' +
+            'aside>div:last-child a{display:none!important}' +
+            'nav{display:flex!important;flex:1;min-width:0;overflow-x:auto;gap:4px!important}' +
+            'nav button{white-space:nowrap;padding:7px 10px!important}' +
+            'main{padding:16px!important}';
+          d.head.appendChild(s);
+        } catch(err){}
       });
     }
     const crmVoltar = document.getElementById('crm-voltar');
