@@ -254,6 +254,7 @@ class Agendamento:
                 "scope": SCOPE_CALENDAR,
                 "access_type": "offline",
                 "prompt": "consent",
+                "state": self._novo_state(),
             })
             return {"success": True, "auth_url": auth_url, "redirect_uri": redirect_uri}
 
@@ -262,6 +263,21 @@ class Agendamento:
             return {"success": True}
 
         raise ValueError("Ação inválida.")
+
+    _states = {}
+
+    def _novo_state(self):
+        import secrets
+        agora = time.time()
+        for k in [k for k, v in self._states.items() if v < agora]:
+            self._states.pop(k, None)
+        st = secrets.token_urlsafe(24)
+        self._states[st] = agora + 900
+        return st
+
+    def _state_ok(self, st):
+        exp = self._states.pop(st or "", 0)
+        return exp > time.time()
 
     def handle_google_callback(self, code, base_url):
         cfg = self._get_google_cfg()
@@ -330,9 +346,16 @@ def instalar_agendamento(Handler, g):
             code = (qs.get("code") or [""])[0]
             if not code:
                 return self.enviar(400, "Código OAuth ausente.", "text/plain; charset=utf-8")
+            if not ag._state_ok((qs.get("state") or [""])[0]):
+                return self.enviar(400, "Sessão de conexão expirada. Volte ao painel e clique em Google Agenda novamente.", "text/plain; charset=utf-8")
             try:
                 ag.handle_google_callback(code, _base_url(self))
-                return self.enviar(302, "", "text/plain", {"Location": "/?agenda=google_ok"})
+                # página intermediária: redirecionar daqui mantém o cookie de sessão (SameSite=Strict não vai em 302 vindo do Google)
+                pag = ("<!doctype html><meta charset='utf-8'><title>Google Agenda conectado</title>"
+                       "<body style='font-family:system-ui;padding:40px'>Google Agenda conectado. Voltando ao painel…"
+                       "<script>location.replace('/?agenda=google_ok')</script>"
+                       "<noscript><a href='/?agenda=google_ok'>Voltar ao painel</a></noscript></body>")
+                return self.enviar(200, pag, "text/html; charset=utf-8", {"Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"})
             except Exception as exc:
                 return self.enviar(400, f"Erro ao conectar Google Agenda: {exc}", "text/plain; charset=utf-8")
         if u.path != "/api/agendamento":
