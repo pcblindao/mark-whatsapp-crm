@@ -11138,9 +11138,9 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     const abaCrmContato = document.getElementById('aba-crm-contato');
     if(abaCrmContato){
       abaCrmContato.addEventListener('click', () => {
+        if(!st.jid){ toast('Abra uma conversa primeiro para ver ou criar no CRM.'); return; }
         const cc = document.getElementById('crm-contact');
-        if(cc && !cc.hidden){ cc.click(); }
-        else { const ac = document.getElementById('aba-crm'); if(ac) ac.click(); }
+        if(cc) cc.click();
       });
     }
     if(abaCfg){
