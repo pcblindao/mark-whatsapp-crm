@@ -18,7 +18,7 @@ input,textarea,select{display:block;width:100%;min-width:0;padding:8px 9px;borde
 .no .no-situacao{justify-self:start;border:1px solid var(--borda);border-radius:999px;padding:1px 5px}.no .no-situacao.concluido{color:var(--marca)}#link-abrir{color:var(--marca);overflow-wrap:anywhere}.atalhos{display:grid;gap:5px;margin:6px 0;padding-left:20px}.atalhos kbd{font:inherit;font-weight:700}
 .no.quadrado{border-radius:0}.no.elipse{border-radius:50%;text-wrap:balance;padding-inline:22px}.no.nota{border-left-width:1px;border-top:4px solid var(--no-cor);border-radius:3px}.no .no-titulo,.no.raiz .no-titulo{font-family:var(--fonte-no);font-size:var(--tamanho-no);font-weight:var(--peso-no);font-style:var(--estilo-no);text-align:var(--alinha-no);line-height:1.22}.tipografia .linha button{min-width:46px}
 details.menu{position:relative}details.menu summary{list-style:none;display:flex;align-items:center}details.menu summary::-webkit-details-marker{display:none}.opcoes{position:absolute;right:0;top:calc(100% + 5px);z-index:10;display:grid;gap:4px;background:var(--painel);padding:6px;border:1px solid var(--borda);border-radius:10px;min-width:160px;box-shadow:0 6px 18px #19312726}.opcoes button{text-align:left}
-dialog{width:min(500px,calc(100% - 24px));max-height:90%;padding:18px;border:1px solid var(--borda);border-radius:14px;background:var(--painel);color:var(--texto);box-shadow:0 14px 40px #14241c54}dialog::backdrop{background:#14241c66}dialog form{display:grid;gap:12px}dialog h2{font-size:18px}dialog .pe-acoes{justify-content:flex-end}dialog .erro{color:var(--erro)}.campo-duplo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lista-ligacoes{display:grid;gap:5px}.lista-ligacoes .linha{justify-content:space-between}.lista-ligacoes button{white-space:normal;text-align:left;overflow-wrap:anywhere}
+dialog{width:min(500px,calc(100% - 24px));max-height:90%;padding:18px;border:1px solid var(--borda);border-radius:14px;background:var(--painel);color:var(--texto);box-shadow:0 14px 40px #14241c54}dialog::backdrop{background:#14241c66}dialog form{display:grid;gap:12px}dialog h2{font-size:18px}dialog .pe-acoes{justify-content:flex-end}dialog .erro{color:var(--erro)}.busca-oportunidade{display:grid;gap:8px}.busca-oportunidade small{color:var(--ajuda)}.busca-oportunidade small:empty{display:none}.campo-duplo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lista-ligacoes{display:grid;gap:5px}.lista-ligacoes .linha{justify-content:space-between}.lista-ligacoes button{white-space:normal;text-align:left;overflow-wrap:anywhere}
 body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura .biblioteca,body.leitura .edita,body.leitura #mapa-nome{display:none!important}body.leitura .no{cursor:pointer}
 @media(max-width:980px){.escritorio,body.leitura .escritorio{grid-template-columns:minmax(0,1fr)}.biblioteca,.inspetor{display:none;position:absolute;top:0;height:100%;width:min(280px,86vw);box-shadow:0 4px 20px #16292238;z-index:5}.biblioteca{left:0}.inspetor{right:0}.biblioteca.aberto,.inspetor.aberto{display:block}.mobile,.painel-fechar{display:inline-flex}}
 @media(max-width:600px){.topo{gap:6px;padding:8px}.topo h1{font-size:17px}.topo-acoes{gap:4px}#mapa-nome{width:auto;flex:1 1 135px}.ferramentas{gap:4px;padding:5px 7px}.ferramentas button,button,a.btn{padding:5px 7px}.ferramentas form{max-width:none}.ajuda-vis{display:none}.divisor{display:none}.flutuantes{bottom:7px;right:7px}}
@@ -1540,15 +1540,39 @@ async function vincularCRM(){
   const id=dados.id;
   try{
     const r=await api('?oportunidades=1&mapa='+encodeURIComponent(id));if(dados.id!==id)return;
+    const filtro=document.createElement('div');filtro.className='busca-oportunidade';
+    const campo=document.createElement('label');campo.className='campo';campo.htmlFor='mapa-buscar-oportunidade';
+    campo.append('Buscar oportunidade');
+    const busca=document.createElement('input');busca.id=campo.htmlFor;busca.type='search';
+    busca.placeholder='Digite o nome da oportunidade';busca.maxLength=140;busca.autocomplete='off';campo.append(busca);
     const lista=document.createElement('select');lista.setAttribute('aria-label','Oportunidade');
-    lista.add(new Option(r.vinculo?'Remover vínculo':'Selecione uma oportunidade',''));
-    for(const o of r.oportunidades)lista.add(new Option(o.titulo+(o.arquivado?' (arquivada)':''),o.id));
-    lista.value=r.vinculo;
-    dialogo('Vincular à oportunidade',lista,async()=>{
-      if(lista.value===r.vinculo)return;
-      await api('',{acao:'vincular_crm',id,oportunidade:lista.value});
-      estado(lista.value?'Mapa vinculado ao CRM':'Vínculo removido');
+    const situacao=document.createElement('small');situacao.setAttribute('role','status');
+    filtro.append(campo,lista,situacao);
+    const opcaoRemover='--remover--';
+    const chave=texto=>texto.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('pt-BR').trim();
+    const oportunidades=r.oportunidades.map(o=>({...o,busca:chave(o.titulo)}));
+    let selecionada=r.vinculo;
+    const atualizarBotao=()=>{$('janela-ok').disabled=!lista.value||lista.value===r.vinculo;};
+    function filtrar(){
+      const termos=chave(busca.value).split(/\s+/).filter(Boolean);
+      const encontradas=oportunidades.filter(o=>termos.every(t=>o.busca.includes(t)));
+      const inicio=new Option(encontradas.length?'Selecione uma oportunidade':'Nenhuma oportunidade encontrada','');
+      inicio.disabled=true;lista.replaceChildren(inicio);
+      for(const o of encontradas)lista.add(new Option(o.titulo+(o.arquivado?' (arquivada)':''),o.id));
+      if(r.vinculo&&!termos.length)lista.add(new Option('Remover vínculo',opcaoRemover));
+      lista.value=[...lista.options].some(o=>o.value===selecionada)?selecionada:'';
+      situacao.textContent=termos.length?(encontradas.length===1?'1 oportunidade encontrada':encontradas.length+' oportunidades encontradas'):'';
+      atualizarBotao();
+    }
+    busca.addEventListener('input',filtrar);
+    lista.addEventListener('change',()=>{selecionada=lista.value;atualizarBotao();});
+    dialogo('Vincular à oportunidade',filtro,async()=>{
+      if(!lista.value||lista.value===r.vinculo)return;
+      const oportunidade=lista.value===opcaoRemover?'':lista.value;
+      await api('',{acao:'vincular_crm',id,oportunidade});
+      estado(oportunidade?'Mapa vinculado ao CRM':'Vínculo removido');
     },'Salvar vínculo');
+    filtrar();busca.focus();
   }catch(e){aviso(e.message);}
 }
 
