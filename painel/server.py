@@ -1093,12 +1093,20 @@ button{width:100%;padding:12px;border:0;border-radius:24px;background:var(--v);c
 <script>
 document.getElementById("f").onsubmit = async e => { e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true;
   try { const r = await fetch("/api/login", {method: "POST", headers: {"Content-Type": "application/json", "X-Painel": "1"}, body: JSON.stringify({email: document.getElementById("email").value, senha: document.getElementById("senha").value})});
-    const j = await r.json(); if(j.success){ location.href = "/"; return; } document.getElementById("erro").textContent = j.erro || "Não foi possível entrar"; }
+    const j = await r.json(); if(j.success){
+      const voltar = new URLSearchParams(location.search).get("voltar");
+      const destinos = {mapas: ["/mapas-mentais", "#partilha="], social: ["/conversas-sociais", "#retorno="]};
+      const destino = Object.hasOwn(destinos, voltar) ? destinos[voltar] : null;
+      location.replace(destino ? destino[0] + (location.hash.startsWith(destino[1]) ? location.hash : "") : "/"); return;
+    } document.getElementById("erro").textContent = j.erro || "Não foi possível entrar"; }
   catch(err){ document.getElementById("erro").textContent = "Sem conexão com o painel"; }
   b.disabled = false; document.getElementById("senha").select(); };
 </script></body></html>"""
 
 CSP_LOGIN = csp_com_scripts(PAGINA_LOGIN)
+
+REDIRECIONAMENTOS_LOGIN = {"/": "/login", "/index.html": "/login", "/mapas-mentais": "/login?voltar=mapas",
+                          "/conversas-sociais": "/login?voltar=social"}
 
 _LEGAL_CSS = "body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.6;color:#1f2937}h1{font-size:26px}h2{font-size:18px;margin-top:28px}a{color:#0b7a5c}nav{margin-top:40px;font-size:14px}"
 def _pagina_legal(titulo, corpo):
@@ -5554,7 +5562,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.remoto and not self.https and not post and HTTPS_ATIVO:
             self.enviar(302, "", "text/plain; charset=utf-8", {"Location": "https://" + host + self.path})
             return False
-        if self.remoto and caminho not in ("/login", "/api/login", "/sobre", "/privacidade", "/termos") and not sessao_valida(self._token()):
+        retorno_social = not post and caminho == "/social/retorno"
+        if self.remoto and not retorno_social and caminho not in ("/login", "/api/login", "/sobre", "/privacidade", "/termos") and not sessao_valida(self._token()):
             gestao_livre = ((not post and caminho == "/gestao") or
                             (post and caminho == "/api/gestao/login") or
                             (caminho.startswith("/api/gestao/") and
@@ -5563,8 +5572,8 @@ class Handler(BaseHTTPRequestHandler):
                 if post:
                     self.close_connection = True  # corpo não lido: não dá para reaproveitar a conexão
                 registrar("sessao_vencida" if self._token() else "sem_login", ip, repetir=600, rota=caminho)
-                if not post and caminho in ("/", "/index.html"):
-                    self.enviar(302, "", "text/plain; charset=utf-8", {"Location": "/login"})
+                if not post and caminho in REDIRECIONAMENTOS_LOGIN:
+                    self.enviar(302, "", "text/plain; charset=utf-8", {"Location": REDIRECIONAMENTOS_LOGIN[caminho]})
                 else:
                     self.json({"success": False, "erro": "faça login", "login": True}, 401)
                 return False
@@ -8802,13 +8811,13 @@ def _pa_portaria(self, post):
             self.client_address = (real, self.client_address[1])
     self.remoto = True
     caminho = urlparse(self.path).path
-    if caminho in ("/login", "/api/login") or sessao_valida(self._token()):
+    if caminho in ("/login", "/api/login") or (not post and caminho == "/social/retorno") or sessao_valida(self._token()):
         return True
     if post:
         self.close_connection = True
     registrar("sessao_vencida" if self._token() else "sem_login", self.client_address[0], repetir=600, rota=caminho, via="proxy-local")
-    if not post and caminho in ("/", "/index.html"):
-        self.enviar(302, "", "text/plain; charset=utf-8", {"Location": "/login"})
+    if not post and caminho in REDIRECIONAMENTOS_LOGIN:
+        self.enviar(302, "", "text/plain; charset=utf-8", {"Location": REDIRECIONAMENTOS_LOGIN[caminho]})
     else:
         self.json({"success": False, "erro": "faça login", "login": True}, 401)
     return False
@@ -11892,6 +11901,11 @@ _mapas_spec = _crm_import.spec_from_file_location("mark_mapas_mentais", os.path.
 _mapas_mod = _crm_import.module_from_spec(_mapas_spec)
 _mapas_spec.loader.exec_module(_mapas_mod)
 _mapas_mod.instalar(Handler, globals())
+
+_social_spec = _crm_import.spec_from_file_location("mark_canais_sociais", os.path.join(AQUI, "canais_sociais.py"))
+_social_mod = _crm_import.module_from_spec(_social_spec)
+_social_spec.loader.exec_module(_social_mod)
+_social_mod.instalar(Handler, globals())
 
 # Conversa somente de leitura com a IA conectada. Esta rota fica no painel
 # central, pois estoque/financeiro são compartilhados entre os números.

@@ -2,9 +2,9 @@
 
 ## Onde entra na interface
 
-Na aba **Conversas**, o seletor de canal fica acima da busca, perto do seletor atual de número. As opções são WhatsApp, Instagram, Messenger e TikTok. Ao trocar o canal, o seletor de conta mostra apenas os números, perfis ou Páginas daquele canal. A lista identifica o canal e a conta de origem de cada conversa. O envio usa a mesma conta que recebeu a mensagem.
+Na aba **Conversas**, clique em **Instagram, Messenger e TikTok** abaixo do seletor de números. A caixa de entrada social permite alternar o canal e a conta autorizada. O envio usa a mesma conta selecionada para abrir a conversa. A consulta é atualizada enquanto a tela está em uso.
 
-Em **Configurações → Canais**, o administrador vê o estado de cada conta, pode conectar outra, renovar a autorização e desvincular. O operador só vê as contas liberadas para ele e tem o botão de responder quando possui a permissão correspondente. As contas seguem funcionando de forma independente dentro da instalação.
+Em **Configurações → Canais → Instagram, Messenger e TikTok**, o administrador pode autorizar e desvincular contas. Os tokens ficam criptografados no servidor. Cada login do painel acessa as contas que vinculou. A distribuição de uma conta social à equipe por permissões individuais requer uma etapa adicional.
 
 ## Conexão por instalação
 
@@ -14,6 +14,10 @@ Cada instalação precisa de um endereço público HTTPS e de um aplicativo de i
 - **Conectar com um clique.** Um aplicativo oficial do produto recebe as autorizações em um domínio central. Cada instalação é cadastrada no serviço central, recebe suas próprias autorizações e só enxerga as contas daquele cadastro. Essa opção exige um serviço de autorização compartilhado e a aprovação do aplicativo do produto nos provedores.
 
 Em ambos os casos, o usuário autoriza a conta no site oficial e retorna ao CRM. A tela distingue aplicativo ausente, autorização necessária, conta conectada, acesso expirado e erro do provedor. Conexão disponível significa que o CRM confirmou a conta e a permissão de mensagens na API.
+
+### Configuração disponível nesta versão
+
+Defina `MARK_SOCIAL_PUBLIC_URL` com a origem pública HTTPS da instalação e cadastre nela o endereço de retorno `<origem>/social/retorno`. Configure `MARK_INSTAGRAM_APP_ID` e `MARK_INSTAGRAM_APP_SECRET` para Instagram. Para Messenger, use `MARK_MESSENGER_APP_ID`, `MARK_MESSENGER_APP_SECRET` e, em aplicativos com Facebook Login for Business, `MARK_MESSENGER_CONFIG_ID`. Para TikTok, defina `MARK_TIKTOK_APP_ID`, `MARK_TIKTOK_APP_SECRET` e `MARK_TIKTOK_AUTHORIZE_URL`, o endereço de autorização do titular gerado no portal empresarial. O Compose passa essas opções a partir do arquivo `.env`.
 
 ## O que cada plataforma exige
 
@@ -25,8 +29,8 @@ Em ambos os casos, o usuário autoriza a conta no site oficial e retorna ao CRM.
 
 ## Integração com a caixa de entrada
 
-O identificador de conversa usa canal, conta conectada e ID externo. A inscrição de eventos fica associada à instalação e à conta. O recebimento valida a assinatura do provedor e registra cada mensagem uma vez com o identificador do evento. A sincronização busca o histórico que a API disponibilizar. Ao responder, o CRM aplica a janela de atendimento e exibe o resultado aceito pelo provedor.
+O identificador de conversa usa canal, conta conectada e ID externo. Nesta versão, a tela consulta as conversas e mensagens recentes diretamente no provedor e envia respostas em texto. As restrições de janela são aplicadas pelos provedores e o painel mostra falhas de envio. Uma etapa posterior pode adicionar caixa unificada, histórico local, mídias e eventos em tempo real. Nesse caso, os eventos precisam de assinatura verificada e deduplicação pelo identificador do provedor.
 
 Para liberar cada canal, é necessário validar autorização, recebimento, resposta, repetição de evento, revogação e renovação. O teste de isolamento usa duas contas e confirma que usuários sem permissão para uma delas ficam sem acesso às suas mensagens. O WhatsApp continua usando sua ponte e mantém seu seletor de números.
 
-O painel já tem a área **Configurações → Canais** e o seletor de conta do WhatsApp. Este documento define o encaixe dos canais sociais. A autorização e a troca de mensagens de Instagram, Messenger e TikTok exigem os respectivos conectores e a aprovação dos aplicativos antes da ativação.
+A ativação na prática depende dos aplicativos aprovados e de pelo menos uma conta elegível por plataforma para validar autorização, consulta e resposta com a API real.

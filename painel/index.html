@@ -1331,6 +1331,7 @@ window.__waFetchAccount = function(accountId, url, init){
       <div class="cab-linha"><h1 id="esq-titulo">Conversas</h1><small id="cont"></small><span id="vivo" title="Atualização em tempo real"><i></i> conectando…</span>
         <span id="notif-bts"><button id="bt-inicio" class="bt" title="Início: visão do dia (Alt+H)" hidden></button><button id="bt-pergunte-ia" class="bt" type="button" title="Pergunte à IA" aria-label="Pergunte à IA" hidden></button><button id="bt-mais" class="bt" title="Mais opções"></button><button id="bt-favs" class="bt" title="Mensagens favoritas"></button><button id="bt-cfg" class="bt" title="Configurações do painel"></button><button id="bt-integracoes" hidden></button><button id="bt-tema" title="Tema"></button><button id="notif-ativar" hidden title="Permitir avisos do navegador quando chegar mensagem">🔔 Avisos</button><button id="bt-sair" hidden title="Sair deste aparelho">Sair</button><button id="bt-som" title="Som das novas mensagens">🔊</button></span></div>
       <div class="cab-numeros"><label for="seletor-conta">Número ativo<select id="seletor-conta" aria-label="Alternar número WhatsApp" hidden></select></label><button id="adicionar-conta" type="button" hidden>+ Adicionar número</button><small id="conta-identidade" aria-live="polite"></small></div>
+      <div class="cab-canais-sociais"><button class="pill" id="bt-canais-sociais" type="button" aria-controls="social-modal">Instagram, Messenger e TikTok</button></div>
     </div>
     <section id="agenda" hidden aria-label="Contatos">
       <div class="agenda-filtros">
@@ -10311,15 +10312,16 @@ function avisarCRM(conta){
   #dlg2.cfg-full .cfg-pag>.cfg-sec{padding:14px}
 }
 /* [telas-encaixadas 03/12] Configurações e Gestão na área da direita, coluna da esquerda à vista, Voltar fixo no topo */
-#crm-modal,#agenda-modal,#mapas-modal{position:fixed;inset:0;z-index:45;display:none}
+#crm-modal,#agenda-modal,#mapas-modal,#social-modal{position:fixed;inset:0;z-index:45;display:none}
 #dlg2:not(.cfg-full){z-index:80!important}
-#crm-modal.on,#agenda-modal.on,#mapas-modal.on{display:flex;left:96px;top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
-#mapas-modal.on{flex-direction:column}
-#mapas-modal>header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--painel);border-bottom:1px solid var(--borda)}
-#mapas-modal>iframe{flex:1;min-height:0;width:100%;border:0;background:var(--painel)}
+#crm-modal.on,#agenda-modal.on,#mapas-modal.on,#social-modal.on{display:flex;left:96px;top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
+#mapas-modal.on,#social-modal.on{flex-direction:column}
+#mapas-modal>header,#social-modal>header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--painel);border-bottom:1px solid var(--borda)}
+#mapas-modal>iframe,#social-modal>iframe{flex:1;min-height:0;width:100%;border:0;background:var(--painel)}
+.cab-canais-sociais{display:flex}.cab-canais-sociais button{font-size:12px;padding:4px 9px;max-width:100%;white-space:normal;text-align:left}#esq.modo-agenda .cab-canais-sociais{display:none}
 #gestao-modal.on,#dlg2.cfg-full.on{left:96px;top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 @media (max-width:700px){
-  #agenda-modal.on,#crm-modal.on,#mapas-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}
+  #agenda-modal.on,#crm-modal.on,#mapas-modal.on,#social-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}
   #agenda-modal header{flex-wrap:wrap;padding:10px 12px!important}
   #agenda-modal #ag-seletor{padding:8px 12px 0!important}
   #agenda-modal .agc-barra{padding:8px 12px}
@@ -11435,6 +11437,18 @@ function avisarCRM(conta){
       if(!frame.getAttribute('src')) frame.src = '/mapas-mentais';
       selecionarSecaoPainel('aba-mapas');
     });
+    const socialModal = document.createElement('section');
+    socialModal.id = 'social-modal'; socialModal.setAttribute('aria-hidden', 'true');
+    socialModal.innerHTML = '<header></header><iframe title="Conversas de Instagram, Messenger e TikTok" loading="lazy"></iframe>';
+    document.body.appendChild(socialModal);
+    const fecharSocial = () => { socialModal.classList.remove('on'); socialModal.setAttribute('aria-hidden', 'true'); };
+    botaoVoltar(socialModal.querySelector('header'), 'social-voltar', fecharSocial);
+    document.getElementById('bt-canais-sociais').addEventListener('click', () => {
+      const frame = socialModal.querySelector('iframe');
+      socialModal.classList.add('on'); socialModal.setAttribute('aria-hidden', 'false');
+      if(!frame.getAttribute('src')) frame.src = '/conversas-sociais';
+      selecionarSecaoPainel('aba-conversas');
+    });
     const abaInicio = document.getElementById('aba-inicio');
     if(abaInicio){
       abaInicio.addEventListener('click', () => {
@@ -12049,6 +12063,7 @@ function avisarCRM(conta){
         if(alvo.id !== 'aba-crm') fecharCrm();
         if(alvo.id !== 'aba-agenda') fecharAgenda();
         if(alvo.id !== 'aba-mapas') fecharMapas();
+        fecharSocial();
         if(d2.classList.contains('on') && d2.classList.contains('cfg-full')) (fecharDlg2.real || fecharDlg2)();
         fecharGestaoAoNavegar(alvo);
       }, true);
@@ -12080,6 +12095,7 @@ function avisarCRM(conta){
       if(crmModal.classList.contains('on')) fecharCrm();
       if(agendaModal.classList.contains('on')) fecharAgenda();
       fecharMapas();
+      if(alvo.id !== 'bt-canais-sociais') fecharSocial();
       if(d2.classList.contains('on') && d2.classList.contains('cfg-full') && alvo.id !== 'bt-cfg') (fecharDlg2.real || fecharDlg2)();
       fecharGestaoAoNavegar(alvo);
     }, true);
@@ -14022,6 +14038,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     const eu = A.eu; if(!eu || !eu.success) return; const n = eu.niveis, g = eu.gestor, oc = [];
     const esconde = (sel, cond) => { if(cond) oc.push(sel); };
     esconde("#aba-mapas", !g && n.crm < 1);
+    esconde("#bt-canais-sociais", !g && n.conversas < 1);
     esconde("#aba-estoque", n.estoque < 1); esconde("#aba-financeiro", n.financeiro < 1 && n.nota_fiscal < 1); esconde("#aba-contatos", n.contatos < 1);
     esconde("#bt-pergunte-ia", !g); esconde("#aba-conversas", n.conversas < 1); esconde("#dlg2-corpo>.aprov-cfg", !g);
     esconde('[data-cfg-gestao="estoque"]', n.estoque < 1); esconde('[data-cfg-gestao="financeiro"]', n.financeiro < 1); esconde('[data-cfg-gestao="fiscal"]', n.financeiro < 1);
@@ -14319,7 +14336,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   // ---------- montagem ----------
   function abasHtml(){
     return `<div class="cn-abas" role="tablist" aria-label="Canais">${CANAIS_UI.map(c => `<button type="button" role="tab" class="${C.aba === c.id ? "on" : ""}" aria-selected="${C.aba === c.id}" data-cn-aba="${c.id}">${luc(c.icone, 16)}${c.nome}</button>`).join("")}
-      <button type="button" disabled title="Em breve">${luc("camera", 16)}Instagram <small>em breve</small></button><button type="button" disabled title="Em breve">${luc("send-horizontal", 16)}E-mail <small>em breve</small></button></div>`;
+      <a href="/conversas-sociais#configurar=1" class="pill">${luc("camera", 16)}Instagram, Messenger e TikTok</a><button type="button" disabled title="Em breve">${luc("send-horizontal", 16)}E-mail <small>em breve</small></button></div>`;
   }
   function pintar(){
     const corpo = document.getElementById("dlg2-corpo"); if(!corpo) return;
