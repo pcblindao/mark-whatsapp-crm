@@ -11330,6 +11330,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
             enviar_convite: !!(document.getElementById('ag-conv') && document.getElementById('ag-conv').checked)
           });
           toast('Reunião agendada!');
+          try { const dtNova = new Date(document.getElementById('ag-inicio').value); if(!isNaN(dtNova)) agRef = dtNova; } catch {}
           fecharDlg2();
           if(agendaModal && agendaModal.classList.contains('on')) carregarAgenda();
         } catch(ex) { errEl.textContent = ex.message; btn.disabled = false; }
@@ -11370,35 +11371,168 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
           selEl.querySelectorAll('.ag-chip').forEach(b => b.onclick = () => { agSel = b.dataset.ag; carregarAgenda(); });
         } else { selEl.style.display = 'none'; agSel = 'todas'; }
         document.getElementById('ag-btn-compartilhar').style.display = d.admin && (d.pessoas || []).length > 1 ? '' : 'none';
-        const fmtDt = iso => { try { const x = new Date(iso); return x.toLocaleDateString('pt-BR') + ' ' + x.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}); } catch { return iso; } };
-        const variasAgendas = agendas.length > 1;
-        const rows = (d.reunioes || []).filter(r => agSel === 'todas' || r.agenda === agSel);
-        listaEl.innerHTML = rows.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px">' + rows.map(r =>
-          '<div style="padding:14px 16px;border:1px solid var(--borda);border-radius:12px;background:var(--painel);display:flex;flex-direction:column;gap:8px">' +
-            '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong style="font-size:15px">' + esc(r.titulo) + '</strong><span class="tag">' + esc(r.status) + '</span></div>' +
-            (variasAgendas ? '<small style="color:var(--verde);font-weight:600">👤 ' + esc(r.agenda === d.eu ? 'Minha agenda' : r.agenda_nome) + '</small>' : '') +
+        renderAgenda();
+      } catch(ex) { listaEl.style.padding = '16px 28px'; listaEl.textContent = 'Erro ao carregar agenda: ' + ex.message; }
+    };
+    // ---- [agenda-calendario] visão de calendário: semana, dia, mês e lista ----
+    const AGC_H = 48; // px por hora
+    const AGC_CORES = ['#0b8043', '#3f51b5', '#d50000', '#f4511e', '#8e24aa', '#039be5', '#e4a400', '#33b679'];
+    let agView = (() => { try { return localStorage.getItem('painel.agView') || 'semana'; } catch { return 'semana'; } })();
+    let agRef = new Date();
+    if(!document.getElementById('agc-css')){
+      const stl = document.createElement('style'); stl.id = 'agc-css';
+      stl.textContent = '.agc{display:flex;flex-direction:column;height:100%;min-height:0}' +
+        '.agc-barra{display:flex;align-items:center;gap:8px;padding:12px 24px;flex-wrap:wrap;border-bottom:1px solid var(--borda);background:var(--painel)}' +
+        '.agc-barra h3{margin:0 0 0 8px;font-size:19px;font-weight:600;flex:1;text-transform:capitalize}' +
+        '.agc-nav{width:34px;height:34px;border-radius:50%;border:0;background:transparent;font-size:20px;cursor:pointer;color:inherit}.agc-nav:hover{background:rgba(0,0,0,.07)}' +
+        '.agc-modos{display:flex;border:1px solid var(--borda);border-radius:999px;overflow:hidden}.agc-modos button{border:0;background:transparent;padding:7px 14px;cursor:pointer;color:inherit;font:inherit}.agc-modos button[aria-pressed=true]{background:var(--verde);color:#fff}' +
+        '.agc-cab{display:grid;border-bottom:1px solid var(--borda);background:var(--painel)}.agc-cab>div{text-align:center;padding:8px 0 6px;font-size:11px;color:var(--sub);letter-spacing:.04em}' +
+        '.agc-cab b{display:block;margin:4px auto 0;width:40px;height:40px;line-height:40px;border-radius:50%;font-size:22px;font-weight:500;color:var(--texto,inherit);letter-spacing:0}.agc-cab .hoje{color:var(--verde)}.agc-cab .hoje b{background:var(--verde);color:#fff}' +
+        '.agc-corpo{flex:1;overflow:auto;min-height:0;background:var(--painel)}.agc-grid{display:grid;position:relative}' +
+        '.agc-horas div{height:' + AGC_H + 'px;font-size:11px;color:var(--sub);text-align:right;padding-right:8px;transform:translateY(-7px)}' +
+        '.agc-dia{position:relative;border-left:1px solid var(--borda);height:' + (24 * AGC_H) + 'px;background-image:linear-gradient(var(--borda) 1px,transparent 1px);background-size:100% ' + AGC_H + 'px;cursor:pointer}' +
+        '.agc-dia:hover{background-color:rgba(0,0,0,.015)}' +
+        '.agc-ev{position:absolute;border-radius:6px;padding:3px 6px;color:#fff;font-size:12px;line-height:1.25;overflow:hidden;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.6);text-align:left}' +
+        '.agc-ev:hover{filter:brightness(1.07);z-index:3}.agc-ev b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.agc-ev.cancelada{opacity:.45;text-decoration:line-through}.agc-ev.concluida{opacity:.7}' +
+        '.agc-agora{position:absolute;left:-1px;right:0;height:2px;background:#ea4335;z-index:4;pointer-events:none}.agc-agora::before{content:"";position:absolute;left:-6px;top:-5px;width:12px;height:12px;border-radius:50%;background:#ea4335}' +
+        '.agc-mes{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:auto repeat(6,1fr);min-height:0;background:var(--painel)}' +
+        '.agc-mes>.sem{text-align:center;font-size:11px;color:var(--sub);padding:8px 0;border-bottom:1px solid var(--borda)}' +
+        '.agc-cel{border-right:1px solid var(--borda);border-bottom:1px solid var(--borda);padding:4px;min-height:0;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;gap:2px}.agc-cel.fora{background:rgba(0,0,0,.025)}.agc-cel.fora .num{color:var(--sub)}' +
+        '.agc-cel .num{align-self:center;width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;font-size:12px;font-weight:500}.agc-cel.hoje .num{background:var(--verde);color:#fff}' +
+        '.agc-chip{display:flex;align-items:center;gap:5px;font-size:12px;padding:1px 4px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.agc-chip:hover{background:rgba(0,0,0,.06)}.agc-chip i{flex:none;width:8px;height:8px;border-radius:50%}' +
+        '.agc-mais{font-size:12px;font-weight:600;padding:1px 4px;color:var(--sub)}.agc-mais:hover{text-decoration:underline}';
+      document.head.appendChild(stl);
+    }
+    const agDk = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+    const agHm = dt => String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+    const agIniSemana = dt => { const x = new Date(dt); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - x.getDay()); return x; };
+    const agMaisDias = (dt, n) => { const x = new Date(dt); x.setDate(x.getDate() + n); return x; };
+    const agCor = id => { const i = (agDados?.agendas || []).findIndex(a => a.id === id); return AGC_CORES[(i < 0 ? 0 : i) % AGC_CORES.length]; };
+    const agRows = () => (agDados?.reunioes || []).filter(r => agSel === 'todas' || r.agenda === agSel);
+    const agStatusTxt = s => ({agendada: 'Agendada', concluida: 'Concluída', cancelada: 'Cancelada'})[s] || s;
+    const agNovaEm = (dia, hm) => abrirFormReuniao({ inicio: dia + 'T' + hm });
+    const agAcoes = (r) => r.pode_editar === false ? '<small style="color:var(--sub)">Somente visualização</small>' :
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' +
+        (r.jid ? '<button type="button" class="pill ag-act" data-act="enviar_convite" data-id="' + esc(r.id) + '">Enviar convite</button>' : '') +
+        (r.status === 'agendada' ? '<button type="button" class="pill ag-act" data-act="concluida" data-id="' + esc(r.id) + '">Concluir</button><button type="button" class="pill ag-act" data-act="cancelada" data-id="' + esc(r.id) + '">Cancelar</button>' : '') +
+      '</div>';
+    const agLigarAcoes = (raiz, depois) => raiz.querySelectorAll('.ag-act').forEach(b => {
+      b.onclick = async () => {
+        b.disabled = true;
+        try {
+          if(b.dataset.act === 'enviar_convite') await post('/api/agendamento', {action:'enviar_convite', id: b.dataset.id});
+          else await post('/api/agendamento', {action:'atualizar', id: b.dataset.id, status: b.dataset.act});
+          toast('Atualizado!');
+          if(depois) depois();
+          carregarAgenda();
+        } catch(ex) { toast(ex.message); b.disabled = false; }
+      };
+    });
+    const agDetalhes = id => {
+      const r = (agDados?.reunioes || []).find(x => x.id === id); if(!r) return;
+      const ini = new Date(r.inicio_iso), fim = new Date(ini.getTime() + (r.duracao_min || 30) * 60000);
+      const quando = ini.toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'}) + ' · ' + agHm(ini) + ' – ' + agHm(fim);
+      abrirDlg2(r.titulo, '<div style="display:flex;flex-direction:column;gap:8px">' +
+        '<div style="display:flex;align-items:center;gap:8px"><i style="width:12px;height:12px;border-radius:3px;background:' + agCor(r.agenda) + '"></i><span style="text-transform:capitalize">' + esc(quando) + '</span></div>' +
+        ((agDados?.agendas || []).length > 1 ? '<small>👤 ' + esc(r.agenda === agDados.eu ? 'Minha agenda' : r.agenda_nome) + '</small>' : '') +
+        '<small>Status: <b>' + esc(agStatusTxt(r.status)) + '</b></small>' +
+        (r.contato_nome ? '<small>Contato: ' + esc(r.contato_nome) + '</small>' : '') +
+        (r.email_convidado ? '<small>Convidado: ' + esc(r.email_convidado) + '</small>' : '') +
+        (r.link_reuniao ? '<a href="' + esc(r.link_reuniao) + '" target="_blank" rel="noopener" class="pill" style="align-self:flex-start;background:var(--verde);color:#fff;border-color:var(--verde)">Entrar na reunião</a>' : '') +
+        (r.observacoes ? '<p style="margin:0;white-space:pre-wrap">' + esc(r.observacoes) + '</p>' : '') +
+        '<small style="color:var(--sub)">' + (r.convite_enviado ? '✓ Convite enviado' : 'Convite não enviado') + ' · ' + (r.lembrete_min > 0 ? (r.lembrete_enviado ? '✓ Lembrete enviado' : 'Lembrete ' + r.lembrete_min + ' min antes') : 'Sem lembrete') + (r.google_event_id ? ' · ✓ No Google Agenda' : '') + '</small>' +
+        agAcoes(r) + '</div>', 'Fechar', fecharDlg2);
+      agLigarAcoes(document.getElementById('dlg2'), fecharDlg2);
+    };
+    const renderAgenda = () => {
+      const listaEl = document.getElementById('ag-lista');
+      const hoje = new Date(), hojeK = agDk(hoje);
+      let titulo = '';
+      if(agView === 'mes') titulo = agRef.toLocaleDateString('pt-BR', {month: 'long', year: 'numeric'});
+      else if(agView === 'dia') titulo = agRef.toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+      else if(agView === 'semana') { const a = agIniSemana(agRef), b = agMaisDias(a, 6);
+        titulo = a.getMonth() === b.getMonth() ? a.getDate() + ' – ' + b.toLocaleDateString('pt-BR', {day: 'numeric', month: 'long', year: 'numeric'})
+          : a.toLocaleDateString('pt-BR', {day: 'numeric', month: 'short'}) + ' – ' + b.toLocaleDateString('pt-BR', {day: 'numeric', month: 'short', year: 'numeric'}); }
+      else titulo = 'Todas as reuniões';
+      const barra = '<div class="agc-barra">' +
+        (agView !== 'lista' ? '<button type="button" class="pill" data-agc="hoje">Hoje</button><button type="button" class="agc-nav" data-agc="ant" aria-label="Anterior">‹</button><button type="button" class="agc-nav" data-agc="prox" aria-label="Próximo">›</button>' : '') +
+        '<h3>' + esc(titulo) + '</h3><div class="agc-modos" role="group" aria-label="Visualização">' +
+        [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['lista', 'Lista']].map(([v, t]) => '<button type="button" data-modo="' + v + '" aria-pressed="' + (agView === v) + '">' + t + '</button>').join('') + '</div></div>';
+      const rows = agRows();
+      let corpo = '';
+      if(agView === 'semana' || agView === 'dia'){
+        const dias = agView === 'dia' ? [new Date(agRef.getFullYear(), agRef.getMonth(), agRef.getDate())] : Array.from({length: 7}, (_, i) => agMaisDias(agIniSemana(agRef), i));
+        const colunas = '56px repeat(' + dias.length + ',minmax(0,1fr))';
+        const cab = '<div class="agc-cab" style="grid-template-columns:' + colunas + '"><div></div>' + dias.map(dt =>
+          '<div class="' + (agDk(dt) === hojeK ? 'hoje' : '') + '">' + dt.toLocaleDateString('pt-BR', {weekday: 'short'}).replace('.', '').toUpperCase() + '<b>' + dt.getDate() + '</b></div>').join('') + '</div>';
+        const horas = '<div class="agc-horas">' + Array.from({length: 24}, (_, h) => '<div>' + (h ? String(h).padStart(2, '0') + ':00' : '') + '</div>').join('') + '</div>';
+        const colsHtml = dias.map(dt => {
+          const k = agDk(dt);
+          const evs = rows.filter(r => agDk(new Date(r.inicio_iso)) === k).map(r => { const s = new Date(r.inicio_iso); const ini = s.getHours() * 60 + s.getMinutes(); return {r, ini, fim: Math.min(24 * 60, ini + Math.max(15, r.duracao_min || 30))}; }).sort((a, b) => a.ini - b.ini || b.fim - a.fim);
+          // eventos que se sobrepõem dividem a largura, como no Google Agenda
+          let grupo = [], fimGrupo = -1, faixas = [];
+          const fechar = () => { grupo.forEach(e => e.cols = faixas.length); grupo = []; faixas = []; };
+          evs.forEach(e => { if(e.ini >= fimGrupo) fechar(); let f = faixas.findIndex(x => x <= e.ini); if(f < 0){ f = faixas.length; faixas.push(0); } faixas[f] = e.fim; e.faixa = f; grupo.push(e); fimGrupo = Math.max(fimGrupo, e.fim); });
+          fechar();
+          const blocos = evs.map(e => { const top = e.ini * AGC_H / 60, alt = Math.max(22, (e.fim - e.ini) * AGC_H / 60 - 2);
+            const fimDt = new Date(new Date(e.r.inicio_iso).getTime() + (e.r.duracao_min || 30) * 60000);
+            return '<div class="agc-ev ' + esc(e.r.status) + '" data-ev="' + esc(e.r.id) + '" title="' + esc(e.r.titulo) + '" style="top:' + top + 'px;height:' + alt + 'px;left:calc(' + (e.faixa * 100 / e.cols) + '% + 2px);width:calc(' + (100 / e.cols) + '% - 6px);background:' + agCor(e.r.agenda) + '">' +
+              '<b>' + esc(e.r.titulo) + '</b>' + (alt > 30 ? '<span>' + agHm(new Date(e.r.inicio_iso)) + ' – ' + agHm(fimDt) + '</span>' : '') + (alt > 48 && e.r.contato_nome ? '<br><span>' + esc(e.r.contato_nome) + '</span>' : '') + '</div>'; }).join('');
+          const agora = k === hojeK ? '<div class="agc-agora" style="top:' + ((hoje.getHours() * 60 + hoje.getMinutes()) * AGC_H / 60) + 'px"></div>' : '';
+          return '<div class="agc-dia" data-dia="' + k + '">' + blocos + agora + '</div>';
+        }).join('');
+        corpo = cab + '<div class="agc-corpo"><div class="agc-grid" style="grid-template-columns:' + colunas + '">' + horas + colsHtml + '</div></div>';
+      } else if(agView === 'mes'){
+        const ini = agIniSemana(new Date(agRef.getFullYear(), agRef.getMonth(), 1));
+        const porDia = {}; rows.forEach(r => { const k = agDk(new Date(r.inicio_iso)); (porDia[k] = porDia[k] || []).push(r); });
+        corpo = '<div class="agc-mes">' + ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'].map(s => '<div class="sem">' + s + '</div>').join('') +
+          Array.from({length: 42}, (_, i) => { const dt = agMaisDias(ini, i), k = agDk(dt), lst = (porDia[k] || []).sort((a, b) => a.inicio_iso.localeCompare(b.inicio_iso));
+            return '<div class="agc-cel' + (dt.getMonth() !== agRef.getMonth() ? ' fora' : '') + (k === hojeK ? ' hoje' : '') + '" data-cel="' + k + '"><span class="num">' + dt.getDate() + '</span>' +
+              lst.slice(0, 3).map(r => '<div class="agc-chip" data-ev="' + esc(r.id) + '" style="' + (r.status === 'cancelada' ? 'text-decoration:line-through;opacity:.6' : '') + '"><i style="background:' + agCor(r.agenda) + '"></i>' + agHm(new Date(r.inicio_iso)) + ' ' + esc(r.titulo) + '</div>').join('') +
+              (lst.length > 3 ? '<div class="agc-mais" data-dia-ver="' + k + '">+' + (lst.length - 3) + ' mais</div>' : '') + '</div>'; }).join('') + '</div>';
+      } else {
+        const fmtDt = iso => { try { const x = new Date(iso); return x.toLocaleDateString('pt-BR', {weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric'}) + ' · ' + agHm(x); } catch { return iso; } };
+        const variasAgendas = (agDados?.agendas || []).length > 1;
+        corpo = '<div style="flex:1;overflow:auto;padding:16px 24px">' + (rows.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px">' + rows.map(r =>
+          '<div style="padding:14px 16px;border:1px solid var(--borda);border-left:5px solid ' + agCor(r.agenda) + ';border-radius:12px;background:var(--painel);display:flex;flex-direction:column;gap:8px">' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong style="font-size:15px">' + esc(r.titulo) + '</strong><span class="tag">' + esc(agStatusTxt(r.status)) + '</span></div>' +
+            (variasAgendas ? '<small style="color:var(--verde);font-weight:600">👤 ' + esc(r.agenda === agDados.eu ? 'Minha agenda' : r.agenda_nome) + '</small>' : '') +
             '<small style="color:var(--sub)">🗓️ ' + fmtDt(r.inicio_iso) + ' (' + r.duracao_min + ' min)' + (r.contato_nome ? ' · ' + esc(r.contato_nome) : '') + (r.email_convidado ? ' · ' + esc(r.email_convidado) : '') + '</small>' +
             (r.link_reuniao ? '<a href="' + esc(r.link_reuniao) + '" target="_blank" rel="noopener" style="font-size:13px;color:var(--verde);word-break:break-all">🔗 ' + esc(r.link_reuniao) + '</a>' : '') +
             '<small style="color:var(--sub)">' + (r.convite_enviado ? '✓ Convite enviado' : 'Convite não enviado') + ' · ' + (r.lembrete_min > 0 ? (r.lembrete_enviado ? '✓ Lembrete enviado' : 'Lembrete ' + r.lembrete_min + ' min antes') : 'Sem lembrete') + (r.google_event_id ? ' · ✓ Google Agenda' : '') + '</small>' +
-            (r.pode_editar === false ? '<small style="color:var(--sub)">Somente visualização</small>' :
-            '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' +
-              (r.jid ? '<button type="button" class="pill ag-act" data-act="enviar_convite" data-id="' + esc(r.id) + '">Enviar convite</button>' : '') +
-              (r.status === 'agendada' ? '<button type="button" class="pill ag-act" data-act="concluida" data-id="' + esc(r.id) + '">Concluir</button><button type="button" class="pill ag-act" data-act="cancelada" data-id="' + esc(r.id) + '">Cancelar</button>' : '') +
-            '</div>') +
+            agAcoes(r) +
           '</div>'
-        ).join('') + '</div>' : '<p>' + (agSel === 'todas' ? 'Nenhuma reunião agendada ainda.' : 'Nenhuma reunião nesta agenda.') + ' Clique em <b>+ Nova reunião</b> para começar.</p>';
-        listaEl.querySelectorAll('.ag-act').forEach(b => {
-          b.onclick = async () => {
-            b.disabled = true;
-            try {
-              if(b.dataset.act === 'enviar_convite') await post('/api/agendamento', {action:'enviar_convite', id: b.dataset.id});
-              else await post('/api/agendamento', {action:'atualizar', id: b.dataset.id, status: b.dataset.act});
-              toast('Atualizado!');
-              carregarAgenda();
-            } catch(ex) { toast(ex.message); b.disabled = false; }
-          };
-        });
-      } catch(ex) { listaEl.textContent = 'Erro ao carregar agenda: ' + ex.message; }
+        ).join('') + '</div>' : '<p>' + (agSel === 'todas' ? 'Nenhuma reunião agendada ainda.' : 'Nenhuma reunião nesta agenda.') + ' Clique em <b>+ Nova reunião</b> para começar.</p>') + '</div>';
+      }
+      listaEl.style.padding = '0'; listaEl.style.overflow = 'hidden'; listaEl.style.display = 'flex'; listaEl.style.flexDirection = 'column';
+      listaEl.innerHTML = '<div class="agc">' + barra + corpo + '</div>';
+      // navegação e modos
+      listaEl.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => { agView = b.dataset.modo; try { localStorage.setItem('painel.agView', agView); } catch {} renderAgenda(); });
+      listaEl.querySelectorAll('[data-agc]').forEach(b => b.onclick = () => {
+        const passo = agView === 'dia' ? 1 : 7;
+        if(b.dataset.agc === 'hoje') agRef = new Date();
+        else if(agView === 'mes') agRef = new Date(agRef.getFullYear(), agRef.getMonth() + (b.dataset.agc === 'prox' ? 1 : -1), 1);
+        else agRef = agMaisDias(agRef, b.dataset.agc === 'prox' ? passo : -passo);
+        renderAgenda();
+      });
+      // abrir reunião
+      listaEl.querySelectorAll('[data-ev]').forEach(el => el.onclick = ev => { ev.stopPropagation(); agDetalhes(el.dataset.ev); });
+      // clicar num horário vazio cria reunião naquele horário (arredondado a 30 min)
+      listaEl.querySelectorAll('.agc-dia').forEach(col => col.onclick = ev => {
+        const y = ev.clientY - col.getBoundingClientRect().top;
+        const min = Math.max(0, Math.min(23 * 60 + 30, Math.floor(y / (AGC_H / 2)) * 30));
+        agNovaEm(col.dataset.dia, String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'));
+      });
+      listaEl.querySelectorAll('[data-dia-ver]').forEach(el => el.onclick = ev => { ev.stopPropagation(); const [a, m, dd] = el.dataset.diaVer.split('-').map(Number); agRef = new Date(a, m - 1, dd); agView = 'dia'; renderAgenda(); });
+      listaEl.querySelectorAll('.agc-cel').forEach(c => c.onclick = () => agNovaEm(c.dataset.cel, '09:00'));
+      agLigarAcoes(listaEl);
+      // alinha cabeçalho com a barra de rolagem e começa a semana perto do horário útil
+      const corpoEl = listaEl.querySelector('.agc-corpo'), cabEl = listaEl.querySelector('.agc-cab');
+      if(corpoEl){
+        if(cabEl) cabEl.style.paddingRight = (corpoEl.offsetWidth - corpoEl.clientWidth) + 'px';
+        const agoraEl = corpoEl.querySelector('.agc-agora');
+        corpoEl.scrollTop = agoraEl ? Math.max(0, parseFloat(agoraEl.style.top) - 3 * AGC_H) : 7 * AGC_H;
+      }
     };
     document.getElementById('ag-btn-nova').onclick = () => abrirFormReuniao({});
     // [multiagenda] admin libera a agenda de uma pessoa para outras (ver ou ver e editar)
