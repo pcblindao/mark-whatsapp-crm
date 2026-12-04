@@ -9312,7 +9312,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     }catch(e){document.querySelector('#dlg2-corpo').textContent='Não foi possível carregar a ficha: '+e.message;}
   });
   const original=abrir;
-  abrir=function(jid){const r=original(jid),a=document.getElementById('crm-contact'),c=st.chats.find(x=>x.jid===jid);if(a)a.href='/crm?jid='+encodeURIComponent(jid)+'&nome='+encodeURIComponent(c?.nome||'');return r;};
+  abrir=function(jid){const r=original(jid),a=document.getElementById('crm-contact'),c=st.chats.find(x=>x.jid===jid);if(a)a.href='/crm?jid='+encodeURIComponent(jid)+'&nome='+encodeURIComponent(c?.nome||'');const ai=document.getElementById('aba-inicio'),ac=document.getElementById('aba-conversas');if(ai){ai.classList.remove('on');ai.setAttribute('aria-pressed','false');}if(ac){ac.classList.add('on');ac.setAttribute('aria-pressed','true');}return r;};
   const target=new URLSearchParams(location.search).get('crm_chat');
   if(target&&/^[0-9]{5,25}@(s\.whatsapp\.net|lid|g\.us)$/.test(target)){let attempts=0;const timer=setInterval(()=>{if(st.chats.some(c=>c.jid===target)){clearInterval(timer);abrir(target);history.replaceState(null,'',location.pathname);}else if(++attempts>=60){clearInterval(timer);toast('Conversa ainda não encontrada. Atualize o WhatsApp.');}},500);}
 })();
@@ -10457,7 +10457,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 
   const botao=document.getElementById('bt-pergunte-ia');botao.innerHTML=luc('sparkles',20);
   const modal=document.createElement('div');modal.id='assist-modal';modal.className='modal';
-  modal.innerHTML='<section class="assist-caixa" role="dialog" aria-modal="true" aria-labelledby="assist-tit"><header><span class="assist-av">'+luc('sparkles',20)+'</span><div class="assist-tits"><h2 id="assist-tit">Pergunte à IA</h2><div class="assist-sub"><i></i>Conectada a conversas, CRM, estoque e financeiro</div></div><button type="button" class="assist-hbtn" id="assist-limpar" title="Nova conversa" aria-label="Nova conversa" hidden>'+luc('refresh-cw',18)+'</button><button type="button" class="assist-hbtn" id="assist-fechar" aria-label="Fechar">'+luc('x',20)+'</button></header><div id="assist-lista" role="log" aria-live="polite"></div><form id="assist-form"><div class="assist-chips" id="assist-chips" aria-label="Anexos"></div><div class="assist-comp"><button type="button" class="assist-ico" id="assist-anexar" title="Anexar fotos, PDF, documentos ou áudios" aria-label="Anexar arquivo">'+luc('paperclip',19)+'</button><input type="file" id="assist-arquivo" multiple hidden accept="image/*,audio/*,video/*,.pdf,.docx,.xlsx,.xlsm,.pptx,.txt,.csv,.tsv,.md,.json,.xml,.html,.log,.opus,.ogg"><textarea id="assist-texto" rows="1" maxlength="1000" placeholder="Pergunte ou anexe fotos, PDF, documentos e áudios" aria-label="Sua pergunta"></textarea><span class="assist-rec" id="assist-rec" aria-live="polite">● Gravando 0:00</span><button type="button" class="assist-ico" id="assist-mic" title="Gravar pergunta por voz" aria-label="Gravar áudio">'+luc('mic',19)+'</button><button type="submit" id="assist-enviar" aria-label="Enviar" disabled>'+luc('send-horizontal',18)+'</button></div><p class="assist-dica">Enter envia · Shift+Enter quebra linha · Arraste arquivos ou cole imagens (Ctrl+V) · até 6 anexos, 25 MB · A IA só consulta: não altera registros nem envia mensagens.</p></form></section>';
+  modal.innerHTML='<section class="assist-caixa" role="dialog" aria-modal="true" aria-labelledby="assist-tit"><header><span class="assist-av">'+luc('sparkles',20)+'</span><div class="assist-tits"><h2 id="assist-tit">Pergunte à IA</h2><div class="assist-sub"><i></i>Conectada a conversas, CRM, estoque e financeiro</div></div><button type="button" class="assist-hbtn" id="assist-limpar" title="Nova conversa" aria-label="Nova conversa" hidden>'+luc('refresh-cw',18)+'</button><button type="button" class="assist-hbtn" id="assist-fechar" aria-label="Fechar">'+luc('x',20)+'</button></header><div id="assist-lista" role="log" aria-live="polite"></div><form id="assist-form"><div class="assist-chips" id="assist-chips" aria-label="Anexos"></div><div class="assist-comp"><button type="button" class="assist-ico" id="assist-anexar" title="Anexar fotos, PDF, documentos ou áudios" aria-label="Anexar arquivo">'+luc('paperclip',19)+'</button><input type="file" id="assist-arquivo" multiple hidden accept="image/*,audio/*,video/*,.pdf,.docx,.xlsx,.xlsm,.pptx,.txt,.csv,.tsv,.md,.json,.xml,.html,.log,.opus,.ogg"><textarea id="assist-texto" rows="1" maxlength="1000" placeholder="Pergunte ou anexe fotos, PDF, documentos e áudios" aria-label="Sua pergunta"></textarea><span class="assist-rec" id="assist-rec" aria-live="polite">● Gravando 0:00</span><button type="button" class="assist-ico" id="assist-mic" title="Gravar pergunta por voz" aria-label="Gravar áudio">'+luc('mic',19)+'</button><button type="submit" id="assist-enviar" aria-label="Enviar" disabled>'+luc('send-horizontal',18)+'</button></div><p class="assist-dica">Enter envia · Shift+Enter quebra linha · Arraste arquivos ou cole imagens (Ctrl+V) · até 6 anexos, 25 MB · A IA consulta e executa ações com sua confirmação.</p></form></section>';
   document.body.append(modal);
   const lista=modal.querySelector('#assist-lista'), form=modal.querySelector('#assist-form'), field=modal.querySelector('#assist-texto'), send=modal.querySelector('#assist-enviar'), limpar=modal.querySelector('#assist-limpar');
   const chips=modal.querySelector('#assist-chips'), fileIn=modal.querySelector('#assist-arquivo'), micBt=modal.querySelector('#assist-mic'), recTxt=modal.querySelector('#assist-rec'), comp=modal.querySelector('.assist-comp'), caixa=modal.querySelector('.assist-caixa');
@@ -10564,6 +10564,34 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       if(accountId!==window.__WA_ACCOUNT_ID){fim('O número foi alterado. Faça a pergunta novamente.','aviso');history=[];return;}
       for(const a of (data.anexos||[]))if(a.texto){const f=document.createElement('div');f.className='assist-fala';f.textContent='🎤 '+(a.tipo==='gravação'?'':a.nome+': ')+'“'+a.texto+(a.texto.length>=400?'…':'')+'”';bolha.append(f);}
       fim(data.answer);
+      if(data.pending_action){
+        const pa=data.pending_action, box=document.createElement('div');
+        box.style.cssText='margin-top:10px;padding:10px 12px;border:1px solid var(--borda);border-radius:10px;background:var(--sel)';
+        const p=document.createElement('p');p.style.cssText='margin:0 0 8px;font-size:13px;font-weight:600';p.textContent=pa.resumo;box.append(p);
+        if(!pa.permitido){
+          const av=document.createElement('p');av.style.cssText='margin:0;font-size:12.5px;color:var(--err-txt,#b91c1c)';av.textContent=pa.motivo_bloqueio||'Sem permissão para executar esta ação.';box.append(av);
+        }else{
+          const bts=document.createElement('div');bts.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+          const okBtn=document.createElement('button');okBtn.type='button';okBtn.className='pill';okBtn.style.cssText='background:var(--verde);color:#fff;border-color:var(--verde)';okBtn.textContent='Confirmar e executar';
+          const noBtn=document.createElement('button');noBtn.type='button';noBtn.className='pill';noBtn.textContent='Cancelar';
+          okBtn.onclick=async()=>{
+            okBtn.disabled=true;noBtn.disabled=true;okBtn.textContent='Executando…';
+            try{
+              const ex=await fetch('/api/gestao/assistente/executar',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Painel':'1'},body:JSON.stringify({action_id:pa.id})});
+              const out=await ex.json();
+              if(!ex.ok||out.success===false)throw Error(out.erro||'Não foi possível executar.');
+              bts.remove();
+              const resP=document.createElement('p');resP.style.cssText='margin:0;font-size:12.5px;color:var(--verde);font-weight:600';resP.textContent='✓ '+(out.message||'Ação executada.');box.append(resP);
+            }catch(e){
+              okBtn.disabled=false;noBtn.disabled=false;okBtn.textContent='Confirmar e executar';
+              const errP=document.createElement('p');errP.style.cssText='margin:6px 0 0;font-size:12.5px;color:var(--err-txt,#b91c1c)';errP.textContent=e.message;box.append(errP);
+            }
+          };
+          noBtn.onclick=()=>{bts.remove();const cP=document.createElement('p');cP.style.cssText='margin:0;font-size:12.5px;color:var(--sub)';cP.textContent='Ação cancelada.';box.append(cP);};
+          bts.append(okBtn,noBtn);box.append(bts);
+        }
+        bolha.append(box);
+      }
       const nomes=enviados.map(a=>a.nome).join(', ');
       history.push({role:'user',text:((question||data.pergunta_transcrita||'')+(nomes?' [anexos: '+nomes+']':'')).slice(0,2000)},{role:'assistant',text:String(data.answer).slice(0,2000)});history=history.slice(-6);
       const falhas=(data.anexos||[]).filter(a=>a.status==='erro');

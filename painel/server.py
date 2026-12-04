@@ -11869,7 +11869,8 @@ _assist_get_original = Handler.do_GET
 
 
 def _assist_post(self):
-    if urlparse(self.path).path != "/api/gestao/assistente":
+    req_path = urlparse(self.path).path
+    if req_path not in ("/api/gestao/assistente", "/api/gestao/assistente/executar"):
         return _assist_post_original(self)
     if not self.portaria(True):
         return
@@ -11884,11 +11885,16 @@ def _assist_post(self):
         data = json.loads(self.rfile.read(size))
         if not isinstance(data, dict):
             raise ValueError("Pergunta inválida.")
+        quem = getattr(_acessos_mod._tl, "quem", None) if "_acessos_mod" in globals() else None
+        if req_path == "/api/gestao/assistente/executar":
+            return self.json(_assist_mod.execute_action(globals(), data, quem=quem))
         if data.get("anexos"):
             return self.json(_assist_anexos.iniciar(globals(), _assist_mod, data, self._token()))
         if size > 20_000:
             raise ValueError("Pergunta inválida.")
-        return self.json(_assist_mod.ask(globals(), data))
+        return self.json(_assist_mod.ask(globals(), data, quem=quem))
+    except PermissionError as exc:
+        return self.json({"success": False, "erro": str(exc)[:180]}, 403)
     except (ValueError, TypeError, KeyError) as exc:
         return self.json({"success": False, "erro": str(exc)[:180]}, 400)
     except ErroEnvio as exc:
