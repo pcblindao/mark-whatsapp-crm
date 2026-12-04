@@ -12166,7 +12166,16 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 .fx-pal-grupo{padding:7px 0;border-top:1px solid var(--borda)}
 .fx-pal-grupo>summary{display:flex;align-items:center;gap:6px;list-style:none;padding:4px;font-size:12px;font-weight:700;color:var(--sub)}
 .fx-pal-grupo>summary svg:last-child{margin-left:auto;transform:rotate(-90deg)}
-.fx-pal-grupo[open]>summary svg:last-child{transform:none}
+.fx-pal-grupo[open]>summary svg:last-child,.fx-pal-categoria[open]>summary svg:last-child{transform:none}
+.fx-pal-categoria{margin:1px 2px;border-radius:7px}
+.fx-pal-categoria>summary{display:flex;align-items:center;gap:7px;min-height:30px;padding:4px 5px;box-sizing:border-box;border-radius:7px;color:var(--texto);font-size:12px;font-weight:550;list-style:none}
+.fx-pal-categoria>summary::-webkit-details-marker{display:none}
+.fx-pal-categoria>summary:hover,.fx-pal-categoria[open]>summary{background:var(--sel)}
+.fx-pal-categoria>summary:focus-visible{outline:2px solid var(--verde);outline-offset:-2px}
+.fx-pal-categoria>summary svg{color:var(--sub);flex:none}
+.fx-pal-categoria>summary svg:last-child{margin-left:auto;transform:rotate(-90deg)}
+.fx-pal-categoria .fx-pal-lista{margin:2px 0 5px 8px;padding-left:4px;border-left:1px solid var(--borda)}
+.fx-texto-confirmacao{white-space:pre-line;line-height:1.5;color:var(--sub);font-size:14px;margin:0 0 18px}
 .fx-pal-lista{display:grid;gap:2px;margin-top:4px}
 .fx-pal-item,.fx-ia-inicio>summary{display:flex;align-items:center;gap:7px;min-height:30px;padding:5px 6px;border:0;border-radius:7px;background:transparent;color:var(--texto);font:inherit;font-size:12px;line-height:1.25;text-align:left;cursor:pointer}
 .fx-pal-item svg,.fx-ia-inicio>summary svg{flex:none;color:var(--sub)}
@@ -12693,7 +12702,9 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
       else if(k === "mover") moverFluxo(f);
       else if(k === "dup"){ try { await post("/api/automacoes", {acao: "duplicar", id: f.id}); await carregar(); FX.proxPor = null; pintar(); toast("Cópia criada (desligada)", "ok"); } catch(err){ toast(err.message, "erro"); } }
       else if(k === "apagar"){
-        if(!confirm(`Apagar o fluxo “${f.nome}”?\n\nNão dá para desfazer.` + (acoesDe(f).some(a => a.tipo === "retorno_orcamento") ? "\nOs retornos que ele já programou serão cancelados." : "") + (f.esperando ? "\nAs execuções esperando para continuar serão canceladas." : ""))) return;
+        if(!(await confirmarFluxo("Apagar fluxo?", `Apagar “${f.nome}” é permanente.`
+          + (acoesDe(f).some(a => a.tipo === "retorno_orcamento") ? "\nOs retornos programados serão cancelados." : "")
+          + (f.esperando ? "\nAs execuções em espera serão canceladas." : ""), "Apagar fluxo"))) return;
         try { await post("/api/automacoes", {acao: "apagar", id: f.id}); await carregar(); FX.proxPor = null; pintar(); toast("Fluxo apagado", "ok"); } catch(err){ toast(err.message, "erro"); } } }; }
   function formularioFluxo(titulo, campos, acao, enviar, montar){
     const dlg = document.createElement("dialog"); dlg.className = "fx-form-dialog fx-pick-fundo";
@@ -12711,7 +12722,22 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
       try { await enviar(new FormData(form)); if(dlg.open) dlg.close(); }
       catch(err){ erro.textContent = err.message; bt.disabled = false; }
     };
-    dlg.showModal(); if(montar) montar(form);
+    dlg.showModal(); if(montar) montar(form); return dlg;
+  }
+  function confirmarFluxo(titulo, texto, acao, cancelar = "Cancelar"){
+    if(document.querySelector(".fx-form-dialog[open]")) return Promise.resolve(false);
+    return new Promise(resolve => {
+      let aceito = false;
+      const dlg = formularioFluxo(titulo, `<p class="fx-texto-confirmacao">${esc(texto)}</p>`, acao,
+        () => { aceito = true; }, form => {
+          const voltar = form.querySelector("[data-sair]");
+          voltar.textContent = cancelar; voltar.focus();
+        });
+      dlg.addEventListener("close", () => resolve(aceito), {once:true});
+    });
+  }
+  function confirmarSaidaFluxo(){
+    return confirmarFluxo("Sair sem salvar?", "As mudanças feitas neste fluxo desde o último salvamento serão descartadas.", "Sair sem salvar", "Continuar editando");
   }
   function editarPasta(acao){
     const pasta = pastaAtual(), remover = acao === "apagar";
@@ -12884,7 +12910,8 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     if(e.target.closest("[data-ag-hist]")){ FX.histFluxo = FX.ag.fl || ""; FX.view = "hist"; pintar(); return; }
     const pb = e.target.closest("[data-pular],[data-desfazer]");
     if(pb){ const x = FX.agd.itens[+(pb.dataset.pular ?? pb.dataset.desfazer)], desf = "desfazer" in pb.dataset;
-      if(!desf && !confirm(`Pular este disparo?\n\n${x.fluxo_nome}\n${cliNome(x)} · ${diaRot(x.dia, isoD(FX.agd.agora))} às ${x.hora}\n\nSó este não acontece; os próximos seguem normais. Dá para desfazer até a hora do disparo.`)) return;
+      if(!desf && !(await confirmarFluxo("Pular este disparo?",
+        `${x.fluxo_nome}\n${cliNome(x)} · ${diaRot(x.dia, isoD(FX.agd.agora))} às ${x.hora}\n\nVocê pode desfazer até o horário previsto para este disparo.`, "Pular disparo"))) return;
       pb.disabled = true;
       try { await post("/api/automacoes", {acao: desf ? "despular" : "pular", fluxo: x.fluxo, chave: x.chave, dia: x.dia, rotulo: (x.fluxo_nome + " · " + cliNome(x) + " · " + x.dia).slice(0, 160)});
         toast(desf ? "Disparo volta a acontecer" : "Disparo pulado", "ok"); await carregarAgenda(); }
@@ -12972,7 +12999,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     const d = document.getElementById("dlg2"), r = d && !celular() ? d.getBoundingClientRect() : null;
     if(r && r.width > 400){ s.style.left = r.left + "px"; s.style.top = r.top + "px"; s.style.width = r.width + "px"; s.style.height = r.height + "px"; }
     else { s.style.left = "0px"; s.style.top = "0px"; s.style.width = "100%"; s.style.height = "100%"; } }
-  function voltar(){ if(FX.sujo && pode() && !confirm("Sair sem salvar as mudanças deste fluxo?")) return false; FX.view = FX.volta || "lista"; FX.proxPor = null; FX.ed = null; FX.marcas = null; pintar(); return true; }
+  async function voltar(){ if(FX.sujo && pode() && !(await confirmarSaidaFluxo())) return false; FX.view = FX.volta || "lista"; FX.proxPor = null; FX.ed = null; FX.marcas = null; pintar(); return true; }
   function mostrarLado(on){ FX.ladoOn = on; const s = sec(); if(!s) return; const l = s.querySelector(".fx-lado"); if(l) l.hidden = !on && !celular();
     s.classList.toggle("lado-on", on || celular()); const b = s.querySelector('[data-fx="lado"]'); if(b) b.setAttribute("aria-pressed", String(on)); }
   function gaveta(aba){ const s = sec(); if(!s) return; const g = s.querySelector(".fx-gaveta"); if(!g) return; FX.gav = aba || "";
@@ -12988,7 +13015,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${(e.passos || []).some(p => p.no) ? `<button type="button" class="pill" data-ver="${k}">${luc("eye", 14)}Ver no desenho</button>` : ""}${e.jid ? `<button type="button" class="pill" data-abrir="${esc(e.jid)}">Abrir conversa</button>` : ""}</div></div></div>`).join("")}</div>`
       : `<div class="fx-vazio">Nenhuma execução deste fluxo ainda.</div>`;
     box.querySelectorAll(".fx-ex > button").forEach(b => b.onclick = () => { const d = b.nextElementSibling; d.hidden = !d.hidden; b.setAttribute("aria-expanded", String(!d.hidden)); });
-    box.querySelectorAll("[data-abrir]").forEach(b => b.onclick = () => { if(FX.sujo && pode() && !confirm("Sair sem salvar as mudanças deste fluxo?")) return; FX.sujo = false; irConversa(b.dataset.abrir); });
+    box.querySelectorAll("[data-abrir]").forEach(b => b.onclick = async () => { if(FX.sujo && pode() && !(await confirmarSaidaFluxo())) return; FX.sujo = false; irConversa(b.dataset.abrir); });
     box.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => { const e = ex[+b.dataset.ver]; FX.marcas = {inicio: {ok: true, det: e.evento}};
       (e.passos || []).forEach(p => { if(p.no) FX.marcas[p.no] = {ok: p.ok, det: p.detalhe}; });
       FX.marcasTit = "Execução de " + quandoTxt(e.quando) + (e.contato ? " · " + e.contato : ""); desenhar(); }); }
@@ -13025,15 +13052,44 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     };
     if(FX.abrirIA) desc.focus();
   }
+  const CATEGORIAS_GATILHOS = [
+    ["Conversas", "message-circle", ["mensagem", "novo_contato", "sem_resposta", "etiqueta"]],
+    ["CRM e vendas", "briefcase", ["etapa_crm", "orcamento"]],
+    ["Financeiro", "wallet", ["comprovante", "vencimento", "vencida", "pagamento"]],
+    ["Horários", "clock", ["horario"]],
+    ["Integrações", "link", ["webhook"]]
+  ];
+  const CATEGORIAS_ACOES = [
+    ["Conversas", "message-circle", ["rascunho", "etiqueta_por", "etiqueta_tirar"]],
+    ["CRM", "briefcase", ["tarefa", "oportunidade", "etapa_crm"]],
+    ["Financeiro", "wallet", ["comprovante_lista"]],
+    ["Painel", "bell", ["aviso"]],
+    ["Integrações", "link", ["webhook"]]
+  ];
+  function categoriasCatalogo(tipos, categorias, item, categoria){
+    const usados = new Set();
+    const html = categorias.map(([nome, ic, chaves]) => {
+      const linhas = chaves.filter(k => Object.hasOwn(tipos, k)).map(k => { usados.add(k); return item(k, tipos[k]); }).join("");
+      return linhas ? categoria(nome, ic, linhas) : "";
+    }).join("");
+    const outras = Object.entries(tipos).filter(([k]) => !usados.has(k)).map(([k, nome]) => item(k, nome)).join("");
+    return html + (outras ? categoria("Outros", "list-checks", outras) : "");
+  }
   function htmlCatalogo(f){
     const item = (grupo, tipo, nome, ic, aviso = false) =>
       `<button type="button" class="fx-pal-item${aviso ? " envia" : ""}" data-pal-grupo="${grupo}" data-pal-tipo="${esc(tipo)}">${luc(ic, 15)}<span>${esc(nome)}</span></button>`;
-    const gatilhos = Object.entries(cat().gatilhos).map(([tipo, nome]) => item("gatilho", tipo, nome, ico(GAT_ICO, tipo))).join("");
-    const acoes = Object.entries(cat().acoes);
-    const envio = cat().acoes_enviam;
-    const acao = ([tipo, nome]) => item("acao", tipo, nome, ico(ACAO_ICO, tipo), envio.includes(tipo));
-    const grupo = (nome, ic, html, aberto = true) =>
-      `<details class="fx-pal-grupo"${aberto ? " open" : ""}><summary>${luc(ic, 14)}${nome}${luc("chevron-down", 13)}</summary><div class="fx-pal-lista">${html}</div></details>`;
+    const categoria = (nome, ic, html) =>
+      `<details class="fx-pal-categoria"><summary>${luc(ic, 14)}${nome}${luc("chevron-down", 12)}</summary><div class="fx-pal-lista">${html}</div></details>`;
+    const grupo = (nome, ic, html) =>
+      `<details class="fx-pal-grupo" open><summary>${luc(ic, 14)}${nome}${luc("chevron-down", 13)}</summary>${html}</details>`;
+    const gatilhos = categoriasCatalogo(cat().gatilhos, CATEGORIAS_GATILHOS,
+      (tipo, nome) => item("gatilho", tipo, nome, ico(GAT_ICO, tipo)), categoria);
+    const envio = cat().acoes_enviam, acoes = Object.entries(cat().acoes);
+    const normais = Object.fromEntries(acoes.filter(([tipo]) => !envio.includes(tipo)));
+    const auto = acoes.filter(([tipo]) => envio.includes(tipo)).map(([tipo, nome]) => item("acao", tipo, nome, ico(ACAO_ICO, tipo), true)).join("");
+    const passos = categoria("Controle do fluxo", "git-branch", item("passo", "se", "Condição", "git-branch") + item("passo", "esperar", "Esperar", "hourglass"));
+    const acoesPorCategoria = categoriasCatalogo(normais, CATEGORIAS_ACOES,
+      (tipo, nome) => item("acao", tipo, nome, ico(ACAO_ICO, tipo)), categoria);
     return `<details class="fx-catalogo"${!celular() || FX.abrirIA ? " open" : ""}>
       <summary class="fx-catalogo-cab">${luc("list-checks", 16)}Gatilhos e ações</summary>
       <div class="fx-pal-corpo">
@@ -13041,9 +13097,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
         ${grupo("Gatilhos", "zap", gatilhos)}
         <span class="fx-pal-destino"></span>
         <select class="fx-pal-ramo" aria-label="Ramo da condição" hidden><option value="sim">Se sim</option><option value="nao">Se não</option></select>
-        ${grupo("Ações", "play", item("passo", "se", "Condição", "git-branch") + item("passo", "esperar", "Esperar", "hourglass")
-          + acoes.filter(([tipo]) => !envio.includes(tipo)).map(acao).join(""))}
-        ${envio.length ? grupo("Envio automático", "triangle-alert", acoes.filter(([tipo]) => envio.includes(tipo)).map(acao).join(""), false) : ""}
+        ${grupo("Ações", "play", passos + acoesPorCategoria + (auto ? categoria("Envio automático", "triangle-alert", auto) : ""))}
       </div>
     </details>`;
   }
@@ -13336,7 +13390,8 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     const fx = fl.nos.find(n => n.tipo === "acao" && n.acao.para === "fixo" && !n.acao.para_jid);
     if(fx){ erro.textContent = "Escolha o contato que recebe no bloco “" + resumoAcao(fx.acao) + "”."; FX.sel = fx.id; desenhar(); pintarLado(); return; }
     const antes = FX.ed.envio && FX.ed.envio.permitido && FX.ed.id;
-    if(fl.envio.permitido && !antes && !confirm("Este fluxo vai mandar mensagens SOZINHO, sem você revisar.\n\nLimites: 1 envio a cada " + fl.envio.por_contato_horas + " h por contato e " + fl.envio.por_hora + " por hora neste fluxo. Tudo fica no histórico.\n\nConfirma a autorização?")) return;
+    if(fl.envio.permitido && !antes && !(await confirmarFluxo("Autorizar envio automático?",
+      `Este fluxo pode enviar mensagens sem revisão.\nLimites: 1 envio a cada ${fl.envio.por_contato_horas} h por contato e ${fl.envio.por_hora} por hora. Os envios ficam no histórico.`, "Autorizar e salvar", "Revisar fluxo"))) return;
     b.disabled = true;
     try { const r = await post("/api/automacoes", {acao: "salvar", fluxo: Object.assign(fl, {confirmo_envio: fl.envio.permitido && !antes}), id: fl.id, pasta_id: FX.ed.pasta_id});
       FX.sujo = false; await carregar(); FX.view = FX.volta || "lista"; FX.ed = null; FX.proxPor = null; pintar(); toast("Fluxo salvo" + (r.fluxo.ativo ? " e ligado" : " (desligado)"), "ok");
