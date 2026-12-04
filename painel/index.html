@@ -12161,7 +12161,13 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 .fx-ia-inicio label,.fx-ia-inicio .fx-ia-exemplos,.fx-ia-inicio .fx-erro{grid-column:1/-1}
 .fx-ia-inicio textarea{box-sizing:border-box;width:100%;resize:vertical;min-height:64px}.fx-ia-inicio button[type=submit]{align-self:end}
 .fx-ia-exemplos{display:flex;gap:6px;flex-wrap:wrap}
-@media(max-width:700px){.fx-inventario h2{font-size:19px}.fx-inventario-acoes{width:100%}.fx-ia-inicio form{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+  .fx-inventario h2{font-size:19px}
+  .fx-inventario-acoes{position:relative;width:100%}
+  .fx-criar{position:static}
+  .fx-criar-menu{top:calc(100% + 6px)}
+  .fx-ia-inicio form{grid-template-columns:minmax(0,1fr)}
+}
 .fx-fluxos{overflow:hidden;border:1px solid var(--borda);border-radius:14px;background:var(--painel)}
 .fx-barra{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
 .fx-fluxos>.fx-barra{margin:0;padding:14px 16px;border-bottom:1px solid var(--borda)}
