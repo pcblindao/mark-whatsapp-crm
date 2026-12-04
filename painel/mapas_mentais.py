@@ -17,6 +17,7 @@ from urllib.parse import parse_qs, urlsplit
 MAX_CORPO = 8 * 1024 * 1024
 MAX_IMAGEM = 2 * 1024 * 1024
 MAX_ARMAZENADO = 80 * 1024 * 1024
+MAX_TEXTO_ITEM = 12000
 CORES = ('verde', 'azul', 'lilas', 'laranja', 'rosa', 'cinza')
 PREENCHIMENTOS = ('paleta', 'transparente', 'personalizado')
 COR_HEX = re.compile(r'#[0-9a-fA-F]{6}')
@@ -210,7 +211,7 @@ def validar_mapa(d):
         tamanho_icone = n.get('tamanho_icone', 0)
         if type(tamanho_icone) is not int or (tamanho_icone != 0 and not 21 <= tamanho_icone <= 280):
             raise ValueError('Tamanho do ícone inválido.')
-        titulo_no = texto(n.get('titulo', ''), 160, 'O tópico')
+        titulo_no = texto(n.get('titulo', ''), MAX_TEXTO_ITEM, 'O texto do item')
         if not titulo_no and not (livre and not topico_solto and forma not in ('nota', 'texto', 'imagem', 'capsula', 'pontilhado')):
             titulo_no = 'Tópico sem título'
         limpos[id_] = dict(id=id_, pai=pai, x=round(x, 1), y=round(y, 1), cor=cor, forma=forma, situacao=situacao, link=link,
@@ -337,7 +338,13 @@ def contexto_chat(mapa, selecionados):
     selecao = list(dict.fromkeys(i for i in selecionados if i in ids))
     destaques = set(selecao)
     notas, restante, parcial = {}, 12000, False
+    titulos, restante_texto, textos_parciais = {}, 12000, False
     for n in sorted(mapa['nos'], key=lambda n: (n['id'] not in destaques, n['pai'] is not None)):
+        titulo = n['titulo']
+        limite_texto = min(3000, 160 + restante_texto) if n['id'] in destaques else 160
+        titulos[n['id']] = titulo[:limite_texto]
+        restante_texto -= max(0, len(titulos[n['id']]) - 160)
+        textos_parciais |= len(titulo) > limite_texto
         nota = n.get('nota', '')
         limite = min(restante, 3000 if n['id'] in destaques else 650)
         if nota:
@@ -346,7 +353,7 @@ def contexto_chat(mapa, selecionados):
             restante -= min(len(nota), limite)
     topicos = []
     for n in mapa['nos']:
-        dado = {k: n[k] for k in ('id', 'pai', 'titulo')}
+        dado = dict(id=n['id'], pai=n['pai'], titulo=titulos[n['id']])
         if notas.get(n['id']):
             dado['nota'] = notas[n['id']]
         if n.get('situacao'):
@@ -357,6 +364,7 @@ def contexto_chat(mapa, selecionados):
         topicos.append(dado)
     conexoes = sorted(mapa['ligacoes'], key=lambda l: l['a'] not in destaques and l['b'] not in destaques)
     return dict(titulo=mapa['titulo'], selecionados=selecao, topicos=topicos, anotacoes_parciais=parcial,
+                textos_parciais=textos_parciais,
                 conexoes=[{k: l[k] for k in ('a', 'b', 'rotulo')} for l in conexoes[:90]],
                 conexoes_parciais=len(conexoes) > 90)
 

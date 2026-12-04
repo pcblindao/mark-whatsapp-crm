@@ -314,6 +314,19 @@ class TestMapasMentais(unittest.TestCase):
         self.assertEqual(turnos[-1]['resposta'], 'Última resposta')
         self.assertEqual(mapas.obter('p:1', atual['id'])['revisao'], atual['revisao'])
 
+    def test_proposta_longa_na_forma_preserva_texto_e_paragrafos(self):
+        proposta = 'Proposta comercial\n\n' + ('Integração e implantação do CRM.\n' * 70) + '\nAceite e assinatura ✅'
+        forma = dict(id='forma', pai='centro', titulo=proposta, x=400, y=20,
+                     forma='quadrado', livre=True, largura=600, altura=500)
+        mapa = dict(self.mapa, nos=[*self.mapa['nos'], forma])
+        novo = self.mapas.alterar('dono', dict(acao='salvar', mapa=mapa))
+        reaberto = MapasMentais(self.mapas.arquivo).obter('dono', novo['id'])
+        self.assertEqual(reaberto['nos'][-1]['titulo'], proposta)
+        forma['titulo'] = 'a' * 12001
+        with self.assertRaisesRegex(ValueError, '12000 caracteres'):
+            self.mapas.alterar('dono', dict(acao='salvar', mapa=mapa, **novo))
+        self.assertEqual(self.mapas.obter('dono', novo['id'])['nos'][-1]['titulo'], proposta)
+
     def test_texto_forma_e_link_sao_preservados(self):
         estilos = dict(forma='elipse', fonte='serifa', tamanho=26, alinhar='centro', negrito=False,
                        italico=True, situacao='andamento', link='https://example.com/referencia')

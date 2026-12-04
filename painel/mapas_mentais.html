@@ -76,7 +76,7 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
 .no.geometrica .contorno{z-index:-1}.no.nota{background:color-mix(in srgb,var(--no-cor) 19%,var(--painel));border:0;border-radius:4px;padding:14px;min-height:106px}
 .no.texto,.no.imagem{background:transparent;border:0;box-shadow:none;padding:4px;min-height:24px}.no.texto .no-titulo{color:var(--texto-personalizado,var(--no-cor))}
 .no.imagem img{height:auto;max-height:560px;object-fit:contain}.no.imagem.preencher img{aspect-ratio:1;object-fit:cover}.no.imagem:has(img) .no-titulo{display:none}
-.no[data-livre=true] .no-titulo{white-space:pre-wrap}
+.no .no-titulo{white-space:pre-wrap;min-width:0}
 #mapa-nome{width:clamp(124px,16vw,218px);min-width:110px;flex:none}
 .no{--contorno-no:#17191b;--selecionado-no:#1675d1;border:1px solid var(--contorno-no);line-height:1.4}
 .no.raiz{border:2px solid var(--contorno-no)}
@@ -310,7 +310,7 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
       <div class="linha" style="justify-content:space-between;margin-top:0"><h2>Detalhes do tópico</h2><button class="painel-fechar" data-painel="inspetor">Fechar</button></div>
       <p id="inspetor-vazio" class="instrucao">Selecione um tópico para ver seus detalhes.</p>
       <div id="campos" hidden>
-        <label class="campo">Tópico <input id="n-titulo" maxlength="160"></label>
+        <label class="campo">Texto do item <textarea id="n-titulo" rows="3"></textarea></label>
         <label class="campo">Anotações <textarea id="n-nota" maxlength="3000" rows="3" readonly></textarea></label><button type="button" class="edita" id="n-nota-editar">Editar anotação</button>
         <label class="campo edita">Situação<select id="n-situacao"><option value="">Sem situação</option><option value="pendente">Pendente</option><option value="andamento">Em andamento</option><option value="concluido">Concluído</option></select></label>
         <label class="campo edita">Link relacionado<input id="n-link" type="url" maxlength="500" placeholder="https://"></label>
@@ -375,7 +375,10 @@ const formaLivre=n=>n.livre&&!n.topico_solto&&Object.hasOwn(formas,n.forma);
 const hexForma = valor => typeof valor==='string'&&/^#[0-9a-f]{6}$/i.test(valor);
 const fundoEscolhido = n => n.preenchimento==='transparente' ? 'transparent' :
   n.preenchimento==='personalizado'&&hexForma(n.cor_personalizada) ? n.cor_personalizada : '';
-const rotuloNo=n=>n.titulo||nomesFormas[n.forma]||'Tópico sem título';
+const rotuloNo=n=>{
+  const primeiras=[...n.titulo.split('\n',1)[0]];
+  return (primeiras.length>160?primeiras.slice(0,160).join('')+'…':primeiras.join(''))||nomesFormas[n.forma]||'Tópico sem título';
+};
 const icones={
   cursor:'M4 3l16 9-7 1-3 7z',mao:'M8 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-6 6h-2c-3 0-5-2-7-5l-2-3c-1-2 1-3 2-2l3 3',
   caneta:'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4',nota:'M4 4h16v11l-5 5H4zM15 20v-5h5',ramo:'M4 5h5v5H4zM15 14h5v5h-5zM7 10v7h8',
@@ -859,15 +862,15 @@ function renderInspector() {
   const f=$('n-pai'); f.replaceChildren(); $('pai-campo').hidden=!n.pai;
   if(n.pai) {
     const fora=descendentes(n.id);
-    for(const p of nos()) if(!fora.has(p.id)) f.add(new Option(p.titulo,p.id,p.id===n.pai,p.id===n.pai));
+    for(const p of nos()) if(!fora.has(p.id)) f.add(new Option(rotuloNo(p),p.id,p.id===n.pai,p.id===n.pai));
   }
   const img=$('n-preview');img.hidden=$('n-sem-imagem').hidden=!n.imagem;
   if(n.imagem){if(img.getAttribute('src')!==n.imagem) img.src=n.imagem;}else img.removeAttribute('src');
   const l=$('n-ligacoes');l.replaceChildren();
   for(const link of dados.mapa.ligacoes.filter(i=>i.a===n.id||i.b===n.id)){
     const outro=no(link.a===n.id?link.b:link.a), row=document.createElement('div');row.className='linha';
-    if(dados.leitura){const s=document.createElement('small');s.textContent=`↔ ${outro.titulo}${link.rotulo?' · '+link.rotulo:''}`;row.append(s);}
-    else row.append(botao(`↔ ${outro.titulo}${link.rotulo?' · '+link.rotulo:''}`,()=>editarConexao(link)),
+    if(dados.leitura){const s=document.createElement('small');s.textContent=`↔ ${rotuloNo(outro)}${link.rotulo?' · '+link.rotulo:''}`;row.append(s);}
+    else row.append(botao(`↔ ${rotuloNo(outro)}${link.rotulo?' · '+link.rotulo:''}`,()=>editarConexao(link)),
       botao('×',()=>mudar(()=>{dados.mapa.ligacoes=dados.mapa.ligacoes.filter(x=>x!==link);})));
     l.append(row);
   }
@@ -1500,12 +1503,12 @@ function editarTexto(n){
   bloco.dataset.editando='';bloco.tabIndex=-1;
   for(const attr of ['role','aria-pressed','aria-label'])bloco.removeAttribute(attr);
   campoTexto.textContent=n.titulo;campoTexto.contentEditable='plaintext-only';
-  campoTexto.setAttribute('role','textbox');campoTexto.setAttribute('aria-label','Texto do item');campoTexto.setAttribute('aria-multiline',String(!!n.livre));
+  campoTexto.setAttribute('role','textbox');campoTexto.setAttribute('aria-label','Texto do item');campoTexto.setAttribute('aria-multiline','true');
   campoTexto.addEventListener('blur',()=>finalizarTexto(),{once:true});
   campoTexto.oninput=()=>{desenharLinhas();desenharMini();};
   campoTexto.onkeydown=e=>{
     if(e.isComposing)return;
-    if(e.key==='Escape'||(e.key==='Enter'&&!(n.livre&&e.shiftKey))){
+    if(e.key==='Escape'||(e.key==='Enter'&&!e.shiftKey)){
       e.preventDefault();e.stopPropagation();finalizarTexto(e.key!=='Escape');bloco.focus();
     }
   };
@@ -1518,9 +1521,7 @@ function finalizarTexto(aplicar=true){
   edicaoTexto=null;delete bloco.dataset.editando;
   bloco.tabIndex=0;bloco.setAttribute('role','button');bloco.estrutura=null;
   if(!n||!podeEditar())return;
-  let titulo=campoTexto.innerText.trim();
-  if(!n.livre)titulo=titulo.replace(/\s*\n\s*/g,' ');
-  titulo=[...titulo].slice(0,160).join('')||(formaLivre(n)?'':'Tópico sem título');
+  const titulo=campoTexto.innerText.trim()||(formaLivre(n)?'':'Tópico sem título');
   if(aplicar&&titulo!==n.titulo)mudar(()=>n.titulo=titulo);
   else desenhar();
 }
@@ -1742,7 +1743,7 @@ function excluirRamo(){
   const n=ativo(); if(!n?.pai||!podeEditar())return;
   const grupo=new Set(), pontos=selecionados.size?[...selecionados]:[n.id];
   for(const id of pontos)if(no(id)?.pai)for(const x of descendentes(id))grupo.add(x);
-  pergunta('Excluir ramo?',`Serão removidos ${grupo.size} tópico(s) e as conexões do ramo “${n.titulo}”.`,()=>mudar(()=>{
+  pergunta('Excluir ramo?',`Serão removidos ${grupo.size} tópico(s) e as conexões do ramo “${rotuloNo(n)}”.`,()=>mudar(()=>{
     dados.mapa.nos=dados.mapa.nos.filter(o=>!grupo.has(o.id));
     dados.mapa.ligacoes=dados.mapa.ligacoes.filter(l=>!grupo.has(l.a)&&!grupo.has(l.b));
     dados.ativo=no(n.pai)?.id||central().id;selecionados.clear();
@@ -1791,7 +1792,9 @@ function roteiroMd(){
   const saida=['# '+markdown(dados.mapa.titulo),''];
   function listarNo(n,nivel){
     const esp='  '.repeat(nivel);
-    saida.push(`${esp}- ${n.icone?n.icone+' ':''}${markdown(n.titulo)}`);
+    const [primeira,...restante]=n.titulo.split('\n');
+    saida.push(`${esp}- ${n.icone?n.icone+' ':''}${markdown(primeira)}`);
+    for(const linha of restante)saida.push(linha?`${esp}  ${markdown(linha)}`:'');
     if(situacoes[n.situacao])saida.push(`${esp}  - ${situacoes[n.situacao]}`);
     if(n.link)saida.push(`${esp}  - <${n.link.replace(/[<>]/g,ch=>encodeURIComponent(ch))}>`);
     if(n.nota)for(const l of n.nota.split('\n').map(line=>line.trim()).filter(Boolean))saida.push(`${esp}  - ${markdown(l)}`);
@@ -1802,6 +1805,9 @@ function roteiroMd(){
   return saida.join('\n')+'\n';
 }
 function linhasTexto(texto, ctx, maximo){
+  return texto.split('\n').flatMap(linha=>quebrarLinha(linha,ctx,maximo));
+}
+function quebrarLinha(texto, ctx, maximo){
   const linhas=[];let atual='';
   for(const palavra of texto.split(/\s+/)){
     if(atual&&ctx.measureText(atual+' '+palavra).width>maximo){linhas.push(atual);atual='';}
@@ -1812,7 +1818,7 @@ function linhasTexto(texto, ctx, maximo){
     atual+=' ';
   }
   if(atual.trim())linhas.push(atual.trim());
-  return linhas;
+  return linhas.length?linhas:[''];
 }
 function mapaSvg(){
   const lista=visiveis(), b=limites(lista), folga=30;
@@ -1824,7 +1830,7 @@ function mapaSvg(){
     const e=elementos.get(n.id),cw=e.offsetWidth,ch=e.offsetHeight,t=tipografia(n),passo=t.tamanho*1.22;
     ctx.font=`${t.estilo} ${t.peso} ${t.tamanho}px ${t.fonte}`;
     const titulo=(n.icone?n.icone+' ':'')+n.titulo;
-    const linhas=titulo.split('\n').flatMap(l=>linhasTexto(l,ctx,cw-(geometricas.has(n.forma)?74:n.forma==='elipse'?46:39)));
+    const linhas=linhasTexto(titulo,ctx,cw-(geometricas.has(n.forma)?74:n.forma==='elipse'?46:39));
     const [tx,anchor]=t.alinhar==='center'?[cw/2,'middle']:t.alinhar==='right'?[cw-22,'end']:[n.forma==='elipse'?22:14,'start'];
     const centroVertical=ch/2-(linhas.length-1)*passo/2+t.tamanho*.35;
     const yTexto=n.imagem ? 11+t.tamanho : centroVertical;
@@ -2200,6 +2206,7 @@ document.addEventListener('paste',e=>{
   const arquivo=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));
   if(arquivo){e.preventDefault();anexar(arquivo,dados.ativo||p);return;}
   const link=e.clipboardData.getData('text/plain').trim();
+  const n=ativo();
   if(link&&urlValida(link)){
     e.preventDefault();
     if(ativo())mudar(()=>ativo().link=link);
@@ -2207,6 +2214,10 @@ document.addEventListener('paste',e=>{
     estado('Link adicionado');
   }
   else if(copiaRamos&&e.clipboardData.getData('application/x-mark-mapa')==='ramo'){e.preventDefault();colarRamos();}
+  else if(link&&modo==='selecionar'&&selecionados.size<=1&&n&&!n.titulo&&!n.travado&&formaLivre(n)&&e.target.closest('#visor')){
+    e.preventDefault();
+    mudar(()=>n.titulo=link.replace(/\r\n?/g,'\n'));
+  }
 });
 document.addEventListener('copy',e=>{
   if(!podeEditar()||!ativo()||!e.target.matches('#visor,[data-no]'))return;
@@ -2331,7 +2342,7 @@ for(const k of ['titulo','cor','forma','icone','pai','situacao','link','fonte','
   const alvo=e.target,v=alvo.value.trim();
   if(k==='link'&&v&&!urlValida(v)){aviso('Cole um endereço começando com https:// ou http://.');alvo.value=n.link||'';return;}
   if(k==='tamanho'&&!alvo.validity.valid){aviso('Use um tamanho entre 10 e 36 px.');alvo.value=tipografia(n).tamanho;return;}
-  const valor=k==='tamanho'?Number(v||tipografia(n).tamanho):k==='titulo'?(v||'Tópico sem título'):v;
+  const valor=k==='tamanho'?Number(v||tipografia(n).tamanho):k==='titulo'?(v||(formaLivre(n)?'':'Tópico sem título')):v;
   const atual = k==='alinhar' ? alinhamentoNo(n) : n[k];
   if(valor!==atual){
     aviso();mudar(()=>{
