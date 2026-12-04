@@ -26,6 +26,16 @@
 .crm-op-sec label{min-width:0}.crm-op-sec :is(input,select,textarea){width:100%}
 .crm-op-sec [hidden]{display:none!important}
 .crm-op-sub{display:flex;justify-content:flex-end;margin-top:12px}
+.crm-op-tabs{display:flex;gap:6px;margin-bottom:14px;overflow-x:auto;padding:2px 2px 5px}
+.crm-op-tabs button{border:1px solid transparent;background:transparent;color:var(--sub);font:inherit;font-size:13px;font-weight:650;padding:7px 10px;border-radius:8px;white-space:nowrap}
+.crm-op-tabs button[aria-selected=true]{background:color-mix(in srgb,var(--verde) 12%,var(--painel));color:var(--ok-txt);border-color:color-mix(in srgb,var(--verde) 24%,var(--borda))}
+.crm-op-tabs button:focus-visible{outline:2px solid var(--verde)}
+.crm-op-pane{max-height:min(52vh,440px);overflow:auto;padding:2px;scrollbar-gutter:stable}
+.crm-op-sec[hidden],.crm-op-pane [hidden]{display:none!important}
+.crm-op-pane>.crm-op-sec{margin:0}
+.crm-card-tarefas{list-style:none;margin:12px 0 0;padding:0}
+.crm-card-tarefas li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--borda)}
+.crm-card-tarefas li small{display:block;color:var(--sub);margin-top:3px}
 .crm-op-reason .btn{justify-self:start}
 </style></head><body><div class="shell"><aside><div><h1>Mark<br>WhatsApp CRM</h1><small>Seu relacionamento, organizado.</small></div><nav id="nav"></nav><div><a href="/">← Voltar ao WhatsApp</a><select id="crm-theme" class="theme-picker" aria-label="Tema"><option value="auto">Tema automático</option><option value="claro">Tema claro</option><option value="escuro">Tema escuro</option></select></div></aside><main><header><div><h2 id="page-title"></h2><p id="subtitle"></p></div><div class="actions" id="actions"></div></header><div id="notice" role="status"></div><div class="filters" id="filters"></div><div id="content"></div><footer>Criado por Marcos Roberto · Mark WhatsApp CRM</footer></main></div><dialog id="modal"><header><h2 id="modal-title"></h2><button class="btn" id="close" aria-label="Fechar">✕</button></header><div id="modal-body"></div></dialog><div class="print" id="print"></div><input hidden type="file" id="import-file" accept=".csv,text/csv"><div id="toast" class="toast" hidden role="status"></div>
 <script>
@@ -98,7 +108,33 @@ function cardOportunidade(o,tipo){
       ${subtitulo ? `<p>${esc(subtitulo)}</p>` : ""}</div>${avatarCard(c,titulo)}</div>
     <div class="crm-card-value"><span class="money">${money(o.valor_centavos)}</span>${o.previsao ? `<small>Previsão ${date(o.previsao)}</small>` : ""}</div>
     <p>${esc(o.responsavel || "Sem responsável")}</p>
-    <div class="crm-card-actions">${btn("Editar / mover","edit",o.id)}${wa(c)}</div></article>`;
+    <div class="crm-card-actions">${btn("Editar / mover","edit",o.id)}${c?.jid ? btn("Conversa","conversation",c.id) : ""}${c ? btn("Tarefas","card-tarefas",c.id) : ""}</div></article>`;
+}
+function tarefasDoCard(id){
+  const c=client(id);
+  if(!c)return;
+  const tarefas=active("tarefas").filter(t=>t.cliente_id===id)
+    .sort((a,b)=>Number(a.concluida)-Number(b.concluida)||(a.prazo||"9999").localeCompare(b.prazo||"9999"));
+  $("#modal-title").textContent="Tarefas · "+c.nome;
+  $("#modal-body").innerHTML=`<div class="dialog-body"><div class="actions">${btn("+ Nova tarefa","client-task",id,"primary")}</div>
+    ${tarefas.length?`<ul class="crm-card-tarefas">${tarefas.map(t=>`<li><div><b>${esc(t.titulo)}</b>
+      <small>${t.concluida?"Concluída":"Pendente"}${t.prazo?" · "+date(t.prazo):""}</small></div><div class="actions">
+      ${btn("Editar","card-tarefa-editar",t.id)}${btn(t.concluida?"Reabrir":"Concluir","card-tarefa-alternar",t.id)}</div></li>`).join("")}</ul>`:
+      '<p class="note">Nenhuma tarefa para este cliente.</p>'}<p class="error" data-tarefas-erro role="alert"></p></div>`;
+  if(!$("#modal").open)$("#modal").showModal();
+}
+async function alternarTarefaDoCard(id,botao){
+  const tarefa=active("tarefas").find(t=>t.id===id);
+  if(!tarefa || botao.disabled)return;
+  const erro=botao.closest(".dialog-body").querySelector("[data-tarefas-erro]");
+  botao.disabled=true;erro.textContent="";
+  try{
+    await api({entidade:"tarefas",id,versao:tarefa.atualizado,concluida:tarefa.concluida?0:1});
+    await refresh();
+    if(erro.isConnected && $("#modal").open)tarefasDoCard(tarefa.cliente_id);
+    toast(tarefa.concluida?"Tarefa reaberta":"Tarefa concluída");
+  }catch(e){erro.textContent=e.message;}
+  finally{botao.disabled=false;}
 }
 function empty(){return '<div class="empty"><h3>Nenhum registro por aqui</h3><p>Crie um registro ou ajuste os filtros para começar.</p></div>';}
 function table(headers,rows){return `<div class="table-wrap"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
@@ -140,6 +176,32 @@ function configurarContatoDaOportunidade(form){
   };
   return ()=>clienteInicial;
 }
+function navegarEdicaoOportunidade(form){
+  const abas=[...form.querySelectorAll("[data-op-aba]")], paineis=[...form.querySelectorAll("[data-op-painel]")];
+  const area=form.querySelector(".crm-op-pane");
+  const selecionar=(id,focar=false)=>{
+    for(const aba of abas){
+      const ativa=aba.dataset.opAba===id;aba.tabIndex=ativa?0:-1;aba.setAttribute("aria-selected",String(ativa));
+      if(ativa&&focar)aba.focus();
+    }
+    for(const painel of paineis)painel.hidden=painel.dataset.opPainel!==id;
+    area.scrollTop=0;
+  };
+  abas.forEach((aba,i)=>{
+    aba.onclick=()=>selecionar(aba.dataset.opAba);
+    aba.onkeydown=e=>{
+      const delta=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;
+      if(!delta)return;
+      e.preventDefault();selecionar(abas[(i+delta+abas.length)%abas.length].dataset.opAba,true);
+    };
+  });
+  let invalido=false;
+  form.addEventListener("invalid",e=>{
+    const painel=e.target.closest("[data-op-painel]");
+    if(!painel||invalido)return;
+    invalido=true;selecionar(painel.dataset.opPainel);queueMicrotask(()=>{invalido=false;});
+  },true);
+}
 function openEditor(t,o={}){
   if(t==="produtos"&&o.id&&!o.tipo_item)o={...o,tipo_item:"product"};
   if(t==="propostas"&&!o.id){
@@ -159,13 +221,22 @@ function openEditor(t,o={}){
       ${k.endsWith("_centavos")?'min="0" step="0.01"':""} value="${esc(k.endsWith("_centavos")?(Number(v)||0)/100:v)}">`;
     return `<label class="${["notas","descricao","jid"].includes(k)?"wide":""}">${names[k]}${input}</label>`;
   }
-  const htmlCampos=fields[t].filter(k=>(k!=="funil_id"||multi())&&(!opp||k!=="cliente_id")).map(campo).join("")+customFields(t,o);
-  const secoes=opp?`<fieldset class="crm-op-sec"><legend>Cliente</legend><div class="fields">${campo("cliente_id")}
-      <label>E-mail<input name="email_cliente" type="email" maxlength="254"></label>
-      <label>WhatsApp<input name="whatsapp_cliente" type="tel" maxlength="40"></label></div>
-      <div class="crm-op-sub"><button type="button" class="btn small" data-ficha-vinculada>Ficha do cliente</button></div></fieldset>
-      <fieldset class="crm-op-sec"><legend>Oportunidade</legend><div class="fields">${htmlCampos}</div></fieldset>`:
-      `<div class="fields">${htmlCampos}</div>`;
+  const htmlCampos=fields[t].filter(k=>(k!=="funil_id"||multi())&&(!opp||!["cliente_id","notas"].includes(k))).map(campo).join("");
+  const extras=customFields(t,o);
+  const paginas=opp?[
+    ["cliente","Cliente",`${campo("cliente_id")}<label>E-mail<input name="email_cliente" type="email" maxlength="254"></label>
+      <label>WhatsApp<input name="whatsapp_cliente" type="tel" maxlength="40"></label>
+      <div class="crm-op-sub"><button type="button" class="btn small" data-ficha-vinculada>Ficha do cliente</button></div>`],
+    ["oportunidade","Oportunidade",htmlCampos],
+    ["notas","Anotações",campo("notas")],
+    ...(extras?[["campos","Campos personalizados",extras]]:[])
+  ]:[];
+  const secoes=opp?`<div class="crm-op-tabs" role="tablist" aria-label="Seções da oportunidade">
+    ${paginas.map(([id,nome],i)=>`<button type="button" role="tab" id="crm-aba-${id}" data-op-aba="${id}"
+      aria-controls="crm-pane-${id}" aria-selected="${i===0}" tabindex="${i===0?0:-1}">${nome}</button>`).join("")}</div>
+    <div class="crm-op-pane">${paginas.map(([id,nome,html],i)=>`<fieldset class="crm-op-sec" role="tabpanel" id="crm-pane-${id}" data-op-painel="${id}"
+      aria-labelledby="crm-aba-${id}"${i===0?"":" hidden"}><legend>${nome}</legend><div class="fields">${html}</div></fieldset>`).join("")}</div>`:
+    `<div class="fields">${htmlCampos}${extras}</div>`;
   $("#modal-body").innerHTML=`<form id="edit-form">${secoes}<datalist id="owners">${active("equipe").map(x=>`<option value="${esc(x.nome)}">`).join("")}</datalist>
     ${t==="propostas"?`<h3>Itens da proposta</h3><p class="note">Descrição · Quantidade · Valor unitário</p><div id="items"></div><div class="actions">${btn("+ Item","add-item")}<select id="catalog"><option value="">Adicionar do catálogo…</option>${active("produtos").map(x=>`<option value="${esc(x.id)}">${esc(x.nome)} · ${money(x.valor_centavos)}</option>`).join("")}</select></div><p id="proposal-total"></p>`:""}
     <p class="error" id="form-error" role="alert"></p><div class="footer"><button type="button" class="btn" id="cancel">Cancelar</button><button class="btn primary" id="save">Salvar</button></div></form>`;
@@ -176,6 +247,7 @@ function openEditor(t,o={}){
     form.oninput=proposalTotal;proposalTotal();
   }
   const clienteInicial=opp?configurarContatoDaOportunidade(form):null;
+  if(opp)navegarEdicaoOportunidade(form);
   if(opp){
     if(form.elements.funil_id)form.elements.funil_id.onchange=()=>{
       const f=fnById(form.elements.funil_id.value),ab=f.etapas.find(x=>x.tipo==="aberta")||f.etapas[0];
@@ -217,7 +289,7 @@ async function showContacts(){const r=await api(null,'/api/crm/contatos');contac
 function exportCSV(){const list=rows(page).map(x=>({...x}));if(!list.length)return toast('Nenhum registro para exportar');const keys=Object.keys(list[0]).filter(k=>!['itens','extras'].includes(k));for(const f of data.config.campos.filter(f=>f.entidade===page&&f.ativo)){const col='Campo: '+f.nome+' ('+f.id+')';keys.push(col);for(const x of list)x[col]=x.extras?.[f.id]??'';}const cell=v=>'"'+String(v??'').replace(/^[=+@\-\t\r]/,"'$&").replace(/"/g,'""')+'"';const text=[keys,...list.map(x=>keys.map(k=>x[k]))].map(r=>r.map(cell).join(';')).join('\r\n');const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='mark-crm-'+page+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function parseCSV(s){s=s.replace(/^\ufeff/,'');const sep=s.split(/\r?\n/)[0].includes(';')?';':',';let rows=[],row=[],v='',quoted=false;for(let i=0;i<s.length;i++){const c=s[i];if(c==='"'){if(quoted&&s[i+1]==='"'){v+='"';i++;}else quoted=!quoted;}else if(c===sep&&!quoted){row.push(v);v='';}else if(c==='\n'&&!quoted){row.push(v.replace(/\r$/,''));rows.push(row);row=[];v='';}else v+=c;}if(quoted)throw Error('CSV com aspas incompletas');if(v||row.length){row.push(v.replace(/\r$/,''));rows.push(row);}return rows.filter(r=>r.some(Boolean));}
 $('#import-file').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>1000000)throw Error('Limite de importação: 1 MB');const all=parseCSV(await file.text()),head=all.shift()?.map(x=>x.trim().toLowerCase());if(!head?.includes('nome'))throw Error('O CSV precisa da coluna nome. Opcionais: telefone, email, empresa, origem, responsavel, notas.');if(all.length>200)throw Error('Importe até 200 clientes por vez');const records=all.map(r=>Object.fromEntries(head.map((k,i)=>[k,r[i]||'']))).filter(r=>r.nome);if(!confirm(`Importar ${records.length} clientes? Números e e-mails já cadastrados serão ignorados.`))return;let saved=0,skipped=0;const known=[...active('clientes')];for(const r of records){if(known.some(c=>(r.telefone&&c.telefone.replace(/\D/g,'')===r.telefone.replace(/\D/g,''))||(r.email&&c.email.toLowerCase()===r.email.toLowerCase()))){skipped++;continue;}const d={entidade:'clientes'};for(const k of ['nome','telefone','email','empresa','origem','responsavel','notas'])d[k]=r[k]||'';try{await api(d);known.push(d);saved++;}catch(err){await refresh();throw Error(`Importação parcial: ${saved} salvos, ${skipped} ignorados. Falha em ${r.nome}: ${err.message}`);}}await refresh();toast(`${saved} clientes importados; ${skipped} ignorados.`);}catch(err){$('#notice').className='error';$('#notice').textContent=err.message;}finally{e.target.value='';}};
-document.addEventListener('click',async e=>{const p=e.target.closest('[data-page]');if(p){page=p.dataset.page;location.hash=page;query=owner=status='';archived=false;render();return;}const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id,o=(data[page]||[]).find(x=>x.id===id);try{if(a==='new')openEditor(page);else if(a==='edit')openEditor(page,o);else if(a==='refresh')await refresh();else if(a==='export')exportCSV();else if(a==='import')$('#import-file').click();else if(a==='contacts')await showContacts();else if(a==='contact'){const c=contacts.find(x=>x.jid===id),existing=active('clientes').find(x=>x.jid===id);openEditor('clientes',existing||{nome:c.nome,telefone:c.telefone,jid:c.jid});}else if(a==='archive'&&confirm('Arquivar este registro? Você poderá restaurá-lo usando o filtro Arquivados.'))await saveAction({entidade:page,id,acao:'arquivar',versao:o.atualizado});else if(a==='restore')await saveAction({entidade:page,id,acao:'restaurar',versao:o.atualizado});else if(a==='complete'){const t=data.tarefas.find(x=>x.id===id);await saveAction({entidade:'tarefas',id,versao:t.atualizado,concluida:t.concluida?0:1});}else if(a==='conversation')await openConversation(id);else if(a==='profile')profile(id);else if(a.startsWith('client-')){const t={'client-op':'oportunidades','client-task':'tarefas','client-activity':'atividades','client-proposal':'propostas'}[a];openEditor(t,{cliente_id:id});}else if(a==='proposal')proposal(id);else if(a==='print')window.print();else if(a==='convert'){const p=data.propostas.find(x=>x.id===id);openEditor('oportunidades',{titulo:p.titulo,cliente_id:p.cliente_id,funil_id:data.funil_padrao,valor_centavos:p.total_centavos,etapa:p.status==='Aceita'?data.config.etapas.find(e=>e.tipo==='ganho').nome:data.config.etapas.find(e=>e.tipo==='aberta').nome,notas:'Proposta: '+p.id});}else if(a==='add-item')addItem();else if(a==='remove-item'){b.closest('.item').remove();proposalTotal();}}catch(err){$('#notice').className='error';$('#notice').textContent=err.message;}});
+document.addEventListener('click',async e=>{const p=e.target.closest('[data-page]');if(p){page=p.dataset.page;location.hash=page;query=owner=status='';archived=false;render();return;}const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id,o=(data[page]||[]).find(x=>x.id===id);try{if(a==='new')openEditor(page);else if(a==='edit')openEditor(page,o);else if(a==='refresh')await refresh();else if(a==='export')exportCSV();else if(a==='import')$('#import-file').click();else if(a==='contacts')await showContacts();else if(a==='contact'){const c=contacts.find(x=>x.jid===id),existing=active('clientes').find(x=>x.jid===id);openEditor('clientes',existing||{nome:c.nome,telefone:c.telefone,jid:c.jid});}else if(a==='archive'&&confirm('Arquivar este registro? Você poderá restaurá-lo usando o filtro Arquivados.'))await saveAction({entidade:page,id,acao:'arquivar',versao:o.atualizado});else if(a==='restore')await saveAction({entidade:page,id,acao:'restaurar',versao:o.atualizado});else if(a==='complete'){const t=data.tarefas.find(x=>x.id===id);await saveAction({entidade:'tarefas',id,versao:t.atualizado,concluida:t.concluida?0:1});}else if(a==='conversation')await openConversation(id);else if(a==='card-tarefas')tarefasDoCard(id);else if(a==='card-tarefa-editar'){const t=active('tarefas').find(x=>x.id===id);if(t)openEditor('tarefas',t);}else if(a==='card-tarefa-alternar')await alternarTarefaDoCard(id,b);else if(a==='profile')profile(id);else if(a.startsWith('client-')){const t={'client-op':'oportunidades','client-task':'tarefas','client-activity':'atividades','client-proposal':'propostas'}[a];openEditor(t,{cliente_id:id});}else if(a==='proposal')proposal(id);else if(a==='print')window.print();else if(a==='convert'){const p=data.propostas.find(x=>x.id===id);openEditor('oportunidades',{titulo:p.titulo,cliente_id:p.cliente_id,funil_id:data.funil_padrao,valor_centavos:p.total_centavos,etapa:p.status==='Aceita'?data.config.etapas.find(e=>e.tipo==='ganho').nome:data.config.etapas.find(e=>e.tipo==='aberta').nome,notas:'Proposta: '+p.id});}else if(a==='add-item')addItem();else if(a==='remove-item'){b.closest('.item').remove();proposalTotal();}}catch(err){$('#notice').className='error';$('#notice').textContent=err.message;}});
 function stageType(name,fid){const f=fnById(fid||data.funil_padrao);return f?.etapas.find(e=>e.nome===name)?.tipo||'aberta';}
 function customFields(t,o){return data.config.campos.filter(f=>f.entidade===t&&f.ativo).map(f=>{const v=o.extras?.[f.id]??'',req=f.obrigatorio?'required':'',attrs=`data-custom="${esc(f.id)}" ${req}`;let input;if(f.tipo==='selecao'||f.tipo==='booleano'){const opts=f.tipo==='booleano'?[['true','Sim'],['false','Não']]:f.opcoes.map(x=>[x,x]);input=`<select ${attrs}><option value="">Selecione…</option>${opts.map(([a,b])=>`<option value="${esc(a)}" ${String(v)===a?'selected':''}>${esc(b)}</option>`).join('')}</select>`;}else input=`<input ${attrs} type="${f.tipo==='numero'?'number':f.tipo==='data'?'date':'text'}" ${f.tipo==='numero'?'step="any"':''} maxlength="5000" value="${esc(v)}">`;return `<label>${esc(f.nome)}${f.obrigatorio?' *':''}${input}</label>`;}).join('');}
 function readCustom(t,form){const out={};for(const f of data.config.campos.filter(f=>f.entidade===t&&f.ativo)){const el=form.querySelector(`[data-custom="${f.id}"]`),v=el?.value??'';out[f.id]=v===''?'':f.tipo==='numero'?Number(v):f.tipo==='booleano'?v==='true':v;}return out;}
