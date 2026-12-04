@@ -1397,6 +1397,9 @@ window.__waFetchAccount = function(accountId, url, init){
   </section>
   <section class="col" id="lado">
     <div class="cab"><h2>Resumo</h2></div>
+    <nav class="lado-nav" aria-label="Menu direito">
+      <button type="button" class="pill" id="aba-resumo-ia" title="Resumo de IA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg><span>Resumo de IA</span></button>
+    </nav>
     <div id="dem">
       <section id="resumo-ia-geral">
         <p class="resumo-ia-nota">Últimas 24 horas e follow-ups vencidos</p>
@@ -4870,14 +4873,14 @@ input,textarea,select{font-family:inherit}
 .av>svg.ic{width:56%;height:56%;flex:0 0 auto}
 /* recolher "Resumo" */
 #bt-lado{margin-left:auto}
-#lado .lado-rot{display:none}
+#lado .lado-rot,#lado .lado-nav{display:none}
 @media (min-width:1101px){
-  #app.lado-recolhido{grid-template-columns:96px clamp(300px,30vw,420px) minmax(0,1fr) 52px}
-  #app.lado-recolhido #lado #dem,#app.lado-recolhido #lado .cab h2{display:none}
-  #app.lado-recolhido #lado .cab{flex-direction:column;justify-content:flex-start;padding:8px 6px;gap:10px;border-bottom:0;flex:1}
-  #app.lado-recolhido #bt-lado{margin:0}
-  #app.lado-recolhido #lado .lado-rot{display:block;writing-mode:vertical-rl;border:0;background:none;color:var(--sub);font-size:13px;font-weight:600;letter-spacing:.5px;cursor:pointer;padding:8px 0;border-radius:8px}
-  #app.lado-recolhido #lado .lado-rot:hover{color:var(--texto);background:var(--painel)}
+  #app.lado-recolhido{grid-template-columns:96px clamp(300px,30vw,420px) minmax(0,1fr) 96px}
+  #app.lado-recolhido #lado #dem,#app.lado-recolhido #lado .cab{display:none}
+  #app.lado-recolhido #lado .lado-nav{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px 6px;flex:1}
+  #app.lado-recolhido #lado .lado-nav button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:11px 4px;font-size:12px;line-height:1.2;text-align:center;white-space:normal;border-radius:10px;width:100%}
+  #app.lado-recolhido #lado .lado-nav button svg{width:20px;height:20px;flex-shrink:0}
+  #app.lado-recolhido #lado .lado-rot{display:none!important}
 }
 /* dia fixo no topo: só o separador do dia que está na tela */
 #msgs .dia.dia-coberta{visibility:hidden}
@@ -11124,6 +11127,13 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       });
     }
     const abaCfg = document.getElementById('aba-configuracoes');
+    const abaResumoIa = document.getElementById('aba-resumo-ia');
+    if(abaResumoIa){
+      abaResumoIa.addEventListener('click', () => {
+        const btLado = document.getElementById('bt-lado');
+        if(btLado) btLado.click();
+      });
+    }
     if(abaCfg){
       abaCfg.addEventListener('click', () => {
         const btCfg = document.getElementById('bt-cfg');
