@@ -11888,6 +11888,11 @@ _agend_mod = _crm_import.module_from_spec(_agend_spec)
 _agend_spec.loader.exec_module(_agend_mod)
 _agend_mod.instalar_agendamento(Handler, globals())
 
+_mapas_spec = _crm_import.spec_from_file_location("mark_mapas_mentais", os.path.join(AQUI, "mapas_mentais.py"))
+_mapas_mod = _crm_import.module_from_spec(_mapas_spec)
+_mapas_spec.loader.exec_module(_mapas_mod)
+_mapas_mod.instalar(Handler, globals())
+
 # Conversa somente de leitura com a IA conectada. Esta rota fica no painel
 # central, pois estoque/financeiro são compartilhados entre os números.
 _assist_spec = _crm_import.spec_from_file_location("mark_painel_assistente", os.path.join(AQUI, "painel_assistente.py"))

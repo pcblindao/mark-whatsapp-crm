@@ -103,6 +103,7 @@ _r("/api/chats /api/mensagens /api/history /api/historico /api/historico-sync /a
 _r("/api/etiquetas/gerenciar /api/exportar /api/apagar-tudo", "conversas", 3, 3)
 _r("/api/contatos /api/crm/contatos /api/ficha", "contatos", 1, 2)
 _r("/crm /api/crm /api/orcamento-auto", "crm", 1, 2)
+_r("/mapas-mentais /api/mapas-mentais", "crm", 1, 1)
 _r("/api/automacoes /api/cadencias", "automacoes", 1, 2)
 _r("/api/campanhas", "campanhas", 1, 2)
 _r("/api/ia", "ia", 3, 3)

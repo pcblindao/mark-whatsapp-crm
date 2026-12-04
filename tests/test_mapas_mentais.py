@@ -1,0 +1,63 @@
+import base64
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'painel'))
+from mapas_mentais import Conflito, MapasMentais, gerar_com_ia
+
+
+class TestMapasMentais(unittest.TestCase):
+    def setUp(self):
+        pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        self.mapas = MapasMentais(Path(pasta.name) / 'mapas.db')
+        gif = b'GIF89a' + b'\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x01L\x00;'
+        self.mapa = dict(titulo='Funil', nos=[
+            dict(id='centro', pai=None, titulo='Venda', x=0, y=0),
+            dict(id='proposta', pai='centro', titulo='Proposta', x=200, y=20,
+                 imagem='data:image/gif;base64,' + base64.b64encode(gif).decode()),
+        ], ligacoes=[dict(a='centro', b='proposta', rotulo='Próximo passo')])
+
+    def test_mapa_privado_preserva_gif_e_conexao(self):
+        novo = self.mapas.alterar('p:1', dict(acao='salvar', mapa=self.mapa))
+        mapa = self.mapas.obter('p:1', novo['id'])
+        self.assertEqual(mapa['nos'][1]['imagem'], self.mapa['nos'][1]['imagem'])
+        self.assertEqual(mapa['ligacoes'][0]['rotulo'], 'Próximo passo')
+        self.assertEqual(self.mapas.listar('p:2'), [])
+        with self.assertRaises(FileNotFoundError):
+            self.mapas.obter('p:2', novo['id'])
+        with self.assertRaises(FileNotFoundError):
+            self.mapas.alterar('p:2', dict(acao='arquivar', **novo))
+
+    def test_revisao_link_e_lixeira(self):
+        atual = self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa))
+        token = self.mapas.alterar('dono', dict(acao='compartilhar', **atual))['partilha']
+        self.assertEqual(self.mapas.abrir_partilha(token)['titulo'], 'Funil')
+        editado = self.mapas.alterar('dono', dict(acao='salvar', mapa=dict(self.mapa, titulo='Novo nome'), **atual))
+        self.assertEqual(self.mapas.abrir_partilha(token)['titulo'], 'Novo nome')
+        with self.assertRaises(Conflito):
+            self.mapas.alterar('dono', dict(acao='arquivar', **atual))
+        lixeira = self.mapas.alterar('dono', dict(acao='arquivar', **editado))
+        with self.assertRaises(FileNotFoundError):
+            self.mapas.abrir_partilha(token)
+        self.assertEqual(len(self.mapas.listar('dono', True)), 1)
+        restaurado = self.mapas.alterar('dono', dict(acao='restaurar', **lixeira))
+        self.assertEqual(self.mapas.obter('dono', restaurado['id'])['titulo'], 'Novo nome')
+
+    def test_recusa_imagem_incompativel_e_ciclo(self):
+        self.mapa['nos'][1]['imagem'] = 'data:image/gif;base64,YWJj'
+        with self.assertRaises(ValueError):
+            self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa))
+        self.mapa['nos'][1].update(imagem='', pai='proposta')
+        with self.assertRaises(ValueError):
+            self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa))
+
+    def test_ia_monta_ramos_com_parentesco(self):
+        arvore = {'titulo': 'Venda', 'filhos': [{'titulo': 'Prospecção', 'filhos': [{'titulo': 'Contato'}]},
+                                               {'titulo': 'Fechamento', 'nota': 'Registrar o resultado'}]}
+        r = gerar_com_ia({'ia_chamar': lambda *_: json.dumps(arvore), '_briefing_json': json.loads}, 'Monte um funil')
+        self.assertEqual(r['nos'][2]['pai'], r['nos'][1]['id'])
+        self.assertEqual(r['nos'][3]['nota'], 'Registrar o resultado')

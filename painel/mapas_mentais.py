@@ -1,0 +1,321 @@
+"""Mapas privados, com revisão para detectar edições simultâneas."""
+import base64
+import binascii
+import json
+import re
+import secrets
+import sqlite3
+import threading
+import time
+import uuid
+from contextlib import closing, contextmanager
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+
+MAX_CORPO = 8 * 1024 * 1024
+MAX_IMAGEM = 2 * 1024 * 1024
+MAX_ARMAZENADO = 80 * 1024 * 1024
+CORES = ('verde', 'azul', 'lilas', 'laranja', 'rosa', 'cinza')
+FORMAS = ('retangulo', 'capsula', 'pontilhado')
+IDENTIFICADOR = re.compile(r'[a-zA-Z0-9_-]{1,64}')
+IMAGEM = re.compile(r'data:image/(png|jpeg|gif|webp);base64,([A-Za-z0-9+/=]+)')
+
+
+class Conflito(ValueError):
+    pass
+
+
+def texto(valor, maximo, campo):
+    if not isinstance(valor, str) or len(valor) > maximo:
+        raise ValueError(f'{campo} deve ter até {maximo} caracteres.')
+    return valor.strip()
+
+
+def imagem(valor):
+    if valor == '':
+        return ''
+    m = IMAGEM.fullmatch(valor) if isinstance(valor, str) else None
+    if not m:
+        raise ValueError('Anexe uma imagem PNG, JPG, WebP ou GIF.')
+    try:
+        dados = base64.b64decode(m[2], validate=True)
+    except (ValueError, binascii.Error):
+        raise ValueError('Imagem inválida.') from None
+    tipo, assinatura = m[1], dados[:12]
+    valida = {'png': assinatura.startswith(b'\x89PNG\r\n\x1a\n'),
+              'jpeg': assinatura.startswith(b'\xff\xd8\xff'),
+              'gif': assinatura.startswith((b'GIF87a', b'GIF89a')),
+              'webp': assinatura.startswith(b'RIFF') and assinatura[8:] == b'WEBP'}
+    if not valida[tipo] or len(dados) > MAX_IMAGEM:
+        raise ValueError('Use um arquivo de imagem válido de até 2 MB.')
+    return valor
+
+
+def validar_mapa(d):
+    if not isinstance(d, dict):
+        raise ValueError('Mapa inválido.')
+    titulo = texto(d.get('titulo', ''), 120, 'O nome do mapa')
+    nos, ligacoes = d.get('nos'), d.get('ligacoes', [])
+    if not titulo or not isinstance(nos, list) or not 1 <= len(nos) <= 240:
+        raise ValueError('Dê um nome ao mapa e mantenha entre 1 e 240 tópicos.')
+    if not isinstance(ligacoes, list) or len(ligacoes) > 300:
+        raise ValueError('Use até 300 conexões extras.')
+    limpos = {}
+    for n in nos:
+        if not isinstance(n, dict):
+            raise ValueError('Tópico inválido.')
+        id_ = n.get('id')
+        if not isinstance(id_, str) or not IDENTIFICADOR.fullmatch(id_) or id_ in limpos:
+            raise ValueError('Identificador de tópico inválido ou repetido.')
+        pai = n.get('pai')
+        x, y = n.get('x'), n.get('y')
+        if any(type(v) not in (int, float) or not -50000 <= v <= 50000 for v in (x, y)):
+            raise ValueError('Posição de tópico fora da área do mapa.')
+        if pai is not None and not isinstance(pai, str):
+            raise ValueError('Ramo inválido.')
+        cor, forma = n.get('cor', 'verde'), n.get('forma', 'retangulo')
+        if cor not in CORES or forma not in FORMAS:
+            raise ValueError('Cor ou forma inválida.')
+        limpos[id_] = dict(id=id_, pai=pai, x=round(x, 1), y=round(y, 1), cor=cor, forma=forma,
+                          titulo=texto(n.get('titulo', ''), 160, 'O tópico') or 'Tópico sem título',
+                          nota=texto(n.get('nota', ''), 3000, 'A nota'),
+                          icone=texto(n.get('icone', ''), 12, 'O ícone'),
+                          imagem=imagem(n.get('imagem', '')),
+                          fechado=n.get('fechado') is True)
+    raizes = [n['id'] for n in limpos.values() if n['pai'] is None]
+    if len(raizes) != 1:
+        raise ValueError('O mapa precisa ter um único tópico central.')
+    for id_ in limpos:
+        vistos = set()
+        while id_ is not None:
+            if id_ in vistos or id_ not in limpos:
+                raise ValueError('Os ramos devem estar conectados ao tópico central, sem ciclos.')
+            vistos.add(id_)
+            id_ = limpos[id_]['pai']
+    unicas = set()
+    extras = []
+    for l in ligacoes:
+        if not isinstance(l, dict):
+            raise ValueError('Conexão inválida.')
+        a, b = l.get('a'), l.get('b')
+        if not isinstance(a, str) or not isinstance(b, str) or a not in limpos or b not in limpos or a == b:
+            raise ValueError('Escolha dois tópicos diferentes para conectar.')
+        chave = tuple(sorted((a, b)))
+        if chave in unicas:
+            continue
+        unicas.add(chave)
+        extras.append(dict(a=a, b=b, rotulo=texto(l.get('rotulo', ''), 80, 'O rótulo')))
+    return dict(titulo=titulo, nos=list(limpos.values()), ligacoes=extras)
+
+
+def gerar_com_ia(g, descricao):
+    descricao = texto(descricao, 2000, 'O pedido à IA')
+    if not descricao:
+        raise ValueError('Descreva o que deve aparecer no mapa.')
+    instrucao = ('Crie um mapa mental em português brasileiro a partir do pedido. Responda somente JSON, '
+                 'com a forma {"titulo":"Tema central","nota":"","filhos":[{"titulo":"Ramo","nota":"","filhos":[]}]}. '
+                 'Use 3 a 7 ramos principais e até 50 tópicos no total, títulos concisos e notas práticas. '
+                 'Se for um funil de vendas, organize os ramos na ordem das etapas e inclua critérios de passagem, '
+                 'ações e indicadores pertinentes. Não crie links, código ou ações externas.')
+    try:
+        bruto = g['ia_chamar'](instrucao, json.dumps({'pedido': descricao}, ensure_ascii=False), 3500)
+        arvore = g['_briefing_json'](bruto)
+    except Exception:
+        raise ValueError('A IA não retornou um mapa. Confira se uma integração de IA está conectada no painel.') from None
+    nos = []
+
+    def ramo(item, pai=None, nivel=0, cor='verde'):
+        if not isinstance(item, dict) or nivel > 5 or len(nos) >= 60:
+            raise ValueError('A IA devolveu uma estrutura inválida ou longa demais. Tente um pedido mais específico.')
+        titulo = texto(item.get('titulo', ''), 160, 'O tópico da IA')
+        filhos = item.get('filhos', [])
+        if not titulo or not isinstance(filhos, list) or len(filhos) > 12:
+            raise ValueError('A IA devolveu um tópico incompleto. Tente novamente.')
+        id_ = 'ia-' + str(len(nos))
+        nos.append(dict(id=id_, pai=pai, titulo=titulo, nota=texto(item.get('nota', '') or '', 3000, 'A nota da IA'),
+                        x=0, y=0, cor=cor))
+        for i, filho in enumerate(filhos):
+            ramo(filho, id_, nivel + 1, CORES[i % len(CORES)] if nivel == 0 else cor)
+
+    ramo(arvore)
+    if len(nos) < 2:
+        raise ValueError('A IA não gerou ramos suficientes. Acrescente detalhes ao pedido.')
+    return validar_mapa(dict(titulo=nos[0]['titulo'][:120], nos=nos))
+
+
+class MapasMentais:
+    def __init__(self, arquivo):
+        self.arquivo = arquivo
+        with self.db() as c:
+            c.execute('''CREATE TABLE IF NOT EXISTS mapas (
+                id TEXT PRIMARY KEY, dono TEXT NOT NULL, titulo TEXT NOT NULL,
+                conteudo TEXT NOT NULL, revisao INTEGER NOT NULL DEFAULT 1,
+                lixeira INTEGER NOT NULL DEFAULT 0,
+                atualizado TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)''')
+            c.execute('CREATE INDEX IF NOT EXISTS mapas_dono ON mapas(dono, lixeira, atualizado)')
+            c.execute('''CREATE TABLE IF NOT EXISTS mapas_links (
+                mapa_id TEXT PRIMARY KEY, token TEXT UNIQUE NOT NULL)''')
+
+    @contextmanager
+    def db(self):
+        with closing(sqlite3.connect(self.arquivo, timeout=10)) as c, c:
+            c.row_factory = sqlite3.Row
+            yield c
+
+    def listar(self, dono, lixeira=False):
+        with self.db() as c:
+            return [dict(r) for r in c.execute('''SELECT id,titulo,revisao,atualizado FROM mapas
+                WHERE dono=? AND lixeira=? ORDER BY atualizado DESC, rowid DESC''', (dono, lixeira))]
+
+    @staticmethod
+    def _obter(c, dono, id_):
+        row = c.execute('SELECT * FROM mapas WHERE dono=? AND id=?', (dono, id_)).fetchone()
+        if row is None:
+            raise FileNotFoundError('Mapa não encontrado.')
+        return row
+
+    def obter(self, dono, id_):
+        with self.db() as c:
+            row = self._obter(c, dono, id_)
+            link = c.execute('SELECT token FROM mapas_links WHERE mapa_id=?', (id_,)).fetchone()
+            return dict(json.loads(row['conteudo']), id=row['id'], revisao=row['revisao'],
+                        lixeira=bool(row['lixeira']), partilha=link['token'] if link else '')
+
+    def abrir_partilha(self, token):
+        with self.db() as c:
+            row = c.execute('''SELECT conteudo FROM mapas JOIN mapas_links ON mapas.id=mapas_links.mapa_id
+                               WHERE mapas_links.token=? AND mapas.lixeira=0''', (token,)).fetchone()
+        if row is None:
+            raise FileNotFoundError('Este link de compartilhamento não está disponível.')
+        return json.loads(row['conteudo'])
+
+    def alterar(self, dono, d):
+        acao = d.get('acao')
+        id_, revisao = d.get('id', ''), d.get('revisao')
+        if acao not in ('salvar', 'arquivar', 'restaurar', 'compartilhar', 'revogar', 'excluir') or not isinstance(id_, str):
+            raise ValueError('Ação inválida.')
+        if acao != 'salvar' and not id_:
+            raise ValueError('Escolha um mapa.')
+        mapa = validar_mapa(d.get('mapa')) if acao == 'salvar' else None
+        conteudo = json.dumps(mapa, ensure_ascii=True, separators=(',', ':')) if mapa else ''
+        if len(conteudo) > MAX_CORPO - 4096:
+            raise ValueError('O mapa excede 8 MB. Remova uma imagem ou use arquivos menores.')
+        with self.db() as c:
+            c.execute('BEGIN IMMEDIATE')
+            if id_:
+                row = self._obter(c, dono, id_)
+                if type(revisao) is not int or row['revisao'] != revisao:
+                    raise Conflito('O mapa mudou em outra aba. Abra a versão salva ou salve suas alterações como cópia.')
+                if acao == 'salvar' and row['lixeira']:
+                    raise Conflito('Restaure o mapa da lixeira antes de editar.')
+                if acao in ('compartilhar', 'revogar'):
+                    if row['lixeira']:
+                        raise Conflito('Restaure o mapa antes de compartilhar.')
+                    if acao == 'revogar':
+                        c.execute('DELETE FROM mapas_links WHERE mapa_id=?', (id_,))
+                        return dict(partilha='')
+                    token = secrets.token_urlsafe(24)
+                    c.execute('INSERT OR IGNORE INTO mapas_links(mapa_id,token) VALUES(?,?)', (id_, token))
+                    token = c.execute('SELECT token FROM mapas_links WHERE mapa_id=?', (id_,)).fetchone()['token']
+                    return dict(partilha=token)
+                if acao == 'excluir':
+                    if not row['lixeira']:
+                        raise ValueError('Envie o mapa à lixeira antes de excluir definitivamente.')
+                    c.execute('DELETE FROM mapas_links WHERE mapa_id=?', (id_,))
+                    c.execute('DELETE FROM mapas WHERE id=? AND dono=?', (id_, dono))
+                    return dict(id=id_)
+            if acao == 'salvar':
+                total, usados = c.execute('SELECT count(*),coalesce(sum(length(conteudo)),0) FROM mapas WHERE dono=? AND id<>?',
+                                          (dono, id_)).fetchone()
+                if total >= 100 or usados + len(conteudo) > MAX_ARMAZENADO:
+                    raise ValueError('Você atingiu o limite de 100 mapas ou 80 MB, incluindo a lixeira.')
+                if not id_:
+                    id_ = uuid.uuid4().hex
+                    c.execute('INSERT INTO mapas(id,dono,titulo,conteudo) VALUES(?,?,?,?)', (id_, dono, mapa['titulo'], conteudo))
+                    return dict(id=id_, revisao=1)
+                c.execute('''UPDATE mapas SET titulo=?,conteudo=?,revisao=revisao+1,atualizado=CURRENT_TIMESTAMP
+                             WHERE id=? AND dono=?''', (mapa['titulo'], conteudo, id_, dono))
+            else:
+                if acao == 'arquivar':
+                    c.execute('DELETE FROM mapas_links WHERE mapa_id=?', (id_,))
+                c.execute('''UPDATE mapas SET lixeira=?,revisao=revisao+1,atualizado=CURRENT_TIMESTAMP
+                             WHERE id=? AND dono=?''', (acao == 'arquivar', id_, dono))
+        return dict(id=id_, revisao=revisao + 1)
+
+
+def instalar(Handler, g):
+    raiz = Path(g['AQUI'])
+    mapas = MapasMentais(raiz / 'mapas_mentais.db')
+    get0, post0 = Handler.do_GET, Handler.do_POST
+    ia_lock = threading.Lock()
+    ia_recentes = {}
+
+    def dono(req):
+        q = getattr(req, '_ac_quem', None)
+        if not q:
+            raise PermissionError('Entre no painel para abrir seus mapas.')
+        return 'dono' if q['tipo'] == 'dono' else 'p:' + str(q['pessoa']['id'])
+
+    def erro(req, e):
+        if isinstance(e, FileNotFoundError):
+            status, msg = 404, str(e)
+        elif isinstance(e, PermissionError):
+            status, msg = 403, str(e)
+        elif isinstance(e, Conflito):
+            status, msg = 409, str(e)
+        elif isinstance(e, (ValueError, TypeError)):
+            status, msg = 400, str(e)
+        else:
+            status, msg = 503, 'Não foi possível acessar os mapas. Tente novamente.'
+        return req.json({'success': False, 'erro': msg}, status)
+
+    def get(req):
+        url = urlsplit(req.path)
+        if url.path not in ('/mapas-mentais', '/api/mapas-mentais'):
+            return get0(req)
+        if not req.portaria(False):
+            return
+        try:
+            chave = dono(req)
+            if url.path == '/mapas-mentais':
+                html = (raiz / 'mapas_mentais.html').read_text(encoding='utf-8-sig')
+                html = html.replace('__WA_ACCOUNT_ID__', g['CONTA_ID'])
+                return req.enviar(200, html, 'text/html; charset=utf-8', {'Content-Security-Policy': g['csp_com_scripts'](html)})
+            q = parse_qs(url.query)
+            if 'partilha' in q:
+                return req.json({'success': True, 'mapa': mapas.abrir_partilha(q['partilha'][0])})
+            if 'id' in q:
+                return req.json({'success': True, 'mapa': mapas.obter(chave, q['id'][0])})
+            return req.json({'success': True, 'mapas': mapas.listar(chave, q.get('lixeira') == ['1'])})
+        except (ValueError, TypeError, OSError, sqlite3.Error) as e:
+            return erro(req, e)
+
+    def post(req):
+        if urlsplit(req.path).path != '/api/mapas-mentais':
+            return post0(req)
+        if not req.portaria(True):
+            return
+        try:
+            n = int(req.headers.get('Content-Length', '0'))
+            if not 0 < n <= MAX_CORPO:
+                req.close_connection = True
+                raise ValueError('Envie um mapa de até 8 MB.')
+            d = json.loads(req.rfile.read(n))
+            if not isinstance(d, dict):
+                raise ValueError('Mapa inválido.')
+            chave = dono(req)
+            if d.get('acao') == 'gerar_ia':
+                if chave != 'dono' and g['_acessos_mod'].nivel(req._ac_quem, 'ia') < 1:
+                    raise PermissionError('Seu perfil não tem acesso à IA do painel.')
+                agora = time.monotonic()
+                with ia_lock:
+                    if chave in ia_recentes and agora - ia_recentes[chave] < 20:
+                        return req.json({'success': False, 'erro': 'Aguarde alguns segundos antes de gerar outro mapa.'}, 429)
+                    ia_recentes[chave] = agora
+                return req.json({'success': True, 'mapa': gerar_com_ia(g, d.get('descricao', ''))})
+            return req.json(dict(mapas.alterar(chave, d), success=True))
+        except (ValueError, TypeError, OSError, sqlite3.Error) as e:
+            return erro(req, e)
+
+    Handler.do_GET, Handler.do_POST = get, post

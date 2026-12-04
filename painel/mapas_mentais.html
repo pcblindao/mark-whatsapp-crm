@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa mental · Mark WhatsApp CRM</title>
+<style>
+:root{font:14px/1.4 system-ui,sans-serif;color-scheme:light;--papel:#f6f8f6;--painel:#fff;--texto:#162922;--ajuda:#52655c;--borda:#dce5df;--marca:#087650;--marca-txt:#fff;--hover:#edf5ef;--grade:#cbd9d0;--erro:#a6283d}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--papel:#101a16;--painel:#18251e;--texto:#e4efe8;--ajuda:#adc2b5;--borda:#33463b;--marca:#55c69b;--marca-txt:#0b2b1d;--hover:#23372d;--grade:#34483d;--erro:#ff9ba8}}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--papel);color:var(--texto)}button,input,select,textarea{font:inherit;color:inherit}button,summary{cursor:pointer}button,a,input,select,textarea,summary{touch-action:manipulation}:focus-visible{outline:2px solid var(--marca);outline-offset:2px}[hidden]{display:none!important}
+button,a.btn,summary.btn{border:1px solid var(--borda);border-radius:8px;background:var(--painel);padding:7px 10px;min-height:34px;text-decoration:none;white-space:nowrap}button:hover,a.btn:hover,summary.btn:hover{background:var(--hover)}button:disabled{opacity:.48;cursor:default}button.primario{background:var(--marca);border-color:var(--marca);color:var(--marca-txt);font-weight:650}button.perigo{color:var(--erro)}button[aria-pressed=true]{background:var(--hover);border-color:var(--marca);color:var(--marca)}
+input,textarea,select{display:block;width:100%;min-width:0;padding:8px 9px;border:1px solid var(--borda);border-radius:8px;background:var(--painel)}textarea{min-height:85px;resize:vertical}label{display:grid;gap:5px;font-size:13px;font-weight:600}small,.vazio{color:var(--ajuda)}h1,h2,p{margin:0}h1{font-size:20px;letter-spacing:-.025em}h2{font-size:14px}.fora{display:flex;flex-direction:column;height:100%;min-height:0}.topo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:var(--painel);border-bottom:1px solid var(--borda);z-index:4}.topo h1{margin-right:auto}.topo h1 span{color:var(--marca);font-size:18px}.topo-acoes,.linha,.ferramentas,.pe-acoes{display:flex;gap:6px;align-items:center;flex-wrap:wrap}html.embutido #sair{display:none}
+.escritorio{display:grid;grid-template-columns:218px minmax(0,1fr) 254px;min-height:0;flex:1;position:relative}.biblioteca,.inspetor{background:var(--painel);min-width:0;min-height:0;overflow:auto;padding:13px;z-index:2}.biblioteca{border-right:1px solid var(--borda)}.inspetor{border-left:1px solid var(--borda)}.biblioteca>.linha{justify-content:space-between;margin-bottom:10px}.lista{display:grid;gap:5px;margin:10px 0 0}.mapa-item{width:100%;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere}.mapa-item span,.mapa-item small{display:block}.lista-trash{width:100%;text-align:left;margin-top:15px}.biblioteca select{font-size:13px}.inspetor .campo{margin-top:10px}.inspetor .linha{margin-top:9px}.inspetor select{font-size:13px}.inspetor .media-preview{width:100%;max-height:115px;object-fit:contain;border-radius:8px;background:var(--papel);margin-top:8px}.instrucao{padding:13px 0;color:var(--ajuda);font-size:13px}.painel-fechar{display:none}
+.estudio{display:flex;flex-direction:column;min-width:0;min-height:0}.ferramentas{padding:8px 10px;background:var(--painel);border-bottom:1px solid var(--borda);z-index:3}.ferramentas form{display:flex;gap:5px;flex:1 1 155px;margin:0;max-width:260px}.ferramentas form input{min-width:90px}.ferramentas button{min-height:32px}.ferramentas .divisor{width:1px;height:22px;background:var(--borda);margin:0 2px}#mapa-nome{font-weight:650;min-width:140px;width:clamp(140px,20vw,360px)}#gravacao{color:var(--ajuda);font-size:12px}#gravacao[data-erro=true]{color:var(--erro)}
+.visor{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:none;background-color:var(--papel);background-image:radial-gradient(var(--grade) 1px,transparent 1px);background-size:22px 22px;cursor:grab}.visor.arrastando{cursor:grabbing}.mundo{position:absolute;inset:0 auto auto 0;width:1px;height:1px;transform-origin:0 0}.arestas{position:absolute;top:0;left:0;width:1px;height:1px;overflow:visible;pointer-events:none}.no{position:absolute;width:186px;min-height:62px;display:grid;gap:5px;align-content:center;white-space:normal;padding:10px 24px 10px 12px;text-align:left;overflow-wrap:anywhere;background:var(--painel);border:1px solid var(--borda);border-left:4px solid var(--no-cor);border-radius:10px;box-shadow:0 2px 8px #19312717;cursor:move;user-select:none}.no:hover{border-color:var(--no-cor);background:var(--painel)}.no.raiz{border:2px solid var(--no-cor);font-size:16px;font-weight:750}.no.capsula{border-radius:24px}.no.pontilhado{border-style:dashed}.no[aria-pressed=true]{outline:2px solid var(--no-cor);outline-offset:3px}.no img{width:100%;height:105px;background:var(--papel);object-fit:contain;border-radius:6px;pointer-events:none}.no i{position:absolute;right:6px;top:7px;color:var(--ajuda);font-size:11px;font-style:normal}.no small{font-size:11px}.no .no-titulo{font-weight:650}.no.raiz .no-titulo{font-weight:750}
+.flutuantes{position:absolute;bottom:12px;right:12px;display:flex;align-items:center;gap:3px;background:var(--painel);padding:4px;border:1px solid var(--borda);border-radius:12px;box-shadow:0 3px 10px #19312718}.flutuantes button{min-width:32px}.ajuda-vis{position:absolute;left:11px;bottom:13px;color:var(--ajuda);padding:4px 7px;border-radius:5px;background:var(--painel);font-size:11px;max-width:calc(100% - 170px)}.ausente{position:absolute;inset:20px;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;color:var(--ajuda);pointer-events:none}.ausente h2{font-size:20px;color:var(--texto)}.aviso{padding:8px 14px;background:var(--painel);border-bottom:1px solid var(--borda);color:var(--erro)}.vazio{padding:7px 0;overflow-wrap:anywhere}.mobile{display:none}
+details.menu{position:relative}details.menu summary{list-style:none;display:flex;align-items:center}details.menu summary::-webkit-details-marker{display:none}.opcoes{position:absolute;right:0;top:calc(100% + 5px);z-index:10;display:grid;gap:4px;background:var(--painel);padding:6px;border:1px solid var(--borda);border-radius:10px;min-width:160px;box-shadow:0 6px 18px #19312726}.opcoes button{text-align:left}
+dialog{width:min(500px,calc(100% - 24px));max-height:90%;padding:18px;border:1px solid var(--borda);border-radius:14px;background:var(--painel);color:var(--texto);box-shadow:0 14px 40px #14241c54}dialog::backdrop{background:#14241c66}dialog form{display:grid;gap:12px}dialog h2{font-size:18px}dialog .pe-acoes{justify-content:flex-end}dialog .erro{color:var(--erro)}.campo-duplo{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lista-ligacoes{display:grid;gap:5px}.lista-ligacoes .linha{justify-content:space-between}.lista-ligacoes button{white-space:normal;text-align:left;overflow-wrap:anywhere}
+body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura .biblioteca,body.leitura .edita,body.leitura #mapa-nome{display:none!important}body.leitura .no{cursor:pointer}
+@media(max-width:980px){.escritorio,body.leitura .escritorio{grid-template-columns:minmax(0,1fr)}.biblioteca,.inspetor{display:none;position:absolute;top:0;height:100%;width:min(280px,86vw);box-shadow:0 4px 20px #16292238;z-index:5}.biblioteca{left:0}.inspetor{right:0}.biblioteca.aberto,.inspetor.aberto{display:block}.mobile,.painel-fechar{display:inline-flex}}
+@media(max-width:600px){.topo{gap:6px;padding:8px}.topo h1{font-size:17px}.topo-acoes{gap:4px}#mapa-nome{width:auto;flex:1 1 135px}.ferramentas{gap:4px;padding:5px 7px}.ferramentas button,button,a.btn{padding:5px 7px}.ferramentas form{max-width:none}.ajuda-vis{display:none}.divisor{display:none}.flutuantes{bottom:7px;right:7px}}
+</style>
+</head>
+<body>
+<div class="fora">
+  <header class="topo">
+    <a class="btn" id="sair" href="/">‹ Voltar ao painel</a>
+    <button type="button" class="mobile edita" id="abrir-biblioteca" aria-controls="biblioteca" aria-expanded="false">Meus mapas</button>
+    <h1><span aria-hidden="true">◇</span> Mapa mental</h1>
+    <input id="mapa-nome" class="edita requer-mapa" aria-label="Nome do mapa" maxlength="120" placeholder="Nome do mapa" disabled>
+    <span id="gravacao" role="status"></span>
+    <div class="topo-acoes">
+      <button class="mobile requer-mapa" id="abrir-inspetor" aria-controls="inspetor" aria-expanded="false" disabled>Detalhes</button>
+      <button class="edita requer-mapa" id="salvar" disabled>Salvar</button>
+      <button class="edita requer-mapa" id="partilhar" disabled>Compartilhar</button>
+      <details class="menu" id="menu-exportar" hidden><summary class="btn">Exportar</summary><div class="opcoes">
+        <button data-exportar="png">Imagem PNG</button><button data-exportar="svg">Vetor SVG</button>
+        <button data-exportar="md">Tópicos em Markdown</button><button data-exportar="json">Mapa editável (JSON)</button>
+      </div></details>
+    </div>
+  </header>
+  <p id="aviso" class="aviso" role="alert" hidden></p>
+  <div class="escritorio">
+    <aside id="biblioteca" class="biblioteca" aria-label="Biblioteca de mapas">
+      <div class="linha"><h2>Meus mapas</h2><button class="painel-fechar" data-painel="biblioteca">Fechar</button></div>
+      <div class="linha"><button id="novo" class="primario">+ Novo mapa</button><button id="importar">Importar</button></div>
+      <div class="campo" style="margin-top:9px"><input type="search" id="filtrar-mapas" aria-label="Buscar nos meus mapas" placeholder="Buscar mapa"></div>
+      <div id="lista" class="lista"></div>
+      <button type="button" class="lista-trash" id="lixeira" aria-pressed="false">Lixeira</button>
+    </aside>
+    <main class="estudio">
+      <div class="ferramentas" aria-label="Ferramentas do mapa">
+        <button class="edita requer-mapa" id="filho" title="Adicionar subtópico (Insert)" disabled>+ Subtópico</button>
+        <button class="edita requer-mapa" id="irmao" title="Adicionar tópico no mesmo nível (Enter)" disabled>+ Tópico</button>
+        <button class="edita requer-mapa" id="conectar" title="Conectar a outro tópico" aria-pressed="false" disabled>Conectar</button>
+        <button class="requer-mapa" id="recolher" title="Recolher ou expandir o ramo" disabled>Recolher ramo</button>
+        <span class="divisor edita" aria-hidden="true"></span>
+        <button class="edita" id="desfazer" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled>↶</button>
+        <button class="edita" id="refazer" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer" disabled>↷</button>
+        <details class="menu edita" id="menu-organizar" hidden><summary class="btn">Organizar</summary><div class="opcoes">
+          <button data-layout="radial">Dois lados</button><button data-layout="direita">Da esquerda para a direita</button>
+          <button data-layout="vertical">De cima para baixo</button><button id="expandir-tudo">Expandir tudo</button>
+          <button id="duplicar-mapa">Duplicar mapa</button><button class="perigo" id="arquivar">Mover para lixeira</button>
+        </div></details>
+        <form id="busca-topico"><input type="search" id="busca" aria-label="Buscar tópico" placeholder="Buscar tópico" disabled><button aria-label="Ir para o próximo resultado" id="buscar" disabled>Ir</button></form>
+      </div>
+      <div class="visor" id="visor" tabindex="0" aria-label="Área do mapa mental">
+        <div class="mundo" id="mundo"><svg xmlns="http://www.w3.org/2000/svg" class="arestas" id="arestas" aria-hidden="true"></svg><div id="nos"></div></div>
+        <div class="ausente" id="ausente"><h2>Organize ideias em ramos</h2><p>Crie um mapa em branco, use um modelo de vendas ou comece com a IA.</p></div>
+        <small class="ajuda-vis" id="ajuda-vis" hidden>Arraste o fundo para mover. Arraste um tópico para posicionar.</small>
+        <div class="flutuantes" id="flutuantes" hidden><button id="menos" aria-label="Afastar">−</button><button id="mais" aria-label="Aproximar">+</button><button id="encaixar" title="Enquadrar o mapa">Enquadrar</button><small id="zoom"></small></div>
+      </div>
+    </main>
+    <aside class="inspetor" id="inspetor" aria-label="Detalhes do tópico">
+      <div class="linha" style="justify-content:space-between;margin-top:0"><h2>Detalhes do tópico</h2><button class="painel-fechar" data-painel="inspetor">Fechar</button></div>
+      <p id="inspetor-vazio" class="instrucao">Selecione um tópico para ver seus detalhes.</p>
+      <div id="campos" hidden>
+        <label class="campo">Tópico <input id="n-titulo" maxlength="160"></label>
+        <label class="campo">Anotações <textarea id="n-nota" maxlength="3000" rows="4"></textarea></label>
+        <div class="campo campo-duplo edita"><label>Cor<select id="n-cor"><option value="verde">Verde</option><option value="azul">Azul</option><option value="lilas">Lilás</option><option value="laranja">Laranja</option><option value="rosa">Rosa</option><option value="cinza">Cinza</option></select></label>
+        <label>Forma<select id="n-forma"><option value="retangulo">Cartão</option><option value="capsula">Arredondada</option><option value="pontilhado">Tracejada</option></select></label></div>
+        <label class="campo edita">Ícone<select id="n-icone"><option value="">Sem ícone</option><option>★</option><option>✓</option><option>⚑</option><option>!</option><option>✦</option><option>◆</option><option>➜</option></select></label>
+        <label class="campo edita" id="pai-campo">Pertence a<select id="n-pai"></select></label>
+        <img id="n-preview" class="media-preview" alt="Imagem do tópico" hidden>
+        <div class="linha edita"><button id="n-imagem">Imagem ou GIF</button><button id="n-sem-imagem" hidden>Remover imagem</button></div>
+        <div class="linha edita"><button type="button" id="n-duplicar">Duplicar ramo</button><button type="button" class="perigo" id="n-apagar">Excluir ramo</button></div>
+        <div class="campo lista-ligacoes" id="n-ligacoes"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+<input type="file" id="arquivo-map" accept=".json,application/json" hidden>
+<input type="file" id="arquivo-imagem" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+<dialog id="janela"><form id="janela-form" method="dialog"><h2 id="janela-titulo"></h2><div id="janela-corpo"></div><p class="erro" id="janela-erro" role="alert" hidden></p><div class="pe-acoes"><button type="button" id="janela-cancelar">Fechar</button><button class="primario" id="janela-ok" hidden>Confirmar</button></div></form></dialog>
+<script>
+'use strict';
+if (window.parent !== window) document.documentElement.classList.add('embutido');
+const $ = id => document.getElementById(id);
+const ns = 'http://www.w3.org/2000/svg';
+const cores = {verde:'#16855d',azul:'#3276bd',lilas:'#765bc3',laranja:'#a95520',rosa:'#ac426e',cinza:'#586a74'};
+const painelConta = localStorage.getItem('painel.conta_ativa') || '__WA_ACCOUNT_ID__';
+const visor = $('visor'), mundo = $('mundo'), arestas = $('arestas');
+const dados = {mapa:null,id:'',revisao:0,partilha:'',leitura:false,lixeira:false,lista:[],ativo:'',conectar:'',
+  historico:[],futuro:[],alteracao:0,salvo:0,gravando:null,temporizador:0,troca:0,escala:1,x:0,y:0};
+const idNovo = () => 'n-' + Array.from(crypto.getRandomValues(new Uint32Array(2)), n => n.toString(36)).join('-');
+const clone = d => structuredClone(d);
+const nos = () => dados.mapa?.nos || [];
+const no = id => nos().find(n => n.id === id);
+const central = () => nos().find(n => n.pai === null);
+const ativo = () => no(dados.ativo);
+const filhos = id => nos().filter(n => n.pai === id);
+const podeEditar = () => !!dados.mapa && !dados.leitura;
+const limpo = () => dados.alteracao === dados.salvo;
+const ponto = (n, entra) => {const e = elementos.get(n.id);return {x:n.x+(entra?0:e.offsetWidth),y:n.y+e.offsetHeight/2};};
+const elementos = new Map();
+let janelaAcao = null;
+
+function botao(texto, acao, classe='') {
+  const b = document.createElement('button'); b.type='button'; b.className=classe; b.textContent=texto; b.onclick=acao; return b;
+}
+function campo(tipo, valor, rotulo) {
+  const e=document.createElement(tipo); e.value=valor; e.setAttribute('aria-label',rotulo); return e;
+}
+function aviso(texto='') { $('aviso').textContent=texto; $('aviso').hidden=!texto; }
+function estado(texto='',erro=false) { $('gravacao').textContent=texto; $('gravacao').dataset.erro=String(erro); }
+function painel(nome, abrir) {
+  for(const n of ['biblioteca','inspetor']){
+    $(n).classList.toggle('aberto',n===nome&&abrir);
+    $('abrir-'+n).setAttribute('aria-expanded',String(n===nome&&abrir));
+  }
+}
+function fecharMenus(){document.querySelectorAll('details.menu[open]').forEach(e=>e.open=false);}
+function dialogo(titulo, conteudo, acao=null, rotulo='Confirmar') {
+  $('janela-titulo').textContent=titulo; $('janela-corpo').replaceChildren(conteudo); $('janela-erro').hidden=true;
+  $('janela-ok').hidden=!acao; $('janela-ok').disabled=false; $('janela-ok').textContent=rotulo; janelaAcao=acao;
+  if(!$('janela').open) $('janela').showModal();
+}
+function pergunta(titulo, mensagem, acao, rotulo) {
+  const p=document.createElement('p');p.textContent=mensagem;dialogo(titulo,p,acao,rotulo);
+}
+async function api(q='', corpo) {
+  const headers={'X-WhatsApp-Account-ID':painelConta};
+  const r=await fetch('/api/mapas-mentais'+q,corpo?{method:'POST',headers:{...headers,'X-Painel':'1','Content-Type':'application/json'},body:JSON.stringify(corpo)}:{headers,cache:'no-store'});
+  const d=await r.json();
+  if(!r.ok||!d.success){const e=Error(d.erro||'Não foi possível acessar os mapas.');e.status=r.status;throw e;}
+  return d;
+}
+function montarNo(titulo,pai=null,x=0,y=0,cor='verde',nota='') {
+  return {id:idNovo(),pai,titulo,x,y,cor,nota,forma:'retangulo',icone:'',imagem:'',fechado:false};
+}
+function descendentes(id) {
+  const grupo=new Set([id]);
+  const fila=[id];
+  while(fila.length){for(const n of filhos(fila.pop())) if(!grupo.has(n.id)){grupo.add(n.id);fila.push(n.id);}}
+  return grupo;
+}
+function visiveis() {
+  const raiz=central(); if(!raiz) return [];
+  const lista=[raiz];
+  for(const n of lista) if(!n.fechado) lista.push(...filhos(n.id));
+  return lista;
+}
+function encaixar() {
+  const vs=visiveis(); if(!vs.length) return;
+  const bx=limites(vs),largura=visor.clientWidth,altura=visor.clientHeight;
+  dados.escala=Math.max(.12,Math.min(1,Math.min((largura-42)/bx.w,(altura-58)/bx.h)));
+  dados.x=(largura-bx.w*dados.escala)/2-bx.x*dados.escala;
+  dados.y=(altura-bx.h*dados.escala)/2-bx.y*dados.escala;
+  camera();
+}
+function limites(lista) {
+  const x=Math.min(...lista.map(n=>n.x)),y=Math.min(...lista.map(n=>n.y));
+  return {x,y,w:Math.max(...lista.map(n=>n.x+(elementos.get(n.id)?.offsetWidth||186)))-x,h:Math.max(...lista.map(n=>n.y+(elementos.get(n.id)?.offsetHeight||62)))-y};
+}
+function camera() {
+  mundo.style.transform=`translate(${dados.x}px,${dados.y}px) scale(${dados.escala})`;
+  $('zoom').textContent=Math.round(dados.escala*100)+'%';
+}
+function aproximar(f,x=visor.clientWidth/2,y=visor.clientHeight/2) {
+  const s=Math.max(.12,Math.min(3,dados.escala*f)), r=s/dados.escala;
+  dados.x=x-(x-dados.x)*r; dados.y=y-(y-dados.y)*r; dados.escala=s; camera();
+}
+function centrar(n) {
+  const e=elementos.get(n.id);
+  dados.x=visor.clientWidth/2-(n.x+(e?.offsetWidth||186)/2)*dados.escala;
+  dados.y=visor.clientHeight/2-(n.y+(e?.offsetHeight||62)/2)*dados.escala; camera();
+}
+function curva(a,b) { const mx=(a.x+b.x)/2;return `M${a.x},${a.y} C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`; }
+function ligas(lista) {
+  const ids=new Set(lista.map(n=>n.id));
+  const normais=lista.filter(n=>ids.has(n.pai)).map(n=>({a:no(n.pai),b:n,cor:cores[n.cor]}));
+  const extras=dados.mapa.ligacoes.filter(l=>ids.has(l.a)&&ids.has(l.b)).map(l=>({a:no(l.a),b:no(l.b),cor:'#738579',extra:true,rotulo:l.rotulo}));
+  return [...normais,...extras];
+}
+function extremos(a,b) {const ida=a.x<=b.x;return [ponto(a,!ida),ponto(b,ida)];}
+function desenharLinhas(lista=visiveis()) {
+  arestas.replaceChildren(); if(!dados.mapa) return;
+  for(const l of ligas(lista)) {
+    const [a,b]=extremos(l.a,l.b),path=document.createElementNS(ns,'path');
+    path.setAttribute('d',curva(a,b));path.setAttribute('fill','none');path.setAttribute('stroke',l.cor);path.setAttribute('stroke-width','2.4');
+    if(l.extra)path.setAttribute('stroke-dasharray','6 5');arestas.append(path);
+    if(l.rotulo){const t=document.createElementNS(ns,'text');t.setAttribute('x',(a.x+b.x)/2);t.setAttribute('y',(a.y+b.y)/2-6);t.setAttribute('text-anchor','middle');t.setAttribute('font-size','12');t.setAttribute('fill','currentColor');t.textContent=l.rotulo;arestas.append(t);}
+  }
+}
+function desenhar() {
+  const lista=visiveis(), vivos=new Set(lista.map(n=>n.id));
+  for(const [id,e] of elementos) if(!vivos.has(id)){e.remove();elementos.delete(id);}
+  for(const n of lista){
+    let b=elementos.get(n.id);
+    if(!b){b=botao('',()=>selecionar(n.id,true),'no');b.dataset.no=n.id;$('nos').append(b);elementos.set(n.id,b);}
+    b.className=`no ${n.forma}${n.pai===null?' raiz':''}`;b.style.left=n.x+'px';b.style.top=n.y+'px';b.style.setProperty('--no-cor',cores[n.cor]);
+    b.setAttribute('aria-pressed',String(n.id===dados.ativo));b.setAttribute('aria-label',n.titulo);
+    const titulo=(n.icone?n.icone+' ':'')+n.titulo;
+    const qtd=n.fechado?descendentes(n.id).size-1:0;
+    const assinatura=JSON.stringify([titulo,n.imagem,n.nota.length>0,qtd]);
+    if(b.estrutura!==assinatura){
+      const s=document.createElement('span');s.className='no-titulo';s.textContent=titulo;b.replaceChildren(s);
+      if(n.imagem){const i=document.createElement('img');i.src=n.imagem;i.alt='';i.draggable=false;b.append(i);}
+      if(n.nota){const i=document.createElement('i');i.textContent='≡';i.title='Contém anotações';b.append(i);}
+      if(qtd){const p=document.createElement('small');p.textContent='+'+qtd+(qtd===1?' subtópico':' subtópicos');b.append(p);}
+      b.estrutura=assinatura;
+    }
+  }
+  desenharLinhas(lista);camera();renderInspector();controles();
+}
+function controles() {
+  const tem=!!dados.mapa, edita=podeEditar(), n=ativo();
+  document.querySelectorAll('.requer-mapa').forEach(b=>b.disabled=!tem);
+  $('filho').disabled=!edita||!n; $('irmao').disabled=!edita||!n?.pai;
+  $('conectar').disabled=!edita||!n||nos().length<2;
+  $('conectar').setAttribute('aria-pressed',String(!!dados.conectar));
+  $('recolher').disabled=!n||!filhos(n.id).length;
+  $('recolher').textContent=n?.fechado?'Expandir ramo':'Recolher ramo';
+  $('n-duplicar').disabled=!n?.pai; $('n-apagar').disabled=!n?.pai;
+  $('desfazer').disabled=!edita||!dados.historico.length;
+  $('refazer').disabled=!edita||!dados.futuro.length;
+  for(const id of ['menu-exportar','flutuantes','ajuda-vis']) $(id).hidden=!tem;
+  $('menu-organizar').hidden=!edita; $('ausente').hidden=tem||dados.leitura;
+  $('busca').disabled=$('buscar').disabled=!tem;
+}
+function renderInspector() {
+  const n=ativo(); $('campos').hidden=!n; $('inspetor-vazio').hidden=!!n;
+  if(!n) return;
+  for(const k of ['titulo','nota','cor','forma','icone']) { $('n-'+k).value=n[k]; $('n-'+k).readOnly=dados.leitura; }
+  const f=$('n-pai'); f.replaceChildren(); $('pai-campo').hidden=!n.pai;
+  if(n.pai) {
+    const fora=descendentes(n.id);
+    for(const p of nos()) if(!fora.has(p.id)) f.add(new Option(p.titulo,p.id,p.id===n.pai,p.id===n.pai));
+  }
+  const img=$('n-preview');img.hidden=$('n-sem-imagem').hidden=!n.imagem;
+  if(n.imagem){if(img.getAttribute('src')!==n.imagem) img.src=n.imagem;}else img.removeAttribute('src');
+  const l=$('n-ligacoes');l.replaceChildren();
+  for(const link of dados.mapa.ligacoes.filter(i=>i.a===n.id||i.b===n.id)){
+    const outro=no(link.a===n.id?link.b:link.a), row=document.createElement('div');row.className='linha';
+    if(dados.leitura){const s=document.createElement('small');s.textContent=`↔ ${outro.titulo}${link.rotulo?' · '+link.rotulo:''}`;row.append(s);}
+    else row.append(botao(`↔ ${outro.titulo}${link.rotulo?' · '+link.rotulo:''}`,()=>editarConexao(link)),
+      botao('×',()=>mudar(()=>{dados.mapa.ligacoes=dados.mapa.ligacoes.filter(x=>x!==link);})));
+    l.append(row);
+  }
+}
+function editarConexao(link){
+  const i=campo('input',link.rotulo,'Rótulo da conexão');i.maxLength=80;i.placeholder='Ex.: Depende de';
+  dialogo('Rótulo da conexão',i,()=>mudar(()=>link.rotulo=i.value.trim()),'Aplicar');
+}
+function selecionar(id, mostrar=false) {
+  if(!no(id)) return;
+  if(podeEditar()&&dados.conectar){
+    const a=dados.conectar; dados.conectar=''; aviso();
+    if(a!==id&&!dados.mapa.ligacoes.some(l=>(l.a===a&&l.b===id)||(l.a===id&&l.b===a))) mudar(()=>dados.mapa.ligacoes.push({a,b:id,rotulo:''}));
+  }
+  dados.ativo=id;
+  for(const [k,b] of elementos) b.setAttribute('aria-pressed',String(k===id));
+  if(mostrar&&matchMedia('(max-width:980px)').matches) painel('inspetor',true);
+  renderInspector();controles();
+}
+function alterado() {
+  dados.alteracao++; estado('Alterações pendentes');
+  clearTimeout(dados.temporizador); dados.temporizador=setTimeout(()=>guardar(),850);
+}
+function gravarHistorico(anterior) {
+  dados.historico.push(anterior); if(dados.historico.length>25) dados.historico.shift();
+  dados.futuro=[];alterado();desenhar();
+}
+function mudar(acao) {
+  if(!podeEditar()) return;
+  const anterior=clone(dados.mapa); acao(); gravarHistorico(anterior);
+}
+function desfazer(refazer=false) {
+  const de=refazer?dados.futuro:dados.historico, para=refazer?dados.historico:dados.futuro;
+  if(!podeEditar()||!de.length) return;
+  para.push(dados.mapa); dados.mapa=de.pop(); $('mapa-nome').value=dados.mapa.titulo;
+  if(!no(dados.ativo)) dados.ativo=central().id;
+  alterado();desenhar();
+}
+function ocupar(m) {
+  clearTimeout(dados.temporizador); dados.troca++;
+  dados.id=m?.id||'';dados.revisao=m?.revisao||0;dados.partilha=m?.partilha||'';
+  dados.mapa=m?{titulo:m.titulo,nos:m.nos,ligacoes:m.ligacoes||[]}:null;
+  dados.ativo=central()?.id||'';dados.conectar='';dados.historico=[];dados.futuro=[];dados.alteracao=0;dados.salvo=0;
+  $('mapa-nome').value=m?.titulo||''; aviso(); estado(m?(dados.leitura?'Somente leitura':dados.id?'Salvo':'Rascunho'):'');
+  desenhar(); if(m) encaixar(); pintarLista();
+}
+async function guardar() {
+  if(!podeEditar()) return true;
+  clearTimeout(dados.temporizador);
+  if(dados.gravando){if(!await dados.gravando)return false;return guardar();}
+  if(limpo()&&dados.id) return true;
+  const atual=dados.alteracao, copia=clone(dados.mapa), idAnterior=dados.id;
+  estado('Salvando…');
+  dados.gravando=(async()=>{
+    try{
+      const r=await api('',{acao:'salvar',id:dados.id,revisao:dados.revisao,mapa:copia});
+      dados.id=r.id;dados.revisao=r.revisao;dados.salvo=atual;estado(limpo()?'Salvo':'Alterações pendentes');
+      const item={id:r.id,titulo:copia.titulo,revisao:r.revisao,atualizado:new Date().toISOString()};
+      if(!dados.lixeira){dados.lista=dados.lista.filter(m=>m.id!==r.id);dados.lista.unshift(item);pintarLista();}
+      if(!idAnterior) aviso();
+      return true;
+    }catch(e){
+      estado('Alterações não salvas',true);aviso(e.message);
+      if(e.status===409) mostrarConflito();
+      return false;
+    }finally{dados.gravando=null;}
+  })();
+  return dados.gravando;
+}
+function mostrarConflito(){
+  if($('janela').open) return;
+  const c=document.createElement('div'),p=document.createElement('p');p.textContent='Outra aba salvou uma versão mais recente. Guarde este rascunho como um mapa separado.';c.append(p);
+  dialogo('O mapa foi alterado',c,async()=>{dados.id='';dados.revisao=0;dados.partilha='';mudar(()=>dados.mapa.titulo=(dados.mapa.titulo.slice(0,110)+' (cópia)'));$('mapa-nome').value=dados.mapa.titulo;if(!await guardar()) throw Error('A cópia ainda não foi salva.');},'Salvar cópia');
+}
+async function listar() {
+  const lixeira=dados.lixeira;
+  const d=await api(lixeira?'?lixeira=1':'');
+  if(lixeira===dados.lixeira){dados.lista=d.mapas;pintarLista();}
+}
+const normalizar = s => s.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu,'');
+function pintarLista(){
+  const q=normalizar($('filtrar-mapas').value.trim()),root=$('lista');root.replaceChildren();
+  const filtrados=dados.lista.filter(m=>normalizar(m.titulo).includes(q));
+  if(!filtrados.length){const p=document.createElement('p');p.className='vazio';p.textContent=q?'Nenhum mapa encontrado.':dados.lixeira?'A lixeira está vazia.':'Seus mapas salvos aparecem aqui.';root.append(p);}
+  for(const m of filtrados){
+    const b=botao(m.titulo,()=>dados.lixeira?acaoLixeira(m):abrirMapa(m.id),'mapa-item');
+    b.setAttribute('aria-pressed',String(!dados.lixeira&&m.id===dados.id));root.append(b);
+  }
+}
+async function abrirMapa(id){
+  if(dados.id===id){painel('',false);return;}
+  if(dados.mapa&&!limpo()&&!await guardar())return;
+  const seq=++dados.troca;
+  try{const r=await api('?id='+encodeURIComponent(id));if(seq===dados.troca){ocupar(r.mapa);painel('',false);}}
+  catch(e){aviso(e.message);}
+}
+function acaoLixeira(m){
+  const c=document.createElement('div');c.className='linha';
+  c.append(botao('Restaurar',async()=>{
+    try{await api('',{acao:'restaurar',id:m.id,revisao:m.revisao});$('janela').close();await listar();}catch(e){aviso(e.message);}
+  }),botao('Excluir definitivamente',()=>pergunta('Excluir o mapa?',`“${m.titulo}” e suas imagens serão excluídos definitivamente.`,async()=>{
+    await api('',{acao:'excluir',id:m.id,revisao:m.revisao});await listar();
+  },'Excluir definitivamente'),'perigo'));
+  dialogo(m.titulo,c);
+}
+async function novoMapa(m, layout=''){
+  if(dados.mapa&&!limpo()&&!await guardar())throw Error('Salve o mapa atual antes de criar outro.');
+  ocupar(m); if(layout){organizar(layout,false);encaixar();}
+  if(dados.lixeira){dados.lixeira=false;$('lixeira').setAttribute('aria-pressed','false');await listar();}
+  painel('',false);alterado();
+}
+function modeloVendas(){
+  const raiz=montarNo('Funil de vendas',null,0,0,'verde','Defina a meta, o período e o responsável pelo funil.');
+  const etapas=[
+    ['Prospecção','Liste os canais e defina a próxima abordagem.','Meta de novos leads','Origem e primeiro contato'],
+    ['Qualificação','Registre a necessidade, o prazo e quem decide.','Critérios do lead ideal','Avançar após validar a necessidade'],
+    ['Diagnóstico','Alinhe o problema, o escopo e o resultado esperado.','Perguntas da reunião','Próximo passo acordado'],
+    ['Proposta','Envie condições e prazo de resposta.','Oferta e entregáveis','Data do retorno'],
+    ['Negociação','Registre objeções e combine os ajustes necessários.','Objeções principais','Condições e aprovação'],
+    ['Fechamento','Registre ganho ou perda e combine a passagem para o atendimento.','Indicadores de conversão','Onboarding ou motivo da perda']
+  ];
+  const lista=[raiz], paleta=Object.keys(cores);
+  etapas.forEach(([t,nota,...sub],i)=>{const n=montarNo(t,raiz.id,0,0,paleta[i],nota);lista.push(n,...sub.map(s=>montarNo(s,n.id,0,0,n.cor)));});
+  return {titulo:raiz.titulo,nos:lista,ligacoes:[]};
+}
+function abrirNovo(){
+  const box = document.createElement('div');box.className='lista';
+  box.append(botao('Em branco',()=>{
+    const inp=campo('input','','Nome do mapa');inp.placeholder='Ex.: Planejamento comercial';inp.maxLength=120;inp.required=true;
+    dialogo('Novo mapa em branco',inp,async()=>{
+      const titulo=inp.value.trim();if(!titulo)throw Error('Dê um nome ao mapa.');
+      await novoMapa({titulo,nos:[montarNo(titulo)],ligacoes:[]});
+    },'Criar mapa');inp.focus();
+  }),botao('Modelo de funil de vendas',async()=>{
+    try{await novoMapa(modeloVendas(),'vertical');$('janela').close();}catch(e){aviso(e.message);}
+  }),botao('Criar com IA',()=>{
+    const area=campo('textarea','','Descreva o mapa que a IA deve criar');area.placeholder='Ex.: Funil de vendas com as etapas, critérios de passagem e indicadores.';area.maxLength=2000;area.required=true;
+    dialogo('Criar mapa com IA',area,async()=>{
+      if(!area.value.trim()) throw Error('Descreva o que deve aparecer no mapa.');
+      const r=await api('',{acao:'gerar_ia',descricao:area.value});
+      await novoMapa(r.mapa,/funil/i.test(area.value)?'vertical':'radial');
+    },'Gerar mapa');area.focus();
+  }));
+  dialogo('Novo mapa mental',box);
+}
+function posicionar(tipo){
+  const raiz=central(), vert=tipo==='vertical', grupos=filhos(raiz.id);
+  const porId=new Map();for(const n of nos()){if(!porId.has(n.pai))porId.set(n.pai,[]);porId.get(n.pai).push(n);}
+  function arrumar(grupo,sinal){
+    let cursor=0;
+    const planejados=[];
+    function percorrer(n,nivel){
+      const sub=porId.get(n.id)||[];
+      const base=vert?216:(elementos.get(n.id)?.offsetHeight|| (n.imagem?185:82))+32;
+      let centro;
+      if(sub.length){
+        const inicio=cursor;
+        sub.forEach(f=>percorrer(f,nivel+1));
+        if(cursor-inicio<base)cursor=inicio+base;
+        centro=(inicio+cursor)/2;
+      }else{centro=cursor+base/2;cursor+=base;}
+      planejados.push({n,nivel,centro});
+    }
+    grupo.forEach(n=>percorrer(n,1));
+    for(const {n,nivel,centro} of planejados){
+      const delta=centro-cursor/2;
+      n.x=vert?delta:sinal*nivel*258;
+      n.y=vert?nivel*255:delta-((elementos.get(n.id)?.offsetHeight||62)-62)/2;
+    }
+  }
+  raiz.x=raiz.y=0;
+  if(tipo==='radial'&&grupos.length>1){arrumar(grupos.filter((_,i)=>i%2===0),1);arrumar(grupos.filter((_,i)=>i%2===1),-1);}
+  else arrumar(grupos,1);
+}
+function organizar(tipo, historico=true){
+  if(!podeEditar())return;
+  if(historico)mudar(()=>posicionar(tipo));else{posicionar(tipo);desenhar();}
+  encaixar();fecharMenus();
+}
+function adicionar(irmao=false){
+  const n=ativo(); if(!podeEditar()||!n||nos().length>=240||(irmao&&!n.pai))return;
+  const pai=irmao?no(n.pai):n, pares=filhos(pai.id), lado=pai.x<0?-1:1;
+  let x=pai.x+lado*258, y=pai.y;
+  while(nos().some(v=>Math.abs(v.x-x)<165&&Math.abs(v.y-y)<70))y+=104;
+  const novo=montarNo('Novo tópico',pai.id,x,y,pai.pai?pai.cor:Object.keys(cores)[pares.length%6]);
+  mudar(()=>{pai.fechado=false;dados.mapa.nos.push(novo);dados.ativo=novo.id;});
+  centrar(novo);painel('inspetor',true);$('n-titulo').focus();$('n-titulo').select();
+}
+function duplicarRamo(){
+  const n=ativo();if(!n?.pai)return;
+  const familia=descendentes(n.id), originais=nos().filter(x=>familia.has(x.id));
+  if(nos().length+originais.length>240){aviso('O mapa pode ter até 240 tópicos.');return;}
+  const ids=new Map(originais.map(o=>[o.id,idNovo()]));
+  const novos=originais.map(o=>({...o,id:ids.get(o.id),pai:ids.get(o.pai)||o.pai,x:o.x+36,y:o.y+110}));
+  mudar(()=>{const lig=dados.mapa.ligacoes.filter(l=>ids.has(l.a)&&ids.has(l.b)).map(l=>({...l,a:ids.get(l.a),b:ids.get(l.b)}));
+    dados.mapa.nos.push(...novos);dados.mapa.ligacoes.push(...lig);dados.ativo=ids.get(n.id);});
+  centrar(ativo());
+}
+function excluirRamo(){
+  const n=ativo(); if(!n?.pai||!podeEditar())return;
+  const grupo=descendentes(n.id);
+  pergunta('Excluir ramo?',`Serão removidos ${grupo.size} tópico(s) e as conexões do ramo “${n.titulo}”.`,()=>mudar(()=>{
+    dados.mapa.nos=dados.mapa.nos.filter(o=>!grupo.has(o.id));
+    dados.mapa.ligacoes=dados.mapa.ligacoes.filter(l=>!grupo.has(l.a)&&!grupo.has(l.b));
+    dados.ativo=n.pai;
+  }),'Excluir ramo');
+}
+function procurar(){
+  const q=normalizar($('busca').value.trim());if(!q||!dados.mapa)return;
+  const encontrados=nos().filter(n=>normalizar(n.titulo+' '+n.nota).includes(q));
+  if(!encontrados.length){aviso('Nenhum tópico encontrado.');return;}
+  const n=encontrados[(encontrados.findIndex(x=>x.id===dados.ativo)+1)%encontrados.length];
+  const pais=[];for(let p=no(n.pai);p;p=no(p.pai))if(p.fechado)pais.push(p);
+  if(pais.length){if(podeEditar())mudar(()=>pais.forEach(p=>p.fechado=false));else{pais.forEach(p=>p.fechado=false);desenhar();}}
+  selecionar(n.id);centrar(n);aviso();estado(`${encontrados.length} resultado(s) no mapa`);
+}
+let destinoImagem='';
+async function anexar(arquivo,id) {
+  if(!podeEditar()||!no(id)||!arquivo)return;
+  if(!['image/png','image/jpeg','image/webp','image/gif'].includes(arquivo.type)||arquivo.size>2*1024*1024){aviso('Use PNG, JPG, WebP ou GIF de até 2 MB.');return;}
+  try{
+    const src=await new Promise((ok,falha)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=falha;r.readAsDataURL(arquivo);});
+    const img=new Image();img.src=src;await img.decode();
+    const n=no(id);if(!n)return;
+    const bytes=new TextEncoder().encode(JSON.stringify(dados.mapa)).length-n.imagem.length+src.length;
+    if(bytes>8*1024*1024-6000)throw Error('O mapa já está perto de 8 MB. Use uma imagem menor.');
+    mudar(()=>n.imagem=src);aviso();
+  }catch(e){aviso(e.message||'Não foi possível ler a imagem.');}
+}
+async function importar(arquivo){
+  if(!arquivo)return;
+  if(arquivo.size>8*1024*1024-4096)throw Error('O mapa importado deve ter até 8 MB.');
+  if(dados.mapa&&!limpo()&&!await guardar())throw Error('Salve o mapa atual antes de importar.');
+  const d=JSON.parse(await arquivo.text()), mapa=d?.mapa||d;
+  const r=await api('',{acao:'salvar',mapa});
+  dados.lixeira=false;$('lixeira').setAttribute('aria-pressed','false');await listar();await abrirMapa(r.id);
+}
+function baixar(nome,blob) {
+  const a=document.createElement('a'),url=URL.createObjectURL(blob);
+  a.href=url;a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+const xml = v => String(v??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
+function markdown(texto){return texto.replace(/[\\`*_{}\[\]<>#+.!|>-]/g,'\\$&');}
+function roteiroMd(){
+  const saida=['# '+markdown(dados.mapa.titulo),''];
+  function listarNo(n,nivel){
+    const esp='  '.repeat(nivel);
+    saida.push(`${esp}- ${n.icone?n.icone+' ':''}${markdown(n.titulo)}`);
+    if(n.nota)for(const l of n.nota.split('\n').map(line=>line.trim()).filter(Boolean))saida.push(`${esp}  - ${markdown(l)}`);
+    filhos(n.id).forEach(f=>listarNo(f,nivel+1));
+  }
+  listarNo(central(),0);
+  if(dados.mapa.ligacoes.length){saida.push('','## Conexões','');for(const l of dados.mapa.ligacoes)saida.push(`- ${markdown(no(l.a).titulo)} ↔ ${markdown(no(l.b).titulo)}${l.rotulo?' · '+markdown(l.rotulo):''}`);}
+  return saida.join('\n')+'\n';
+}
+function linhasTexto(texto, ctx, maximo){
+  const linhas=[];let atual='';
+  for(const palavra of texto.split(/\s+/)){
+    if(atual&&ctx.measureText(atual+' '+palavra).width>maximo){linhas.push(atual);atual='';}
+    for(const letra of palavra){
+      if(atual&&ctx.measureText(atual+letra).width>maximo){linhas.push(atual);atual='';}
+      atual+=letra;
+    }
+    atual+=' ';
+  }
+  if(atual.trim())linhas.push(atual.trim());
+  return linhas;
+}
+function mapaSvg(){
+  const lista=visiveis(), b=limites(lista), folga=30;
+  const w=b.w+folga*2,h=b.h+folga*2;
+  const ctx=document.createElement('canvas').getContext('2d');
+  const edges=ligas(lista).map(l=>{const [a,z]=extremos(l.a,l.b);return `<path fill="none" stroke="${l.cor}" stroke-width="2.4"${l.extra?' stroke-dasharray="6 5"':''} d="${curva(a,z)}"/>`+
+    (l.rotulo?`<text x="${(a.x+z.x)/2}" y="${(a.y+z.y)/2-7}" text-anchor="middle" font-size="12" fill="#304d41">${xml(l.rotulo)}</text>`:'');}).join('');
+  const caixas=lista.map(n=>{
+    const e=elementos.get(n.id), cw=e.offsetWidth,ch=e.offsetHeight,font=n.pai?'600 14px system-ui':'750 16px system-ui';ctx.font=font;
+    const linhas=linhasTexto((n.icone?n.icone+' ':'')+n.titulo,ctx,cw-34);
+    const textos=linhas.map((l,i)=>`<text x="14" y="${23+i*17}" font-size="${n.pai?14:16}" font-weight="${n.pai?600:750}" fill="#162922">${xml(l.trim())}</text>`).join('');
+    const img=n.imagem?`<image x="12" y="${Math.max(30,24+linhas.length*17)}" width="${cw-26}" height="${Math.max(1,Math.min(105,ch-31-linhas.length*17))}" href="${xml(n.imagem)}" preserveAspectRatio="xMidYMid meet"/>`:'';
+    return `<g transform="translate(${n.x},${n.y})"><rect width="${cw}" height="${ch}" rx="${n.forma==='capsula'?24:10}" fill="white" stroke="${cores[n.cor]}" stroke-width="${n.pai?1.5:2.5}"${n.forma==='pontilhado'?' stroke-dasharray="5 4"':''}/>${textos}${img}</g>`;
+  }).join('');
+  const svg=`<svg xmlns="${ns}" width="${w}" height="${h}" viewBox="${b.x-folga} ${b.y-folga} ${w} ${h}" font-family="system-ui,sans-serif"><title>${xml(dados.mapa.titulo)}</title><rect x="${b.x-folga}" y="${b.y-folga}" width="${w}" height="${h}" fill="#f6f8f6"/>${edges}${caixas}</svg>`;
+  return {svg,w,h};
+}
+async function exportar(formato){
+  if(!dados.mapa)return;
+  fecharMenus();
+  const nome=dados.mapa.titulo.replace(/[\\/:*?"<>|\u0000-\u001f]/g,'-').slice(0,90)||'mapa-mental';
+  if(formato==='json')return baixar(nome+'.json',new Blob([JSON.stringify({formato:'mark-mapa-mental',versao:1,mapa:dados.mapa},null,2)],{type:'application/json'}));
+  if(formato==='md')return baixar(nome+'.md',new Blob([roteiroMd()],{type:'text/markdown;charset=utf-8'}));
+  const {svg,w,h}=mapaSvg(), arquivo=new Blob([svg],{type:'image/svg+xml;charset=utf-8'});
+  if(formato==='svg')return baixar(nome+'.svg',arquivo);
+  const url=URL.createObjectURL(arquivo);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    const limite=Math.min(2,8192/w,8192/h,Math.sqrt(30_000_000/(w*h)));
+    const c=document.createElement('canvas');c.width=Math.ceil(w*limite);c.height=Math.ceil(h*limite);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const blob=await new Promise(ok=>c.toBlob(ok,'image/png'));
+    if(!blob)throw Error('Não foi possível exportar o PNG.');
+    baixar(nome+'.png',blob);
+  }finally{URL.revokeObjectURL(url);}
+}
+async function copiarTexto(texto, campo) {
+  try{await navigator.clipboard.writeText(texto);estado('Link copiado');}
+  catch{campo.focus();campo.select();estado('Selecione e copie o endereço');}
+}
+function painelPartilha(){
+  const c=document.createElement('div');c.className='lista';
+  const p=document.createElement('p');p.textContent='Quem tiver o link e acesso ao CRM no painel poderá abrir a versão salva em modo de leitura.';c.append(p);
+  if(dados.partilha){
+    const url=new URL('/mapas-mentais',location.origin);url.hash='partilha='+dados.partilha;
+    const i=campo('input',url.href,'Link de compartilhamento');i.readOnly=true;c.append(i,
+      botao('Copiar link',()=>copiarTexto(url.href,i),'primario'),
+      botao('Revogar acesso pelo link',async()=>{
+        try{const r=await api('',{acao:'revogar',id:dados.id,revisao:dados.revisao});dados.partilha=r.partilha;painelPartilha();}catch(e){aviso(e.message);}
+      },'perigo'));
+  }else c.append(botao('Gerar link de leitura',async()=>{
+    try{const r=await api('',{acao:'compartilhar',id:dados.id,revisao:dados.revisao});dados.partilha=r.partilha;painelPartilha();}catch(e){aviso(e.message);}
+  },'primario'));
+  dialogo('Compartilhar mapa',c);
+}
+
+let gesto=null, ignorarClique=0;
+const dedos=new Map(); let pinca=null;
+visor.addEventListener('pointerdown',e=>{
+  if(!dados.mapa||e.target.closest('.flutuantes')||e.button>1)return;
+  const alvo=e.target.closest('[data-no]'), item=alvo&&no(alvo.dataset.no);
+  if(e.pointerType==='touch'){
+    dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(dedos.size===2){
+      if(gesto?.original){dados.mapa=gesto.original;desenhar();}
+      gesto=null;visor.classList.remove('arrastando');const [a,b]=dedos.values();pinca={dist:Math.hypot(a.x-b.x,a.y-b.y)};
+      visor.setPointerCapture(e.pointerId);return;
+    }
+  }
+  if(item&&e.button===0&&(!podeEditar()||dados.conectar))return;
+  gesto={id:e.pointerId, x:e.clientX,y:e.clientY,ox:dados.x,oy:dados.y,
+    item:e.button===0?item:null,movido:false};
+});
+visor.addEventListener('pointermove',e=>{
+  if(dedos.has(e.pointerId))dedos.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinca&&dedos.size===2){
+    const [a,b]=dedos.values(),d=Math.hypot(a.x-b.x,a.y-b.y),r=visor.getBoundingClientRect();
+    if(d>0&&pinca.dist>0)aproximar(d/pinca.dist,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);
+    pinca.dist=d;return;
+  }
+  if(!gesto||gesto.id!==e.pointerId)return;
+  const dx=e.clientX-gesto.x,dy=e.clientY-gesto.y;
+  if(!gesto.movido){
+    if(Math.hypot(dx,dy)<5)return;
+    gesto.movido=true;visor.setPointerCapture(e.pointerId);visor.classList.add('arrastando');
+    if(gesto.item){gesto.original=clone(dados.mapa);gesto.nx=gesto.item.x;gesto.ny=gesto.item.y;}
+  }
+  if(gesto.item){
+    const n=gesto.item,e=elementos.get(n.id),limitar=v=>Math.min(50000,Math.max(-50000,v));
+    n.x=limitar(gesto.nx+dx/dados.escala);n.y=limitar(gesto.ny+dy/dados.escala);e.style.left=n.x+'px';e.style.top=n.y+'px';desenharLinhas();
+  }else{dados.x=gesto.ox+dx;dados.y=gesto.oy+dy;camera();}
+});
+function fimGesto(e){
+  dedos.delete(e.pointerId);
+  if(pinca){pinca=null;ignorarClique=performance.now()+120;}
+  if(!gesto||gesto.id!==e.pointerId)return;
+  const atual=gesto;gesto=null;visor.classList.remove('arrastando');
+  if(atual.movido){
+    ignorarClique=performance.now()+120;
+    if(atual.original){dados.ativo=atual.item.id;gravarHistorico(atual.original);}
+  }
+}
+visor.addEventListener('pointerup',fimGesto);visor.addEventListener('pointercancel',fimGesto);
+visor.addEventListener('click',e=>{if(performance.now()<ignorarClique)e.stopImmediatePropagation();},true);
+visor.addEventListener('wheel',e=>{if(!dados.mapa)return;e.preventDefault();const r=visor.getBoundingClientRect();aproximar(Math.exp(-e.deltaY*.002),e.clientX-r.left,e.clientY-r.top);},{passive:false});
+visor.addEventListener('dragover',e=>{if(podeEditar()&&e.dataTransfer.types.includes('Files'))e.preventDefault();});
+visor.addEventListener('drop',e=>{if(podeEditar()&&e.dataTransfer.files.length){e.preventDefault();anexar(e.dataTransfer.files[0],e.target.closest('[data-no]')?.dataset.no||dados.ativo);}});
+document.addEventListener('paste',e=>{
+  if(!podeEditar()||!ativo()||e.target.matches('input,textarea,[contenteditable]'))return;
+  const arquivo=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(arquivo){e.preventDefault();anexar(arquivo,dados.ativo);}
+});
+document.addEventListener('keydown',e=>{
+  if($('janela').open)return;
+  if(e.key==='Escape'&&dados.conectar){dados.conectar='';aviso();controles();return;}
+  if(!podeEditar())return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();document.activeElement.blur();guardar();return;}
+  if(e.target.matches('input,textarea,select,[contenteditable]'))return;
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&['z','y'].includes(k)){e.preventDefault();desfazer(k==='y'||e.shiftKey);return;}
+  if(!e.target.matches('#visor,[data-no]'))return;
+  if(k==='insert'){e.preventDefault();adicionar();}
+  if(k==='enter'&&e.target===visor){e.preventDefault();adicionar(true);}
+  if(k==='delete'){e.preventDefault();excluirRamo();}
+});
+window.addEventListener('beforeunload',e=>{if(podeEditar()&&!limpo()){e.preventDefault();e.returnValue='';}});
+window.addEventListener('resize',()=>{if(dados.mapa)desenharLinhas();});
+
+$('janela-cancelar').onclick=()=>$('janela').close();
+$('janela-form').onsubmit=async e=>{
+  e.preventDefault();if(!janelaAcao||$('janela-ok').disabled)return;
+  $('janela-ok').disabled=true;$('janela-erro').hidden=true;
+  try{await janelaAcao();$('janela').close();}
+  catch(err){$('janela-erro').textContent=err.message;$('janela-erro').hidden=false;}
+  finally{$('janela-ok').disabled=false;}
+};
+$('novo').onclick=abrirNovo;
+$('filtrar-mapas').oninput=pintarLista;
+$('lixeira').onclick=async()=>{dados.lixeira=!dados.lixeira;$('lixeira').setAttribute('aria-pressed',String(dados.lixeira));try{await listar();}catch(e){aviso(e.message);}};
+$('salvar').onclick=()=>guardar();
+$('partilhar').onclick=async()=>{if(await guardar())painelPartilha();};
+$('importar').onclick=()=>$('arquivo-map').click();
+$('arquivo-map').onchange=async e=>{try{await importar(e.target.files[0]);}catch(err){aviso(err.message);}finally{e.target.value='';}};
+$('arquivo-imagem').onchange=async e=>{await anexar(e.target.files[0],destinoImagem);e.target.value='';};
+$('n-imagem').onclick=()=>{destinoImagem=dados.ativo;$('arquivo-imagem').click();};
+$('n-sem-imagem').onclick=()=>mudar(()=>ativo().imagem='');
+$('mapa-nome').onchange=e=>{const t=e.target.value.trim();if(t&&t!==dados.mapa.titulo)mudar(()=>dados.mapa.titulo=t);e.target.value=dados.mapa.titulo;};
+for(const k of ['titulo','nota','cor','forma','icone','pai'])$('n-'+k).onchange=e=>{
+  const n=ativo(),v=e.target.value.trim();if(n&&v!==n[k])mudar(()=>n[k]=k==='titulo'?(v||'Tópico sem título'):v);
+};
+$('filho').onclick=()=>adicionar();$('irmao').onclick=()=>adicionar(true);
+$('n-duplicar').onclick=duplicarRamo;$('n-apagar').onclick=excluirRamo;
+$('conectar').onclick=()=>{dados.conectar=dados.conectar?'':dados.ativo;aviso(dados.conectar?'Clique no tópico de destino.':'');controles();};
+$('recolher').onclick=()=>{
+  if(dados.leitura){ativo().fechado=!ativo().fechado;desenhar();}
+  else mudar(()=>ativo().fechado=!ativo().fechado);
+};
+$('expandir-tudo').onclick=()=>{mudar(()=>nos().forEach(n=>n.fechado=false));encaixar();fecharMenus();};
+$('desfazer').onclick=()=>desfazer();$('refazer').onclick=()=>desfazer(true);
+$('menos').onclick=()=>aproximar(1/1.2);$('mais').onclick=()=>aproximar(1.2);$('encaixar').onclick=encaixar;
+$('busca-topico').onsubmit=e=>{e.preventDefault();procurar();};
+for(const b of document.querySelectorAll('[data-layout]'))b.onclick=()=>organizar(b.dataset.layout);
+for(const b of document.querySelectorAll('[data-exportar]'))b.onclick=()=>exportar(b.dataset.exportar).catch(e=>aviso(e.message));
+for(const b of document.querySelectorAll('[data-painel]'))b.onclick=()=>painel(b.dataset.painel,false);
+for(const p of ['biblioteca','inspetor'])$('abrir-'+p).onclick=()=>painel(p,!$(p).classList.contains('aberto'));
+$('duplicar-mapa').onclick=async()=>{fecharMenus();const m=clone(dados.mapa);m.titulo=m.titulo.slice(0,110)+' (cópia)';try{await novoMapa(m);}catch(e){aviso(e.message);}};
+$('arquivar').onclick=()=>{fecharMenus();pergunta('Mover para a lixeira?',`“${dados.mapa.titulo}” poderá ser restaurado. O link de compartilhamento será revogado.`,async()=>{
+  if(!await guardar())throw Error('Salve o mapa antes de arquivar.');
+  await api('',{acao:'arquivar',id:dados.id,revisao:dados.revisao});ocupar(null);await listar();
+},'Mover para lixeira');};
+
+async function iniciar(){
+  const token=new URLSearchParams(location.hash.slice(1)).get('partilha');
+  try{
+    if(podeEditar()&&!limpo()&&!await guardar())return;
+    if($('janela').open)$('janela').close();
+    const eraLeitura=dados.leitura;
+    dados.leitura=!!token;document.body.classList.toggle('leitura',dados.leitura);
+    if(token||eraLeitura)ocupar(null);
+    if(token){
+      const d=await api('?partilha='+encodeURIComponent(token));ocupar(d.mapa);document.title=d.mapa.titulo+' · Mapa mental';
+    }else{
+      document.title='Mapa mental · Mark WhatsApp CRM';
+      await listar();if(dados.lista.length)await abrirMapa(dados.lista[0].id);
+      else if(matchMedia('(max-width:980px)').matches)painel('biblioteca',true);
+    }
+  }catch(e){aviso(e.message);}
+}
+window.addEventListener('hashchange',iniciar);
+controles();iniciar();
+</script>
+</body>
+</html>
