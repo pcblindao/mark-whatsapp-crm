@@ -804,6 +804,8 @@ def instalar(Handler, g):
                                              if o.get('cliente_id') in clientes or str(o.get('responsavel', '')).strip().casefold() == nome]
         return [{'id': o['id'], 'titulo': o['titulo'], 'arquivado': bool(o.get('arquivado'))} for o in dados_crm['oportunidades']]
 
+    g['_crm_oportunidades'] = oportunidades
+
     def erro(req, e):
         if isinstance(e, FileNotFoundError):
             status, msg = 404, str(e)

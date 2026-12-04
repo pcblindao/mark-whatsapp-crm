@@ -1374,6 +1374,7 @@ window.__waFetchAccount = function(accountId, url, init){
         <button type="button" data-filtro-rapido="todas" aria-pressed="true">Todas</button>
         <button type="button" data-filtro-rapido="naolidas" aria-pressed="false">Não lidas</button>
         <button type="button" data-filtro-rapido="grupo" aria-pressed="false">Grupos</button>
+        <button type="button" data-filtro-rapido="arquivadas" aria-pressed="false">Arquivados</button>
       </div><span id="filtro-atual" hidden></span></div>
     <div id="filtros-menu" hidden><div class="abas">
       <button data-f="todas" class="ativo">Todas</button>
@@ -10443,7 +10444,7 @@ function avisarCRM(conta){
 <style id="filtro-ia-config-estilo">
 .filtros-wrap{position:relative;flex:0 0 auto}
 .filtros-barra{display:flex;align-items:center;gap:10px;padding:0 10px 8px}
-#filtros-rapidos{min-width:0;display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none}
+#filtros-rapidos{min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
 #filtros-rapidos button{flex:none;border:1px solid var(--borda);padding:5px 8px;border-radius:16px;background:var(--painel);color:var(--sub);cursor:pointer;font:inherit;font-size:11.5px;white-space:nowrap}
 #filtros-rapidos button[aria-pressed=true]{background:var(--sel);color:var(--verde);font-weight:650}
 #bt-filtros{border:1px solid var(--borda);border-radius:18px;background:var(--sel);color:var(--texto);padding:6px 14px;min-height:34px;cursor:pointer;font:inherit;font-weight:600}

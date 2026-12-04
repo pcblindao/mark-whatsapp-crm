@@ -33,6 +33,10 @@
 .crm-op-pane{max-height:min(52vh,440px);overflow:auto;padding:2px;scrollbar-gutter:stable}
 .crm-op-sec[hidden],.crm-op-pane [hidden]{display:none!important}
 .crm-op-pane>.crm-op-sec{margin:0}
+.crm-arquivos{display:grid;gap:10px;min-width:0}
+.crm-arquivo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--borda)}
+.crm-arquivo-nome{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}
+.crm-arquivo-nome small{display:block;color:var(--sub)}
 .crm-card-tarefas{list-style:none;margin:12px 0 0;padding:0}
 .crm-card-tarefas li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--borda)}
 .crm-card-tarefas li small{display:block;color:var(--sub);margin-top:3px}
@@ -207,6 +211,7 @@ function navegarEdicaoOportunidade(form){
     }
     for(const painel of paineis)painel.hidden=painel.dataset.opPainel!==id;
     area.scrollTop=0;
+    form.dispatchEvent(new CustomEvent('crm-op-aba',{detail:id}));
   };
   abas.forEach((aba,i)=>{
     aba.onclick=()=>selecionar(aba.dataset.opAba);
@@ -255,6 +260,88 @@ async function mapasDaOportunidade(form, oportunidade){
     controles.append(select,acao);painel.append(controles,status);
   }catch(e){painel.textContent=e.message;}
 }
+function prepararArquivosOportunidade(form, oportunidade){
+  const painel=form.querySelector('.crm-arquivos'), input=painel.querySelector('input');
+  const lista=painel.querySelector('[data-arquivos-lista]'), status=painel.querySelector('[role=status]');
+  const atualizar=painel.querySelector('[data-recarregar-arquivos]');
+  let ocupado=false, estado=null, confirmar='';
+  const rota=(arquivo='')=>'/api/crm/arquivos?'+new URLSearchParams({
+    account_id:WA_ACCOUNT_ID,oportunidade,...(arquivo?{arquivo}:{})
+  });
+  const tamanho=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(n/1048576)+' MB';
+  function pintar(){
+    if(!estado)return;
+    input.parentElement.hidden=!estado.editar;
+    input.disabled=ocupado;
+    lista.replaceChildren();
+    if(!estado.arquivos.length){lista.textContent='Nenhum arquivo nesta oportunidade.';return;}
+    for(const {id,nome,tamanho:bytes} of estado.arquivos){
+      const linha=document.createElement('div'), info=document.createElement('div');
+      const rotulo=document.createElement('strong'), peso=document.createElement('small'), baixar=document.createElement('a');
+      linha.className='crm-arquivo';info.className='crm-arquivo-nome';
+      rotulo.textContent=nome;peso.textContent=tamanho(bytes); info.append(rotulo,peso);
+      baixar.className='btn small';baixar.textContent='Baixar';baixar.href=rota(id);baixar.download=nome;
+      linha.append(info,baixar);
+      if(estado.editar){
+        const remover=document.createElement('button');
+        remover.className='btn small danger';remover.type='button';remover.disabled=ocupado;
+        remover.textContent=confirmar===id?'Confirmar remoção':'Remover';
+        remover.setAttribute('aria-label',remover.textContent+' '+nome);
+        remover.onclick=()=>{
+          if(confirmar!==id){confirmar=id;pintar();lista.querySelector('button[data-cancelar-remocao]')?.previousElementSibling?.focus();return;}
+          operacao(async()=>{estado=await alterar(id);confirmar='';status.textContent='Arquivo removido.';});
+        };
+        linha.append(remover);
+        if(confirmar===id){
+          const cancelar=document.createElement('button');cancelar.className='btn small';cancelar.type='button';
+          cancelar.dataset.cancelarRemocao='';cancelar.textContent='Cancelar remoção';cancelar.disabled=ocupado;
+          cancelar.onclick=()=>{confirmar='';pintar();};linha.append(cancelar);
+        }
+      }
+      lista.append(linha);
+    }
+  }
+  async function alterar(id, arquivo){
+    const headers={'X-WhatsApp-Account-ID':WA_ACCOUNT_ID,'X-Painel':'1'};
+    if(arquivo){headers['Content-Type']='application/octet-stream';headers['X-Mark-Arquivo']=encodeURIComponent(arquivo.name);}
+    const r=await fetch(rota(id)+'&acao='+(id?'excluir':'anexar'),{method:'POST',headers,body:arquivo||null});
+    const d=await r.json().catch(()=>null);
+    if(!r.ok||!d?.success)throw Error(d?.erro||'Não foi possível alterar o arquivo.');
+    return d;
+  }
+  async function operacao(acao){
+    if(ocupado)return;
+    ocupado=atualizar.disabled=true;pintar();
+    painel.setAttribute('aria-busy','true');
+    try{await acao();}
+    catch(e){status.textContent=e.message;}
+    finally{ocupado=atualizar.disabled=false;painel.setAttribute('aria-busy','false');pintar();}
+  }
+  function carregar(){
+    return operacao(async()=>{
+      status.textContent='Carregando arquivos…';
+      estado=await api(null,rota());status.textContent='';
+    });
+  }
+  atualizar.onclick=carregar;
+  form.addEventListener('crm-op-aba',e=>{if(e.detail==='arquivos'&&!estado)carregar();});
+  input.onchange=()=>{
+    const selecionados=[...input.files];input.value='';
+    if(!selecionados.length)return;
+    operacao(async()=>{
+      const falhas=[];let enviados=0;
+      for(const arquivo of selecionados){
+        if(!painel.isConnected||!$('#modal').open)break;
+        status.textContent='Enviando '+arquivo.name+'…';
+        try{
+          if(!arquivo.size||arquivo.size>25*1048576)throw Error('O arquivo deve ter até 25 MB e conter dados.');
+          estado=await alterar('',arquivo);enviados++;
+        }catch(e){falhas.push(arquivo.name+' — '+e.message);}
+      }
+      status.textContent=[enviados===1?'1 arquivo anexado.':enviados+' arquivos anexados.',...falhas].join(' ');
+    });
+  };
+}
 function openEditor(t,o={}){
   if(t==="produtos"&&o.id&&!o.tipo_item)o={...o,tipo_item:"product"};
   if(t==="propostas"&&!o.id){
@@ -282,6 +369,12 @@ function openEditor(t,o={}){
       <div class="crm-op-sub"><button type="button" class="btn small" data-ficha-vinculada>Ficha do cliente</button></div>`],
     ["oportunidade","Oportunidade",htmlCampos],
     ["notas","Anotações",campo("notas")],
+    ["arquivos","Arquivos",o.id?`<div class="wide crm-arquivos">
+      <div class="actions"><button type="button" class="btn small" data-recarregar-arquivos>Atualizar arquivos</button></div>
+      <label hidden>Anexar arquivos<input type="file" multiple aria-describedby="crm-arquivos-limites"></label>
+      <small id="crm-arquivos-limites" class="note">Até 25 MB por arquivo e 100 MB por oportunidade.</small>
+      <div data-arquivos-lista></div><p role="status" class="note"></p></div>`:
+      '<p class="note wide">Salve a oportunidade para anexar arquivos.</p>'],
     ...(o.id?[["mapas","Mapas mentais",'<div class="wide" id="crm-mapas-vinculados">Carregando mapas…</div>']]:[]),
     ...(extras?[["campos","Campos personalizados",extras]]:[])
   ]:[];
@@ -302,6 +395,7 @@ function openEditor(t,o={}){
   }
   const clienteInicial=opp?configurarContatoDaOportunidade(form):null;
   if(opp)navegarEdicaoOportunidade(form);
+  if(opp&&o.id)prepararArquivosOportunidade(form,o.id);
   if(opp&&o.id)form.querySelector('#crm-aba-mapas').addEventListener('click',()=>mapasDaOportunidade(form,o.id));
   if(opp){
     if(form.elements.funil_id)form.elements.funil_id.onchange=()=>{

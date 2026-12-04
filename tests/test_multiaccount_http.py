@@ -186,6 +186,35 @@ class TestSinglePanelMultiAccountHTTP(unittest.TestCase):
         self.assertFalse(any(x["nome"] == "Somente B" for x in data_a["clientes"]))
         self.assertTrue(any(x["nome"] == "Somente B" for x in data_b["clientes"]))
 
+        code, oportunidade = self.request("/api/crm", account=self.ids[1], payload={
+            "entidade": "oportunidades", "cliente_id": created["id"], "titulo": "Proposta anexada"})
+        self.assertEqual(code, 200, oportunidade)
+        rota = "/api/crm/arquivos?oportunidade=" + oportunidade["id"]
+        corpo = b"%PDF-1.4\nDocumento de teste\n%%EOF"
+        upload = urllib.request.Request(self.urls[0]+rota+"&acao=anexar", data=corpo, headers={
+            "X-WhatsApp-Account-ID": self.ids[1], "Origin": self.urls[0], "X-Painel": "1",
+            "Content-Type": "application/octet-stream", "X-Mark-Arquivo": "Proposta%20de%20teste.pdf"})
+        try:
+            with urllib.request.urlopen(upload, timeout=3) as resposta:
+                arquivo = json.load(resposta)["arquivos"][0]
+        except urllib.error.HTTPError as erro:
+            self.fail(erro.read().decode())
+        self.assertEqual(arquivo["nome"], "Proposta de teste.pdf")
+        self.assertEqual(arquivo["tamanho"], len(corpo))
+        self.assertEqual(self.request(rota, account=self.ids[0])[0], 404)
+        self.assertEqual(self.request(rota+"&account_id="+self.ids[0], account=self.ids[1])[0], 404)
+        download = rota + "&arquivo=" + arquivo["id"] + "&account_id=" + self.ids[1]
+        with urllib.request.urlopen(self.urls[0]+download, timeout=3) as resposta:
+            self.assertEqual(resposta.read(), corpo)
+            self.assertEqual(resposta.headers["Content-Type"], "application/octet-stream")
+            self.assertIn("attachment", resposta.headers["Content-Disposition"])
+            self.assertIn("private", resposta.headers["Cache-Control"])
+        excluir = urllib.request.Request(self.urls[0]+download+"&acao=excluir", data=b"", headers={
+            "X-WhatsApp-Account-ID": self.ids[1], "Origin": self.urls[0], "X-Painel": "1"})
+        with urllib.request.urlopen(excluir, timeout=3) as resposta:
+            self.assertEqual(json.load(resposta)["arquivos"], [])
+        self.assertEqual(self.request(download, account=self.ids[1])[0], 404)
+
         code, sent = self.request("/api/enviar", account=self.ids[1],
                                   payload={"jid":"15550000099@s.whatsapp.net","texto":"Sintético B","sem_ler":True})
         self.assertEqual(code, 200, sent)
