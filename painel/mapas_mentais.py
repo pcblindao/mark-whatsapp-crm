@@ -183,6 +183,10 @@ def validar_mapa(d):
         fonte, tamanho, alinhar = n.get('fonte', 'sistema'), n.get('tamanho', 16 if pai is None else 14), n.get('alinhar', 'centro')
         if fonte not in FONTES or type(tamanho) is not int or not 10 <= tamanho <= 36 or alinhar not in ('esquerda', 'centro', 'direita'):
             raise ValueError('Fonte, tamanho ou alinhamento inválido.')
+        entrelinha = n.get('entrelinha', 122)
+        quebra_automatica = n.get('quebra_automatica', True)
+        if type(entrelinha) is not int or entrelinha not in (122, 145, 165, 200) or type(quebra_automatica) is not bool:
+            raise ValueError('Espaçamento ou quebra de linha inválidos.')
         alinhamento_manual = n.get('alinhamento_manual') is True
         if alinhar == 'esquerda' and not alinhamento_manual:
             alinhar = 'centro'
@@ -220,6 +224,7 @@ def validar_mapa(d):
                           cor_texto=cor_opcional(n.get('cor_texto', '')), cor_icone=cor_opcional(n.get('cor_icone', '')),
                           fonte=fonte, tamanho=tamanho, alinhar=alinhar, alinhamento_manual=alinhamento_manual, negrito=n.get('negrito', True) is True,
                           italico=n.get('italico') is True,
+                          entrelinha=entrelinha, quebra_automatica=quebra_automatica,
                           titulo=titulo_no, rede=rede, tamanho_icone=tamanho_icone if rede else 0,
                           nota=texto(n.get('nota', ''), 3000, 'A nota'),
                           nota_formatada=validar_nota_formatada(n.get('nota_formatada')) if n.get('nota') else [],

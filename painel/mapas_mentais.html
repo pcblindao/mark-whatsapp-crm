@@ -77,6 +77,8 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
 .no.texto,.no.imagem{background:transparent;border:0;box-shadow:none;padding:4px;min-height:24px}.no.texto .no-titulo{color:var(--texto-personalizado,var(--no-cor))}
 .no.imagem img{height:auto;max-height:560px;object-fit:contain}.no.imagem.preencher img{aspect-ratio:1;object-fit:cover}.no.imagem:has(img) .no-titulo{display:none}
 .no .no-titulo{white-space:pre-wrap;min-width:0}
+.no[data-sem-quebra] .no-titulo{white-space:pre}
+.no .no-titulo,.no.raiz .no-titulo{line-height:var(--entrelinha-no,1.22)}
 #mapa-nome{width:clamp(124px,16vw,218px);min-width:110px;flex:none}
 .no{--contorno-no:#17191b;--selecionado-no:#1675d1;border:1px solid var(--contorno-no);line-height:1.4}
 .no.raiz{border:2px solid var(--contorno-no)}
@@ -121,7 +123,11 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
 .biblioteca .lista-trash{margin:0;border:0;border-top:1px solid var(--borda);border-radius:0;padding-inline:3px}
 .biblioteca #novos-mapas-acoes{justify-content:flex-start}.biblioteca #filtrar-mapas{background:var(--papel)}
 .rede-icone{width:26px;height:26px;display:block;fill:currentColor;stroke:none}
-.no[data-rede]{min-height:68px;padding:8px;justify-items:center;text-align:center}.no[data-rede]:not([data-redimensionado]){width:84px!important}
+.no[data-rede]{min-height:68px;padding:8px;justify-items:center;text-align:center}.no[data-rede]:not([data-redimensionado],[data-sem-quebra]){width:84px!important}
+.tipografia{min-width:0;border:1px solid var(--borda);border-radius:9px;padding:8px}
+.tipografia legend{padding:0 4px;font-weight:700;font-size:13px}
+.tipografia .formatar-quebra{display:flex;align-items:center;gap:7px}
+.tipografia .formatar-quebra input{width:auto;margin:0}
 .no[data-rede] .rede-icone{width:var(--tamanho-icone,38px);height:var(--tamanho-icone,38px)}.no[data-sem-legenda]:not([data-editando]) .no-titulo{display:none}
 .formas-lista.redes-lista{grid-template-columns:repeat(5,minmax(43px,1fr))}
 .formas-lista .rede-icone{fill:currentColor;stroke:none}
@@ -317,7 +323,7 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
         <p class="campo" id="link-painel" hidden><a id="link-abrir" rel="noopener noreferrer" target="_blank">Abrir link relacionado ↗</a></p>
         <div class="campo campo-duplo edita"><label>Cor<select id="n-cor"><option value="verde">Verde</option><option value="azul">Azul</option><option value="lilas">Lilás</option><option value="laranja">Laranja</option><option value="rosa">Rosa</option><option value="cinza">Cinza</option></select></label>
         <label>Forma<select id="n-forma"><option value="retangulo">Cartão</option><option value="quadrado">Cantos retos</option><option value="capsula">Cápsula</option><option value="elipse">Oval</option><option value="pontilhado">Tracejada</option><option value="nota">Nota</option></select></label></div>
-        <div class="campo tipografia edita"><div class="campo-duplo">
+        <fieldset class="campo tipografia edita" id="formato-item"><legend>Formatação do texto</legend><div class="campo-duplo">
           <label>Fonte<select id="n-fonte"><option value="sistema">Sistema</option><option value="arial">Arial</option><option value="serifa">Serifada</option><option value="mono">Monoespaçada</option></select></label>
           <label>Tamanho (px)<input type="number" id="n-tamanho" min="10" max="36" step="1"></label>
         </div><div class="linha"><button type="button" id="n-negrito" aria-pressed="true">Negrito</button><button type="button" id="n-italico" aria-pressed="false">Itálico</button></div>
@@ -329,7 +335,10 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
           <label>Cor do ícone<input type="color" id="n-cor-icone"></label>
           <button type="button" id="n-cor-icone-padrao">Cor original</button>
         </div>
-        <label class="campo">Alinhamento<select id="n-alinhar"><option value="esquerda">Esquerda</option><option value="centro">Centro</option><option value="direita">Direita</option></select></label></div>
+        <label class="campo">Alinhamento<select id="n-alinhar"><option value="esquerda">Esquerda</option><option value="centro">Centro</option><option value="direita">Direita</option></select></label>
+        <label class="campo">Espaçamento entre linhas<select id="n-entrelinha"><option value="122">Compacto (1,22×)</option><option value="145">Confortável (1,45×)</option><option value="165">Espaçado (1,65×)</option><option value="200">Duplo (2×)</option></select></label>
+        <label class="campo formatar-quebra"><input type="checkbox" id="n-quebra-automatica">Quebra automática de linha</label>
+        </fieldset>
         <label class="campo edita">Ícone<select id="n-icone"><option value="">Sem ícone</option><option>★</option><option>✓</option><option>⚑</option><option>!</option><option>✦</option><option>◆</option><option>➜</option></select></label>
         <label class="campo edita" id="pai-campo">Pertence a<select id="n-pai"></select></label>
         <img id="n-preview" class="media-preview" alt="Imagem do tópico" hidden>
@@ -517,7 +526,7 @@ const podeEditar = () => !!dados.mapa && !dados.leitura;
 const limpo = () => dados.alteracao === dados.salvo;
 const alinhamentoNo = n => n.alinhar==='direita'||n.alinhar==='esquerda'&&n.alinhamento_manual ? n.alinhar : 'centro';
 const tipografia = n => ({fonte:fontes[n.fonte]||fontes.sistema,tamanho:n.tamanho||(n.pai?14:16),alinhar:alinhamentos[alinhamentoNo(n)],
-  peso:n.negrito===false?'400':'700',estilo:n.italico?'italic':'normal'});
+  peso:n.negrito===false?'400':'700',estilo:n.italico?'italic':'normal',entrelinha:(n.entrelinha??122)/100,quebrar:n.quebra_automatica!==false});
 const direcoes={cima:[0,-1],direita:[1,0],baixo:[0,1],esquerda:[-1,0]};
 const ladoOposto={cima:'baixo',direita:'esquerda',baixo:'cima',esquerda:'direita'};
 const ajustesCaixa={no:[-1,-1],ne:[1,-1],so:[-1,1],se:[1,1],n:[0,-1],s:[0,1],l:[1,0],o:[-1,0]};
@@ -775,7 +784,11 @@ function desenhar() {
       b.dataset.no=n.id;$('nos').append(b);elementos.set(n.id,b);
     }
     b.className=['no',n.forma,n.pai===null?'raiz':'',geometricas.has(n.forma)?'geometrica':'',n.preencher?'preencher':''].join(' ');
-    b.dataset.livre=String(!!n.livre);b.style.left=n.x+'px';b.style.top=n.y+'px';b.style.width=(n.largura||(n.forma==='imagem'?320:186))+'px';b.style.setProperty('--no-cor',cores[n.cor]);
+    const t=tipografia(n), largura=(n.largura||(n.forma==='imagem'?320:186))+'px';
+    b.dataset.livre=String(!!n.livre);b.style.left=n.x+'px';b.style.top=n.y+'px';b.style.setProperty('--no-cor',cores[n.cor]);
+    b.toggleAttribute('data-sem-quebra',!t.quebrar);
+    b.style.width=t.quebrar?largura:'max-content';
+    b.style.minWidth=t.quebrar?'':n.rede&&!n.redimensionado?'84px':largura;
     b.toggleAttribute('data-desenhada',!!n.altura);b.style.minHeight=n.altura?n.altura+'px':'';
     b.toggleAttribute('data-redimensionado',!!n.redimensionado);b.toggleAttribute('data-travado',!!n.travado);
     b.style.setProperty('--tamanho-icone',tamanhoIcone(n)+'px');
@@ -786,8 +799,7 @@ function desenhar() {
     const rede=Object.hasOwn(figurasQuadro,n.rede)?figurasQuadro[n.rede]:null;
     if(hexForma(n.cor_texto))b.style.setProperty('--texto-personalizado',n.cor_texto);else b.style.removeProperty('--texto-personalizado');
     b.toggleAttribute('data-rede',!!rede);b.toggleAttribute('data-sem-legenda',!!rede&&rede[0]===n.titulo);
-    const t=tipografia(n);
-    for(const [k,v] of Object.entries({fonte:t.fonte,tamanho:t.tamanho+'px',peso:t.peso,estilo:t.estilo,alinha:t.alinhar}))b.style.setProperty(`--${k}-no`,v);
+    for(const [k,v] of Object.entries({fonte:t.fonte,tamanho:t.tamanho+'px',peso:t.peso,estilo:t.estilo,alinha:t.alinhar,entrelinha:t.entrelinha}))b.style.setProperty(`--${k}-no`,v);
     if(!b.hasAttribute('data-editando')){
       b.setAttribute('aria-pressed',String(n.id===dados.ativo||selecionados.has(n.id)));b.setAttribute('aria-label',rotuloNo(n));
     }
@@ -849,6 +861,7 @@ function renderInspector() {
   if(!n) return;
   for(const k of ['titulo','nota','cor','forma','icone','situacao','link']) { $('n-'+k).value=n[k]||''; $('n-'+k).readOnly=dados.leitura||k==='nota'; }
   $('n-fonte').value=n.fonte||'sistema';$('n-tamanho').value=tipografia(n).tamanho;$('n-alinhar').value=alinhamentoNo(n);
+  $('n-entrelinha').value=n.entrelinha??122;$('n-quebra-automatica').checked=n.quebra_automatica!==false;
   const corBase=Object.hasOwn(figurasQuadro,n.rede)?figurasQuadro[n.rede][1]:'';
   $('n-cor-texto').value=hexForma(n.cor_texto)?n.cor_texto:n.forma==='texto'?cores[n.cor]:'#162922';
   $('n-cor-texto-padrao').disabled=!n.cor_texto;
@@ -1526,6 +1539,8 @@ function finalizarTexto(aplicar=true){
   else desenhar();
 }
 function formatarItem(n){
+  finalizarTexto();
+  if(ativo()!==n||selecionados.size>1)selecionar(n.id);
   painel('inspetor',true);$('n-fonte').focus();
 }
 function escolherCorForma(n){
@@ -1612,7 +1627,7 @@ function renderContexto(){
       const tipo=cabecalho.slice(5,cabecalho.indexOf(';'));
       baixar('imagem-do-quadro.'+tipo.split('/')[1],new Blob([Uint8Array.from(atob(base64),c=>c.charCodeAt(0))],{type:tipo}));
     })]:
-    [a('Editar texto','editar',()=>editarTexto(n)),a('Fonte, cor e tamanho','formatar',()=>formatarItem(n)),imagem,
+    [a('Editar texto','editar',()=>editarTexto(n)),a('Formatar texto','formatar',()=>formatarItem(n)),imagem,
       a('Link do item','conexao',()=>editarLink(n))];
   botoes.push(a('Anotações','conversa',()=>abrirNotaQuadro(n.id,true)));
   if(formaLivre(n)){
@@ -1804,8 +1819,9 @@ function roteiroMd(){
   if(dados.mapa.ligacoes.length){saida.push('','## Conexões','');for(const l of dados.mapa.ligacoes)saida.push(`- ${markdown(no(l.a).titulo)} ↔ ${markdown(no(l.b).titulo)}${l.rotulo?' · '+markdown(l.rotulo):''}`);}
   return saida.join('\n')+'\n';
 }
-function linhasTexto(texto, ctx, maximo){
-  return texto.split('\n').flatMap(linha=>quebrarLinha(linha,ctx,maximo));
+function linhasTexto(texto, ctx, maximo, quebrar){
+  const linhas=texto.split('\n');
+  return quebrar?linhas.flatMap(linha=>quebrarLinha(linha,ctx,maximo)):linhas;
 }
 function quebrarLinha(texto, ctx, maximo){
   const linhas=[];let atual='';
@@ -1827,16 +1843,17 @@ function mapaSvg(){
   const edges=ligas(lista).map(l=>{const [a,z]=extremos(l);return `<path fill="none" stroke="${l.cor}" stroke-width="2.4"${l.extra?' stroke-dasharray="6 5"':''} d="${curva(a,z)}"/>`+
     (l.rotulo?`<text x="${(a.x+z.x)/2}" y="${(a.y+z.y)/2-7}" text-anchor="middle" font-size="12" fill="#304d41">${xml(l.rotulo)}</text>`:'');}).join('');
   const caixas=lista.map(n=>{
-    const e=elementos.get(n.id),cw=e.offsetWidth,ch=e.offsetHeight,t=tipografia(n),passo=t.tamanho*1.22;
+    const e=elementos.get(n.id),cw=e.offsetWidth,ch=e.offsetHeight,t=tipografia(n),passo=t.tamanho*t.entrelinha;
+    const caixaTexto=e.querySelector('.no-titulo'), margem=caixaTexto.offsetLeft, larguraTexto=caixaTexto.offsetWidth;
     ctx.font=`${t.estilo} ${t.peso} ${t.tamanho}px ${t.fonte}`;
     const titulo=(n.icone?n.icone+' ':'')+n.titulo;
-    const linhas=linhasTexto(titulo,ctx,cw-(geometricas.has(n.forma)?74:n.forma==='elipse'?46:39));
-    const [tx,anchor]=t.alinhar==='center'?[cw/2,'middle']:t.alinhar==='right'?[cw-22,'end']:[n.forma==='elipse'?22:14,'start'];
+    const linhas=linhasTexto(titulo,ctx,larguraTexto,t.quebrar);
+    const [tx,anchor]=t.alinhar==='center'?[margem+larguraTexto/2,'middle']:t.alinhar==='right'?[margem+larguraTexto,'end']:[margem,'start'];
     const centroVertical=ch/2-(linhas.length-1)*passo/2+t.tamanho*.35;
     const yTexto=n.imagem ? 11+t.tamanho : centroVertical;
     const fim=yTexto+(linhas.length-1)*passo;
     const corTexto=hexForma(n.cor_texto)?n.cor_texto:n.forma==='texto'?cores[n.cor]:'#162922';
-    const textos=linhas.map((l,i)=>`<text x="${tx}" y="${yTexto+i*passo}" text-anchor="${anchor}" font-family="${xml(t.fonte)}" font-size="${t.tamanho}" font-style="${t.estilo}" font-weight="${t.peso}" fill="${corTexto}">${xml(l.trim())}</text>`).join('');
+    const textos=linhas.map((l,i)=>`<text x="${tx}" y="${yTexto+i*passo}" text-anchor="${anchor}" font-family="${xml(t.fonte)}" font-size="${t.tamanho}" font-style="${t.estilo}" font-weight="${t.peso}" fill="${corTexto}" xml:space="preserve">${xml(l)}</text>`).join('');
     if(n.forma==='imagem'&&n.imagem)return `<svg x="${n.x}" y="${n.y}" width="${cw}" height="${ch}" overflow="hidden"><title>${xml(n.alt||n.titulo)}</title><image width="${cw}" height="${ch}" href="${xml(n.imagem)}" preserveAspectRatio="xMidYMid ${n.preencher?'slice':'meet'}"/></svg>`;
     const img=n.imagem?`<image x="12" y="${fim+7}" width="${cw-26}" height="${Math.max(1,Math.min(105,ch-fim-16))}" href="${xml(n.imagem)}" preserveAspectRatio="xMidYMid meet"/>`:'';
     const forma=n.forma==='elipse'?`ellipse cx="${cw/2}" cy="${ch/2}" rx="${cw/2}" ry="${ch/2}"`:
@@ -1844,7 +1861,7 @@ function mapaSvg(){
     if(Object.hasOwn(figurasQuadro,n.rede)){
       const [marca,cor,tamanho,paths]=figurasQuadro[n.rede],[w,h]=Array.isArray(tamanho)?tamanho:[tamanho,tamanho];
       const tamIcone=tamanhoIcone(n);
-      const legenda=n.titulo===marca?'':linhasTexto(n.titulo,ctx,cw-16).map((linha,i)=>`<text x="${cw/2}" y="${tamIcone+17+i*passo}" text-anchor="middle" font-family="${xml(t.fonte)}" font-size="${t.tamanho}" font-style="${t.estilo}" font-weight="${t.peso}" fill="${corTexto}">${xml(linha)}</text>`).join('');
+      const legenda=n.titulo===marca?'':linhasTexto(n.titulo,ctx,cw-16,t.quebrar).map((linha,i)=>`<text x="${tx}" y="${tamIcone+17+i*passo}" text-anchor="${anchor}" font-family="${xml(t.fonte)}" font-size="${t.tamanho}" font-style="${t.estilo}" font-weight="${t.peso}" fill="${corTexto}" xml:space="preserve">${xml(linha)}</text>`).join('');
       const corIcone=hexForma(n.cor_icone)?n.cor_icone:cor;
       return `<g transform="translate(${n.x},${n.y})"><svg x="${(cw-tamIcone)/2}" y="8" width="${tamIcone}" height="${tamIcone}" viewBox="0 0 ${w} ${h}" fill="${corIcone}">${paths.map(d=>`<path d="${d}"/>`).join('')}</svg>${legenda}</g>`;
     }
@@ -2197,6 +2214,19 @@ visor.addEventListener('dblclick',e=>{
   const n=no(e.target.closest('[data-no]')?.dataset.no);
   if(n&&podeEditar()&&modo==='selecionar'&&n.forma!=='imagem')editarTexto(n);
 });
+visor.addEventListener('contextmenu',e=>{
+  if(!podeEditar()||modo!=='selecionar'||dados.conectar||e.target.closest('.no-nota,#nota-quadro'))return;
+  const n=no(e.target.closest('[data-no]')?.dataset.no);
+  if(!n||n.forma==='imagem')return;
+  e.preventDefault();fecharPaleta();formatarItem(n);
+});
+visor.addEventListener('contextmenu',e=>{
+  if(!podeEditar()||modo!=='selecionar'||dados.conectar||e.target.closest('.no-nota,#nota-quadro'))return;
+  const n=no(e.target.closest('[data-no]')?.dataset.no);
+  if(!n||n.forma==='imagem')return;
+  e.preventDefault();
+  formatarItem(n);
+});
 visor.addEventListener('wheel',e=>{if(!dados.mapa||e.target.closest('#nota-quadro'))return;e.preventDefault();const r=visor.getBoundingClientRect();aproximar(Math.exp(-e.deltaY*.002),e.clientX-r.left,e.clientY-r.top);},{passive:false});
 visor.addEventListener('dragover',e=>{if(podeEditar()&&e.dataTransfer.types.includes('Files'))e.preventDefault();});
 visor.addEventListener('drop',e=>{if(podeEditar()&&e.dataTransfer.files.length){e.preventDefault();anexar(e.dataTransfer.files[0],e.target.closest('[data-no]')?.dataset.no||pontoQuadro(e.clientX,e.clientY));}});
@@ -2272,6 +2302,9 @@ document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&chatMapa.aberto){e.preventDefault();mostrarChatMapa(false);}
     return;
   }
+  if(e.key==='Escape'&&e.target.closest('#formato-item')){
+    e.preventDefault();painel('',false);elementos.get(dados.ativo)?.focus({preventScroll:true});return;
+  }
   if(e.key==='Escape'){
     if(redimensionamento)terminarRedimensionamento(false);
     if(gesto?.selecao){gesto=null;$('selecao-quadro').hidden=true;visor.classList.remove('arrastando');}
@@ -2283,6 +2316,11 @@ document.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&['z','y'].includes(k)){e.preventDefault();desfazer(k==='y'||e.shiftKey);return;}
   if(!e.target.matches('#visor,[data-no]'))return;
+  if((k==='contextmenu'||(k==='f10'&&e.shiftKey))&&modo==='selecionar'&&!dados.conectar){
+    const n=no(e.target.dataset.no);
+    if(n&&n.forma!=='imagem'){e.preventDefault();formatarItem(n);}
+    return;
+  }
   if(k==='f2'&&ativo()){e.preventDefault();editarTexto(ativo());}
   if(k==='t'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();prepararObjeto('texto','Texto',{tamanho:18});}
   if(k==='insert'){e.preventDefault();adicionar();}
@@ -2357,9 +2395,11 @@ for(const [controle,propriedade] of [['n-cor-texto','cor_texto'],['n-cor-icone',
   $(controle+'-padrao').onclick=()=>{if(podeEditar()&&ativo())mudar(()=>ativo()[propriedade]='');};
 }
 for(const k of ['negrito','italico'])$('n-'+k).onclick=()=>mudar(()=>ativo()[k]=k==='negrito'?ativo().negrito===false:!ativo().italico);
+$('n-entrelinha').onchange=e=>{const n=ativo();if(n)mudar(()=>n.entrelinha=Number(e.target.value));};
+$('n-quebra-automatica').onchange=e=>{const n=ativo();if(n)mudar(()=>n.quebra_automatica=e.target.checked);};
 $('ajuda').onclick=()=>{
   const ul=document.createElement('ul');ul.className='atalhos';
-  for(const [tecla,uso] of [['Insert','Adicionar subtópico com o mapa em foco'],['Arrastar no fundo','Selecionar vários itens'],['Shift + clique','Adicionar à seleção'],['Alt ao arrastar','Mover sem encaixe'],['Arrastar uma borda','Ajustar largura ou altura'],['Arrastar um canto','Redimensionar proporcionalmente'],['Ctrl + Z / Ctrl + Shift + Z','Desfazer e refazer'],['Ctrl + C / Ctrl + V','Copiar e colar ramos na área do mapa'],['Ctrl + S','Salvar'],['Roda do mouse ou pinça','Zoom'],['Colar ou arrastar imagem','Anexar ao tópico ativo']]){
+  for(const [tecla,uso] of [['Clique direito ou Shift + F10','Formatar o texto do item'],['Insert','Adicionar subtópico com o mapa em foco'],['Arrastar no fundo','Selecionar vários itens'],['Shift + clique','Adicionar à seleção'],['Alt ao arrastar','Mover sem encaixe'],['Arrastar uma borda','Ajustar largura ou altura'],['Arrastar um canto','Redimensionar proporcionalmente'],['Ctrl + Z / Ctrl + Shift + Z','Desfazer e refazer'],['Ctrl + C / Ctrl + V','Copiar e colar ramos na área do mapa'],['Ctrl + S','Salvar'],['Roda do mouse ou pinça','Zoom'],['Colar ou arrastar imagem','Anexar ao tópico ativo']]){
     const li=document.createElement('li'),kbd=document.createElement('kbd');kbd.textContent=tecla;li.append(kbd,document.createTextNode(' · '+uso));ul.append(li);
   }
   dialogo('Atalhos do mapa',ul);

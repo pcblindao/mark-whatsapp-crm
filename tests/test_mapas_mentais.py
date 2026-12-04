@@ -317,11 +317,22 @@ class TestMapasMentais(unittest.TestCase):
     def test_proposta_longa_na_forma_preserva_texto_e_paragrafos(self):
         proposta = 'Proposta comercial\n\n' + ('Integração e implantação do CRM.\n' * 70) + '\nAceite e assinatura ✅'
         forma = dict(id='forma', pai='centro', titulo=proposta, x=400, y=20,
-                     forma='quadrado', livre=True, largura=600, altura=500)
+                     forma='texto', livre=True, largura=600, altura=500,
+                     entrelinha=165, quebra_automatica=False)
         mapa = dict(self.mapa, nos=[*self.mapa['nos'], forma])
         novo = self.mapas.alterar('dono', dict(acao='salvar', mapa=mapa))
         reaberto = MapasMentais(self.mapas.arquivo).obter('dono', novo['id'])
         self.assertEqual(reaberto['nos'][-1]['titulo'], proposta)
+        self.assertEqual(reaberto['nos'][-1]['entrelinha'], 165)
+        self.assertIs(reaberto['nos'][-1]['quebra_automatica'], False)
+        self.assertEqual(reaberto['nos'][0]['entrelinha'], 122)
+        self.assertIs(reaberto['nos'][0]['quebra_automatica'], True)
+        for campo, valor in [('entrelinha', 999), ('quebra_automatica', 'false')]:
+            anterior = forma[campo]
+            forma[campo] = valor
+            with self.assertRaisesRegex(ValueError, 'Espaçamento ou quebra de linha inválidos'):
+                self.mapas.alterar('dono', dict(acao='salvar', mapa=mapa, **novo))
+            forma[campo] = anterior
         forma['titulo'] = 'a' * 12001
         with self.assertRaisesRegex(ValueError, '12000 caracteres'):
             self.mapas.alterar('dono', dict(acao='salvar', mapa=mapa, **novo))
