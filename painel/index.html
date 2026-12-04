@@ -11197,13 +11197,36 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
           const fmt = c => ((c || 0) / 100).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
           const htmlRecs = recs.length ? '<h4 style="margin:10px 0 4px">Recorrências</h4>' + recs.map(rc => '<div style="padding:6px 0;border-bottom:1px solid var(--borda)"><strong>' + esc(rc.description || 'Recorrência') + '</strong><br><small>' + fmt(rc.amount_cents) + ' · Próx: ' + esc(rc.next_due_date || '—') + ' · ' + esc(rc.party || '') + '</small></div>').join('') : '';
           const htmlLista = lista.length
-            ? lista.map(e => '<div style="padding:8px 0;border-bottom:1px solid var(--borda)"><strong>' + esc(e.description || 'Cobrança') + '</strong><br><small>' + fmt(e.amount_cents) + ' · Venc: ' + esc(e.due_date || '—') + ' · ' + (e.status === 'open' ? 'Em aberto' : 'Quitado') + (e.party ? ' · ' + esc(e.party) : '') + '</small></div>').join('')
+            ? lista.map(e => '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--borda)"><div><strong>' + esc(e.description || 'Cobrança') + '</strong><br><small>' + fmt(e.amount_cents) + ' · Venc: ' + esc(e.due_date || '—') + ' · ' + (e.status === 'open' ? 'Em aberto' : 'Quitado') + (e.party ? ' · ' + esc(e.party) : '') + '</small></div>' + (e.status === 'open' ? '<button type="button" class="pill cob-baixa" data-eid="' + esc(e.id) + '" data-val="' + ((e.amount_cents || 0) - (e.settled_cents || 0)) + '">Dar baixa</button>' : '') + '</div>').join('')
             : (!recs.length ? '<p>Nenhuma cobrança encontrada para este contato.</p>' : '');
           const optsVinc = todasPartes.map(p => '<option value="' + esc(p) + '"' + (p === vinculado ? ' selected' : '') + '>' + esc(p) + '</option>').join('');
+          const contasAtivas = (d.accounts || []).filter(a => a.enabled);
+          const contaSel = contasAtivas.length ? '<select id="cob-conta" style="margin-bottom:8px;width:100%">' + contasAtivas.map(a => '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>').join('') + '<option value="">Sem conta</option></select>' : '';
           corpo.innerHTML = '<h3>' + esc(nome || tel) + (vinculado ? ' <small style="font-weight:400;color:var(--sub)">(vinculado a ' + esc(vinculado) + ')</small>' : '') + '</h3>' +
+            (lista.some(e => e.status === 'open') && contaSel ? '<div style="margin:6px 0"><small style="display:block;color:var(--sub);margin-bottom:4px">Conta para baixa rápida (Pix):</small>' + contaSel + '</div>' : '') +
             htmlRecs + htmlLista +
             '<div style="margin-top:12px;padding:10px;border:1px solid var(--borda);border-radius:10px"><label style="display:block;font-size:12.5px;margin-bottom:6px">Anexar a cliente/cobrança existente (para abrir a mesma cobrança em vários contatos)</label><div style="display:flex;gap:8px"><select id="cob-vinc-sel" style="flex:1"><option value="">— Nenhum vínculo —</option>' + optsVinc + '</select><button type="button" class="pill" id="cob-vinc-btn">Vincular</button></div></div>' +
             '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button type="button" class="pill" id="cob-ir-fin">Abrir Financeiro</button></div>';
+          corpo.querySelectorAll('.cob-baixa').forEach(btn => {
+            btn.onclick = async () => {
+              const eid = Number(btn.dataset.eid), valCents = Number(btn.dataset.val);
+              if(!confirm('Confirmar recebimento de ' + fmt(valCents) + ' via Pix?')) return;
+              btn.disabled = true; btn.textContent = 'Salvando…';
+              try {
+                const contaEl = document.getElementById('cob-conta');
+                const hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+                const res = await fetch('/api/gestao/financeiro', {
+                  method: 'POST', credentials: 'same-origin',
+                  headers: {'Content-Type':'application/json','X-Painel':'1'},
+                  body: JSON.stringify({action:'settle', entry_id: eid, amount_cents: valCents, interest_cents:0, fine_cents:0, discount_cents:0, paid_on: hoje, account_id: contaEl ? contaEl.value : '', method:'Pix', note:'Baixa rápida pelo chat'})
+                });
+                const out = await res.json();
+                if(!res.ok || out.success === false) throw Error(out.erro || 'Erro ao dar baixa.');
+                toast('Baixa registrada!');
+                abaCobrancaContato.click();
+              } catch(ex) { toast(ex.message); btn.disabled = false; btn.textContent = 'Dar baixa'; }
+            };
+          });
           document.getElementById('cob-vinc-btn').onclick = () => {
             const v = document.getElementById('cob-vinc-sel').value;
             if(v) vinculos[jid] = v; else delete vinculos[jid];
