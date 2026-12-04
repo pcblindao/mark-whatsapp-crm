@@ -11383,7 +11383,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       const stl = document.createElement('style'); stl.id = 'agc-css';
       stl.textContent = '.agc{display:flex;flex-direction:column;height:100%;min-height:0}' +
         '.agc-barra{display:flex;align-items:center;gap:8px;padding:12px 24px;flex-wrap:wrap;border-bottom:1px solid var(--borda);background:var(--painel)}' +
-        '.agc-barra h3{margin:0 0 0 8px;font-size:19px;font-weight:600;flex:1;text-transform:capitalize}' +
+        '.agc-barra h3{margin:0 0 0 8px;font-size:19px;font-weight:600;flex:1}' +
         '.agc-nav{width:34px;height:34px;border-radius:50%;border:0;background:transparent;font-size:20px;cursor:pointer;color:inherit}.agc-nav:hover{background:rgba(0,0,0,.07)}' +
         '.agc-modos{display:flex;border:1px solid var(--borda);border-radius:999px;overflow:hidden}.agc-modos button{border:0;background:transparent;padding:7px 14px;cursor:pointer;color:inherit;font:inherit}.agc-modos button[aria-pressed=true]{background:var(--verde);color:#fff}' +
         '.agc-cab{display:grid;border-bottom:1px solid var(--borda);background:var(--painel)}.agc-cab>div{text-align:center;padding:8px 0 6px;font-size:11px;color:var(--sub);letter-spacing:.04em}' +
@@ -11433,7 +11433,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       const ini = new Date(r.inicio_iso), fim = new Date(ini.getTime() + (r.duracao_min || 30) * 60000);
       const quando = ini.toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'}) + ' · ' + agHm(ini) + ' – ' + agHm(fim);
       abrirDlg2(r.titulo, '<div style="display:flex;flex-direction:column;gap:8px">' +
-        '<div style="display:flex;align-items:center;gap:8px"><i style="width:12px;height:12px;border-radius:3px;background:' + agCor(r.agenda) + '"></i><span style="text-transform:capitalize">' + esc(quando) + '</span></div>' +
+        '<div style="display:flex;align-items:center;gap:8px"><i style="width:12px;height:12px;border-radius:3px;background:' + agCor(r.agenda) + '"></i><span>' + esc(quando.charAt(0).toUpperCase() + quando.slice(1)) + '</span></div>' +
         ((agDados?.agendas || []).length > 1 ? '<small>👤 ' + esc(r.agenda === agDados.eu ? 'Minha agenda' : r.agenda_nome) + '</small>' : '') +
         '<small>Status: <b>' + esc(agStatusTxt(r.status)) + '</b></small>' +
         (r.contato_nome ? '<small>Contato: ' + esc(r.contato_nome) + '</small>' : '') +
@@ -11454,6 +11454,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
         titulo = a.getMonth() === b.getMonth() ? a.getDate() + ' – ' + b.toLocaleDateString('pt-BR', {day: 'numeric', month: 'long', year: 'numeric'})
           : a.toLocaleDateString('pt-BR', {day: 'numeric', month: 'short'}) + ' – ' + b.toLocaleDateString('pt-BR', {day: 'numeric', month: 'short', year: 'numeric'}); }
       else titulo = 'Todas as reuniões';
+      titulo = titulo.charAt(0).toUpperCase() + titulo.slice(1);
       const barra = '<div class="agc-barra">' +
         (agView !== 'lista' ? '<button type="button" class="pill" data-agc="hoje">Hoje</button><button type="button" class="agc-nav" data-agc="ant" aria-label="Anterior">‹</button><button type="button" class="agc-nav" data-agc="prox" aria-label="Próximo">›</button>' : '') +
         '<h3>' + esc(titulo) + '</h3><div class="agc-modos" role="group" aria-label="Visualização">' +
