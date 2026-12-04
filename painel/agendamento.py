@@ -62,6 +62,35 @@ class Agendamento:
                 )"""
             )
             c.execute("INSERT OR IGNORE INTO google_cfg (id) VALUES (1)")
+            # [multiagenda] cada pessoa tem sua agenda; conta Google por dono de agenda
+            cols = {r[1] for r in c.execute("PRAGMA table_info(reunioes)")}
+            if "agenda" not in cols:
+                c.execute("ALTER TABLE reunioes ADD COLUMN agenda TEXT DEFAULT 'dono'")
+            if "criado_por" not in cols:
+                c.execute("ALTER TABLE reunioes ADD COLUMN criado_por TEXT DEFAULT ''")
+            c.execute(
+                """CREATE TABLE IF NOT EXISTS google_contas (
+                    owner TEXT PRIMARY KEY,
+                    refresh_token TEXT DEFAULT '',
+                    access_token TEXT DEFAULT '',
+                    expires_at REAL DEFAULT 0,
+                    calendar_id TEXT DEFAULT 'primary',
+                    connected_email TEXT DEFAULT ''
+                )"""
+            )
+            c.execute(
+                """CREATE TABLE IF NOT EXISTS agenda_acessos (
+                    owner TEXT NOT NULL,
+                    viewer TEXT NOT NULL,
+                    nivel TEXT NOT NULL DEFAULT 'ver',
+                    PRIMARY KEY (owner, viewer)
+                )"""
+            )
+            antigo = c.execute("SELECT refresh_token, access_token, expires_at, calendar_id, connected_email FROM google_cfg WHERE id=1").fetchone()
+            if antigo and antigo[0] and not c.execute("SELECT 1 FROM google_contas WHERE owner='dono'").fetchone():
+                c.execute("INSERT INTO google_contas (owner, refresh_token, access_token, expires_at, calendar_id, connected_email) VALUES ('dono',?,?,?,?,?)",
+                          (antigo[0], antigo[1] or "", antigo[2] or 0, antigo[3] or "primary", antigo[4] or ""))
+                c.execute("UPDATE google_cfg SET refresh_token='', access_token='', expires_at=0, connected_email='' WHERE id=1")
 
     def _get_google_cfg(self):
         with self._lock, self._db() as c:
@@ -76,53 +105,110 @@ class Agendamento:
         with self._lock, self._db() as c:
             c.execute(f"UPDATE google_cfg SET {cols} WHERE id=1", vals)
 
-    def _refresh_google_token(self, cfg):
-        if not cfg.get("refresh_token") or not cfg.get("client_id") or not cfg.get("client_secret"):
+    # ---- pessoas / permissões ----
+    def _acessos(self):
+        return self.g.get("_acessos_mod")
+
+    @staticmethod
+    def owner_de(quem):
+        if not quem or quem.get("tipo") == "dono":
+            return "dono"
+        return "p:" + str(quem["pessoa"]["id"])
+
+    @staticmethod
+    def eh_admin(quem):
+        return (not quem) or quem.get("tipo") == "dono" or bool(quem.get("gestor"))
+
+    def _pessoas(self):
+        """[{id, nome}] de todas as agendas possíveis: dono + pessoas ativas."""
+        out = [{"id": "dono", "nome": "Dono do painel"}]
+        mod = self._acessos()
+        if mod:
+            try:
+                for p in mod._ler().get("pessoas", []):
+                    if p.get("ativo"):
+                        out.append({"id": "p:" + str(p["id"]), "nome": str(p.get("nome") or "Membro")})
+            except Exception:
+                pass
+        return out
+
+    def _compartilhamentos(self):
+        with self._lock, self._db() as c:
+            return [dict(r) for r in c.execute("SELECT owner, viewer, nivel FROM agenda_acessos")]
+
+    def _permissoes(self, quem):
+        """{owner: 'editar'|'ver'} das agendas que essa pessoa enxerga."""
+        eu = self.owner_de(quem)
+        if self.eh_admin(quem):
+            return {p["id"]: "editar" for p in self._pessoas()}
+        perm = {eu: "editar"}
+        for x in self._compartilhamentos():
+            if x["viewer"] == eu and x["owner"] not in perm:
+                perm[x["owner"]] = "editar" if x["nivel"] == "editar" else "ver"
+        return perm
+
+    def _pode_editar(self, quem, owner):
+        return self._permissoes(quem).get(owner) == "editar"
+
+    # ---- conta Google por agenda ----
+    def _conta(self, owner):
+        with self._lock, self._db() as c:
+            row = c.execute("SELECT * FROM google_contas WHERE owner=?", (owner,)).fetchone()
+            return dict(row) if row else {}
+
+    def _salvar_conta(self, owner, **fields):
+        with self._lock, self._db() as c:
+            c.execute("INSERT OR IGNORE INTO google_contas (owner) VALUES (?)", (owner,))
+            if fields:
+                cols = ", ".join(f"{k}=?" for k in fields)
+                c.execute(f"UPDATE google_contas SET {cols} WHERE owner=?", list(fields.values()) + [owner])
+
+    def _token(self, owner):
+        app = self._get_google_cfg()
+        conta = self._conta(owner)
+        if not conta.get("refresh_token") or not app.get("client_id") or not app.get("client_secret"):
             return ""
-        if cfg.get("access_token") and time.time() < float(cfg.get("expires_at") or 0) - 60:
-            return cfg["access_token"]
+        if conta.get("access_token") and time.time() < float(conta.get("expires_at") or 0) - 60:
+            return conta["access_token"]
         data = urllib.parse.urlencode({
-            "client_id": cfg["client_id"],
-            "client_secret": cfg["client_secret"],
-            "refresh_token": cfg["refresh_token"],
+            "client_id": app["client_id"],
+            "client_secret": app["client_secret"],
+            "refresh_token": conta["refresh_token"],
             "grant_type": "refresh_token",
         }).encode()
         req = urllib.request.Request("https://oauth2.googleapis.com/token", data=data, method="POST")
         with urllib.request.urlopen(req, timeout=15) as resp:
             tok = json.loads(resp.read().decode())
         at = tok.get("access_token", "")
-        exp = time.time() + int(tok.get("expires_in") or 3600)
         if at:
-            self._save_google_cfg(access_token=at, expires_at=exp)
+            self._salvar_conta(owner, access_token=at, expires_at=time.time() + int(tok.get("expires_in") or 3600))
         return at
 
-    def _fetch_connected_email(self):
-        """Descobre a conta da agenda conectada: o título da agenda principal é o e-mail."""
-        cfg = self._get_google_cfg()
-        if not cfg.get("refresh_token"):
-            return ""
+    def _fetch_connected_email(self, owner):
+        """Descobre a conta da agenda conectada: o título da agenda principal é o endereço da conta."""
         try:
-            token = self._refresh_google_token(cfg)
+            token = self._token(owner)
             if not token:
                 return ""
-            cal_id = urllib.parse.quote(cfg.get("calendar_id") or "primary")
+            cal_id = urllib.parse.quote(self._conta(owner).get("calendar_id") or "primary")
             req = urllib.request.Request(
                 f"https://www.googleapis.com/calendar/v3/calendars/{cal_id}/events?maxResults=1",
                 headers={"Authorization": f"Bearer {token}"})
             with urllib.request.urlopen(req, timeout=10) as resp:
-                email = str(json.loads(resp.read().decode()).get("summary") or "").strip()
-            if email:
-                self._save_google_cfg(connected_email=email)
-            return email
+                conta_nome = str(json.loads(resp.read().decode()).get("summary") or "").strip()
+            if conta_nome:
+                self._salvar_conta(owner, connected_email=conta_nome)
+            return conta_nome
         except Exception:
             return ""
 
     def _create_google_event(self, reuniao):
-        cfg = self._get_google_cfg()
-        if not cfg.get("refresh_token"):
+        owner = reuniao.get("agenda") or "dono"
+        conta = self._conta(owner)
+        if not conta.get("refresh_token"):
             return "", reuniao.get("link_reuniao", "")
         try:
-            token = self._refresh_google_token(cfg)
+            token = self._token(owner)
             if not token:
                 return "", reuniao.get("link_reuniao", "")
             start_dt = datetime.fromisoformat(reuniao["inicio_iso"])
@@ -141,8 +227,8 @@ class Agendamento:
                 body["conferenceData"] = {
                     "createRequest": {"requestId": reuniao["id"], "conferenceSolutionKey": {"type": "hangoutsMeet"}}
                 }
-            cal_id = urllib.parse.quote(cfg.get("calendar_id") or "primary")
-            url = f"https://www.googleapis.com/calendar/v3/calendars/{cal_id}/events?conferenceDataVersion=1&sendUpdates=all"
+            cal_id = urllib.parse.quote(conta.get("calendar_id") or "primary")
+            url =f"https://www.googleapis.com/calendar/v3/calendars/{cal_id}/events?conferenceDataVersion=1&sendUpdates=all"
             req = urllib.request.Request(
                 url,
                 data=json.dumps(body).encode("utf-8"),
@@ -156,22 +242,42 @@ class Agendamento:
         except Exception:
             return "", reuniao.get("link_reuniao", "")
 
-    def listar(self):
+    def listar(self, quem=None):
+        perm = self._permissoes(quem)
+        eu = self.owner_de(quem)
+        admin = self.eh_admin(quem)
+        nomes = {p["id"]: p["nome"] for p in self._pessoas()}
+        agendas = []
+        for owner in sorted(perm, key=lambda o: (o != eu, nomes.get(o, o).casefold())):
+            conta = self._conta(owner)
+            conta_nome = conta.get("connected_email") or ""
+            if conta.get("refresh_token") and not conta_nome:
+                conta_nome = self._fetch_connected_email(owner)
+            agendas.append({"id": owner, "nome": nomes.get(owner, "Agenda removida"), "minha": owner == eu,
+                            "nivel": perm[owner], "conectado": bool(conta.get("refresh_token")), "email": conta_nome})
         with self._lock, self._db() as c:
             rows = [dict(r) for r in c.execute("SELECT * FROM reunioes ORDER BY inicio_iso ASC")]
-        cfg = self._get_google_cfg()
-        if cfg.get("refresh_token") and not cfg.get("connected_email"):
-            cfg["connected_email"] = self._fetch_connected_email()
-        return {
+        rows = [dict(r, agenda=r.get("agenda") or "dono") for r in rows]
+        rows = [dict(r, agenda_nome=nomes.get(r["agenda"], "Agenda removida"), pode_editar=perm.get(r["agenda"]) == "editar")
+                for r in rows if r["agenda"] in perm]
+        app = self._get_google_cfg()
+        minha = next((a for a in agendas if a["minha"]), {})
+        out = {
             "success": True,
+            "eu": eu,
+            "admin": admin,
+            "agendas": agendas,
             "reunioes": rows,
-            "google": {
-                "connected": bool(cfg.get("refresh_token")),
-                "has_credentials": bool(cfg.get("client_id") and cfg.get("client_secret")),
-                "email": cfg.get("connected_email") or "",
-                "calendar_id": cfg.get("calendar_id") or "primary",
+            "google": {  # estado da MINHA agenda
+                "connected": bool(minha.get("conectado")),
+                "has_credentials": bool(app.get("client_id") and app.get("client_secret")),
+                "email": minha.get("email", ""),
             },
         }
+        if admin:
+            out["pessoas"] = self._pessoas()
+            out["compartilhamentos"] = self._compartilhamentos()
+        return out
 
     def _format_invite(self, r, is_reminder=False):
         dt = datetime.fromisoformat(r["inicio_iso"])
@@ -193,9 +299,23 @@ class Agendamento:
         except Exception:
             return False
 
-    def agir(self, d, base_url=""):
+    def _reuniao_editavel(self, quem, rid):
+        with self._lock, self._db() as c:
+            row = c.execute("SELECT * FROM reunioes WHERE id=?", (rid,)).fetchone()
+        if not row:
+            raise ValueError("Reunião não encontrada.")
+        r = dict(row)
+        if not self._pode_editar(quem, r.get("agenda") or "dono"):
+            raise ValueError("Você não tem permissão para alterar reuniões desta agenda.")
+        return r
+
+    def agir(self, d, base_url="", quem=None):
         acao = d.get("action") or "criar"
+        eu = self.owner_de(quem)
         if acao == "criar":
+            agenda = str(d.get("agenda") or eu).strip() or eu
+            if not self._pode_editar(quem, agenda):
+                raise ValueError("Você não tem permissão para agendar nesta agenda.")
             titulo = str(d.get("titulo") or "").strip()
             inicio = str(d.get("inicio_iso") or "").strip()
             if not titulo or not inicio:
@@ -217,6 +337,8 @@ class Agendamento:
                 "convite_enviado": 0,
                 "google_event_id": "",
                 "criado_em": datetime.now(TZ_BR).isoformat(),
+                "agenda": agenda,
+                "criado_por": eu,
             }
             ev_id, meet_link = self._create_google_event(r)
             if ev_id:
@@ -228,8 +350,8 @@ class Agendamento:
                     r["convite_enviado"] = 1
             with self._lock, self._db() as c:
                 c.execute(
-                    """INSERT INTO reunioes (id,titulo,jid,contato_nome,email_convidado,inicio_iso,duracao_min,link_reuniao,observacoes,status,lembrete_min,lembrete_enviado,convite_enviado,google_event_id,criado_em)
-                       VALUES (:id,:titulo,:jid,:contato_nome,:email_convidado,:inicio_iso,:duracao_min,:link_reuniao,:observacoes,:status,:lembrete_min,:lembrete_enviado,:convite_enviado,:google_event_id,:criado_em)""",
+                    """INSERT INTO reunioes (id,titulo,jid,contato_nome,email_convidado,inicio_iso,duracao_min,link_reuniao,observacoes,status,lembrete_min,lembrete_enviado,convite_enviado,google_event_id,criado_em,agenda,criado_por)
+                       VALUES (:id,:titulo,:jid,:contato_nome,:email_convidado,:inicio_iso,:duracao_min,:link_reuniao,:observacoes,:status,:lembrete_min,:lembrete_enviado,:convite_enviado,:google_event_id,:criado_em,:agenda,:criado_por)""",
                     r,
                 )
             return {"success": True, "reuniao": r}
@@ -239,17 +361,14 @@ class Agendamento:
             status = str(d.get("status") or "").strip()
             if status not in ("agendada", "concluida", "cancelada"):
                 raise ValueError("Status inválido.")
+            self._reuniao_editavel(quem, rid)
             with self._lock, self._db() as c:
                 c.execute("UPDATE reunioes SET status=? WHERE id=?", (status, rid))
             return {"success": True}
 
         if acao == "enviar_convite":
             rid = str(d.get("id") or "").strip()
-            with self._lock, self._db() as c:
-                row = c.execute("SELECT * FROM reunioes WHERE id=?", (rid,)).fetchone()
-            if not row:
-                raise ValueError("Reunião não encontrada.")
-            r = dict(row)
+            r = self._reuniao_editavel(quem, rid)
             if not self._send_whatsapp(r["jid"], self._format_invite(r, is_reminder=False)):
                 raise ValueError("Não foi possível enviar o convite no WhatsApp (verifique o contato).")
             with self._lock, self._db() as c:
@@ -264,8 +383,11 @@ class Agendamento:
                 saved = self._get_google_cfg() or {}
                 cid = str(saved.get("client_id") or "").strip()
                 csec = str(saved.get("client_secret") or "").strip()
+            elif not self.eh_admin(quem):
+                raise ValueError("Só o administrador configura o aplicativo Google.")
             if not cid or not csec:
-                raise ValueError("Informe Client ID e Client Secret do Google.")
+                raise ValueError("Informe Client ID e Client Secret do Google." if self.eh_admin(quem)
+                                 else "O administrador ainda não configurou a integração com o Google.")
             if not cid.endswith(".apps.googleusercontent.com"):
                 raise ValueError("O Client ID deve terminar com .apps.googleusercontent.com (criado no Google Cloud Console, não é o seu e-mail Gmail).")
             self._save_google_cfg(client_id=cid, client_secret=csec, calendar_id=cal)
@@ -277,32 +399,53 @@ class Agendamento:
                 "scope": SCOPE_CALENDAR,
                 "access_type": "offline",
                 "prompt": "consent",
-                "state": self._novo_state(),
+                "state": self._novo_state(eu),
             })
             return {"success": True, "auth_url": auth_url, "redirect_uri": redirect_uri}
 
         if acao == "google_desconectar":
-            self._save_google_cfg(refresh_token="", access_token="", expires_at=0, connected_email="")
+            alvo = str(d.get("agenda") or eu).strip() or eu
+            if alvo != eu and not self.eh_admin(quem):
+                raise ValueError("Você só pode desconectar a sua própria agenda.")
+            self._salvar_conta(alvo, refresh_token="", access_token="", expires_at=0, connected_email="")
+            return {"success": True}
+
+        if acao == "compartilhar":
+            if not self.eh_admin(quem):
+                raise ValueError("Só o administrador libera agendas para outras pessoas.")
+            owner = str(d.get("owner") or "").strip()
+            viewer = str(d.get("viewer") or "").strip()
+            nivel = str(d.get("nivel") or "").strip()
+            ids = {p["id"] for p in self._pessoas()}
+            if owner not in ids or viewer not in ids or owner == viewer:
+                raise ValueError("Escolha a agenda e a pessoa.")
+            with self._lock, self._db() as c:
+                if nivel in ("ver", "editar"):
+                    c.execute("INSERT INTO agenda_acessos (owner, viewer, nivel) VALUES (?,?,?) "
+                              "ON CONFLICT(owner, viewer) DO UPDATE SET nivel=excluded.nivel", (owner, viewer, nivel))
+                else:
+                    c.execute("DELETE FROM agenda_acessos WHERE owner=? AND viewer=?", (owner, viewer))
             return {"success": True}
 
         raise ValueError("Ação inválida.")
 
     _states = {}
 
-    def _novo_state(self):
+    def _novo_state(self, owner):
         import secrets
         agora = time.time()
-        for k in [k for k, v in self._states.items() if v < agora]:
+        for k in [k for k, v in self._states.items() if v[0] < agora]:
             self._states.pop(k, None)
         st = secrets.token_urlsafe(24)
-        self._states[st] = agora + 900
+        self._states[st] = (agora + 900, owner)
         return st
 
     def _state_ok(self, st):
-        exp = self._states.pop(st or "", 0)
-        return exp > time.time()
+        """Dono da agenda que pediu a conexão, ou '' se o state for inválido/vencido."""
+        exp, owner = self._states.pop(st or "", (0, ""))
+        return owner if exp > time.time() else ""
 
-    def handle_google_callback(self, code, base_url):
+    def handle_google_callback(self, code, base_url, owner="dono"):
         cfg = self._get_google_cfg()
         if not cfg.get("client_id") or not cfg.get("client_secret"):
             raise ValueError("Credenciais do Google não configuradas.")
@@ -320,12 +463,12 @@ class Agendamento:
         updates = {
             "access_token": tok.get("access_token", ""),
             "expires_at": time.time() + int(tok.get("expires_in") or 3600),
+            "connected_email": "",
         }
         if tok.get("refresh_token"):
             updates["refresh_token"] = tok["refresh_token"]
-        updates["connected_email"] = ""
-        self._save_google_cfg(**updates)
-        self._fetch_connected_email()
+        self._salvar_conta(owner, **updates)
+        self._fetch_connected_email(owner)
 
     def _start_reminder_loop(self):
         def loop():
@@ -371,10 +514,11 @@ def instalar_agendamento(Handler, g):
             code = (qs.get("code") or [""])[0]
             if not code:
                 return self.enviar(400, "Código OAuth ausente.", "text/plain; charset=utf-8")
-            if not ag._state_ok((qs.get("state") or [""])[0]):
+            owner = ag._state_ok((qs.get("state") or [""])[0])
+            if not owner:
                 return self.enviar(400, "Sessão de conexão expirada. Volte ao painel e clique em Google Agenda novamente.", "text/plain; charset=utf-8")
             try:
-                ag.handle_google_callback(code, _base_url(self))
+                ag.handle_google_callback(code, _base_url(self), owner)
                 # página intermediária: redirecionar daqui mantém o cookie de sessão (SameSite=Strict não vai em 302 vindo do Google)
                 pag = ("<!doctype html><meta charset='utf-8'><title>Google Agenda conectado</title>"
                        "<body style='font-family:system-ui;padding:40px'>Google Agenda conectado. Voltando ao painel…"
@@ -387,7 +531,7 @@ def instalar_agendamento(Handler, g):
             return prev_get(self)
         if not self.portaria(False):
             return
-        return self.json(ag.listar())
+        return self.json(ag.listar(getattr(self, "_ac_quem", None)))
 
     def post(self):
         if urlparse(self.path).path != "/api/agendamento":
@@ -401,7 +545,7 @@ def instalar_agendamento(Handler, g):
             d = json.loads(self.rfile.read(n))
             if not isinstance(d, dict):
                 raise ValueError("Corpo inválido.")
-            return self.json(ag.agir(d, _base_url(self)))
+            return self.json(ag.agir(d, _base_url(self), getattr(self, "_ac_quem", None)))
         except (ValueError, TypeError) as exc:
             return self.json({"success": False, "erro": str(exc)[:180]}, 400)
 

@@ -91,6 +91,7 @@ def _r(prefixos, area, g=1, p=2):
 _r("/ /index.html /login /api/login /api/sair /api/sessao /api/vivo /api/contas /api/csp-violacao /gestao "
    "/api/gestao/login /api/gestao/logout /api/gestao/eu /api/acessos/eu /api/acessos/minha-senha "
    "/api/password-reset /fundo /api/ponte/estado", LIVRE, 0, 0)
+_r("/api/agendamento", LIVRE, 0, 0)   # [multiagenda] cada pessoa vê a sua; permissões checadas em agendamento.py
 _r("/api/chats /api/mensagens /api/history /api/historico /api/historico-sync /api/buscar /api/midia /api/midias "
    "/api/miniatura /api/download /api/download-documento-status /api/link-previa /api/stream /api/live /api/subscribe "
    "/api/presenca /api/presence /api/lida /api/read /api/visto /api/seg-visto /api/favoritar /api/favoritas /api/silenciar "

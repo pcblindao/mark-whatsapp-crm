@@ -11294,9 +11294,15 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       });
     }
     const abaAgendaContato = document.getElementById('aba-agenda-contato');
-    const abrirFormReuniao = (pref = {}) => {
+    let agDados = null, agSel = 'todas';
+    const abrirFormReuniao = async (pref = {}) => {
       const amanha = new Date(Date.now() + 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-      abrirDlg2('Agendar reunião', '<form id="ag-form" style="display:flex;flex-direction:column;gap:10px">' +
+      if(!agDados){ try { agDados = await get('/api/agendamento'); } catch {} }
+      const editaveis = (agDados?.agendas || []).filter(a => a.nivel === 'editar');
+      const padrao = (agSel !== 'todas' && editaveis.some(a => a.id === agSel)) ? agSel : (agDados?.eu || '');
+      const selAgenda = editaveis.length > 1 ? '<label>Agenda<select id="ag-agenda" style="width:100%">' + editaveis.map(a =>
+        '<option value="' + esc(a.id) + '"' + (a.id === padrao ? ' selected' : '') + '>' + esc(a.minha ? a.nome + ' (minha)' : a.nome) + (a.conectado ? '' : ' · sem Google') + '</option>').join('') + '</select></label>' : '';
+      abrirDlg2('Agendar reunião', '<form id="ag-form" style="display:flex;flex-direction:column;gap:10px">' + selAgenda +
         '<label>Título<input id="ag-tit" required value="' + esc(pref.titulo || (pref.nome ? 'Reunião com ' + pref.nome : '')) + '" placeholder="Ex.: Alinhamento comercial" style="width:100%"></label>' +
         '<label>E-mail do convidado (Google Agenda)<input id="ag-email" type="email" value="' + esc(pref.email || '') + '" placeholder="cliente@email.com" style="width:100%"></label>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Data e hora<input id="ag-inicio" type="datetime-local" required value="' + esc(pref.inicio || amanha) + '" style="width:100%"></label><label>Duração (min)<input id="ag-dur" type="number" min="5" max="480" value="30" style="width:100%"></label></div>' +
@@ -11311,6 +11317,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
         try {
           await post('/api/agendamento', {
             action: 'criar',
+            agenda: document.getElementById('ag-agenda')?.value || padrao || undefined,
             titulo: document.getElementById('ag-tit').value.trim(),
             jid: pref.jid || '',
             contato_nome: pref.nome || '',
@@ -11342,7 +11349,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       agendaModal = document.createElement('div');
       agendaModal.id = 'agenda-modal';
       agendaModal.setAttribute('aria-hidden', 'true');
-      agendaModal.innerHTML = '<div style="width:100%;height:100%;display:flex;flex-direction:column;background:var(--fundo-conv,var(--painel,#fff))"><header style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;background:var(--painel);border-bottom:1px solid var(--borda)"><div><h2 style="margin:0;font-size:20px">Agenda de Reuniões</h2><small id="ag-google-status" style="color:var(--sub)"></small></div><div style="display:flex;gap:8px"><button type="button" class="pill" id="ag-btn-google">Google Agenda</button><button type="button" class="pill" id="ag-btn-nova" style="background:var(--verde);color:#fff;border-color:var(--verde)">+ Nova reunião</button></div></header><div id="ag-lista" style="flex:1;overflow:auto;padding:20px 28px"></div></div>';
+      agendaModal.innerHTML = '<div style="width:100%;height:100%;display:flex;flex-direction:column;background:var(--fundo-conv,var(--painel,#fff))"><header style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;background:var(--painel);border-bottom:1px solid var(--borda)"><div><h2 style="margin:0;font-size:20px">Agenda de Reuniões</h2><small id="ag-google-status" style="color:var(--sub)"></small></div><div style="display:flex;gap:8px"><button type="button" class="pill" id="ag-btn-compartilhar" style="display:none">Compartilhar agendas</button><button type="button" class="pill" id="ag-btn-google">Minha conta Google</button><button type="button" class="pill" id="ag-btn-nova" style="background:var(--verde);color:#fff;border-color:var(--verde)">+ Nova reunião</button></div></header><nav id="ag-seletor" aria-label="Agendas" style="display:none;gap:8px;flex-wrap:wrap;padding:12px 28px 0"></nav><div id="ag-lista" style="flex:1;overflow:auto;padding:16px 28px 20px"></div></div>';
       document.body.appendChild(agendaModal);
     }
     const carregarAgenda = async () => {
@@ -11350,21 +11357,36 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       listaEl.innerHTML = '<p>Carregando reuniões…</p>';
       try {
         const d = await get('/api/agendamento');
-        stEl.textContent = d.google?.connected ? ('✓ Google Agenda conectado' + (d.google.email ? ' · ' + d.google.email : '')) : 'Google Agenda não conectado (clique em Google Agenda para integrar)';
+        agDados = d;
+        const agendas = d.agendas || [];
+        if(agSel !== 'todas' && !agendas.some(a => a.id === agSel)) agSel = 'todas';
+        stEl.textContent = d.google?.connected ? ('✓ Sua agenda Google: ' + (d.google.email || 'conectada')) : 'Sua agenda Google não está conectada (clique em Minha conta Google)';
+        // seletor de agendas: aparece quando a pessoa enxerga mais de uma
+        const selEl = document.getElementById('ag-seletor');
+        if(agendas.length > 1){
+          const chip = (id, rotulo, sub) => '<button type="button" class="pill ag-chip" data-ag="' + esc(id) + '" aria-pressed="' + (agSel === id) + '" style="' + (agSel === id ? 'background:var(--verde);color:#fff;border-color:var(--verde)' : '') + '">' + esc(rotulo) + (sub ? ' <small style="opacity:.75">' + esc(sub) + '</small>' : '') + '</button>';
+          selEl.innerHTML = chip('todas', 'Todas', '') + agendas.map(a => chip(a.id, a.minha ? 'Minha agenda' : a.nome, (a.email || (a.conectado ? '' : 'sem Google')) + (a.nivel === 'ver' ? ' · só ver' : ''))).join('');
+          selEl.style.display = 'flex';
+          selEl.querySelectorAll('.ag-chip').forEach(b => b.onclick = () => { agSel = b.dataset.ag; carregarAgenda(); });
+        } else { selEl.style.display = 'none'; agSel = 'todas'; }
+        document.getElementById('ag-btn-compartilhar').style.display = d.admin && (d.pessoas || []).length > 1 ? '' : 'none';
         const fmtDt = iso => { try { const x = new Date(iso); return x.toLocaleDateString('pt-BR') + ' ' + x.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}); } catch { return iso; } };
-        const rows = d.reunioes || [];
+        const variasAgendas = agendas.length > 1;
+        const rows = (d.reunioes || []).filter(r => agSel === 'todas' || r.agenda === agSel);
         listaEl.innerHTML = rows.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px">' + rows.map(r =>
           '<div style="padding:14px 16px;border:1px solid var(--borda);border-radius:12px;background:var(--painel);display:flex;flex-direction:column;gap:8px">' +
             '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong style="font-size:15px">' + esc(r.titulo) + '</strong><span class="tag">' + esc(r.status) + '</span></div>' +
+            (variasAgendas ? '<small style="color:var(--verde);font-weight:600">👤 ' + esc(r.agenda === d.eu ? 'Minha agenda' : r.agenda_nome) + '</small>' : '') +
             '<small style="color:var(--sub)">🗓️ ' + fmtDt(r.inicio_iso) + ' (' + r.duracao_min + ' min)' + (r.contato_nome ? ' · ' + esc(r.contato_nome) : '') + (r.email_convidado ? ' · ' + esc(r.email_convidado) : '') + '</small>' +
             (r.link_reuniao ? '<a href="' + esc(r.link_reuniao) + '" target="_blank" rel="noopener" style="font-size:13px;color:var(--verde);word-break:break-all">🔗 ' + esc(r.link_reuniao) + '</a>' : '') +
             '<small style="color:var(--sub)">' + (r.convite_enviado ? '✓ Convite enviado' : 'Convite não enviado') + ' · ' + (r.lembrete_min > 0 ? (r.lembrete_enviado ? '✓ Lembrete enviado' : 'Lembrete ' + r.lembrete_min + ' min antes') : 'Sem lembrete') + (r.google_event_id ? ' · ✓ Google Agenda' : '') + '</small>' +
+            (r.pode_editar === false ? '<small style="color:var(--sub)">Somente visualização</small>' :
             '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' +
               (r.jid ? '<button type="button" class="pill ag-act" data-act="enviar_convite" data-id="' + esc(r.id) + '">Enviar convite</button>' : '') +
               (r.status === 'agendada' ? '<button type="button" class="pill ag-act" data-act="concluida" data-id="' + esc(r.id) + '">Concluir</button><button type="button" class="pill ag-act" data-act="cancelada" data-id="' + esc(r.id) + '">Cancelar</button>' : '') +
-            '</div>' +
+            '</div>') +
           '</div>'
-        ).join('') + '</div>' : '<p>Nenhuma reunião agendada ainda. Clique em <b>+ Nova reunião</b> para começar.</p>';
+        ).join('') + '</div>' : '<p>' + (agSel === 'todas' ? 'Nenhuma reunião agendada ainda.' : 'Nenhuma reunião nesta agenda.') + ' Clique em <b>+ Nova reunião</b> para começar.</p>';
         listaEl.querySelectorAll('.ag-act').forEach(b => {
           b.onclick = async () => {
             b.disabled = true;
@@ -11379,14 +11401,42 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       } catch(ex) { listaEl.textContent = 'Erro ao carregar agenda: ' + ex.message; }
     };
     document.getElementById('ag-btn-nova').onclick = () => abrirFormReuniao({});
+    // [multiagenda] admin libera a agenda de uma pessoa para outras (ver ou ver e editar)
+    document.getElementById('ag-btn-compartilhar').onclick = async () => {
+      let d;
+      try { d = await get('/api/agendamento'); } catch(ex) { toast(ex.message); return; }
+      const pessoas = d.pessoas || [];
+      const nivelDe = (owner, viewer) => ((d.compartilhamentos || []).find(x => x.owner === owner && x.viewer === viewer) || {}).nivel || '';
+      const nome = id => (pessoas.find(p => p.id === id) || {}).nome || id;
+      const blocos = pessoas.map(dono => {
+        const outros = pessoas.filter(p => p.id !== dono.id && p.id !== 'dono');
+        if(!outros.length) return '';
+        return '<section style="border:1px solid var(--borda);border-radius:12px;padding:12px 14px;background:var(--painel)">' +
+          '<strong>Agenda de ' + esc(dono.id === d.eu ? nome(dono.id) + ' (você)' : nome(dono.id)) + '</strong>' +
+          '<div style="display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;margin-top:8px">' +
+          outros.map(v => '<span>' + esc(v.nome) + '</span><select class="ag-sh" data-owner="' + esc(dono.id) + '" data-viewer="' + esc(v.id) + '">' +
+            [['', 'Sem acesso'], ['ver', 'Pode ver'], ['editar', 'Pode ver e agendar']].map(([val, rot]) =>
+              '<option value="' + val + '"' + (nivelDe(dono.id, v.id) === val ? ' selected' : '') + '>' + rot + '</option>').join('') + '</select>').join('') +
+          '</div></section>';
+      }).join('');
+      abrirDlg2('Compartilhar agendas', '<div style="display:flex;flex-direction:column;gap:12px;max-height:65vh;overflow:auto">' +
+        '<p style="margin:0;font-size:13px;color:var(--sub)">Cada membro vê a própria agenda. Administradores e gestores já veem todas. Aqui você libera a agenda de alguém para outros membros da equipe.</p>' +
+        (blocos || '<p>Cadastre membros da equipe em <b>Configurações → Acessos e funções</b> para compartilhar agendas.</p>') + '</div>', 'Fechar', fecharDlg2);
+      document.querySelectorAll('#dlg2 .ag-sh').forEach(sel => sel.onchange = async () => {
+        sel.disabled = true;
+        try { await post('/api/agendamento', {action:'compartilhar', owner: sel.dataset.owner, viewer: sel.dataset.viewer, nivel: sel.value}); toast('Acesso atualizado'); carregarAgenda(); }
+        catch(ex) { toast(ex.message); }
+        sel.disabled = false;
+      });
+    };
     document.getElementById('ag-btn-google').onclick = async () => {
       const redir = location.origin + '/api/agendamento/google/callback';
       try {
         const st = await (await fetch('/api/agendamento')).json();
         if(st.google?.connected){
-          abrirDlg2('Google Agenda', '<div style="display:flex;flex-direction:column;gap:12px">' +
-            '<p style="margin:0">✓ Conectado à conta <b>' + esc(st.google.email || 'Google') + '</b></p>' +
-            '<p style="margin:0;font-size:13px;color:var(--sub)">As reuniões criadas aqui entram nessa agenda, com convite por e-mail e link do Google Meet.</p>' +
+          abrirDlg2('Minha conta Google', '<div style="display:flex;flex-direction:column;gap:12px">' +
+            '<p style="margin:0">✓ Sua agenda está conectada à conta <b>' + esc(st.google.email || 'Google') + '</b></p>' +
+            '<p style="margin:0;font-size:13px;color:var(--sub)">As reuniões criadas na sua agenda entram nessa conta, com convite por e-mail e link do Google Meet. Cada membro da equipe conecta a própria conta.</p>' +
             '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pill" id="ag-g-trocar">Trocar conta</button>' +
             '<button type="button" class="pill" id="ag-g-desc" style="color:#b42318;border-color:#f3b4ae">Desconectar</button></div></div>', 'Fechar', fecharDlg2);
           document.getElementById('ag-g-trocar').onclick = async () => {
@@ -11401,6 +11451,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
           const res = await post('/api/agendamento', {action:'google_config'});
           if(res.auth_url){ location.href = res.auth_url; return; }
         }
+        if(st.success && !st.admin){ toast('O administrador ainda precisa ativar a integração com o Google Agenda.'); return; }
       } catch(ex) { toast(ex.message); }
       abrirDlg2('Integração Google Agenda', '<form id="ag-g-form" style="display:flex;flex-direction:column;gap:10px">' +
         '<p style="margin:0;font-size:13px;color:var(--sub)">No Google Cloud Console, crie um ID do cliente OAuth 2.0 (Aplicativo da Web) e adicione esta URL de redirecionamento:<br><code>' + esc(redir) + '</code></p>' +
