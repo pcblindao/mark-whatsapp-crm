@@ -10109,8 +10109,9 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 }
 /* [telas-encaixadas 03/12] Configurações e Gestão na área da direita, coluna da esquerda à vista, Voltar fixo no topo */
 #crm-modal{position:fixed;inset:0;z-index:50;display:none}
-#crm-modal.on{display:flex;left:var(--esq-fim,0px);top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
-#gestao-modal.on,#dlg2.cfg-full.on{left:var(--esq-fim,0px);top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
+#crm-modal.on{display:flex;left:72px;top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
+#gestao-modal.on,#dlg2.cfg-full.on{left:72px;top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
+@media (max-width:700px){#crm-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}}
 #gestao-modal .caixa,#dlg2.cfg-full .caixa{width:100%!important;padding:0 clamp(16px,3.5%,44px) 22px!important;box-shadow:none}
 #gestao-modal header{position:sticky;top:0;z-index:4;background:var(--painel);padding:14px 0 10px;justify-content:flex-start;align-items:center;gap:14px;border-bottom:1px solid var(--borda)}
 #gestao-modal header>div{flex:1;min-width:0}
