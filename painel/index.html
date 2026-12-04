@@ -11375,7 +11375,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       // ---- escolher contato ----
       const dig = v => String(v || '').replace(/\D/g, '');
       const telFmt = t => { t = dig(t); if(t.startsWith('55') && t.length >= 12) t = t.slice(2); return t.length === 11 ? '(' + t.slice(0, 2) + ') ' + t.slice(2, 7) + '-' + t.slice(7) : t.length === 10 ? '(' + t.slice(0, 2) + ') ' + t.slice(2, 6) + '-' + t.slice(6) : t; };
-      const inicial = n => (String(n || '?').trim()[0] || '?').toUpperCase();
+      const inicial = n => ((String(n || '').match(/[\p{L}\p{N}]/u) || ['?'])[0]).toUpperCase();
       const pintarContato = () => {
         const box = $f('#agf-contato');
         if(contato){
