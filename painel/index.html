@@ -12109,15 +12109,13 @@ button.fx-ag-lin:hover{background:var(--sel)}
 .fx-ws-sair{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none;border:0;border-radius:50%;background:transparent;color:var(--sub);cursor:pointer}
 .fx-ws-sair:hover{background:color-mix(in srgb,var(--texto) 8%,transparent)}
 .fx-ws-tit{flex:1;min-width:0}.fx-ws-tit h3{margin:0;font-size:23px;font-weight:700;line-height:1.2}
-.fx-ws-tit p{margin:1px 0 0;color:var(--sub);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fx-ws-bts{display:flex;gap:8px;flex:none}
 .fx-abas{flex:none;display:flex;gap:2px;padding:0 12px;background:var(--sel);border-bottom:1px solid var(--borda);overflow-x:auto;scrollbar-width:none}
 .fx-abas button{position:relative;display:inline-flex;align-items:center;gap:6px;padding:11px 14px;border:0;background:none;color:var(--sub);font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;cursor:pointer}
 .fx-abas button:hover{color:var(--texto)}
 .fx-abas button[aria-selected="true"]{color:var(--verde)}
 .fx-abas button[aria-selected="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--verde)}
 .fx-abas small{padding:0 7px;border-radius:999px;background:var(--painel);color:var(--sub);font-size:11.5px;line-height:18px}
-.fx-abas button:focus-visible,.fx-ws-sair:focus-visible,.fx-c :focus-visible,.fx-g h4 button:focus-visible,.fx-num:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+.fx-abas button:focus-visible,.fx-ws-sair:focus-visible,.fx-c :focus-visible,.fx-num:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
 .fx-aba{flex:1 1 auto;min-height:0;overflow:auto;padding:22px 28px 32px;background:var(--sel)}
 .fx-aba>*{max-width:1440px;margin-left:auto;margin-right:auto;box-sizing:border-box}
 .fx-aba-intro{margin:0 auto 14px;color:var(--sub);font-size:13.5px}
@@ -12132,12 +12130,45 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 .fx-num b{font-size:19px;font-weight:650;line-height:1.2}.fx-num b span{font-size:12.5px;color:var(--sub);font-weight:500}
 .fx-num.atn b{color:var(--amb-txt)}.fx-num.ruim b{color:var(--err-txt)}
 .fx-num.prox b{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px;font-size:15px}
+.fx-inventario{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px}
+.fx-inventario h2{margin:0;font-size:22px;font-weight:700;line-height:1.25}
+.fx-inventario-acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fx-inventario-acoes .pill,.fx-trilha button,.fx-criar summary,.fx-criar-menu button{display:inline-flex;align-items:center;gap:7px}
+.fx-criar{position:relative}
+.fx-criar summary{list-style:none;cursor:pointer}.fx-criar summary::-webkit-details-marker{display:none}
+.fx-criar-menu{position:absolute;top:calc(100% + 6px);right:0;z-index:5;width:min(260px,calc(100vw - 28px));padding:6px;border:1px solid var(--borda);border-radius:10px;background:var(--painel);box-shadow:var(--menu-sombra)}
+.fx-criar-menu button{width:100%;padding:9px;border:0;border-radius:6px;background:none;color:var(--texto);font:inherit;text-align:left;cursor:pointer}
+.fx-criar-menu button:hover,.fx-criar-menu button:focus-visible{background:var(--sel)}
+.fx-ia-bt{color:var(--fx-roxo)!important;border-color:color-mix(in srgb,var(--fx-roxo) 40%,var(--borda))!important}
+.fx-trilha{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px;color:var(--sub);border-bottom:1px solid var(--borda);font-size:13px}
+.fx-trilha button,.fx-pasta-abrir{border:0;background:none;color:var(--texto);font:inherit;cursor:pointer}
+.fx-trilha button:hover,.fx-pasta-abrir:hover{text-decoration:underline;text-underline-offset:3px}
+.fx-trilha .fx-pasta-bts{margin-left:auto;display:flex;gap:5px}
+.fx-pasta-linha{display:flex;gap:12px;align-items:center;padding:0 16px;min-height:57px;border-bottom:1px solid var(--borda)}
+.fx-pasta-linha:hover{background:color-mix(in srgb,var(--sel) 45%,var(--painel))}
+.fx-pasta-abrir{display:flex;align-items:center;gap:10px;text-align:left;flex:1;min-width:0;min-height:55px;padding:8px 0;overflow-wrap:anywhere}
+.fx-pasta-abrir svg:first-child{color:var(--verde);flex:none}.fx-pasta-abrir svg:last-child{margin-left:auto;flex:none}
+.fx-pasta-conta{font-size:12px;color:var(--sub);white-space:nowrap}
+.fx-form-dialog{width:min(480px,calc(100% - 24px));box-sizing:border-box;color:var(--texto);background:var(--painel);border:1px solid var(--borda);border-radius:14px;padding:18px;box-shadow:var(--menu-sombra)}
+.fx-form-dialog.fx-pick-fundo{inset:0;display:block;margin:auto;height:fit-content;max-height:calc(100% - 24px);overflow:auto}
+.fx-form-dialog::backdrop{background:#0b141a77}
+.fx-form-dialog h3{margin:0 0 12px}.fx-form-dialog label,.fx-form-dialog small{display:block;margin:8px 0;color:var(--sub)}
+.fx-form-dialog input,.fx-form-dialog select{box-sizing:border-box;width:100%;padding:9px 11px;color:var(--texto);background:var(--painel);border:1px solid var(--borda);border-radius:8px;font:inherit}
+.fx-form-dialog .fx-erro,.fx-ia-inicio .fx-erro{margin:8px 0;display:block}.fx-form-dialog .fx-erro:empty,.fx-ia-inicio .fx-erro:empty{display:none}
+.fx-ia-inicio{flex:none;margin:12px 14px 0;border:1px solid color-mix(in srgb,var(--fx-roxo) 25%,var(--borda));border-radius:12px;background:color-mix(in srgb,var(--fx-roxo) 5%,var(--painel));padding:12px 15px}
+.fx-ia-inicio summary{color:var(--fx-roxo);cursor:pointer;font-weight:650}.fx-ia-inicio summary svg{vertical-align:-3px;margin-right:5px}
+.fx-ia-inicio form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}
+.fx-ia-inicio label,.fx-ia-inicio .fx-ia-exemplos,.fx-ia-inicio .fx-erro{grid-column:1/-1}
+.fx-ia-inicio textarea{box-sizing:border-box;width:100%;resize:vertical;min-height:64px}.fx-ia-inicio button[type=submit]{align-self:end}
+.fx-ia-exemplos{display:flex;gap:6px;flex-wrap:wrap}
+@media(max-width:700px){.fx-inventario h2{font-size:19px}.fx-inventario-acoes{width:100%}.fx-ia-inicio form{grid-template-columns:minmax(0,1fr)}}
 .fx-fluxos{overflow:hidden;border:1px solid var(--borda);border-radius:14px;background:var(--painel)}
 .fx-barra{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
 .fx-fluxos>.fx-barra{margin:0;padding:14px 16px;border-bottom:1px solid var(--borda)}
 .fx-barra-tit{flex:1;color:var(--sub);font-size:13px}
 .fx-busca{flex:1 1 220px;display:flex;align-items:center;gap:8px;max-width:340px;padding:0 12px;border:1px solid var(--borda);border-radius:9px;background:var(--painel);color:var(--sub)}
 .fx-cfg .fx-busca input{flex:1;min-width:0;border:0!important;background:transparent!important;padding:9px 0!important;box-shadow:none!important;outline:0}
+.fx-fluxos .fx-busca{margin-left:auto}
 .fx-busca:focus-within{outline:2px solid var(--verde)}
 .fx-ws .fx-seg{background:var(--sel);padding:3px}
 .fx-ws .fx-seg button[aria-pressed="true"]{background:var(--verde);color:#fff;box-shadow:none}
@@ -12147,12 +12178,6 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 .fx-fluxos>.fx-faixa{margin:12px 16px}
 .fx-colunas,.fx-c{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,1fr) minmax(0,1.06fr) 108px 120px;gap:16px;align-items:center;padding:11px 16px}
 .fx-colunas{font-size:12px;font-weight:650;color:var(--sub);border-bottom:1px solid var(--borda)}
-.fx-g+.fx-g{border-top:1px solid var(--borda)}
-.fx-g>h4{margin:0;background:color-mix(in srgb,var(--sel) 66%,var(--painel))}
-.fx-g>h4 button{display:flex;align-items:center;gap:8px;width:100%;padding:9px 16px;border:0;background:none;color:var(--texto);font:inherit;font-size:13px;font-weight:650;cursor:pointer;text-align:left}
-.fx-g>h4 button>svg{flex:none;color:var(--sub)}
-.fx-g>h4 button>svg:first-child{transition:transform .15s;transform:rotate(-90deg)}.fx-g.on>h4 button>svg:first-child{transform:none}
-.fx-g>h4 small{margin-left:auto;font-weight:500;color:var(--sub);white-space:nowrap}
 .fx-c{min-width:0;border-top:1px solid var(--borda)}
 .fx-c:hover,.fx-c:focus-within{background:color-mix(in srgb,var(--sel) 45%,var(--painel))}
 .fx-c.err{box-shadow:inset 3px 0 0 var(--err-txt)}
@@ -12227,7 +12252,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 }
 @media(max-width:700px){
   .fx-ws-cab{padding:8px 10px;min-height:54px}
-  .fx-ws-tit h3{font-size:19px}.fx-ws-tit p{display:none}
+  .fx-ws-tit h3{font-size:19px}
   .fx-abas{padding:0 4px}.fx-abas button{padding:10px 10px}
   .fx-aba{padding:12px 10px 22px}
   .fx-resumo{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -12301,6 +12326,8 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     "file-check": '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/>',
     "more-horizontal": '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
     "undo": '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>'};
+  ICO.folder = '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
+  ICO.upload = '<path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/>';
   for(const k in ICO) if(!LUC[k]) LUC[k] = ICO[k];
   const LARG = 230;
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -12462,6 +12489,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     if(!ABAS.some(a => a[0] === FX.view)) FX.view = "lista";
     corpo.innerHTML = htmlWs(); ligarWs(); const ab = abaCorpo();
     if(FX.view === "agenda"){ ab.innerHTML = htmlAgenda(); ligarAgenda(); }
+    else if(FX.view === "visao"){ ab.innerHTML = htmlVisao(); ligarVisao(); }
     else if(FX.view === "hist") pintarHist();
     else if(FX.view === "modelos"){ ab.innerHTML = htmlModelos(); ligarModelos(); }
     else { ab.innerHTML = htmlLista(); ligarLista(); }
@@ -12474,19 +12502,13 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     box.querySelectorAll("[data-abrir]").forEach(b => b.onclick = () => irConversa(b.dataset.abrir)); }
   function irConversa(jid){ fecharDlg2(); try { abrir(jid); } catch(e){ toast("Conversa não encontrada na lista", "erro"); } }
   const ENVIO0 = () => ({permitido: false, por_contato_horas: 24, por_hora: 5});
-  // ---- espaço de trabalho: cabeçalho, abas e a tela Fluxos em cartões ----
-  const ABAS = [["lista", "Fluxos", "list-checks"], ["agenda", "Próximos disparos", "calendar"], ["hist", "Histórico", "history"], ["modelos", "Modelos", "sparkles"]];
-  const GRUPOS = [["cob", "Cobrança", "wallet"], ["etq", "Etiquetas", "tag"], ["atd", "Atendimento e orçamento", "message-circle"], ["out", "Outros", "zap"]];
+  // ---- espaço de trabalho: cabeçalho, abas e lista de fluxos ----
+  const ABAS = [["lista", "Fluxos", "list-checks"], ["visao", "Visão geral", "zap"], ["agenda", "Próximos disparos", "calendar"], ["hist", "Histórico", "history"], ["modelos", "Modelos", "sparkles"]];
   const GAT_ICO = {mensagem: "message-circle", novo_contato: "user-round", etiqueta: "tag", sem_resposta: "hourglass", horario: "clock", vencimento: "calendar",
     vencida: "triangle-alert", pagamento: "wallet", comprovante: "file-check", orcamento: "file-text", etapa_crm: "git-branch", webhook: "link"};
   const ACAO_ICO = {etiqueta_por: "tag", etiqueta_tirar: "tag", rascunho: "file-pen", enviar: "send", aviso: "bell", tarefa: "check", oportunidade: "briefcase",
     retorno_orcamento: "send", webhook: "link", comprovante_lista: "file-check"};
   const ico = (mapa, t) => LUC[mapa[t]] ? mapa[t] : "zap";
-  function grupoDe(f){ const gs = (f.gatilhos || []).map(g => g.tipo), ac = acoesDe(f).map(a => a.tipo);
-    if(gs.some(t => ["vencimento", "vencida", "pagamento", "comprovante"].includes(t)) || /cobran/i.test(f.nome) && !ac.every(t => t.startsWith("etiqueta"))) return "cob";
-    if(ac.length && ac.every(t => t === "etiqueta_por" || t === "etiqueta_tirar")) return "etq";
-    if(gs.some(t => ["mensagem", "novo_contato", "sem_resposta", "orcamento", "etapa_crm", "etiqueta"].includes(t)) || ac.some(t => ["retorno_orcamento", "tarefa", "oportunidade"].includes(t))) return "atd";
-    return "out"; }
   function seguranca(f){ const ac = acoesDe(f);
     if(enviaSozinho(f)) return f.envio && f.envio.permitido ? ["Envia sozinho", "envia", "Este fluxo manda mensagem ao cliente sem você aprovar (autorizado pelo gestor)"] : ["Envio bloqueado", "bloq", "Tem passo que envia, mas o envio automático não foi autorizado: esse passo não acontece"];
     if(ac.some(a => a.tipo === "rascunho")) return ["Só rascunho", "rasc", "Deixa a mensagem pronta para você aprovar; nada vai ao cliente sozinho"];
@@ -12495,17 +12517,14 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     return (n === 0 ? "hoje" : n === 1 ? "amanhã" : n === -1 ? "ontem" : n > 1 && n < 7 ? DSEM[d.getDay()] + " " + q.slice(8, 10) + "/" + q.slice(5, 7) : q.slice(8, 10) + "/" + q.slice(5, 7)) + " " + h; };
   const lsG = (k, v) => { try { const x = localStorage.getItem("fx." + k); return x === null ? v : JSON.parse(x); } catch(e){ return v; } };
   const lsS = (k, v) => { try { localStorage.setItem("fx." + k, JSON.stringify(v)); } catch(e){} };
-  function htmlWs(){ const ed = pode(), n = (FX.d.fluxos || []).length;
+  function htmlWs(){ const n = (FX.d.fluxos || []).length;
     return `<div class="fx-ws"><header class="fx-ws-cab">
         <button type="button" class="fx-ws-sair" data-fx="sair" hidden title="Voltar para as Configurações">${luc("arrow-left", 20)}<span class="fx-sr">Configurações</span></button>
-        <div class="fx-ws-tit"><h3>Automações</h3><p>Configure quando cada fluxo roda e o que ele faz.</p></div>
-        <div class="fx-ws-bts">${ed ? `<button type="button" class="pill fx-prim" data-fx="novo">${luc("plus", 16)}Novo fluxo</button>` : ""}</div></header>
+        <div class="fx-ws-tit"><h3>Automações</h3></div></header>
       <nav class="fx-abas" role="tablist" aria-label="Partes das automações">${ABAS.map(([k, t, ic]) => `<button type="button" role="tab" data-aba="${k}" aria-selected="${FX.view === k}"${FX.view === k ? "" : ' tabindex="-1"'}>${luc(ic, 15)}${t}${k === "lista" ? `<small>${n}</small>` : ""}</button>`).join("")}</nav>
       <div class="fx-aba" role="tabpanel"><div class="fx-vazio">Carregando…</div></div></div>`; }
   function ligarWs(){ const s = sec(), ws = s.querySelector(".fx-ws");
     ws.querySelector('[data-fx="sair"]').onclick = () => { FX.fora = true; pintar(); };
-    const nv = ws.querySelector('[data-fx="novo"]');
-    if(nv) nv.onclick = () => abrirEditor(linear("Novo fluxo", [{tipo: "mensagem", palavras: []}], [{tipo: "tipo_chat", valor: "individual"}], [{tipo: "rascunho", para: "cliente", texto: "Oi {nome}, tudo bem? "}]));
     const abas = [...ws.querySelectorAll("[data-aba]")];
     abas.forEach((b, i) => { b.onclick = () => irAba(b.dataset.aba);
       b.onkeydown = e => { const k = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if(!k) return; e.preventDefault(); const nb = abas[(i + k + abas.length) % abas.length]; nb.focus(); irAba(nb.dataset.aba); }; }); }
@@ -12513,25 +12532,46 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     FX.view = k; pintar(); const b = sec() && sec().querySelector(`[data-aba="${k}"]`); if(b) b.focus(); }
   function abaCorpo(){ return sec().querySelector(".fx-aba"); }
 
-  function htmlLista(){ const fs = FX.d.fluxos, ed = pode(), F = FX.filtro = FX.filtro || {q: "", f: "todos"};
+  function htmlVisao(){ const fs = FX.d.fluxos;
     const lig = fs.filter(f => f.ativo).length, ex = fs.reduce((t, f) => t + (f.execucoes_24h || 0), 0), er = fs.reduce((t, f) => t + (f.erros_24h || 0), 0), ra = FX.d.rascunhos_fila || 0;
-    const filtros = [["todos", "Todos"], ["lig", "Ativos"], ["desl", "Desativados"], ["envia", "Envio automático"], ["erro", "Com falhas"]];
-    return `<div class="fx-resumo" aria-label="Resumo das automações">
+    return `<div class="fx-inventario"><h2>Visão geral</h2></div><div class="fx-resumo" aria-label="Resumo das automações">
         <div class="fx-num"><small>${luc("zap", 15)}Fluxos ativos</small><b>${lig}<span> de ${fs.length}</span></b></div>
         <button type="button" class="fx-num" data-fx="ver-hist"><small>${luc("history", 15)}Execuções em 24 h</small><b>${ex}</b></button>
         <div class="fx-num${ra ? " atn" : ""}" title="Rascunhos disponíveis na conversa do cliente"><small>${luc("file-text", 15)}Rascunhos para aprovar</small><b>${ra}</b></div>
         <button type="button" class="fx-num${er ? " ruim" : ""}" data-fx="ver-erros"><small>${luc("triangle-alert", 15)}Falhas ou bloqueios em 24 h</small><b>${er}</b></button>
         <button type="button" class="fx-num prox" data-fx="ver-prox"><small>${luc("calendar", 15)}Próximo disparo</small><b class="fx-prox-txt">…</b></button></div>
-      <section class="fx-fluxos" aria-label="Lista de fluxos">
-        <div class="fx-barra"><label class="fx-busca">${luc("search", 16)}<input type="search" placeholder="Buscar por nome, gatilho ou ação" aria-label="Buscar fluxo" value="${esc(F.q)}"></label>
-          <div class="fx-seg" role="group" aria-label="Filtrar fluxos">${filtros.map(([k, t]) => `<button type="button" data-filtro="${k}" aria-pressed="${F.f === k}">${t}</button>`).join("")}</div>
-          <span class="fx-total" role="status"></span></div>
-        ${ed ? "" : `<p class="fx-faixa">Sua função só permite ver os fluxos.</p>`}
-        <div class="fx-colunas" aria-hidden="true"><span>Fluxo</span><span>Quando roda</span><span>O que faz</span><span>Status</span><span></span></div>
-        <div class="fx-grupos"></div>
-      </section>
       <details class="fx-recolhe" data-mais-k="avisos"${lsG("avisos", false) ? " open" : ""}><summary>${luc("bell", 16)}Avisos das automações</summary><div class="fx-avisos"><div class="fx-vazio">Carregando…</div></div></details>
       <details class="fx-recolhe fx-antigas" data-mais-k="antigas"${lsG("antigas", false) ? " open" : ""}><summary>${luc("settings", 16)}Configurações antigas</summary>${htmlAntigas()}<div class="fx-antigas-host"></div></details>`; }
+  function ligarVisao(){ const corpo = abaCorpo(); pintarAvisos(); pintarProx1(); carregarProx(); montarAntigas();
+    corpo.querySelector('[data-fx="ver-prox"]').onclick = () => irAba("agenda");
+    corpo.querySelector('[data-fx="ver-hist"]').onclick = () => { FX.histFluxo = ""; irAba("hist"); };
+    corpo.querySelector('[data-fx="ver-erros"]').onclick = () => { FX.pasta = ""; FX.filtro = {q: "", f: "erro"}; irAba("lista"); };
+    corpo.querySelectorAll("details.fx-recolhe").forEach(d => d.ontoggle = () => lsS(d.dataset.maisK, d.open)); }
+
+  const pastaAtual = () => (FX.d.pastas || []).find(p => p.id === FX.pasta);
+  const ORIGENS_FLUXO = [["manual", "Começar do zero", "plus"], ["ia", "Criar com IA", "sparkles"], ["modelo", "Escolher um modelo", "file-text"], ["campanha", "Importar de uma campanha", "upload"], ["empresa", "Fluxo por empresa do CRM", "briefcase"]];
+  function htmlLista(){ const ed = pode(), F = FX.filtro = FX.filtro || {q: "", f: "todos"}, pasta = pastaAtual();
+    const filtros = [["todos", "Todos"], ["lig", "Ativos"], ["desl", "Desativados"], ["envia", "Envio automático"], ["erro", "Com falhas"]];
+    return `<div class="fx-inventario"><h2>Fluxos de trabalho</h2>
+        ${ed ? `<div class="fx-inventario-acoes">
+          ${pasta ? "" : `<button type="button" class="pill" data-pasta-acao="criar">${luc("folder", 16)}Criar pasta</button>`}
+          <button type="button" class="pill fx-ia-bt" data-origem-fluxo="ia">${luc("sparkles", 16)}Criar com IA</button>
+          <details class="fx-criar"><summary class="pill fx-prim">${luc("plus", 16)}Criar fluxo${luc("chevron-down", 14)}</summary>
+            <div class="fx-criar-menu">${ORIGENS_FLUXO.map(([k, t, ic]) => `<button type="button" data-origem-fluxo="${k}">${luc(ic, 16)}${t}</button>`).join("")}</div></details></div>` : ""}</div>
+      <section class="fx-fluxos" aria-label="Lista de fluxos">
+        <div class="fx-barra">
+          <div class="fx-seg" role="group" aria-label="Filtrar fluxos">${filtros.map(([k, t]) => `<button type="button" data-filtro="${k}" aria-pressed="${F.f === k}">${t}</button>`).join("")}</div>
+          <label class="fx-busca">${luc("search", 16)}<input type="search" placeholder="Buscar fluxo" aria-label="Buscar fluxo" value="${esc(F.q)}"></label>
+          <span class="fx-total" role="status"></span></div>
+        <nav class="fx-trilha" aria-label="Pasta atual">
+          ${pasta ? `<button type="button" data-abrir-pasta="">${luc("arrow-left", 15)}Todas as pastas</button>${luc("chevron-right", 13)}<strong>${esc(pasta.nome)}</strong>
+          ${ed ? `<span class="fx-pasta-bts"><button type="button" data-pasta-acao="renomear">${luc("pencil", 14)}Renomear</button>
+          ${FX.d.fluxos.some(f => f.pasta_id === pasta.id) ? "" : `<button type="button" data-pasta-acao="apagar">${luc("trash-2", 14)}Remover pasta</button>`}</span>` : ""}` : `${luc("folder", 15)}<strong>Todos os fluxos</strong>`}
+        </nav>
+        ${ed ? "" : `<p class="fx-faixa">Sua função só permite ver os fluxos.</p>`}
+        <div class="fx-colunas" aria-hidden="true"><span>Nome</span><span>Quando roda</span><span>O que faz</span><span>Status</span><span></span></div>
+        <div class="fx-grupos"></div>
+      </section>`; }
   function passa(f){ const F = FX.filtro, q = normTxt(F.q || "").trim();
     if(q && !normTxt(f.nome + " " + (f.gatilhos || []).map(resumoGat).join(" ") + " " + acoesDe(f).map(resumoAcao).join(" ")).includes(q)) return false;
     return F.f === "lig" ? f.ativo : F.f === "desl" ? !f.ativo : F.f === "envia" ? enviaSozinho(f) && f.envio && f.envio.permitido : F.f === "erro" ? (f.erros_24h || 0) > 0 || ["erro", "bloqueado"].includes(f.ultimo_resultado) : true; }
@@ -12546,33 +12586,36 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     const acoesTexto = acoes.map(resumoAcao).join(" · ");
     const status = f.ativo ? "Ativo" : "Desativado";
     const falhas = f.erros_24h || 0;
+    const pasta = !pastaAtual() && f.pasta_id && (FX.d.pastas || []).find(p => p.id === f.pasta_id);
     return `<article class="fx-c${f.ativo ? "" : " desl"}${falhas ? " err" : ""}" data-id="${esc(f.id)}">
       <div class="fx-c-top"><span class="fx-c-ico">${luc(ico(GAT_ICO, gatilhos[0]?.tipo), 17)}</span>
         <div class="fx-c-texto"><button type="button" class="fx-c-nome" data-fx="editar">${esc(f.nome)}</button>
+        ${pasta ? `<small>Pasta: ${esc(pasta.nome)}</small>` : ""}
         ${falhas ? `<small class="fx-c-erro">${falhas} ${falhas === 1 ? "falha ou bloqueio" : "falhas ou bloqueios"} em 24 h</small>` : ""}</div></div>
       <div class="fx-c-texto"><span class="fx-c-rot">Quando roda</span>${esc(gatilhosTexto || "Sem gatilho")}<div data-fx-prox>${proxDe(f)}</div></div>
       <div class="fx-c-texto"><span class="fx-c-rot">O que faz</span>${esc(acoesTexto || "Sem ação")}<small><span class="fx-selo ${sg[1]}" title="${esc(sg[2])}">${sg[0]}</span></small></div>
       <div class="fx-c-status"><label class="fx-switch" title="${travado && ed ? "Só o gestor altera este fluxo" : status}"><input type="checkbox" role="switch" data-fx="ligar"${f.ativo ? " checked" : ""}${travado ? " disabled" : ""} aria-label="Ativar fluxo ${esc(f.nome)}"><span></span></label><span>${status}</span></div>
       <div class="fx-c-bts"><button type="button" class="pill" data-fx="editar" aria-label="${ed ? "Editar" : "Abrir"} fluxo ${esc(f.nome)}">${luc(ed ? "pencil" : "eye", 14)}${ed ? "Editar" : "Abrir"}</button>
         <button type="button" class="fx-ico fx-c-mais" data-fx="menu" aria-haspopup="menu" aria-label="Mais ações de ${esc(f.nome)}" title="Mais ações">${luc("more-horizontal", 18)}</button></div></article>`; }
-  function pintarGrupos(){ const s = sec(), box = s && s.querySelector(".fx-grupos"); if(!box) return; const ed = pode(), fs = FX.d.fluxos.filter(passa), abertos = lsG("grupos", null);
-    const por = {}; FX.d.fluxos.forEach(f => (por[grupoDe(f)] = por[grupoDe(f)] || []).push(f));
-    const busca = !!(FX.filtro.q.trim() || FX.filtro.f !== "todos");
-    s.querySelector(".fx-total").textContent = fs.length + (fs.length === 1 ? " fluxo" : " fluxos");
-    box.innerHTML = GRUPOS.map(([k, t, ic]) => { const todos = por[k] || [], vis = fs.filter(f => grupoDe(f) === k); if(!todos.length || (busca && !vis.length)) return "";
-      const lig = todos.filter(f => f.ativo).length, aberto = busca || (abertos && k in abertos ? abertos[k] : true);
-      return `<section class="fx-g${aberto ? " on" : ""}" data-g="${k}"><h4><button type="button" aria-expanded="${aberto}">${luc("chevron-down", 16)}${luc(ic, 16)}<span>${t}</span><small>${vis.length === todos.length ? todos.length : vis.length + " de " + todos.length} · ${lig} ligado${lig === 1 ? "" : "s"}</small></button></h4>
-        <div class="fx-grade"${aberto ? "" : " hidden"}>${vis.map(f => linhaFluxo(f, ed)).join("")}</div></section>`; }).join("")
-      || (FX.d.fluxos.length ? `<div class="fx-vazio fx-vazio-g">${luc("search", 22)}<b>Nenhum fluxo com esse filtro</b><button type="button" class="pill" data-fx="limpar">Mostrar todos</button></div>`
-        : `<div class="fx-vazio fx-vazio-g">${luc("zap", 24)}<b>Nenhum fluxo ainda</b><span>Comece por um modelo pronto: cobrança, lead sem retorno, resposta fora do horário…</span>${ed ? `<button type="button" class="pill fx-prim" data-fx="ir-modelos2">${luc("sparkles", 16)}Ver modelos</button>` : ""}</div>`);
-    const lp = box.querySelector('[data-fx="limpar"]'); if(lp) lp.onclick = () => { FX.filtro = {q: "", f: "todos"}; pintar(); };
-    const m2 = box.querySelector('[data-fx="ir-modelos2"]'); if(m2) m2.onclick = () => irAba("modelos"); }
+  function pintarGrupos(){ const s = sec(), box = s && s.querySelector(".fx-grupos"); if(!box) return;
+    const pasta = pastaAtual(), ed = pode(), q = normTxt(FX.filtro.q).trim(), filtro = FX.filtro.f !== "todos";
+    const todas = FX.d.fluxos, pastas = FX.d.pastas || [];
+    const visiveis = todas.filter(f => passa(f) && (pasta ? f.pasta_id === pasta.id : q || filtro || !pastas.some(p => p.id === f.pasta_id)));
+    const dirs = pasta || q || filtro ? [] : pastas.slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    const n = dirs.length ? todas.length : visiveis.length;
+    s.querySelector(".fx-total").textContent = n + (n === 1 ? " fluxo" : " fluxos");
+    const linhas = dirs.map(p => { const total = todas.filter(f => f.pasta_id === p.id).length;
+      return `<div class="fx-pasta-linha"><button type="button" class="fx-pasta-abrir" data-abrir-pasta="${esc(p.id)}">${luc("folder", 19)}<strong>${esc(p.nome)}</strong><span class="fx-pasta-conta">${total} ${total === 1 ? "fluxo" : "fluxos"}</span>${luc("chevron-right", 16)}</button></div>`; }).join("");
+    box.innerHTML = linhas + visiveis.map(f => linhaFluxo(f, ed)).join("") ||
+      (q || filtro ? `<div class="fx-vazio fx-vazio-g">${luc("search", 22)}<b>Nenhum fluxo encontrado</b><button type="button" class="pill" data-fx="limpar">Limpar filtros</button></div>`
+        : `<div class="fx-vazio fx-vazio-g">${luc(pasta ? "folder" : "zap", 23)}<b>${pasta ? "Esta pasta está vazia" : "Nenhum fluxo criado"}</b></div>`);
+    const lp = box.querySelector('[data-fx="limpar"]'); if(lp) lp.onclick = () => { FX.filtro = {q: "", f: "todos"}; pintar(); }; }
   async function carregarProx(){ try { const r = await get("/api/automacoes/proximos?dias=30"); FX.proxPor = {}; FX.proxEv = {};
       for(const x of r.itens || []){ if(!x.pulado && !FX.proxPor[x.fluxo]) FX.proxPor[x.fluxo] = x; }
       for(const e of r.por_evento || []) FX.proxEv[e.fluxo] = 1;
       FX.prox1 = (r.itens || []).find(x => !x.pulado) || null; FX.proxErro = null; }
     catch(e){ FX.proxPor = FX.proxPor || {}; FX.proxEv = FX.proxEv || {}; FX.proxErro = e.message; }
-    const s = sec(); if(!s || FX.view !== "lista") return;
+    const s = sec(); if(!s || !["lista", "visao"].includes(FX.view)) return;
     for(const f of FX.d.fluxos){
       const linha = s.querySelector(`.fx-c[data-id="${CSS.escape(f.id)}"] [data-fx-prox]`);
       if(linha) linha.innerHTML = proxDe(f);
@@ -12580,19 +12623,22 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     pintarProx1(); }
   function pintarProx1(){ const b = sec() && sec().querySelector(".fx-prox-txt"); if(!b) return; const x = FX.prox1;
     b.innerHTML = x ? `${esc(quandoCurto(x.dia + " " + x.hora))}<span>${esc(curto(x.cliente || x.fluxo_nome, 26))}</span>` : FX.proxErro ? `<span>não calculado</span>` : `<span>nada em 30 dias</span>`; }
-  function ligarLista(){ const s = sec(), corpo = abaCorpo(); pintarAvisos(); pintarGrupos(); pintarProx1(); carregarProx(); montarAntigas();
+  function ligarLista(){ const corpo = abaCorpo(); pintarGrupos(); carregarProx();
     const inp = corpo.querySelector(".fx-busca input"); let tq = 0;
-    inp.oninput = () => { clearTimeout(tq); tq = setTimeout(() => { FX.filtro.q = inp.value; pintarGrupos(); }, 120); };
+    inp.oninput = () => { FX.filtro.q = inp.value; clearTimeout(tq); tq = setTimeout(() => { if(inp.isConnected) pintarGrupos(); }, 120); };
     corpo.querySelectorAll("[data-filtro]").forEach(b => b.onclick = () => { FX.filtro.f = b.dataset.filtro; corpo.querySelectorAll("[data-filtro]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); pintarGrupos(); });
-    corpo.querySelector('[data-fx="ver-prox"]').onclick = () => irAba("agenda");
-    corpo.querySelector('[data-fx="ver-hist"]').onclick = () => { FX.histFluxo = ""; irAba("hist"); };
-    corpo.querySelector('[data-fx="ver-erros"]').onclick = () => { FX.filtro.f = "erro"; corpo.querySelectorAll("[data-filtro]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.filtro === "erro"))); pintarGrupos(); };
-    corpo.querySelectorAll("details.fx-recolhe").forEach(d => d.ontoggle = () => lsS(d.dataset.maisK, d.open));
+    corpo.addEventListener("click", e => {
+      const pasta = e.target.closest("[data-abrir-pasta]");
+      if(pasta){ FX.pasta = pasta.dataset.abrirPasta; FX.filtro = {q: "", f: "todos"}; pintar(); sec()?.querySelector(".fx-busca input")?.focus(); return; }
+      const op = e.target.closest("[data-pasta-acao]"); if(op) editarPasta(op.dataset.pastaAcao);
+      const origem = e.target.closest("[data-origem-fluxo]"); if(origem){ origem.closest("details")?.removeAttribute("open"); novoPorOrigem(origem.dataset.origemFluxo); }
+    });
+    const criacao = corpo.querySelector(".fx-criar");
+    if(criacao){ criacao.onkeydown = e => { if(e.key === "Escape" && criacao.open){ e.preventDefault(); e.stopPropagation(); criacao.open = false; criacao.querySelector("summary").focus(); } };
+      corpo.addEventListener("pointerdown", e => { if(!criacao.contains(e.target)) criacao.open = false; }); }
     corpo.querySelector(".fx-grupos").addEventListener("click", cliqueGrupos);
     corpo.querySelector(".fx-grupos").addEventListener("change", trocaLigar); }
-  function cliqueGrupos(e){ const gb = e.target.closest(".fx-g > h4 > button");
-    if(gb){ const g = gb.closest(".fx-g"), on = !g.classList.contains("on"); g.classList.toggle("on", on); gb.setAttribute("aria-expanded", String(on)); g.querySelector(".fx-grade").hidden = !on;
-      const ab = lsG("grupos", {}) || {}; ab[g.dataset.g] = on; lsS("grupos", ab); return; }
+  function cliqueGrupos(e){
     const card = e.target.closest(".fx-c"); if(!card || e.target.closest(".fx-switch")) return; const f = FX.d.fluxos.find(x => x.id === card.dataset.id); if(!f) return;
     if(e.target.closest('[data-fx="menu"]')){ menuCartao(e.target.closest('[data-fx="menu"]'), f); return; }
     if(e.target.closest('[data-fx="editar"]')) abrirEditor(clone(f)); }
@@ -12604,7 +12650,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     const m = document.createElement("div"); m.className = "fx-menu fx-menu-c"; m.setAttribute("role", "menu");
     const it = (k, ic, t, extra) => `<button type="button" role="menuitem" data-m="${k}"${extra || ""}>${luc(ic, 16)}<span>${t}</span></button>`;
     m.innerHTML = it("editar", ed ? "pencil" : "eye", ed ? "Editar o desenho" : "Ver o desenho") + it("hist", "history", "Histórico") + it("det", "info", "Detalhes")
-      + (ed ? it("dup", "copy", "Duplicar (nasce desligado)") + `<hr>` + it("apagar", "trash-2", "Apagar…", travado ? ' disabled title="Só o gestor apaga fluxo que envia sozinho"' : ' class="x"') : "");
+      + (ed ? ((FX.d.pastas || []).length ? it("mover", "folder", "Mover para pasta…") : "") + it("dup", "copy", "Duplicar (nasce desligado)") + `<hr>` + it("apagar", "trash-2", "Apagar…", travado ? ' disabled title="Só o gestor apaga fluxo que envia sozinho"' : ' class="x"') : "");
     document.body.appendChild(m); const r = bt.getBoundingClientRect(), w = 220;
     m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + "px"; m.style.top = Math.min(window.innerHeight - m.offsetHeight - 8, r.bottom + 4) + "px";
     FX.menu = m; setTimeout(() => document.addEventListener("pointerdown", foraMenu, true), 0);
@@ -12616,10 +12662,78 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
       if(k === "editar") abrirEditor(clone(f));
       else if(k === "hist"){ FX.histFluxo = f.id; FX.view = "hist"; pintar(); }
       else if(k === "det") detalhes(f);
+      else if(k === "mover") moverFluxo(f);
       else if(k === "dup"){ try { await post("/api/automacoes", {acao: "duplicar", id: f.id}); await carregar(); FX.proxPor = null; pintar(); toast("Cópia criada (desligada)", "ok"); } catch(err){ toast(err.message, "erro"); } }
       else if(k === "apagar"){
         if(!confirm(`Apagar o fluxo “${f.nome}”?\n\nNão dá para desfazer.` + (acoesDe(f).some(a => a.tipo === "retorno_orcamento") ? "\nOs retornos que ele já programou serão cancelados." : "") + (f.esperando ? "\nAs execuções esperando para continuar serão canceladas." : ""))) return;
         try { await post("/api/automacoes", {acao: "apagar", id: f.id}); await carregar(); FX.proxPor = null; pintar(); toast("Fluxo apagado", "ok"); } catch(err){ toast(err.message, "erro"); } } }; }
+  function formularioFluxo(titulo, campos, acao, enviar, montar){
+    const dlg = document.createElement("dialog"); dlg.className = "fx-form-dialog fx-pick-fundo";
+    dlg.setAttribute("aria-label", titulo);
+    dlg.innerHTML = `<form><h3>${esc(titulo)}</h3>${campos}<p class="fx-erro" role="alert"></p>
+      <div class="fx-pick-rod"><button type="button" class="pill" data-sair>Cancelar</button><button type="submit" class="pill fx-prim">${esc(acao)}</button></div></form>`;
+    document.body.appendChild(dlg);
+    const form = dlg.querySelector("form"), bt = dlg.querySelector('[type="submit"]'), erro = dlg.querySelector(".fx-erro");
+    dlg.addEventListener("close", () => dlg.remove(), {once: true});
+    dlg.querySelector("[data-sair]").onclick = () => { if(!bt.disabled) dlg.close(); };
+    dlg.addEventListener("cancel", e => { e.stopPropagation(); if(bt.disabled) e.preventDefault(); });
+    dlg.onkeydown = e => { if(e.key === "Escape") e.stopPropagation(); };
+    form.onsubmit = async e => {
+      e.preventDefault(); if(bt.disabled) return; bt.disabled = true; erro.textContent = "";
+      try { await enviar(new FormData(form)); if(dlg.open) dlg.close(); }
+      catch(err){ erro.textContent = err.message; bt.disabled = false; }
+    };
+    dlg.showModal(); if(montar) montar(form);
+  }
+  function editarPasta(acao){
+    const pasta = pastaAtual(), remover = acao === "apagar";
+    if(acao !== "criar" && !pasta) return;
+    const titulo = remover ? "Remover pasta" : acao === "renomear" ? "Renomear pasta" : "Criar pasta";
+    formularioFluxo(titulo, remover ? `<small>Remover a pasta vazia “${esc(pasta.nome)}”?</small>` :
+      `<label for="fx-pasta-nome">Nome da pasta</label><input id="fx-pasta-nome" name="nome" maxlength="60" value="${esc(pasta?.nome || "")}" required autofocus>`,
+      remover ? "Remover" : acao === "renomear" ? "Salvar" : "Criar", async dados => {
+        const r = await post("/api/automacoes", {acao: acao + "_pasta", pasta_id: pasta?.id, nome: dados.get("nome")});
+        await carregar(); FX.pasta = remover ? "" : r.pasta.id; FX.filtro = {q: "", f: "todos"}; pintar();
+        toast(remover ? "Pasta removida" : "Pasta salva", "ok");
+      });
+  }
+  function moverFluxo(f){
+    const atual = f.pasta_id || "", destinos = [["", "Sem pasta"], ...(FX.d.pastas || []).map(p => [p.id, p.nome])];
+    formularioFluxo("Mover fluxo", `<small>${esc(f.nome)}</small><label for="fx-pasta-destino">Destino</label><select id="fx-pasta-destino" name="destino">${opt(destinos, atual)}</select>`,
+      "Mover", async dados => {
+        const pasta_id = dados.get("destino"); if(pasta_id === atual) return;
+        const r = await post("/api/automacoes", {acao: "mover_pasta", id: f.id, pasta_id});
+        Object.assign(f, r.fluxo); pintar(); toast("Fluxo movido", "ok");
+      });
+  }
+  function novoPorOrigem(origem){
+    const pasta_id = pastaAtual()?.id || "";
+    if(origem === "modelo"){ irAba("modelos"); return; }
+    if(origem === "campanha"){ escolherCampanhaFluxo(pasta_id); return; }
+    if(origem === "empresa"){
+      formularioFluxo("Fluxo por empresa do CRM", '<label for="fx-empresa">Nome da empresa no CRM</label><input id="fx-empresa" name="empresa" maxlength="60" required autofocus><small>O fluxo começa com uma condição que confere o campo Empresa do contato. Escolha o gatilho e a ação no editor.</small>',
+        "Abrir editor", dados => { const empresa = String(dados.get("empresa") || "").trim(); if(!empresa) throw Error("Informe a empresa.");
+          abrirEditor(linear(("Fluxo para " + empresa).slice(0,80), [], [{tipo:"crm",campo:"empresa",op:"igual",valor:empresa}], [], {pasta_id})); });
+      return;
+    }
+    abrirEditor(linear("", [], [], [], {pasta_id}), origem === "ia");
+  }
+  async function escolherCampanhaFluxo(pasta_id){
+    let r;
+    try { r = await get("/api/campanhas"); } catch(e){ toast("Não foi possível carregar campanhas: " + e.message, "erro"); return; }
+    const campanhas = (r.campanhas || []).map(c => ({...c, textos:(c.variacoes?.length ? c.variacoes : [c.texto]).filter(t => typeof t === "string" && t.trim())})).filter(c => c.textos.length);
+    if(!campanhas.length){ toast("Nenhuma campanha com texto disponível para importar", "erro"); return; }
+    formularioFluxo("Importar de uma campanha", `<label for="fx-campanha">Campanha</label><select id="fx-campanha" name="campanha">${opt(campanhas.map((c,i) => [i,c.nome]),0)}</select>
+      <label for="fx-variante">Variação</label><select id="fx-variante" name="variante"></select>
+      <small>O texto vira um rascunho editável. Escolha o gatilho do novo fluxo no editor.</small>`, "Importar texto", dados => {
+        const c = campanhas[Number(dados.get("campanha"))], texto = c.textos[Number(dados.get("variante"))];
+        abrirEditor(linear(("Campanha: " + c.nome).slice(0,80), [], [], [{tipo:"rascunho",para:"cliente",texto}], {pasta_id}));
+      }, form => {
+        const c = form.elements.campanha, v = form.elements.variante;
+        c.onchange = () => { v.innerHTML = opt(campanhas[Number(c.value)].textos.map((t,i) => [i,curto(t, 75)]),0); };
+        c.onchange();
+      });
+  }
   function detalhes(f){ const sg = seguranca(f), mig = String(f.origem || "").startsWith("migrado"), env = f.envio || {};
     const lin = (r, v) => v ? `<div class="fx-det-l"><span>${r}</span><div>${v}</div></div>` : "";
     const fundo = document.createElement("div"); fundo.className = "fx-pick-fundo";
@@ -12821,8 +12935,8 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   function mudou(){ FX.sujo = true; }
 
   // ---- editor ----
-  function abrirEditor(f){ if(FX.view !== "editar") FX.volta = FX.view; FX.ed = f; FX.ed.envio = FX.ed.envio || ENVIO0(); FX.ed.layout = f.layout === "horizontal" ? "horizontal" : "vertical";
-    FX.sel = "inicio"; FX.marcas = null; FX.sujo = !f.id; FX.dim = {}; FX.ladoOn = true; FX.gav = "";
+  function abrirEditor(f, abrirIA = false){ if(FX.view !== "editar") FX.volta = FX.view; if(!f.id && f.pasta_id == null) f.pasta_id = pastaAtual()?.id || ""; FX.ed = f; FX.abrirIA = abrirIA; FX.ed.envio = FX.ed.envio || ENVIO0(); FX.ed.layout = f.layout === "horizontal" ? "horizontal" : "vertical";
+    FX.sel = "inicio"; FX.marcas = null; FX.sujo = !f.id && !!(f.nome || f.gatilhos.length || f.nos.length); FX.dim = {}; FX.ladoOn = true; FX.gav = "";
     FX.cam = {x: 30, y: 20, z: 1}; FX.view = "editar"; pintar(); ajustar(); }
   // ---- tela cheia: o editor cobre a área de Configurações (a janela inteira no celular) ----
   function posCheio(){ const s = sec(); if(!s) return; const on = !FX.fora; s.classList.toggle("fx-cheio", on); s.classList.toggle("fx-ed-on", FX.view === "editar");
@@ -12850,6 +12964,39 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     box.querySelectorAll("[data-ver]").forEach(b => b.onclick = () => { const e = ex[+b.dataset.ver]; FX.marcas = {inicio: {ok: true, det: e.evento}};
       (e.passos || []).forEach(p => { if(p.no) FX.marcas[p.no] = {ok: p.ok, det: p.detalhe}; });
       FX.marcasTit = "Execução de " + quandoTxt(e.quando) + (e.contato ? " · " + e.contato : ""); desenhar(); }); }
+  const EXEMPLOS_IA = [
+    ["Organizar leads", "Quando um novo contato chamar no WhatsApp, aplique a etiqueta Lead e crie uma tarefa de retorno para amanhã."],
+    ["Lembrar vencimento", "Dois dias antes de uma cobrança vencer, às 09:00, prepare um rascunho de lembrete para o cliente."],
+    ["Avisar sobre urgência", "Ao receber uma mensagem com a palavra urgente, mostre um aviso no painel."]
+  ];
+  function htmlInicioIA(){
+    return `<details class="fx-ia-inicio"${FX.abrirIA ? " open" : ""}><summary>${luc("sparkles", 16)}Criar com IA</summary>
+      <form><label for="fx-ia-descricao">Descreva quando o fluxo deve rodar e o que ele deve fazer</label>
+        <textarea id="fx-ia-descricao" rows="2" maxlength="2000" required placeholder="Ex.: se um novo contato chamar, aplique a etiqueta Lead"></textarea>
+        <button type="submit" class="pill fx-prim">Gerar rascunho</button>
+        <div class="fx-ia-exemplos">${EXEMPLOS_IA.map(([nome], i) => `<button type="button" class="pill" data-exemplo-ia="${i}">${nome}</button>`).join("")}</div>
+        <span class="fx-erro" role="alert"></span></form></details>`;
+  }
+  function ligarInicioIA(s){
+    const form = s.querySelector(".fx-ia-inicio form"); if(!form) return;
+    const desc = form.querySelector("textarea"), bt = form.querySelector('[type="submit"]'), erro = form.querySelector(".fx-erro");
+    for(const exemplo of form.querySelectorAll("[data-exemplo-ia]")) exemplo.onclick = () => { desc.value = EXEMPLOS_IA[+exemplo.dataset.exemploIa][1]; desc.focus(); };
+    const editor = FX.ed;
+    form.onsubmit = async e => {
+      e.preventDefault(); const descricao = desc.value.trim(); if(!descricao || bt.disabled) return;
+      if(editor.gatilhos.length || editor.nos.length){ erro.textContent = "Abra um novo fluxo vazio para gerar outro rascunho."; return; }
+      bt.disabled = true; bt.textContent = "Gerando…"; erro.textContent = "";
+      try {
+        const r = await post("/api/automacoes", {acao:"gerar_ia",descricao});
+        if(FX.ed !== editor || !form.isConnected) return;
+        if(editor.gatilhos.length || editor.nos.length) throw Error("Você já adicionou blocos a este fluxo. Abra um novo fluxo para gerar outro rascunho.");
+        abrirEditor({...r.fluxo,pasta_id:editor.pasta_id});
+        toast("Rascunho gerado. Revise o fluxo antes de salvar.", "ok");
+      } catch(err){ erro.textContent = err.message; }
+      finally{ bt.disabled = false; bt.textContent = "Gerar rascunho"; }
+    };
+    if(FX.abrirIA) desc.focus();
+  }
   function htmlEditor(){ const f = FX.ed, env = f.envio || {}, ed = pode();
     const chats = (st.chats || []).filter(c => c.jid && !/@(newsletter|broadcast)/.test(c.jid)).slice(0, 300);
     const atual = st.jid && chats.some(c => c.jid === st.jid) ? st.jid : (chats.find(c => !/@g\.us$/.test(c.jid)) || {}).jid;
@@ -12857,7 +13004,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     return `<datalist id="fx-etqs">${(FX.d.etiquetas || []).map(e => `<option value="${esc(e)}">`).join("")}</datalist>
       <div class="fx-ed-cab"><button type="button" class="pill" data-fx="voltar" title="Voltar para a lista (Esc)">${luc("arrow-left", 16)}<span class="fx-rot">Fluxos</span></button>
         <input type="text" class="fx-nome" maxlength="80" value="${esc(f.nome || "")}" placeholder="Nome do fluxo" aria-label="Nome do fluxo"${ed ? "" : " readonly"}>
-        <label class="fx-lig"><span class="fx-switch"><input type="checkbox" class="fx-ativo"${f.ativo ? " checked" : ""}${ed ? "" : " disabled"}><span></span></span>Ligado</label>
+        <label class="fx-lig"><span class="fx-switch"><input type="checkbox" class="fx-ativo"${f.ativo ? " checked" : ""}${ed ? "" : " disabled"} aria-label="Ativar fluxo"><span></span></span><span class="fx-estado-editor">${f.ativo ? "Ativo" : "Rascunho"}</span></label>
         <span class="fx-cab-bts"><button type="button" class="pill fx-so-pc" data-fx="lado" aria-pressed="true" title="Mostrar ou esconder o painel do bloco escolhido">${luc("panel-right", 16)}<span class="fx-rot">Bloco</span></button>
         ${ed ? `<button type="button" class="pill" data-fx="gav-teste" aria-pressed="false" title="Testar com uma conversa">${luc("flask", 15)}<span class="fx-rot">Testar</span></button>` : ""}
         ${f.id ? `<button type="button" class="pill" data-fx="gav-hist" aria-pressed="false" title="Histórico deste fluxo">${luc("history", 15)}<span class="fx-rot">Histórico</span></button>` : ""}
@@ -12870,6 +13017,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
         <div class="fx-lims"><span>No máximo 1 envio a cada <input type="number" class="fx-lim-c" min="1" max="720" value="${esc(env.por_contato_horas || 24)}"${travEnv ? " disabled" : ""}> h por contato</span>
           <span>e <input type="number" class="fx-lim-h" min="1" max="30" value="${esc(env.por_hora || 5)}"${travEnv ? " disabled" : ""}> por hora neste fluxo</span><span>(no total, todos os fluxos: ${FX.d.limite_global_hora} por hora). Nunca para grupos.</span></div>
         ${env.autorizado_em ? `<small style="color:var(--sub)">Autorizado: ${esc(env.autorizado_em)}</small>` : ""}</div>
+      ${ed && !f.id && !f.gatilhos.length && !f.nos.length ? htmlInicioIA() : ""}
       <div class="fx-area">
         <div class="fx-palco"></div>
         <aside class="fx-lado" aria-label="Bloco escolhido"></aside></div>
@@ -13073,9 +13221,12 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     s.querySelectorAll('[data-fx="gav-teste"],[data-fx="gav-hist"]').forEach(b => b.onclick = () => { const a = b.dataset.fx.slice(4); gaveta(FX.gav === a ? "" : a); });
     s.querySelectorAll("[data-aba]").forEach(b => b.onclick = () => gaveta(b.dataset.aba));
     s.querySelector('[data-fx="gav-fechar"]').onclick = () => gaveta("");
-    s.querySelector(".fx-nome").addEventListener("input", mudou); s.querySelector(".fx-ativo").addEventListener("change", mudou);
+    s.querySelector(".fx-nome").addEventListener("input", mudou); s.querySelector(".fx-ativo").addEventListener("change", e => {
+      s.querySelector(".fx-estado-editor").textContent = e.target.checked ? "Ativo" : "Rascunho";
+      mudou();
+    });
     s.querySelector(".fx-area").classList.toggle("so", celular());
-    ligarLado(); mostrarLado(FX.ladoOn); desenhar(); pintarLado(); gatTeste();
+    ligarLado(); mostrarLado(FX.ladoOn); desenhar(); pintarLado(); gatTeste(); ligarInicioIA(s);
     const t = s.querySelector('[data-fx="testar"]'); if(t) t.onclick = testar;
     const sv = s.querySelector('[data-fx="salvar"]'); if(sv) sv.onclick = salvar;
     ["fx-permitido", "fx-lim-c", "fx-lim-h"].forEach(c => { const el = s.querySelector("." + c); if(el) el.addEventListener("change", mudou); }); }
@@ -13102,7 +13253,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     const antes = FX.ed.envio && FX.ed.envio.permitido && FX.ed.id;
     if(fl.envio.permitido && !antes && !confirm("Este fluxo vai mandar mensagens SOZINHO, sem você revisar.\n\nLimites: 1 envio a cada " + fl.envio.por_contato_horas + " h por contato e " + fl.envio.por_hora + " por hora neste fluxo. Tudo fica no histórico.\n\nConfirma a autorização?")) return;
     b.disabled = true;
-    try { const r = await post("/api/automacoes", {acao: "salvar", fluxo: Object.assign(fl, {confirmo_envio: fl.envio.permitido && !antes}), id: fl.id});
+    try { const r = await post("/api/automacoes", {acao: "salvar", fluxo: Object.assign(fl, {confirmo_envio: fl.envio.permitido && !antes}), id: fl.id, pasta_id: FX.ed.pasta_id});
       FX.sujo = false; await carregar(); FX.view = FX.volta || "lista"; FX.ed = null; FX.proxPor = null; pintar(); toast("Fluxo salvo" + (r.fluxo.ativo ? " e ligado" : " (desligado)"), "ok");
     } catch(e){ erro.textContent = e.message; b.disabled = false; } }
 
