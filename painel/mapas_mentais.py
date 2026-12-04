@@ -17,7 +17,10 @@ MAX_CORPO = 8 * 1024 * 1024
 MAX_IMAGEM = 2 * 1024 * 1024
 MAX_ARMAZENADO = 80 * 1024 * 1024
 CORES = ('verde', 'azul', 'lilas', 'laranja', 'rosa', 'cinza')
-FORMAS = ('retangulo', 'quadrado', 'capsula', 'elipse', 'pontilhado', 'nota')
+FORMAS = ('retangulo', 'quadrado', 'capsula', 'elipse', 'pontilhado', 'nota', 'texto', 'imagem',
+          'triangulo', 'losango', 'paralelogramo', 'trapezio', 'documento', 'cima', 'baixo', 'esquerda',
+          'direita', 'pentagono', 'hexagono', 'octogono', 'estrela', 'nuvem', 'coracao', 'erro', 'visto')
+CORES_TINTA = ('#233331', '#d4364a', '#e47724', '#b87c00', '#16855d', '#3276bd', '#765bc3')
 FONTES = ('sistema', 'arial', 'serifa', 'mono')
 SITUACOES = ('', 'pendente', 'andamento', 'concluido')
 IDENTIFICADOR = re.compile(r'[a-zA-Z0-9_-]{1,64}')
@@ -54,6 +57,29 @@ def imagem(valor):
     return valor
 
 
+def coordenada(valor):
+    return type(valor) in (int, float) and -50000 <= valor <= 50000
+
+
+def validar_tracos(tracos):
+    if not isinstance(tracos, list) or len(tracos) > 250:
+        raise ValueError('Use até 250 traços por quadro.')
+    resultado = []
+    for traco in tracos:
+        if not isinstance(traco, dict):
+            raise ValueError('Traço inválido.')
+        pontos = traco.get('pontos')
+        cor, largura = traco.get('cor'), traco.get('largura')
+        if (cor not in CORES_TINTA or type(largura) is not int or largura not in (2, 5, 10)
+                or not isinstance(pontos, list) or not 2 <= len(pontos) <= 400):
+            raise ValueError('Traço inválido.')
+        if any(not isinstance(p, list) or len(p) != 2 or not all(map(coordenada, p)) for p in pontos):
+            raise ValueError('Posição de desenho fora da área do quadro.')
+        resultado.append(dict(pontos=[[round(x, 1), round(y, 1)] for x, y in pontos],
+                              cor=cor, largura=largura, marca=traco.get('marca') is True))
+    return resultado
+
+
 def validar_mapa(d):
     if not isinstance(d, dict):
         raise ValueError('Mapa inválido.')
@@ -72,7 +98,7 @@ def validar_mapa(d):
             raise ValueError('Identificador de tópico inválido ou repetido.')
         pai = n.get('pai')
         x, y = n.get('x'), n.get('y')
-        if any(type(v) not in (int, float) or not -50000 <= v <= 50000 for v in (x, y)):
+        if not all(map(coordenada, (x, y))):
             raise ValueError('Posição de tópico fora da área do mapa.')
         if pai is not None and not isinstance(pai, str):
             raise ValueError('Ramo inválido.')
@@ -90,6 +116,9 @@ def validar_mapa(d):
             url = urlsplit(link)
             if url.scheme not in ('https', 'http') or not url.hostname or any(c.isspace() for c in link):
                 raise ValueError('Use um link de tópico começando com http:// ou https://.')
+        largura = n.get('largura', 320 if forma == 'imagem' else 186)
+        if type(largura) is not int or not 120 <= largura <= 960:
+            raise ValueError('Largura do item inválida.')
         limpos[id_] = dict(id=id_, pai=pai, x=round(x, 1), y=round(y, 1), cor=cor, forma=forma, situacao=situacao, link=link,
                           fonte=fonte, tamanho=tamanho, alinhar=alinhar, negrito=n.get('negrito', True) is True,
                           italico=n.get('italico') is True,
@@ -97,7 +126,9 @@ def validar_mapa(d):
                           nota=texto(n.get('nota', ''), 3000, 'A nota'),
                           icone=texto(n.get('icone', ''), 12, 'O ícone'),
                           imagem=imagem(n.get('imagem', '')),
-                          fechado=n.get('fechado') is True)
+                          fechado=n.get('fechado') is True, livre=pai is not None and n.get('livre') is True,
+                          largura=largura, alt=texto(n.get('alt', ''), 250, 'O texto alternativo'),
+                          travado=n.get('travado') is True, preencher=n.get('preencher') is True)
     raizes = [n['id'] for n in limpos.values() if n['pai'] is None]
     if len(raizes) != 1:
         raise ValueError('O mapa precisa ter um único tópico central.')
@@ -121,7 +152,8 @@ def validar_mapa(d):
             continue
         unicas.add(chave)
         extras.append(dict(a=a, b=b, rotulo=texto(l.get('rotulo', ''), 80, 'O rótulo')))
-    return dict(titulo=titulo, nos=list(limpos.values()), ligacoes=extras)
+    return dict(titulo=titulo, nos=list(limpos.values()), ligacoes=extras,
+                tracos=validar_tracos(d.get('tracos', [])))
 
 
 def gerar_com_ia(g, descricao):

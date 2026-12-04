@@ -72,3 +72,20 @@ class TestMapasMentais(unittest.TestCase):
         self.mapa['nos'][0]['link'] = 'ftp://example.com'
         with self.assertRaises(ValueError):
             self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa, **novo))
+
+    def test_quadro_preserva_itens_livres_imagem_e_tracos(self):
+        traco = dict(cor='#765bc3', largura=10, marca=True, pontos=[[10, 20], [110, -22.3]])
+        estilos = dict(forma='imagem', livre=True, largura=480, alt='Imagem do funil',
+                       travado=True, preencher=True)
+        self.mapa['tracos'] = [traco]
+        self.mapa['nos'][1].update(estilos)
+        self.mapa['nos'].append(dict(id='decisao', pai='centro', titulo='Qualificar',
+                                     x=400, y=100, forma='losango', livre=True))
+        novo = self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa))
+        salvo = self.mapas.obter('dono', novo['id'])
+        self.assertEqual(salvo['tracos'], [traco])
+        self.assertEqual({k: salvo['nos'][1][k] for k in estilos}, estilos)
+        self.assertEqual(salvo['nos'][2]['forma'], 'losango')
+        traco['pontos'][1][0] = float('nan')
+        with self.assertRaisesRegex(ValueError, 'Posição de desenho'):
+            self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa, **novo))
