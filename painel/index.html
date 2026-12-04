@@ -1318,6 +1318,7 @@ window.__waFetchAccount = function(accountId, url, init){
     <button type="button" class="pill" id="aba-contatos" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Contatos</span></button>
     <button type="button" class="pill" id="aba-estoque" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Produtos e serviços</span></button>
     <button type="button" class="pill" id="aba-financeiro" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg><span>Financeiro</span></button>
+    <button type="button" class="pill" id="aba-automacoes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Automações</span></button>
     <button type="button" class="pill" id="aba-configuracoes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>Configurações</span></button>
   </nav>
   <section class="col" id="esq">
@@ -10167,7 +10168,8 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 #gestao-modal .tl-voltar span,#dlg2.cfg-full .tl-voltar span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #gestao-modal .tl-voltar svg.ic,#dlg2.cfg-full .tl-voltar svg.ic{width:22px;height:22px;color:var(--sub)}
 #gestao-modal .tl-voltar:hover,#dlg2.cfg-full .tl-voltar:hover{background:color-mix(in srgb,var(--texto) 8%,transparent)}
-#gestao-modal .caixa>:not(header),#dlg2.cfg-full .caixa>:not(#tl-cfg-topo){width:min(1040px,100%);box-sizing:border-box;margin-inline:auto;padding-inline:clamp(12px,3%,28px)}
+#gestao-modal .caixa>:not(header){width:min(1040px,100%);box-sizing:border-box;margin-inline:auto;padding-inline:clamp(12px,3%,28px)}
+#dlg2.cfg-full .caixa>:not(#tl-cfg-topo){width:100%;max-width:none;box-sizing:border-box;padding-inline:28px}
 /* títulos de seção como os da tela Início */
 #gestao-modal #g-view>h3{display:none}
 #gestao-modal #g-view h4,#gestao-modal #g-sub h4{font-size:13.5px;color:var(--sub);font-weight:600;margin:22px 0 8px;text-transform:uppercase;letter-spacing:.3px}
@@ -11126,7 +11128,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       const b = document.createElement('button'); b.type = 'button'; b.className = 'tl-voltar'; b.innerHTML = voltarHtml('Voltar');
       b.title = 'Voltar para as conversas (Esc)'; b.onclick = () => (fecharDlg2.real || fecharDlg2)(); topo.append(b, tit); }
     // abas da coluna: acende Estoque/Financeiro/CRM enquanto a tela está aberta; ao sair, volta como estava
-    const abas = ['aba-inicio', 'aba-conversas', 'aba-contatos', 'aba-estoque', 'aba-financeiro', 'aba-crm', 'aba-configuracoes'].map(id => document.getElementById(id));
+    const abas = ['aba-inicio', 'aba-conversas', 'aba-contatos', 'aba-estoque', 'aba-financeiro', 'aba-crm', 'aba-automacoes', 'aba-configuracoes'].map(id => document.getElementById(id));
     let crmModal = document.getElementById('crm-modal');
     if(!crmModal){
       crmModal = document.createElement('div');
@@ -11179,17 +11181,37 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
           if(st.jid !== jid) return;
           const corpo = document.querySelector('#dlg2-corpo');
           const norm = s => (s || '').toLowerCase().trim();
-          const nNome = norm(nome);
-          const lista = (d.entries || []).filter(e => e.kind === 'receivable' && (
-            (nNome && norm(e.party).includes(nNome)) || (tel && norm(e.party).includes(tel)) || (nNome && norm(e.description).includes(nNome))
-          ));
+          let vinculos = {};
+          try { vinculos = JSON.parse(localStorage.getItem('painel.cobVinculos') || '{}'); } catch {}
+          const vinculado = (vinculos[jid] || '').trim();
+          const nNome = norm(nome), nVinc = norm(vinculado);
+          const match = e => {
+            if(e.kind !== 'receivable') return false;
+            const p = norm(e.party), desc = norm(e.description);
+            if(nVinc && p === nVinc) return true;
+            return (nNome && (p.includes(nNome) || desc.includes(nNome))) || (tel && p.includes(tel));
+          };
+          const lista = (d.entries || []).filter(match);
+          const recs = (d.recurrences || []).filter(match);
+          const todasPartes = [...new Set([...(d.entries || []), ...(d.recurrences || [])].filter(e => e.kind === 'receivable' && e.party).map(e => e.party.trim()))].sort((a,b) => a.localeCompare(b));
           const fmt = c => ((c || 0) / 100).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+          const htmlRecs = recs.length ? '<h4 style="margin:10px 0 4px">Recorrências</h4>' + recs.map(rc => '<div style="padding:6px 0;border-bottom:1px solid var(--borda)"><strong>' + esc(rc.description || 'Recorrência') + '</strong><br><small>' + fmt(rc.amount_cents) + ' · Próx: ' + esc(rc.next_due_date || '—') + ' · ' + esc(rc.party || '') + '</small></div>').join('') : '';
           const htmlLista = lista.length
-            ? lista.map(e => '<div style="padding:8px 0;border-bottom:1px solid var(--borda)"><strong>' + esc(e.description || 'Cobrança') + '</strong><br><small>' + fmt(e.amount_cents) + ' · Venc: ' + esc(e.due_date || '—') + ' · ' + (e.status === 'open' ? 'Em aberto' : 'Quitado') + '</small></div>').join('')
-            : '<p>Nenhuma cobrança encontrada para este contato.</p>';
-          corpo.innerHTML = '<h3>' + esc(nome || tel) + '</h3>' + htmlLista +
+            ? lista.map(e => '<div style="padding:8px 0;border-bottom:1px solid var(--borda)"><strong>' + esc(e.description || 'Cobrança') + '</strong><br><small>' + fmt(e.amount_cents) + ' · Venc: ' + esc(e.due_date || '—') + ' · ' + (e.status === 'open' ? 'Em aberto' : 'Quitado') + (e.party ? ' · ' + esc(e.party) : '') + '</small></div>').join('')
+            : (!recs.length ? '<p>Nenhuma cobrança encontrada para este contato.</p>' : '');
+          const optsVinc = todasPartes.map(p => '<option value="' + esc(p) + '"' + (p === vinculado ? ' selected' : '') + '>' + esc(p) + '</option>').join('');
+          corpo.innerHTML = '<h3>' + esc(nome || tel) + (vinculado ? ' <small style="font-weight:400;color:var(--sub)">(vinculado a ' + esc(vinculado) + ')</small>' : '') + '</h3>' +
+            htmlRecs + htmlLista +
+            '<div style="margin-top:12px;padding:10px;border:1px solid var(--borda);border-radius:10px"><label style="display:block;font-size:12.5px;margin-bottom:6px">Anexar a cliente/cobrança existente (para abrir a mesma cobrança em vários contatos)</label><div style="display:flex;gap:8px"><select id="cob-vinc-sel" style="flex:1"><option value="">— Nenhum vínculo —</option>' + optsVinc + '</select><button type="button" class="pill" id="cob-vinc-btn">Vincular</button></div></div>' +
             '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button type="button" class="pill" id="cob-nova-btn">+ Nova cobrança</button><button type="button" class="pill" id="cob-ir-fin">Abrir Financeiro</button></div>' +
             '<form id="cob-nova-form" hidden style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><label>Descrição<input id="cob-desc" required placeholder="Ex.: Mensalidade" style="width:100%"></label><label>Valor (R$)<input id="cob-val" type="number" step="0.01" min="0.01" required style="width:100%"></label><label>Vencimento<input id="cob-venc" type="date" required value="' + new Date().toISOString().slice(0,10) + '" style="width:100%"></label><button type="submit" class="pill" id="cob-salvar">Salvar cobrança</button><p id="cob-err" role="status"></p></form>';
+          document.getElementById('cob-vinc-btn').onclick = () => {
+            const v = document.getElementById('cob-vinc-sel').value;
+            if(v) vinculos[jid] = v; else delete vinculos[jid];
+            try { localStorage.setItem('painel.cobVinculos', JSON.stringify(vinculos)); } catch {}
+            toast(v ? 'Contato vinculado a ' + v : 'Vínculo removido.');
+            abaCobrancaContato.click();
+          };
           document.getElementById('cob-ir-fin').onclick = () => { fecharDlg2(); const af = document.getElementById('aba-financeiro'); if(af) af.click(); };
           document.getElementById('cob-nova-btn').onclick = () => { const f = document.getElementById('cob-nova-form'); f.hidden = !f.hidden; };
           document.getElementById('cob-nova-form').onsubmit = async ev => {
@@ -11201,7 +11223,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
               const res = await fetch('/api/gestao/financeiro', {
                 method: 'POST', credentials: 'same-origin',
                 headers: {'Content-Type':'application/json','X-Painel':'1'},
-                body: JSON.stringify({action:'entry', kind:'receivable', party: nome || tel, description: document.getElementById('cob-desc').value.trim(), amount_cents: cents, due_date: document.getElementById('cob-venc').value, installments: 1})
+                body: JSON.stringify({action:'entry', kind:'receivable', party: vinculado || nome || tel, description: document.getElementById('cob-desc').value.trim(), amount_cents: cents, due_date: document.getElementById('cob-venc').value, installments: 1})
               });
               const out = await res.json();
               if(!res.ok || out.success === false) throw Error(out.erro || 'Erro ao salvar cobrança.');
@@ -11216,8 +11238,26 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
         }
       });
     }
+    const abaAuto = document.getElementById('aba-automacoes');
+    if(abaAuto){
+      abaAuto.addEventListener('click', () => {
+        try { localStorage.setItem('painel.cfgArea', 'automacoes'); } catch {}
+        const app = document.querySelector('#dlg2-corpo > .cfg-app');
+        if(app) app.dataset.escolhido = 'automacoes';
+        const btCfg = document.getElementById('bt-cfg');
+        if(btCfg) btCfg.click();
+        setTimeout(() => {
+          const btnEntrar = document.querySelector('#dlg2 [data-fx="entrar"]');
+          if(btnEntrar) btnEntrar.click();
+        }, 120);
+        abas.forEach(a => { if(!a) return; const on = a.id === 'aba-automacoes'; a.classList.toggle('on', on); a.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      });
+    }
     if(abaCfg){
       abaCfg.addEventListener('click', () => {
+        try { localStorage.setItem('painel.cfgArea', 'geral'); } catch {}
+        const app = document.querySelector('#dlg2-corpo > .cfg-app');
+        if(app) app.dataset.escolhido = 'geral';
         const btCfg = document.getElementById('bt-cfg');
         if(btCfg) btCfg.click();
         abas.forEach(a => { if(!a) return; const on = a.id === 'aba-configuracoes'; a.classList.toggle('on', on); a.setAttribute('aria-pressed', on ? 'true' : 'false'); });
