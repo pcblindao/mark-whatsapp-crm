@@ -11350,7 +11350,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       listaEl.innerHTML = '<p>Carregando reuniões…</p>';
       try {
         const d = await get('/api/agendamento');
-        stEl.textContent = d.google?.connected ? '✓ Google Agenda conectado' : 'Google Agenda não conectado (clique em Google Agenda para integrar)';
+        stEl.textContent = d.google?.connected ? ('✓ Google Agenda conectado' + (d.google.email ? ' · ' + d.google.email : '')) : 'Google Agenda não conectado (clique em Google Agenda para integrar)';
         const fmtDt = iso => { try { const x = new Date(iso); return x.toLocaleDateString('pt-BR') + ' ' + x.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}); } catch { return iso; } };
         const rows = d.reunioes || [];
         listaEl.innerHTML = rows.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px">' + rows.map(r =>
@@ -11383,6 +11383,20 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       const redir = location.origin + '/api/agendamento/google/callback';
       try {
         const st = await (await fetch('/api/agendamento')).json();
+        if(st.google?.connected){
+          abrirDlg2('Google Agenda', '<div style="display:flex;flex-direction:column;gap:12px">' +
+            '<p style="margin:0">✓ Conectado à conta <b>' + esc(st.google.email || 'Google') + '</b></p>' +
+            '<p style="margin:0;font-size:13px;color:var(--sub)">As reuniões criadas aqui entram nessa agenda, com convite por e-mail e link do Google Meet.</p>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="pill" id="ag-g-trocar">Trocar conta</button>' +
+            '<button type="button" class="pill" id="ag-g-desc" style="color:#b42318;border-color:#f3b4ae">Desconectar</button></div></div>', 'Fechar', fecharDlg2);
+          document.getElementById('ag-g-trocar').onclick = async () => {
+            try { const res = await post('/api/agendamento', {action:'google_config'}); if(res.auth_url) location.href = res.auth_url; } catch(ex) { toast(ex.message); }
+          };
+          document.getElementById('ag-g-desc').onclick = async () => {
+            try { await post('/api/agendamento', {action:'google_desconectar'}); toast('Google Agenda desconectado'); fecharDlg2(); carregarAgenda(); } catch(ex) { toast(ex.message); }
+          };
+          return;
+        }
         if(st.google?.has_credentials){
           const res = await post('/api/agendamento', {action:'google_config'});
           if(res.auth_url){ location.href = res.auth_url; return; }

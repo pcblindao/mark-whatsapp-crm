@@ -96,6 +96,27 @@ class Agendamento:
             self._save_google_cfg(access_token=at, expires_at=exp)
         return at
 
+    def _fetch_connected_email(self):
+        """Descobre a conta da agenda conectada: o título da agenda principal é o e-mail."""
+        cfg = self._get_google_cfg()
+        if not cfg.get("refresh_token"):
+            return ""
+        try:
+            token = self._refresh_google_token(cfg)
+            if not token:
+                return ""
+            cal_id = urllib.parse.quote(cfg.get("calendar_id") or "primary")
+            req = urllib.request.Request(
+                f"https://www.googleapis.com/calendar/v3/calendars/{cal_id}/events?maxResults=1",
+                headers={"Authorization": f"Bearer {token}"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                email = str(json.loads(resp.read().decode()).get("summary") or "").strip()
+            if email:
+                self._save_google_cfg(connected_email=email)
+            return email
+        except Exception:
+            return ""
+
     def _create_google_event(self, reuniao):
         cfg = self._get_google_cfg()
         if not cfg.get("refresh_token"):
@@ -139,6 +160,8 @@ class Agendamento:
         with self._lock, self._db() as c:
             rows = [dict(r) for r in c.execute("SELECT * FROM reunioes ORDER BY inicio_iso ASC")]
         cfg = self._get_google_cfg()
+        if cfg.get("refresh_token") and not cfg.get("connected_email"):
+            cfg["connected_email"] = self._fetch_connected_email()
         return {
             "success": True,
             "reunioes": rows,
@@ -300,7 +323,9 @@ class Agendamento:
         }
         if tok.get("refresh_token"):
             updates["refresh_token"] = tok["refresh_token"]
+        updates["connected_email"] = ""
         self._save_google_cfg(**updates)
+        self._fetch_connected_email()
 
     def _start_reminder_loop(self):
         def loop():
