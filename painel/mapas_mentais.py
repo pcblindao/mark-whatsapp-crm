@@ -17,7 +17,9 @@ MAX_CORPO = 8 * 1024 * 1024
 MAX_IMAGEM = 2 * 1024 * 1024
 MAX_ARMAZENADO = 80 * 1024 * 1024
 CORES = ('verde', 'azul', 'lilas', 'laranja', 'rosa', 'cinza')
-FORMAS = ('retangulo', 'capsula', 'pontilhado')
+FORMAS = ('retangulo', 'quadrado', 'capsula', 'elipse', 'pontilhado', 'nota')
+FONTES = ('sistema', 'arial', 'serifa', 'mono')
+SITUACOES = ('', 'pendente', 'andamento', 'concluido')
 IDENTIFICADOR = re.compile(r'[a-zA-Z0-9_-]{1,64}')
 IMAGEM = re.compile(r'data:image/(png|jpeg|gif|webp);base64,([A-Za-z0-9+/=]+)')
 
@@ -77,7 +79,20 @@ def validar_mapa(d):
         cor, forma = n.get('cor', 'verde'), n.get('forma', 'retangulo')
         if cor not in CORES or forma not in FORMAS:
             raise ValueError('Cor ou forma inválida.')
-        limpos[id_] = dict(id=id_, pai=pai, x=round(x, 1), y=round(y, 1), cor=cor, forma=forma,
+        fonte, tamanho, alinhar = n.get('fonte', 'sistema'), n.get('tamanho', 16 if pai is None else 14), n.get('alinhar', 'esquerda')
+        if fonte not in FONTES or type(tamanho) is not int or not 10 <= tamanho <= 36 or alinhar not in ('esquerda', 'centro', 'direita'):
+            raise ValueError('Fonte, tamanho ou alinhamento inválido.')
+        situacao = n.get('situacao', '')
+        if situacao not in SITUACOES:
+            raise ValueError('Situação de tópico inválida.')
+        link = texto(n.get('link', ''), 500, 'O link do tópico')
+        if link:
+            url = urlsplit(link)
+            if url.scheme not in ('https', 'http') or not url.hostname or any(c.isspace() for c in link):
+                raise ValueError('Use um link de tópico começando com http:// ou https://.')
+        limpos[id_] = dict(id=id_, pai=pai, x=round(x, 1), y=round(y, 1), cor=cor, forma=forma, situacao=situacao, link=link,
+                          fonte=fonte, tamanho=tamanho, alinhar=alinhar, negrito=n.get('negrito', True) is True,
+                          italico=n.get('italico') is True,
                           titulo=texto(n.get('titulo', ''), 160, 'O tópico') or 'Tópico sem título',
                           nota=texto(n.get('nota', ''), 3000, 'A nota'),
                           icone=texto(n.get('icone', ''), 12, 'O ícone'),

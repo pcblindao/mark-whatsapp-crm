@@ -61,3 +61,14 @@ class TestMapasMentais(unittest.TestCase):
         r = gerar_com_ia({'ia_chamar': lambda *_: json.dumps(arvore), '_briefing_json': json.loads}, 'Monte um funil')
         self.assertEqual(r['nos'][2]['pai'], r['nos'][1]['id'])
         self.assertEqual(r['nos'][3]['nota'], 'Registrar o resultado')
+
+    def test_texto_forma_e_link_sao_preservados(self):
+        estilos = dict(forma='elipse', fonte='serifa', tamanho=26, alinhar='centro', negrito=False,
+                       italico=True, situacao='andamento', link='https://example.com/referencia')
+        self.mapa['nos'][0].update(estilos)
+        novo = self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa))
+        central = self.mapas.obter('dono', novo['id'])['nos'][0]
+        self.assertEqual({k: central[k] for k in estilos}, estilos)
+        self.mapa['nos'][0]['link'] = 'ftp://example.com'
+        with self.assertRaises(ValueError):
+            self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa, **novo))
