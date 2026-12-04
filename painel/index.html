@@ -724,6 +724,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #ag-repetir{width:100%;padding:8px 10px;border:1px solid var(--borda);border-radius:8px;font:inherit;background:var(--sel);color:var(--texto);margin-bottom:14px}
 
 .resumo{max-width:760px;margin:0 auto;padding:28px 8px 40px}
+/* Contatos aberto: o Início (visão do dia) não aparece na tela da direita */
+#app:has(#esq.modo-agenda) #msgs .resumo{display:none}
 .resumo h2{font-weight:400;font-size:26px;margin:0 0 18px}
 .resumo h3{font-size:14px;color:var(--sub);font-weight:600;margin:22px 0 8px;text-transform:uppercase;letter-spacing:.3px}
 .rs-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
