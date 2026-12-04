@@ -120,9 +120,12 @@ def validar_mapa(d):
             raise ValueError('Preenchimento da forma inválido.')
         if preenchimento == 'personalizado' and (not isinstance(cor_personalizada, str) or not COR_HEX.fullmatch(cor_personalizada)):
             raise ValueError('Informe uma cor hexadecimal com seis dígitos.')
-        fonte, tamanho, alinhar = n.get('fonte', 'sistema'), n.get('tamanho', 16 if pai is None else 14), n.get('alinhar', 'esquerda')
+        fonte, tamanho, alinhar = n.get('fonte', 'sistema'), n.get('tamanho', 16 if pai is None else 14), n.get('alinhar', 'centro')
         if fonte not in FONTES or type(tamanho) is not int or not 10 <= tamanho <= 36 or alinhar not in ('esquerda', 'centro', 'direita'):
             raise ValueError('Fonte, tamanho ou alinhamento inválido.')
+        alinhamento_manual = n.get('alinhamento_manual') is True
+        if alinhar == 'esquerda' and not alinhamento_manual:
+            alinhar = 'centro'
         situacao = n.get('situacao', '')
         if situacao not in SITUACOES:
             raise ValueError('Situação de tópico inválida.')
@@ -147,7 +150,7 @@ def validar_mapa(d):
         limpos[id_] = dict(id=id_, pai=pai, x=round(x, 1), y=round(y, 1), cor=cor, forma=forma, situacao=situacao, link=link,
                           preenchimento=preenchimento,
                           cor_personalizada=cor_personalizada.lower() if preenchimento == 'personalizado' else '',
-                          fonte=fonte, tamanho=tamanho, alinhar=alinhar, negrito=n.get('negrito', True) is True,
+                          fonte=fonte, tamanho=tamanho, alinhar=alinhar, alinhamento_manual=alinhamento_manual, negrito=n.get('negrito', True) is True,
                           italico=n.get('italico') is True,
                           titulo=titulo_no, rede=rede,
                           nota=texto(n.get('nota', ''), 3000, 'A nota'),
