@@ -141,11 +141,15 @@ def validar_mapa(d):
         if type(altura) is not int or (altura != 0 and not 34 <= altura <= 960):
             raise ValueError('Altura do item inválida.')
         livre = pai is not None and n.get('livre') is True
+        topico_solto = livre and n.get('topico_solto') is True
+        lado_pai = n.get('lado_pai', '')
+        if lado_pai not in ('', 'cima', 'direita', 'baixo', 'esquerda'):
+            raise ValueError('Ponto de conexão inválido.')
         rede = n.get('rede', '')
         if not isinstance(rede, str) or (rede and rede not in FIGURAS_QUADRO):
             raise ValueError('Ícone do quadro inválido.')
         titulo_no = texto(n.get('titulo', ''), 160, 'O tópico')
-        if not titulo_no and not (livre and forma not in ('nota', 'texto', 'imagem', 'capsula', 'pontilhado')):
+        if not titulo_no and not (livre and not topico_solto and forma not in ('nota', 'texto', 'imagem', 'capsula', 'pontilhado')):
             titulo_no = 'Tópico sem título'
         limpos[id_] = dict(id=id_, pai=pai, x=round(x, 1), y=round(y, 1), cor=cor, forma=forma, situacao=situacao, link=link,
                           preenchimento=preenchimento,
@@ -156,7 +160,7 @@ def validar_mapa(d):
                           nota=texto(n.get('nota', ''), 3000, 'A nota'),
                           icone=texto(n.get('icone', ''), 12, 'O ícone'),
                           imagem=imagem(n.get('imagem', '')),
-                          fechado=n.get('fechado') is True, livre=livre,
+                          fechado=n.get('fechado') is True, livre=livre, topico_solto=topico_solto, lado_pai=lado_pai if pai else '',
                           largura=largura, altura=altura, alt=texto(n.get('alt', ''), 250, 'O texto alternativo'),
                           travado=n.get('travado') is True, preencher=n.get('preencher') is True)
     raizes = [n['id'] for n in limpos.values() if n['pai'] is None]

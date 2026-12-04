@@ -35,6 +35,17 @@ class TestMapasMentais(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             self.mapas.alterar('p:2', dict(acao='arquivar', **novo))
 
+    def test_preserva_a_lateral_da_caixa_filha_e_a_caixa_solta(self):
+        self.mapa['nos'][1]['lado_pai'] = 'baixo'
+        self.mapa['nos'].append(dict(id='caixa-solta', pai='centro', x=400, y=350,
+                                     titulo='Outra caixa', livre=True, topico_solto=True))
+        r = self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa))
+        nos = self.mapas.obter('dono', r['id'])['nos']
+        self.assertEqual(nos[1]['lado_pai'], 'baixo')
+        self.assertTrue(nos[2]['livre'])
+        self.assertTrue(nos[2]['topico_solto'])
+        self.assertEqual(nos[2]['titulo'], 'Outra caixa')
+
     def test_revisao_link_e_lixeira(self):
         atual = self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa))
         token = self.mapas.alterar('dono', dict(acao='compartilhar', **atual))['partilha']

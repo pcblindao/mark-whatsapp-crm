@@ -1461,7 +1461,7 @@ window.__waFetchAccount = function(accountId, url, init){
 <div id="lightbox" class="modal"><div class="lb-bar"><div class="lb-info"></div><span class="lb-cont"></span><a class="lb-baixar" title="Baixar" href="#">⬇</a><button class="lb-x" title="Fechar (Esc)">✕</button></div>
   <button class="lb-ant" title="Anterior (←)">‹</button><img alt=""><button class="lb-prox" title="Próxima (→)">›</button></div>
 <div id="menu-chat"></div><div id="menu-mais"></div>
-<div id="menu-anexo"><button data-a="doc"><span class="ma" style="--c:#7f66ff" data-ic="file-text"></span>Documento</button><button data-a="midia"><span class="ma" style="--c:#007bfc" data-ic="image"></span>Fotos e vídeos</button><button data-a="cam"><span class="ma" style="--c:#ff2e74" data-ic="camera"></span>Câmera</button><button data-a="fig"><span class="ma" style="--c:#02a698" data-ic="sticker"></span>Figurinha</button><button data-a="local"><span class="ma" style="--c:#1fa855" data-ic="map-pin"></span>Localização</button><button data-a="contato"><span class="ma" style="--c:#009de2" data-ic="contact"></span>Contato</button><button data-a="agendar"><span class="ma" style="--c:#ff9f0a" data-ic="clock"></span>Agendar mensagem</button></div>
+<div id="menu-anexo"><button data-a="doc"><span class="ma" style="--c:#7f66ff" data-ic="file-text"></span>Documento</button><button data-a="midia"><span class="ma" style="--c:#007bfc" data-ic="image"></span>Fotos e vídeos</button><button data-a="cam"><span class="ma" style="--c:#ff2e74" data-ic="camera"></span>Câmera</button><button data-a="fig"><span class="ma" style="--c:#02a698" data-ic="sticker"></span>Figurinha</button><button data-a="local"><span class="ma" style="--c:#1fa855" data-ic="map-pin"></span>Localização</button><button data-a="contato"><span class="ma" style="--c:#009de2" data-ic="contact"></span>Contato</button><button data-a="agendar"><span class="ma" style="--c:#ff9f0a" data-ic="clock"></span>Agendar mensagem</button><button type="button" data-a="rapidas"><span class="ma" style="--c:#ad8500" data-ic="zap"></span>Respostas rápidas</button></div>
 <div id="camera" class="modal">
   <div class="msg" id="cam-msg"></div>
   <video id="cam-video" autoplay playsinline muted></video>
@@ -3294,7 +3294,8 @@ $("#menu-anexo").addEventListener("click", e => { const b = e.target.closest("bu
   else if(a === "fig") $("#f-fig").click();
   else if(a === "local") pedirLocal();
   else if(a === "contato") pedirContato();
-  else if(a === "agendar") agendarMensagem(); });
+  else if(a === "agendar") agendarMensagem();
+  else if(a === "rapidas"){ e.stopPropagation(); $("#bt-rapidas").click(); } });
 document.addEventListener("click", e => { if(!e.target.closest("#menu-anexo") && !e.target.closest("#bt-clip")) $("#menu-anexo").classList.remove("on"); });
 function coordsDe(txt){ txt = String(txt || "");
   const m = txt.match(/@(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/) || txt.match(/[?&](?:q|query|ll)=(-?\d{1,3}\.\d+),\s*(-?\d{1,3}\.\d+)/) || txt.match(/(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
