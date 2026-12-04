@@ -207,6 +207,9 @@ def validar_mapa(d):
         rede = n.get('rede', '')
         if not isinstance(rede, str) or (rede and rede not in FIGURAS_QUADRO):
             raise ValueError('Ícone do quadro inválido.')
+        tamanho_icone = n.get('tamanho_icone', 0)
+        if type(tamanho_icone) is not int or (tamanho_icone != 0 and not 21 <= tamanho_icone <= 280):
+            raise ValueError('Tamanho do ícone inválido.')
         titulo_no = texto(n.get('titulo', ''), 160, 'O tópico')
         if not titulo_no and not (livre and not topico_solto and forma not in ('nota', 'texto', 'imagem', 'capsula', 'pontilhado')):
             titulo_no = 'Tópico sem título'
@@ -216,7 +219,7 @@ def validar_mapa(d):
                           cor_texto=cor_opcional(n.get('cor_texto', '')), cor_icone=cor_opcional(n.get('cor_icone', '')),
                           fonte=fonte, tamanho=tamanho, alinhar=alinhar, alinhamento_manual=alinhamento_manual, negrito=n.get('negrito', True) is True,
                           italico=n.get('italico') is True,
-                          titulo=titulo_no, rede=rede,
+                          titulo=titulo_no, rede=rede, tamanho_icone=tamanho_icone if rede else 0,
                           nota=texto(n.get('nota', ''), 3000, 'A nota'),
                           nota_formatada=validar_nota_formatada(n.get('nota_formatada')) if n.get('nota') else [],
                           icone=texto(n.get('icone', ''), 12, 'O ícone'),
@@ -496,7 +499,11 @@ def conversar_com_ia(g, mapa, dados):
         entrada['pesquisa'] = {'texto': str(resultado.get('texto') or '')[:2500], 'fontes': fontes}
     try:
         with g.get('_ia_uso_recurso', nullcontext)('mapas'):
-            bruto = g['ia_chamar'](INSTRUCAO_CHAT, json.dumps(entrada, ensure_ascii=False), 3400)
+            def chamar():
+                return g['ia_chamar'](INSTRUCAO_CHAT, json.dumps(entrada, ensure_ascii=False), 3400)
+
+            provedor = dados.get('provedor')
+            bruto = g['ia_chamar_modelo'](provedor, dados.get('modelo', ''), chamar) if provedor else chamar()
         resposta = g['_briefing_json'](bruto)
     except Exception:
         raise ValueError('A IA não retornou uma resposta válida. Confira a integração e tente novamente.') from None
@@ -528,6 +535,10 @@ class MapasMentais:
             c.execute('''CREATE TABLE IF NOT EXISTS mapas_crm (
                 mapa_id TEXT PRIMARY KEY, conta TEXT NOT NULL, oportunidade_id TEXT NOT NULL)''')
             c.execute('CREATE INDEX IF NOT EXISTS mapas_crm_oportunidade ON mapas_crm(conta, oportunidade_id)')
+            c.execute('''CREATE TABLE IF NOT EXISTS mapas_chat (
+                id INTEGER PRIMARY KEY, mapa_id TEXT NOT NULL,
+                pergunta TEXT NOT NULL, resposta TEXT NOT NULL, fontes TEXT NOT NULL)''')
+            c.execute('CREATE INDEX IF NOT EXISTS mapas_chat_mapa ON mapas_chat(mapa_id, id)')
 
     @contextmanager
     def db(self):
@@ -565,6 +576,29 @@ class MapasMentais:
             raise FileNotFoundError('Mapa não encontrado.')
         if row['lixeira'] or row['revisao'] != revisao:
             raise Conflito('O mapa foi alterado. Atualize a versão aberta antes de pedir ou aplicar uma nova sugestão.')
+
+    def chat(self, dono, id_, antes=None, limite=20):
+        with self.db() as c:
+            if self._obter(c, dono, id_)['lixeira']:
+                raise FileNotFoundError('Mapa não encontrado.')
+            linhas = list(c.execute('''SELECT id,pergunta,resposta,fontes FROM mapas_chat
+                WHERE mapa_id=? AND id<? ORDER BY id DESC LIMIT ?''',
+                (id_, antes if antes is not None else 2**63-1, limite+1)))
+        turnos = [dict(id=r['id'], pergunta=r['pergunta'], resposta=r['resposta'], fontes=json.loads(r['fontes']))
+                  for r in reversed(linhas[:limite])]
+        return turnos, turnos[0]['id'] if len(linhas) > limite else None
+
+    def registrar_chat(self, dono, id_, pergunta, resultado):
+        resposta = resultado['resposta'] or (
+            'Sugestão de alterações no mapa.' if resultado['acoes'] or resultado['mapa_novo']
+            else 'Fontes públicas da pesquisa')
+        fontes = resultado['fontes']
+        with self.db() as c:
+            c.execute('BEGIN IMMEDIATE')
+            if self._obter(c, dono, id_)['lixeira']:
+                raise FileNotFoundError('Mapa não encontrado.')
+            return c.execute('INSERT INTO mapas_chat(mapa_id,pergunta,resposta,fontes) VALUES(?,?,?,?)',
+                             (id_, pergunta.strip(), resposta, json.dumps(fontes))).lastrowid
 
     def vinculo(self, dono, id_, conta):
         with self.db() as c:
@@ -633,6 +667,7 @@ class MapasMentais:
                         raise ValueError('Envie o mapa à lixeira antes de excluir definitivamente.')
                     c.execute('DELETE FROM mapas_links WHERE mapa_id=?', (id_,))
                     c.execute('DELETE FROM mapas_crm WHERE mapa_id=?', (id_,))
+                    c.execute('DELETE FROM mapas_chat WHERE mapa_id=?', (id_,))
                     c.execute('DELETE FROM mapas WHERE id=? AND dono=?', (id_, dono))
                     return dict(id=id_)
             if acao == 'salvar':
@@ -671,6 +706,19 @@ def instalar(Handler, g):
     def tem_ia(req, chave):
         return chave == 'dono' or g['_acessos_mod'].nivel(req._ac_quem, 'ia') >= 1
 
+    def opcoes_ia():
+        config = g.get('ia_config_publica', dict)()
+        opcoes = []
+        for opcao in config.get('opcoes', []):
+            if not opcao['conectada']:
+                continue
+            id_ = opcao['id']
+            padrao = config.get(id_, {}).get('modelo', '')
+            modelos = config.get('modelos', {}).get(id_, [])
+            for modelo in dict.fromkeys([padrao, *modelos] if padrao else modelos or ['']):
+                opcoes.append(dict(id=id_, nome=opcao['nome'], modelo=modelo))
+        return opcoes
+
     def executar_ia(req, chave, dados):
         if not tem_ia(req, chave):
             raise PermissionError('Seu perfil não tem acesso à IA do painel.')
@@ -683,6 +731,12 @@ def instalar(Handler, g):
                 atual = mapas.obter(chave, id_)
                 if atual['lixeira'] or atual['revisao'] != revisao:
                     raise Conflito('O mapa foi alterado. Atualize a versão aberta antes de pedir uma nova sugestão.')
+            provedor = dados.get('provedor', '')
+            modelo = dados.get('modelo', '')
+            if not isinstance(provedor, str) or not isinstance(modelo, str) or (
+                (provedor or modelo) and not any((o['id'], o['modelo']) == (provedor, modelo) for o in opcoes_ia())
+            ):
+                raise ValueError('Essa opção de IA não está conectada. Atualize as opções e tente novamente.')
         agora = time.monotonic()
         registro = (chave, acao)
         intervalo = 20 if acao == 'gerar_ia' else 2
@@ -696,9 +750,15 @@ def instalar(Handler, g):
         try:
             if acao == 'gerar_ia':
                 return req.json({'success': True, 'mapa': gerar_com_ia(g, dados.get('descricao', ''))})
+            if id_:
+                turnos, _ = mapas.chat(chave, id_, limite=4)
+                dados['historico'] = [dict(autor=autor, texto=t[campo][:1700]) for t in turnos
+                                      for autor, campo in (('usuario', 'pergunta'), ('ia', 'resposta'))]
             r = conversar_com_ia(g, atual, dados)
             if id_ and (r['acoes'] or r['mapa_novo']):
                 mapas.conferir_revisao(chave, id_, revisao)
+            if id_:
+                r['turno'] = mapas.registrar_chat(chave, id_, dados['mensagem'], r)
             return req.json(dict(r, success=True))
         finally:
             with ia_lock:
@@ -772,6 +832,15 @@ def instalar(Handler, g):
                                  'vinculado_crm': bool(atual)})
             if 'partilha' in q:
                 return req.json({'success': True, 'mapa': mapas.abrir_partilha(q['partilha'][0])})
+            if 'chat' in q:
+                if not tem_ia(req, chave):
+                    raise PermissionError('Seu perfil não tem acesso à IA do painel.')
+                id_ = q.get('id', [''])[0]
+                antes = int(q['antes'][0]) if 'antes' in q else None
+                if antes is not None and not 0 < antes < 2**63:
+                    raise ValueError('Intervalo de histórico inválido.')
+                turnos, anterior = mapas.chat(chave, id_, antes) if id_ else ([], None)
+                return req.json(dict(success=True, turnos=turnos, anterior=anterior, opcoes=opcoes_ia()))
             if 'id' in q:
                 if 'revisao' in q:
                     mapas.conferir_revisao(chave, q['id'][0], int(q['revisao'][0]))

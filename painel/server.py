@@ -10916,7 +10916,13 @@ _ir_cfg0 = _ia_cfg
 def _ia_cfg():  # noqa: F811
     c = _ir_cfg0()
     forcado = getattr(_ia_vez, "provedor", None)
-    return dict(c, provedor=forcado) if forcado else c
+    if not forcado:
+        return c
+    config = dict(c, provedor=forcado)
+    modelo = getattr(_ia_vez, "modelo", None)
+    if modelo:
+        config["modelo_" + forcado] = modelo
+    return config
 
 
 def ia_conectada(prov):
@@ -10988,6 +10994,15 @@ def ia_testar(prov=""):
         return _ir_chamar0("Responda apenas: Conexão funcionando ✅", "Teste de conexão do painel.", 200)
     finally:
         _ia_vez.provedor = None
+
+
+def ia_chamar_modelo(provedor, modelo, chamar):
+    anterior = getattr(_ia_vez, "modelo", None)
+    _ia_vez.modelo = modelo
+    try:
+        return _ia_tentar([provedor], chamar)
+    finally:
+        _ia_vez.modelo = anterior
 
 
 _ir_pub0 = ia_config_publica

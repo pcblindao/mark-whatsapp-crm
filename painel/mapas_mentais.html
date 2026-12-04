@@ -98,6 +98,13 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
 .leitura .no .ajuste-caixa,.visor[data-redimensionando] .no .porta{display:none!important}
 .ajuste-caixa[data-ajuste=no]{top:0;left:0;cursor:nwse-resize}.ajuste-caixa[data-ajuste=ne]{top:0;left:100%;cursor:nesw-resize}
 .ajuste-caixa[data-ajuste=so]{top:100%;left:0;cursor:nesw-resize}.ajuste-caixa[data-ajuste=se]{top:100%;left:100%;cursor:nwse-resize}
+.ajuste-caixa[data-borda]{z-index:0}
+.ajuste-caixa[data-borda]::after{position:absolute;left:27%;width:14px;height:4px;border-radius:3px}
+.ajuste-caixa:is([data-ajuste=l],[data-ajuste=o])::after{left:auto;top:27%;width:4px;height:14px}
+.ajuste-caixa:is([data-ajuste=n],[data-ajuste=s]){left:50%;width:100%;height:12px;cursor:ns-resize}
+.ajuste-caixa:is([data-ajuste=l],[data-ajuste=o]){top:50%;width:12px;height:100%;cursor:ew-resize}
+.ajuste-caixa[data-ajuste=n]{top:0}.ajuste-caixa[data-ajuste=s]{top:100%}
+.ajuste-caixa[data-ajuste=l]{left:100%}.ajuste-caixa[data-ajuste=o]{left:0}
 .no[data-desenhada]{padding:6px 12px}.no.geometrica[data-desenhada]{padding:6px 20%;overflow-wrap:anywhere}
 .rascunho-forma{position:absolute;pointer-events:none;overflow:visible}
 .no[data-forma-livre]{--contorno-no:transparent;background:color-mix(in srgb,var(--no-cor) 18%,var(--painel));box-shadow:none}
@@ -127,10 +134,10 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
 .no.geometrica[data-preenchimento] .contorno path{fill:var(--fundo-escolhido)}
 .no[data-preenchimento=transparente]{--contorno-no:#17191b}
 .no[data-preenchimento=transparente]:is([aria-pressed=true],[data-editando],:focus-visible){--contorno-no:var(--selecionado-no)}
- .mapa-ia{position:absolute;z-index:4;left:14px;bottom:75px;display:grid;justify-items:start;gap:8px;pointer-events:none}
+ .mapa-ia{position:absolute;z-index:4;left:14px;bottom:16px;display:grid;justify-items:start;gap:8px;pointer-events:none}
 .mapa-ia>*{pointer-events:auto}
 .mapa-ia-abre{border-radius:999px;padding:6px 12px;color:var(--marca);box-shadow:0 3px 14px #19312718}
-.mapa-ia-painel{width:min(360px,calc(100vw - 28px));max-height:min(560px,calc(100dvh - 184px));background:var(--painel);border:1px solid var(--borda);
+.mapa-ia-painel{width:min(520px,calc(100vw - 28px));max-height:min(680px,calc(100dvh - 164px));background:var(--painel);border:1px solid var(--borda);
   border-radius:14px;box-shadow:0 8px 34px #19312730;display:flex;flex-direction:column;overflow:hidden}
 .mapa-ia-topo{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-bottom:1px solid var(--borda)}
 .mapa-ia-topo button{min-height:30px;padding:3px 8px}.mapa-ia-topo h2{font-size:15px}
@@ -149,7 +156,11 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
 .mapa-ia-pesquisa input{width:auto}
 .mapa-ia-pesquisa small{font-weight:400}
 .mapa-ia-fontes{display:grid;gap:4px;margin-top:6px;padding-left:18px}.mapa-ia-fontes a{color:var(--marca);overflow-wrap:anywhere}
-.mapa-ia-form textarea{min-height:52px;max-height:96px;resize:vertical}
+.mapa-ia-modelo{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+.mapa-ia-modelo select{flex:1}
+#mapa-ia-mais{margin-bottom:8px}
+.mapa-ia-form textarea{grid-column:1/-1;min-height:clamp(76px,17dvh,165px);max-height:min(285px,38dvh);resize:vertical}
+.mapa-ia-form button[type=submit]{grid-column:2;justify-self:end}
 @media(max-width:650px){.topo{inset:7px 8px auto;gap:4px}.topo-acoes{margin-left:0;gap:3px}.topo #gravacao:not(:empty){position:absolute;top:100%;margin-top:4px;padding:3px 7px;font-size:11px}#mapa-nome{flex:1 1 130px}.biblioteca,.inspetor{top:122px}.flutuantes{bottom:80px;right:8px}.ferramentas{bottom:10px}#minimapa{bottom:129px}.contexto button{min-width:36px}}
 @media(max-width:650px){#mapa-nome{flex:none;width:130px}.mapa-ia{left:8px;bottom:80px}.mapa-ia-painel{max-height:min(510px,calc(100dvh - 183px))}}
 .biblioteca-inicial .topo,.biblioteca-inicial .estudio,.biblioteca-inicial .inspetor{display:none}
@@ -277,6 +288,7 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
           <header class="mapa-ia-topo"><h2 id="mapa-ia-titulo">Assistente do mapa</h2><button id="mapa-ia-fechar" type="button" aria-label="Fechar assistente">×</button></header>
           <small id="mapa-ia-escopo" class="mapa-ia-escopo"></small>
           <div id="mapa-ia-corpo" class="mapa-ia-corpo">
+            <button id="mapa-ia-mais" type="button" hidden>Carregar mensagens anteriores</button>
             <div id="mapa-ia-log" class="mapa-ia-log" role="log" aria-label="Conversa com a IA"></div>
             <section id="mapa-ia-previa" class="mapa-ia-previa" aria-labelledby="mapa-ia-previa-titulo" hidden>
               <h2 id="mapa-ia-previa-titulo"></h2><ul id="mapa-ia-alteracoes"></ul>
@@ -285,8 +297,9 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
           </div>
           <p id="mapa-ia-status" class="mapa-ia-status" role="status"></p>
           <form id="mapa-ia-form" class="mapa-ia-form">
+            <label class="mapa-ia-modelo">Modelo de IA <select id="mapa-ia-modelo"><option value="">Automático</option></select></label>
             <label class="mapa-ia-pesquisa"><input type="checkbox" id="mapa-ia-pesquisar">Pesquisar na web <small>Digite apenas informações públicas.</small></label>
-            <textarea id="mapa-ia-pedido" rows="2" maxlength="2000" aria-label="Mensagem para o assistente" placeholder="Pergunte ou peça uma alteração" required></textarea>
+            <textarea id="mapa-ia-pedido" rows="5" maxlength="2000" aria-label="Mensagem para o assistente" placeholder="Pergunte ou peça uma alteração" required></textarea>
             <button id="mapa-ia-enviar" type="submit" class="primario">Enviar</button>
           </form>
         </section>
@@ -488,7 +501,7 @@ const visor = $('visor'), mundo = $('mundo'), arestas = $('arestas');
 const opcoesMapa=$('opcoes-mapa');
 const dados = {mapa:null,id:'',revisao:0,partilha:'',leitura:false,lixeira:false,lista:[],ativo:'',conectar:'',
   historico:[],futuro:[],alteracao:0,salvo:0,gravando:null,temporizador:0,troca:0,escala:1,x:0,y:0};
-const chatMapa={disponivel:false, aberto:false, ocupado:false, mensagens:[], previa:null, epoca:0};
+const chatMapa={disponivel:false, aberto:false, ocupado:false, carregando:false, mensagens:[], previa:null, epoca:0, anterior:null};
 const idNovo = () => 'n-' + Array.from(crypto.getRandomValues(new Uint32Array(2)), n => n.toString(36)).join('-');
 const clone = d => structuredClone(d);
 const nos = () => dados.mapa?.nos || [];
@@ -504,8 +517,8 @@ const tipografia = n => ({fonte:fontes[n.fonte]||fontes.sistema,tamanho:n.tamanh
   peso:n.negrito===false?'400':'700',estilo:n.italico?'italic':'normal'});
 const direcoes={cima:[0,-1],direita:[1,0],baixo:[0,1],esquerda:[-1,0]};
 const ladoOposto={cima:'baixo',direita:'esquerda',baixo:'cima',esquerda:'direita'};
-const cantosCaixa={no:[-1,-1],ne:[1,-1],so:[-1,1],se:[1,1]};
-const tamanhoIcone=n=>n.redimensionado?Math.max(21,Math.min(280,Math.round(n.largura*38/84))):38;
+const ajustesCaixa={no:[-1,-1],ne:[1,-1],so:[-1,1],se:[1,1],n:[0,-1],s:[0,1],l:[1,0],o:[-1,0]};
+const tamanhoIcone=n=>n.tamanho_icone||(n.redimensionado?Math.max(21,Math.min(280,Math.round(n.largura*38/84))):38);
 function ponto(n,lado){
   const e=elementos.get(n.id),[dx,dy]=direcoes[lado];
   return {x:n.x+e.offsetWidth*(1+dx)/2,y:n.y+e.offsetHeight*(1+dy)/2,dx,dy};
@@ -799,8 +812,9 @@ function desenhar() {
         const porta=document.createElement('span');porta.className='porta';porta.dataset.porta=lado;porta.setAttribute('aria-hidden','true');
         porta.title='Clique para criar uma caixa. Arraste para conectar a um item.';b.append(porta);
       }
-      for(const canto of Object.keys(cantosCaixa)){
-        const alca=document.createElement('span');alca.className='ajuste-caixa';alca.dataset.ajuste=canto;
+      for(const ajuste of Object.keys(ajustesCaixa)){
+        const alca=document.createElement('span');alca.className='ajuste-caixa';alca.dataset.ajuste=ajuste;
+        alca.toggleAttribute('data-borda',ajuste.length===1);
         alca.title='Arraste para redimensionar';alca.setAttribute('aria-hidden','true');b.append(alca);
       }
       b.estrutura=assinatura;
@@ -920,6 +934,7 @@ function ocupar(m) {
   dados.ativo=central()?.id||'';dados.conectar='';dados.historico=[];dados.futuro=[];dados.alteracao=0;dados.salvo=0;
   $('mapa-nome').value=m?.titulo||''; aviso(); estado(m?(dados.leitura?'Somente leitura':dados.id?'Salvo':'Rascunho'):'');
   limparChatMapa();
+  if(chatMapa.aberto&&m&&!dados.leitura)carregarChatMapa();
   desenhar(); if(m) encaixar(); pintarLista();
 }
 async function guardar() {
@@ -1049,7 +1064,10 @@ function atualizarChatMapa(){
     'A IA usa os tópicos, as anotações e a seleção do mapa atual.':
     'Descreva o projeto ou peça para montar um mapa.';
   $('mapa-ia-pedido').disabled=chatMapa.ocupado;
-  $('mapa-ia-enviar').disabled=chatMapa.ocupado;
+  $('mapa-ia-enviar').disabled=chatMapa.ocupado||chatMapa.carregando;
+  $('mapa-ia-modelo').disabled=chatMapa.ocupado||chatMapa.carregando;
+  $('mapa-ia-mais').hidden=!chatMapa.anterior;
+  $('mapa-ia-mais').disabled=chatMapa.ocupado||chatMapa.carregando;
   $('mapa-ia-pesquisar').disabled=chatMapa.ocupado;
   $('mapa-ia-aplicar').disabled=chatMapa.ocupado||!chatMapa.previa;
   $('mapa-ia-descartar').disabled=chatMapa.ocupado;
@@ -1060,7 +1078,7 @@ function statusChatMapa(mensagem='',erro=false){
 }
 function mostrarChatMapa(aberto){
   chatMapa.aberto=aberto;atualizarChatMapa();
-  if(aberto){fecharPaleta();painel('',false);if(!chatMapa.ocupado)$('mapa-ia-pedido').focus();}
+  if(aberto){fecharPaleta();painel('',false);carregarChatMapa();if(!chatMapa.ocupado)$('mapa-ia-pedido').focus();}
   else if(!$('mapa-ia').hidden)$('mapa-ia-abre').focus();
 }
 function rolarChatMapa(){
@@ -1074,16 +1092,55 @@ function invalidarPreviaChat(){
   statusChatMapa('O mapa mudou. Peça uma nova sugestão com a versão atual.',true);
 }
 function limparChatMapa(){
-  chatMapa.epoca++;chatMapa.mensagens=[];chatMapa.ocupado=false;
+  chatMapa.epoca++;chatMapa.mensagens=[];chatMapa.ocupado=false;chatMapa.carregando=false;chatMapa.anterior=null;
   $('mapa-ia-log').replaceChildren();$('mapa-ia-pedido').value='';
   limparPreviaChat();statusChatMapa();atualizarChatMapa();
 }
-function mensagemChatMapa(autor,texto){
+function bolhaChatMapa(autor,texto,fontes=[]){
   const p=document.createElement('p');
   p.className='mapa-ia-msg';p.dataset.autor=autor;p.textContent=(autor==='usuario'?'Você · ':'IA · ')+texto;
-  $('mapa-ia-log').append(p);chatMapa.mensagens.push({autor,texto});
-  if(chatMapa.mensagens.length>40){chatMapa.mensagens.shift();$('mapa-ia-log').firstElementChild.remove();}
+  if(fontes.length){
+    const lista=document.createElement('span');lista.className='mapa-ia-fontes';
+    for(const item of fontes){
+      if(!/^https:\/\//i.test(item.url)||!urlValida(item.url))continue;
+      const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';
+      a.textContent=item.titulo;lista.append(a);
+    }
+    p.append(lista);
+  }
   return p;
+}
+function mensagemChatMapa(autor,texto,fontes){
+  const p=bolhaChatMapa(autor,texto,fontes);
+  $('mapa-ia-log').append(p);chatMapa.mensagens.push({autor,texto});
+  return p;
+}
+async function carregarChatMapa(anteriores=false){
+  if(!chatMapa.disponivel||dados.leitura||chatMapa.ocupado||chatMapa.carregando)return;
+  const epoca=chatMapa.epoca, id=dados.id, corpo=$('mapa-ia-corpo'), altura=corpo.scrollHeight, topo=corpo.scrollTop;
+  chatMapa.carregando=true;atualizarChatMapa();statusChatMapa('Carregando conversa…');
+  try{
+    const q=new URLSearchParams({chat:'1',id});
+    if(anteriores)q.set('antes',chatMapa.anterior);
+    const r=await api('?'+q);
+    if(epoca!==chatMapa.epoca)return;
+    const modelo=$('mapa-ia-modelo'), escolha=modelo.value;
+    modelo.replaceChildren(new Option('Automático', ''), ...r.opcoes.map(o=>
+      new Option(o.modelo?o.nome+' · '+o.modelo:o.nome,JSON.stringify([o.id,o.modelo]))));
+    modelo.value=[...modelo.options].some(o=>o.value===escolha)?escolha:'';
+    if(id){
+      const log=$('mapa-ia-log'), bolhas=r.turnos.flatMap(t=>[
+        bolhaChatMapa('usuario',t.pergunta),bolhaChatMapa('ia',t.resposta,t.fontes)]);
+      chatMapa.anterior=r.anterior;
+      if(anteriores){log.prepend(...bolhas);corpo.scrollTop=topo+corpo.scrollHeight-altura;}
+      else{log.replaceChildren(...bolhas);rolarChatMapa();}
+    }
+    statusChatMapa();
+  }catch(err){
+    if(epoca===chatMapa.epoca)statusChatMapa(err.message,true);
+  }finally{
+    if(epoca===chatMapa.epoca){chatMapa.carregando=false;atualizarChatMapa();}
+  }
 }
 function descreverAcaoChat(acao){
   if(acao.tipo==='criar_topico')return 'Criar “'+acao.titulo+'” em “'+acao.destino+'”.';
@@ -1134,7 +1191,7 @@ function mesmaVersaoChat(versao){
 async function enviarChatMapa(e){
   e.preventDefault();
   const campo=$('mapa-ia-pedido'), mensagem=campo.value.trim(), epoca=chatMapa.epoca, pesquisar=$('mapa-ia-pesquisar').checked;
-  if(!mensagem||chatMapa.ocupado||!chatMapa.disponivel||dados.leitura)return;
+  if(!mensagem||chatMapa.ocupado||chatMapa.carregando||!chatMapa.disponivel||dados.leitura)return;
   finalizarTexto();
   const antes={troca:dados.troca,alteracao:dados.alteracao};
   limparPreviaChat();chatMapa.ocupado=true;atualizarChatMapa();statusChatMapa(pesquisar?'Pesquisando em fontes públicas…':'Preparando a resposta…');
@@ -1146,22 +1203,13 @@ async function enviarChatMapa(e){
       throw Error('O mapa mudou. Envie a mensagem novamente para usar a versão atual.');
     const versao=versaoChatMapa();
     const selecionadosAgora=[...new Set([dados.ativo,...selecionados])].filter(Boolean).slice(0,20);
-    const historico=chatMapa.mensagens.slice(-8).map(({autor,texto})=>({autor,texto:texto.slice(0,1700)}));
+    const historico=versao.id?[]:chatMapa.mensagens.slice(-8).map(({autor,texto})=>({autor,texto:texto.slice(0,1700)}));
     bolha=mensagemChatMapa('usuario',mensagem);campo.value='';rolarChatMapa();
-    const r=await api('',{acao:'chat_ia',id:versao.id,revisao:versao.revisao,mensagem,selecionados:selecionadosAgora,historico,pesquisar});
+    const [provedor,modelo]=JSON.parse($('mapa-ia-modelo').value||'["",""]');
+    const r=await api('',{acao:'chat_ia',id:versao.id,revisao:versao.revisao,mensagem,selecionados:selecionadosAgora,historico,pesquisar,provedor,modelo});
     if(epoca!==chatMapa.epoca)return;
-    if(r.resposta||r.fontes?.length){
-      const resposta=mensagemChatMapa('ia',r.resposta||'Fontes públicas da pesquisa');
-      if(r.fontes?.length){
-        const lista=document.createElement('span');lista.className='mapa-ia-fontes';
-        for(const item of r.fontes){
-          if(!/^https:\/\//i.test(item.url)||!urlValida(item.url))continue;
-          const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';
-          a.textContent=item.titulo;lista.append(a);
-        }
-        resposta.append(lista);
-      }
-    }
+    const resposta=r.resposta||(r.acoes.length||r.mapa_novo?'Sugestão de alterações no mapa.':'Fontes públicas da pesquisa');
+    mensagemChatMapa('ia',resposta,r.fontes);
     $('mapa-ia-pesquisar').checked=false;
     if((r.acoes.length||r.mapa_novo)&&!mesmaVersaoChat(versao)){invalidarPreviaChat();return;}
     desenharPreviaChat(r,versao);statusChatMapa();
@@ -1924,23 +1972,27 @@ async function vincularCRM(){
 }
 
 let gesto=null, redimensionamento=null, ignorarClique=0;
-function iniciarRedimensionamento(e,n,canto){
+function iniciarRedimensionamento(e,n,ajuste){
   if(n.travado)return;
-  const el=elementos.get(n.id), [dx,dy]=cantosCaixa[canto];
+  const el=elementos.get(n.id), [dx,dy]=ajustesCaixa[ajuste];
   redimensionamento={id:e.pointerId,n,x:e.clientX,y:e.clientY,dx,dy,
-    w:el.offsetWidth,h:el.offsetHeight,origem:{x:n.x,y:n.y},fonte:tipografia(n).tamanho,mapa:clone(dados.mapa),movido:false};
+    w:el.offsetWidth,h:el.offsetHeight,origem:{x:n.x,y:n.y},fonte:tipografia(n).tamanho,
+    icone:n.rede?tamanhoIcone(n):0,mapa:clone(dados.mapa),movido:false};
   visor.setPointerCapture(e.pointerId);visor.setAttribute('data-redimensionando','');posicionarContexto();
 }
 function moverRedimensionamento(e){
   const g=redimensionamento, px=(e.clientX-g.x)/dados.escala*g.dx, py=(e.clientY-g.y)/dados.escala*g.dy;
   if(!g.movido&&Math.hypot(px,py)*dados.escala<4)return;
   g.movido=true;
-  const proporcao=1+(g.w*px+g.h*py)/(g.w*g.w+g.h*g.h);
   const larguraMin=g.n.forma==='imagem'?120:48;
-  const f=Math.max(Math.max(larguraMin/g.w,34/g.h),Math.min(Math.min(960/g.w,960/g.h),proporcao));
-  const largura=Math.round(g.w*f),altura=Math.round(g.h*f);
+  const uniforme=g.dx!==0&&g.dy!==0;
+  const proporcao=1+(g.w*px+g.h*py)/(g.w*g.w+g.h*g.h);
+  const f=uniforme?Math.max(Math.max(larguraMin/g.w,34/g.h),Math.min(Math.min(960/g.w,960/g.h),proporcao)):1;
+  const largura=Math.max(larguraMin,Math.min(960,Math.round(uniforme?g.w*f:g.w+px)));
+  const altura=Math.max(34,Math.min(960,Math.round(uniforme?g.h*f:g.h+py)));
   Object.assign(g.n,{largura,altura,redimensionado:true,tamanho:Math.max(10,Math.min(36,Math.round(g.fonte*f))),
     x:limitarPosicao(g.origem.x+(g.dx<0?g.w-largura:0)),y:limitarPosicao(g.origem.y+(g.dy<0?g.h-altura:0))});
+  if(g.icone)g.n.tamanho_icone=Math.max(21,Math.min(280,Math.round(g.icone*f)));
   desenhar();
 }
 function terminarRedimensionamento(salvar){
@@ -2018,8 +2070,8 @@ visor.addEventListener('pointerdown',e=>{
     }
   }
   if(e.button===0&&podeEditar()){
-    const canto=e.target.closest('[data-ajuste]')?.dataset.ajuste;
-    if(canto&&item&&modo==='selecionar'){e.preventDefault();iniciarRedimensionamento(e,item,canto);return;}
+    const ajuste=e.target.closest('[data-ajuste]')?.dataset.ajuste;
+    if(ajuste&&item&&modo==='selecionar'){e.preventDefault();iniciarRedimensionamento(e,item,ajuste);return;}
     const lado=e.target.closest('[data-porta]')?.dataset.porta;
     if(lado&&item&&modo==='selecionar'){e.preventDefault();iniciarConexao(e,item.id,lado);return;}
     if(modo==='criar'&&insercao.desenhar){iniciarForma(e);return;}
@@ -2244,6 +2296,7 @@ $('criar-do-quadro').onclick=abrirNovo;
 $('criar-com-ia').onclick=abrirNovoIA;
 $('mapa-ia-abre').onclick=()=>mostrarChatMapa(!chatMapa.aberto);
 $('mapa-ia-fechar').onclick=()=>mostrarChatMapa(false);
+$('mapa-ia-mais').onclick=()=>carregarChatMapa(true);
 $('mapa-ia-form').onsubmit=enviarChatMapa;
 $('mapa-ia-aplicar').onclick=aplicarPreviaChat;
 $('mapa-ia-descartar').onclick=()=>{limparPreviaChat();statusChatMapa('Sugestão descartada.');$('mapa-ia-pedido').focus();};
@@ -2295,7 +2348,7 @@ for(const [controle,propriedade] of [['n-cor-texto','cor_texto'],['n-cor-icone',
 for(const k of ['negrito','italico'])$('n-'+k).onclick=()=>mudar(()=>ativo()[k]=k==='negrito'?ativo().negrito===false:!ativo().italico);
 $('ajuda').onclick=()=>{
   const ul=document.createElement('ul');ul.className='atalhos';
-  for(const [tecla,uso] of [['Insert','Adicionar subtópico com o mapa em foco'],['Arrastar no fundo','Selecionar vários itens'],['Shift + clique','Adicionar à seleção'],['Alt ao arrastar','Mover sem encaixe'],['Ctrl + Z / Ctrl + Shift + Z','Desfazer e refazer'],['Ctrl + C / Ctrl + V','Copiar e colar ramos na área do mapa'],['Ctrl + S','Salvar'],['Roda do mouse ou pinça','Zoom'],['Colar ou arrastar imagem','Anexar ao tópico ativo']]){
+  for(const [tecla,uso] of [['Insert','Adicionar subtópico com o mapa em foco'],['Arrastar no fundo','Selecionar vários itens'],['Shift + clique','Adicionar à seleção'],['Alt ao arrastar','Mover sem encaixe'],['Arrastar uma borda','Ajustar largura ou altura'],['Arrastar um canto','Redimensionar proporcionalmente'],['Ctrl + Z / Ctrl + Shift + Z','Desfazer e refazer'],['Ctrl + C / Ctrl + V','Copiar e colar ramos na área do mapa'],['Ctrl + S','Salvar'],['Roda do mouse ou pinça','Zoom'],['Colar ou arrastar imagem','Anexar ao tópico ativo']]){
     const li=document.createElement('li'),kbd=document.createElement('kbd');kbd.textContent=tecla;li.append(kbd,document.createTextNode(' · '+uso));ul.append(li);
   }
   dialogo('Atalhos do mapa',ul);

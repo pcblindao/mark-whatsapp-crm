@@ -248,6 +248,72 @@ class TestMapasMentais(unittest.TestCase):
         self.assertEqual(Handler(1, 1, query=f'?id={atual["id"]}&revisao=1').do_GET()[0], 409)
         self.assertEqual(Handler(1, 1, query=f'?id={atual["id"]}&revisao=2').do_GET()[0], 200)
 
+    def test_historico_do_chat_e_selecao_de_modelo(self):
+        pasta = Path(self.mapas.arquivo).parent
+        mapas = MapasMentais(pasta / 'mapas_mentais.db')
+        atual = mapas.alterar('p:1', dict(acao='salvar', mapa=self.mapa))
+        fontes = [{'url': 'https://example.org', 'titulo': 'Referência'}]
+        for i in range(21):
+            mapas.registrar_chat('p:1', atual['id'], f'Pergunta {i}',
+                                 dict(resposta=f'Resposta {i}', fontes=fontes))
+        chamadas = []
+
+        class Handler:
+            def __init__(self, pessoa=1, query='', pedido=None, nivel=1):
+                self.path = '/api/mapas-mentais' + query
+                self._ac_quem = {'tipo': 'pessoa', 'pessoa': {'id': pessoa}, 'ia': nivel}
+                corpo = json.dumps(pedido).encode()
+                self.headers = {'Content-Length': str(len(corpo))}
+                self.rfile = io.BytesIO(corpo)
+
+            def do_GET(self):
+                raise AssertionError('A rota do mapa não foi reconhecida.')
+
+            do_POST = do_GET
+
+            def portaria(self, post):
+                return True
+
+            def json(self, dados, codigo=200):
+                return codigo, dados
+
+        def chamar_modelo(provedor, modelo, chamar):
+            chamadas.append((provedor, modelo))
+            return chamar()
+
+        def responder(_, entrada, limite):
+            historico = json.loads(entrada)['historico']
+            self.assertEqual(historico[-1], dict(autor='ia', texto='Resposta 20'))
+            self.assertEqual(len(historico), 8)
+            return json.dumps(dict(resposta='Última resposta'))
+
+        config = dict(opcoes=[dict(id='openai', nome='OpenAI', conectada=True),
+                              dict(id='qwen', nome='Qwen', conectada=False)],
+                      modelos={'openai': ['gpt-5', 'gpt-5-mini']}, openai={'modelo': 'gpt-5'})
+        instalar(Handler, {'AQUI': pasta, 'CONTA_ID': 'teste', '_briefing_json': json.loads,
+                           'ia_chamar': responder, 'ia_chamar_modelo': chamar_modelo,
+                           'ia_config_publica': lambda: config,
+                           '_acessos_mod': SimpleNamespace(nivel=lambda quem, area: quem['ia'])})
+        consulta = f'?chat=1&id={atual["id"]}'
+        codigo, conversa = Handler(query=consulta).do_GET()
+        self.assertEqual(codigo, 200)
+        self.assertEqual([o['modelo'] for o in conversa['opcoes']], ['gpt-5', 'gpt-5-mini'])
+        self.assertEqual(len(conversa['turnos']), 20)
+        self.assertEqual(conversa['turnos'][0]['fontes'], fontes)
+        _, anteriores = Handler(query=consulta+f'&antes={conversa["anterior"]}').do_GET()
+        self.assertEqual([t['pergunta'] for t in anteriores['turnos']], ['Pergunta 0'])
+        self.assertEqual(Handler(2, consulta).do_GET()[0], 404)
+        self.assertEqual(Handler(query=consulta, nivel=0).do_GET()[0], 403)
+        link = mapas.alterar('p:1', dict(acao='compartilhar', **atual))['partilha']
+        self.assertNotIn('Resposta 20', json.dumps(mapas.abrir_partilha(link)))
+        pedido = dict(acao='chat_ia', mensagem='Nova pergunta', **atual)
+        self.assertEqual(Handler(pedido=dict(pedido, provedor='qwen')).do_POST()[0], 400)
+        self.assertEqual(Handler(pedido=dict(pedido, provedor='openai', modelo='gpt-5-mini')).do_POST()[0], 200)
+        self.assertEqual(chamadas, [('openai', 'gpt-5-mini')])
+        turnos, _ = mapas.chat('p:1', atual['id'])
+        self.assertEqual(turnos[-1]['resposta'], 'Última resposta')
+        self.assertEqual(mapas.obter('p:1', atual['id'])['revisao'], atual['revisao'])
+
     def test_texto_forma_e_link_sao_preservados(self):
         estilos = dict(forma='elipse', fonte='serifa', tamanho=26, alinhar='centro', negrito=False,
                        italico=True, situacao='andamento', link='https://example.com/referencia')
