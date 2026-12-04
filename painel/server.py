@@ -710,7 +710,7 @@ _DEM_GZ = {}  # etag do demandas.md -> corpo gzip
 CSP_COMUM = (
     "default-src 'none'; img-src 'self' data: blob:; media-src 'self' blob:; "
     "font-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; "
-    "form-action 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; "
+    "form-action 'self'; base-uri 'none'; object-src 'none'; frame-src 'self'; "
     "worker-src 'none'; manifest-src 'self'; frame-ancestors 'self'"
 )
 CSP_API = "default-src 'none'; base-uri 'none'; frame-ancestors 'self'"
