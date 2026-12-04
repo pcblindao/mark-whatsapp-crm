@@ -2005,6 +2005,7 @@ def ia_chamar(instrucao, conteudo, max_tokens=2000):
             raise ErroEnvio(f"erro no Claude ({e.status_code}); tente de novo", 502)
         except anthropic.APIConnectionError:
             raise ErroEnvio("sem conexão com o Claude (internet?)", 502)
+        _ia_uso_tokens(r)
         if r.stop_reason == "refusal":
             raise ErroEnvio("o Claude preferiu não responder a esse pedido", 400)
         return "".join(b.text for b in r.content if getattr(b, "type", "") == "text").strip()
@@ -2031,6 +2032,7 @@ def ia_chamar(instrucao, conteudo, max_tokens=2000):
             raise ErroEnvio(f"erro na OpenAI ({e.status_code})", 502)
         except openai.APIConnectionError:
             raise ErroEnvio("sem conexão com a OpenAI (internet?)", 502)
+        _ia_uso_tokens(r)
         return (r.choices[0].message.content or "").strip()
     if prov == "qwen":
         chave = c.get("chave_qwen")
@@ -2055,6 +2057,7 @@ def ia_chamar(instrucao, conteudo, max_tokens=2000):
             raise ErroEnvio(f"erro no Qwen ({e.status_code})", 502)
         except openai.APIConnectionError:
             raise ErroEnvio("sem conexão com o Qwen (internet?)", 502)
+        _ia_uso_tokens(r)
         return (r.choices[0].message.content or "").strip()
     raise ErroEnvio("escolha um provedor de IA em Integrações")
 
@@ -15324,6 +15327,9 @@ def _cn_do_POST(self):
 Handler.do_GET = _cn_do_GET
 Handler.do_POST = _cn_do_POST
 # ---------- fim [canais 03/12] ----------
+
+import ia_uso
+ia_uso.instalar(Handler, globals())
 
 _multi_spec = _crm_import.spec_from_file_location("mark_multiconta", os.path.join(AQUI, "multiconta.py"))
 _multi_mod = _crm_import.module_from_spec(_multi_spec)

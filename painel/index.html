@@ -10317,6 +10317,19 @@ function avisarCRM(conta){
 #crm-modal.on,#agenda-modal.on,#mapas-modal.on,#social-modal.on{display:flex;left:96px;top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 #mapas-modal.on,#social-modal.on{flex-direction:column}
 #mapas-modal>header,#social-modal>header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--painel);border-bottom:1px solid var(--borda)}
+#mapas-modal>header{gap:12px;padding:6px 14px}
+#mapas-modal>header strong{margin-right:auto;font-size:13px}
+#mapas-modal>header :is(a,button){display:inline-flex;align-items:center;gap:6px;padding:5px 9px;min-height:31px;text-decoration:none}
+#mapas-modal>header a svg{width:14px;height:14px}
+.ia-uso-card{margin-bottom:14px;border:1px solid var(--borda);border-radius:13px;background:var(--painel);padding:12px 16px}
+.ia-uso-card summary{cursor:pointer;font-weight:700}
+.ia-uso-filtros,.ia-uso-kpis{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-block:12px}
+.ia-uso-filtros select{max-width:100%;border:1px solid var(--borda);border-radius:8px;background:var(--painel);color:var(--texto);padding:7px}
+.ia-uso-kpis>div{flex:1 1 126px;display:grid;gap:3px;padding:9px;border-radius:8px;background:var(--fundo-app,var(--papel))}
+.ia-uso-kpis strong{font-size:18px}.ia-uso-kpis small,.ia-uso-card [role=status]{color:var(--sub)}
+.ia-uso-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.ia-uso-ranks h5{margin:0 0 6px}.ia-uso-ranks ol{padding-left:22px;margin:0}
+.ia-uso-ranks li>div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--borda)}
 #mapas-modal>iframe,#social-modal>iframe{flex:1;min-height:0;width:100%;border:0;background:var(--painel)}
 .cab-canais-sociais{display:flex}.cab-canais-sociais button{font-size:12px;padding:4px 9px;max-width:100%;white-space:normal;text-align:left}#esq.modo-agenda .cab-canais-sociais{display:none}
 #gestao-modal.on,#dlg2.cfg-full.on{left:96px;top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
@@ -11345,11 +11358,65 @@ function avisarCRM(conta){
       if(d2.classList.contains("cfg-full") && d2.classList.contains("on") && document.querySelector("#dlg2-corpo .ia-host .ia-cards") && !(ev && ev.type === "keydown")){ embutirIA(); return; }   // "Desconectar" da IA chama fechar: aqui só atualiza
       return fecharReal.apply(this, arguments); };
     window.fecharDlg2.real = fecharReal;
+    function montarUsoIA(pagina){
+      if(!pagina||pagina.querySelector(".ia-uso-card"))return;
+      const card=document.createElement("details");card.className="ia-uso-card";
+      card.innerHTML=`<summary>Uso de IA</summary>
+        <div class="ia-uso-filtros">
+          <select aria-label="Período de uso de IA" data-uso-dias><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select>
+          <select aria-label="Conta para o relatório de IA" data-uso-conta><option value="">Todas as contas</option></select>
+          <button type="button" class="pill" data-uso-atualizar>Atualizar</button>
+        </div><p role="status"></p><div data-uso-resultado></div>`;
+      pagina.querySelector(".ia-sec")?.before(card);
+      const sel=card.querySelector("[data-uso-conta]"),periodo=card.querySelector("[data-uso-dias]"),status=card.querySelector("[role=status]"),saida=card.querySelector("[data-uso-resultado]");
+      let leitura=0,contas=null;
+      const numero=new Intl.NumberFormat("pt-BR");
+      const ranking=(titulo,linhas,campo,nomes)=>{
+        const totais={};
+        for(const l of linhas)totais[l[campo]]=(totais[l[campo]]||0)+l.chamadas;
+        const itens=Object.entries(totais).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+        return `<section><h5>${titulo}</h5><ol>${itens.map(([id,n])=>`<li><div><span>${esc(nomes[id]||id)}</span><strong>${numero.format(n)}</strong></div></li>`).join("")}</ol></section>`;
+      };
+      async function carregar(){
+        const seq=++leitura;status.textContent="Carregando uso de IA…";saida.replaceChildren();
+        try{
+          if(!contas){
+            const r=await fetch("/api/contas",{cache:"no-store"});if(!r.ok)throw Error("Não foi possível carregar as contas.");
+            const d=await r.json();if(seq!==leitura)return;
+            contas=Object.entries(d.contas||{}).map(([id])=>[id,d.nomes?.[id]||id]);
+            for(const [id,nome] of contas)sel.add(new Option(nome,id));
+          }
+          const pedidas=contas.filter(([id])=>!sel.value||sel.value===id);
+          const dados=await Promise.allSettled(pedidas.map(async ([id])=>{
+            const r=await window.__waFetchAccount(id,"/api/ia/uso?dias="+periodo.value,{cache:"no-store"});
+            if(!r.ok)throw Error(r.status===403?"Seu perfil não tem acesso ao relatório de IA.":"Relatório indisponível para esta conta.");
+            return r.json();
+          }));
+          if(seq!==leitura)return;
+          const ok=dados.filter(d=>d.status==="fulfilled").map(d=>d.value),falhas=dados.length-ok.length;
+          if(!ok.length){status.textContent=dados[0]?.reason?.message||"Nenhuma conta disponível.";return;}
+          const linhas=ok.flatMap(d=>d.linhas),desde=ok.map(d=>d.desde).filter(Boolean).sort()[0];
+          const total=(campo)=>linhas.reduce((s,l)=>s+l[campo],0);
+          const chamadas=total("chamadas"),sucessos=total("sucessos"),medidas=total("com_tokens");
+          const aviso=falhas?` ${falhas} de ${dados.length} contas indisponíveis.`:"";
+          status.textContent=(desde?`Primeiro registro em ${new Date(desde+"T12:00:00").toLocaleDateString("pt-BR")}.`:"A coleta começa com as próximas chamadas de IA.")+aviso;
+          if(!chamadas){saida.textContent="Nenhuma chamada no período selecionado.";return;}
+          const kpis=[["Chamadas",numero.format(chamadas)],["Com resposta",numero.format(sucessos)],
+            ["Falhas",numero.format(chamadas-sucessos)],["Tokens informados",medidas?numero.format(total("entrada")+total("saida")):"—"]];
+          saida.innerHTML=`<div class="ia-uso-kpis">${kpis.map(([nome,valor])=>`<div><small>${nome}</small><strong>${valor}</strong></div>`).join("")}</div>
+            <div class="ia-uso-ranks">${ranking("Funções mais usadas",linhas,"recurso",ok[0].recursos)}${ranking("Provedores mais usados",linhas,"provedor",ok[0].provedores)}</div>
+            <p class="crmc-nota">${numero.format(medidas)} de ${numero.format(chamadas)} chamadas informaram tokens. Tentativas no provedor reserva entram na contagem.</p>`;
+        }catch(e){if(seq===leitura)status.textContent=e.message;}
+      }
+      card.addEventListener("toggle",()=>{if(card.open)carregar();});
+      periodo.onchange=sel.onchange=card.querySelector("[data-uso-atualizar]").onclick=carregar;
+    }
     function mostrar(id, clicou){
       const app = document.querySelector("#dlg2-corpo > .cfg-app"); if(!app || !id) return;
       app.dataset.atual = id; if(clicou && id !== "gestao"){ lsSet("painel.cfgArea", id); app.dataset.escolhido = id; }
       if(id !== "gestao") app.querySelectorAll("[data-cfg-gestao]").forEach(b => b.classList.remove("on"));
-      if(id === "integracoes"){ const sIA = app.querySelector(".ia-sec"); if(sIA && !sIA.dataset.pronto){ sIA.dataset.pronto = "1"; embutirIA(); } }
+      if(id === "integracoes"){ const sIA = app.querySelector(".ia-sec"); if(sIA && !sIA.dataset.pronto){ sIA.dataset.pronto = "1"; embutirIA(); }
+        montarUsoIA(app.querySelector('[data-pag="integracoes"]')); }
       app.querySelectorAll(".cfg-pag").forEach(p => p.hidden = p.dataset.pag !== id);
       app.querySelectorAll("[data-cfg-grupo]").forEach(b => { const on = b.dataset.cfgGrupo === id; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); });
       if(clicou){ const cx = document.querySelector("#dlg2 .caixa"); if(cx) cx.scrollTop = 0;
@@ -11421,7 +11488,7 @@ function avisarCRM(conta){
     botaoVoltar(crmModal.querySelector('header'), 'crm-voltar', fecharCrm);
     const mapaModal = document.createElement('section');
     mapaModal.id = 'mapas-modal'; mapaModal.setAttribute('aria-label', 'Mapa mental'); mapaModal.setAttribute('aria-hidden', 'true');
-    mapaModal.innerHTML = '<header><a class="pill" href="/mapas-mentais" target="_blank" rel="noopener">Abrir em nova aba</a></header><iframe title="Editor de mapas mentais"></iframe>';
+    mapaModal.innerHTML = '<header><strong>Mapa mental</strong><a class="pill" href="/mapas-mentais" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h7v7m0-7-9 9m7 0v6H5V6h6"/></svg>Abrir em nova aba</a></header><iframe title="Editor de mapas mentais"></iframe>';
     document.body.appendChild(mapaModal);
     let mapaAntes;
     const fecharMapas = () => {

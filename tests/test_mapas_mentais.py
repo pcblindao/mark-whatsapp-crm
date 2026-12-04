@@ -81,11 +81,31 @@ class TestMapasMentais(unittest.TestCase):
         self.mapa['nos'][1].update(estilos)
         self.mapa['nos'].append(dict(id='decisao', pai='centro', titulo='Qualificar',
                                      x=400, y=100, forma='losango', livre=True))
+        self.mapa['nos'].append(dict(id='retangulo', pai='centro', titulo='', x=500, y=100,
+                                     forma='quadrado', livre=True, largura=80, altura=40))
+        self.mapa['nos'][0]['rede'] = 'instagram'
+        self.mapa['ligacoes'][0].update(ladoA='cima', ladoB='baixo')
         novo = self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa))
         salvo = self.mapas.obter('dono', novo['id'])
         self.assertEqual(salvo['tracos'], [traco])
         self.assertEqual({k: salvo['nos'][1][k] for k in estilos}, estilos)
         self.assertEqual(salvo['nos'][2]['forma'], 'losango')
+        self.assertEqual(salvo['nos'][3]['titulo'], '')
+        self.assertEqual(salvo['nos'][3]['altura'], 40)
+        self.assertEqual(salvo['nos'][0]['rede'], 'instagram')
+        self.assertEqual(salvo['ligacoes'][0]['ladoA'], 'cima')
         traco['pontos'][1][0] = float('nan')
         with self.assertRaisesRegex(ValueError, 'Posição de desenho'):
             self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa, **novo))
+
+    def test_vinculo_crm_respeita_conta_dono_e_lixeira(self):
+        novo = self.mapas.alterar('p:1', dict(acao='salvar', mapa=self.mapa))
+        id_ = novo['id']
+        self.mapas.vincular('p:1', id_, 'principal', 'o1')
+        self.assertEqual(self.mapas.mapas_da_oportunidade('p:1', 'principal', 'o1')[0]['id'], id_)
+        self.assertEqual(self.mapas.mapas_da_oportunidade('p:2', 'principal', 'o1'), [])
+        self.assertEqual(self.mapas.mapas_da_oportunidade('p:1', 'secundaria', 'o1'), [])
+        with self.assertRaises(FileNotFoundError):
+            self.mapas.vincular('p:2', id_, 'principal', 'o2')
+        self.mapas.alterar('p:1', dict(acao='arquivar', **novo))
+        self.assertEqual(self.mapas.mapas_da_oportunidade('p:1', 'principal', 'o1'), [])

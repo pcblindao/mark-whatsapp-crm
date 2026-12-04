@@ -108,7 +108,7 @@ _r("/social/retorno", LIVRE, 0, 0)
 _r("/conversas-sociais /api/social", "conversas", 1, 2)
 _r("/api/automacoes /api/cadencias", "automacoes", 1, 2)
 _r("/api/campanhas", "campanhas", 1, 2)
-_r("/api/ia", "ia", 3, 3)
+_r("/api/ia /api/ia/uso", "ia", 3, 3)
 _r("/api/ia/sugerir /api/ia/resumir /api/ia/resumir-audios /api/ia/resumo-geral /api/ia/briefing /api/ia/corrigir "
    "/api/ia/transcrever-audio", "ia", 1, 1)
 _r("/api/ia/exportar-contexto /api/conhecimento /api/autonomia", "ia", 1, 2)

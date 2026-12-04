@@ -249,6 +249,8 @@ def chamar(g, instrucao, conteudo, imagens):
             raise Erro(f"erro no Claude ({e.status_code}); tente de novo", 502)
         except anthropic.APIConnectionError:
             raise Erro("sem conexão com o Claude (internet?)", 502)
+        if "_ia_uso_tokens" in g:
+            g["_ia_uso_tokens"](r)
         return "".join(b.text for b in r.content if getattr(b, "type", "") == "text").strip()
     if prov in ("openai", "qwen"):
         import openai
@@ -264,6 +266,8 @@ def chamar(g, instrucao, conteudo, imagens):
             raise Erro(f"erro {'no Qwen' if prov == 'qwen' else 'na OpenAI'} ({e.status_code}); o modelo escolhido pode não ler imagens", 502)
         except openai.APIConnectionError:
             raise Erro("sem conexão com a IA (internet?)", 502)
+        if "_ia_uso_tokens" in g:
+            g["_ia_uso_tokens"](r)
         return (r.choices[0].message.content or "").strip()
     return g["ia_chamar"](instrucao, conteudo, 1800)
 

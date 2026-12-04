@@ -223,6 +223,38 @@ function navegarEdicaoOportunidade(form){
     invalido=true;selecionar(painel.dataset.opPainel);queueMicrotask(()=>{invalido=false;});
   },true);
 }
+async function mapasDaOportunidade(form, oportunidade){
+  const painel=form.querySelector('#crm-mapas-vinculados');
+  if(!painel)return;
+  painel.textContent='Carregando mapas…';
+  try{
+    const rota='/api/mapas-mentais';
+    const [vinculados,todos]=await Promise.all([api(null,rota+'?oportunidade='+encodeURIComponent(oportunidade)),api(null,rota)]);
+    if(!painel.isConnected)return;
+    painel.replaceChildren();
+    const lista=document.createElement('div');lista.className='actions';
+    for(const mapa of vinculados.mapas){
+      const a=document.createElement('a');a.className='btn small';a.textContent=mapa.titulo+' ↗';
+      a.href='/mapas-mentais?mapa='+encodeURIComponent(mapa.id);a.target='_blank';a.rel='noopener';lista.append(a);
+    }
+    if(!lista.childElementCount)lista.textContent='Nenhum mapa vinculado.';
+    painel.append(lista);
+    const disponiveis=todos.mapas.filter(m=>!vinculados.mapas.some(v=>v.id===m.id));
+    if(!disponiveis.length)return;
+    const select=document.createElement('select'),acao=document.createElement('button'),status=document.createElement('p');
+    select.setAttribute('aria-label','Mapa para vincular');select.add(new Option('Escolha um mapa',''));
+    for(const mapa of disponiveis)select.add(new Option(mapa.titulo,mapa.id));
+    acao.type='button';acao.className='btn primary';acao.textContent='Vincular mapa';acao.disabled=true;
+    status.setAttribute('role','status');select.onchange=()=>{acao.disabled=!select.value;};
+    acao.onclick=async()=>{
+      acao.disabled=select.disabled=true;status.textContent='';
+      try{await api({acao:'vincular_crm',id:select.value,oportunidade},rota);await mapasDaOportunidade(form,oportunidade);}
+      catch(e){status.textContent=e.message;acao.disabled=select.disabled=false;}
+    };
+    const controles=document.createElement('div');controles.className='actions';
+    controles.append(select,acao);painel.append(controles,status);
+  }catch(e){painel.textContent=e.message;}
+}
 function openEditor(t,o={}){
   if(t==="produtos"&&o.id&&!o.tipo_item)o={...o,tipo_item:"product"};
   if(t==="propostas"&&!o.id){
@@ -250,6 +282,7 @@ function openEditor(t,o={}){
       <div class="crm-op-sub"><button type="button" class="btn small" data-ficha-vinculada>Ficha do cliente</button></div>`],
     ["oportunidade","Oportunidade",htmlCampos],
     ["notas","Anotações",campo("notas")],
+    ...(o.id?[["mapas","Mapas mentais",'<div class="wide" id="crm-mapas-vinculados">Carregando mapas…</div>']]:[]),
     ...(extras?[["campos","Campos personalizados",extras]]:[])
   ]:[];
   const secoes=opp?`<div class="crm-op-tabs" role="tablist" aria-label="Seções da oportunidade">
@@ -269,6 +302,7 @@ function openEditor(t,o={}){
   }
   const clienteInicial=opp?configurarContatoDaOportunidade(form):null;
   if(opp)navegarEdicaoOportunidade(form);
+  if(opp&&o.id)form.querySelector('#crm-aba-mapas').addEventListener('click',()=>mapasDaOportunidade(form,o.id));
   if(opp){
     if(form.elements.funil_id)form.elements.funil_id.onchange=()=>{
       const f=fnById(form.elements.funil_id.value),ab=f.etapas.find(x=>x.tipo==="aberta")||f.etapas[0];

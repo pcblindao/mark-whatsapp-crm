@@ -1,6 +1,7 @@
 """Mapas privados, com revisão para detectar edições simultâneas."""
 import base64
 import binascii
+import http.client
 import json
 import re
 import secrets
@@ -8,7 +9,7 @@ import sqlite3
 import threading
 import time
 import uuid
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -21,6 +22,12 @@ FORMAS = ('retangulo', 'quadrado', 'capsula', 'elipse', 'pontilhado', 'nota', 't
           'triangulo', 'losango', 'paralelogramo', 'trapezio', 'documento', 'cima', 'baixo', 'esquerda',
           'direita', 'pentagono', 'hexagono', 'octogono', 'estrela', 'nuvem', 'coracao', 'erro', 'visto')
 CORES_TINTA = ('#233331', '#d4364a', '#e47724', '#b87c00', '#16855d', '#3276bd', '#765bc3')
+FIGURAS_QUADRO = frozenset('instagram facebook whatsapp messenger tiktok youtube linkedin x telegram threads bluesky snapchat '
+                         'pinterest reddit discord twitch tumblr mastodon line wechat signal vk vimeo spotify kick flickr '
+                         'patreon deviantart bereal github openai claude anthropic googlegemini notebooklm deepseek grok '
+                         'perplexity mistralai qwen meta huggingface ollama midjourney runway openrouter poe githubcopilot '
+                         'elevenlabs lmstudio cursor replit lovable n8n langchain vendedores empresas gestor dono desenhoia '
+                         'agentesia sdr executivo closer marketing'.split())
 FONTES = ('sistema', 'arial', 'serifa', 'mono')
 SITUACOES = ('', 'pendente', 'andamento', 'concluido')
 IDENTIFICADOR = re.compile(r'[a-zA-Z0-9_-]{1,64}')
@@ -117,17 +124,27 @@ def validar_mapa(d):
             if url.scheme not in ('https', 'http') or not url.hostname or any(c.isspace() for c in link):
                 raise ValueError('Use um link de tópico começando com http:// ou https://.')
         largura = n.get('largura', 320 if forma == 'imagem' else 186)
-        if type(largura) is not int or not 120 <= largura <= 960:
+        altura = n.get('altura', 0)
+        if type(largura) is not int or not (120 if forma == 'imagem' else 48) <= largura <= 960:
             raise ValueError('Largura do item inválida.')
+        if type(altura) is not int or (altura != 0 and not 34 <= altura <= 960):
+            raise ValueError('Altura do item inválida.')
+        livre = pai is not None and n.get('livre') is True
+        rede = n.get('rede', '')
+        if not isinstance(rede, str) or (rede and rede not in FIGURAS_QUADRO):
+            raise ValueError('Ícone do quadro inválido.')
+        titulo_no = texto(n.get('titulo', ''), 160, 'O tópico')
+        if not titulo_no and not (livre and forma not in ('nota', 'texto', 'imagem', 'capsula', 'pontilhado')):
+            titulo_no = 'Tópico sem título'
         limpos[id_] = dict(id=id_, pai=pai, x=round(x, 1), y=round(y, 1), cor=cor, forma=forma, situacao=situacao, link=link,
                           fonte=fonte, tamanho=tamanho, alinhar=alinhar, negrito=n.get('negrito', True) is True,
                           italico=n.get('italico') is True,
-                          titulo=texto(n.get('titulo', ''), 160, 'O tópico') or 'Tópico sem título',
+                          titulo=titulo_no, rede=rede,
                           nota=texto(n.get('nota', ''), 3000, 'A nota'),
                           icone=texto(n.get('icone', ''), 12, 'O ícone'),
                           imagem=imagem(n.get('imagem', '')),
-                          fechado=n.get('fechado') is True, livre=pai is not None and n.get('livre') is True,
-                          largura=largura, alt=texto(n.get('alt', ''), 250, 'O texto alternativo'),
+                          fechado=n.get('fechado') is True, livre=livre,
+                          largura=largura, altura=altura, alt=texto(n.get('alt', ''), 250, 'O texto alternativo'),
                           travado=n.get('travado') is True, preencher=n.get('preencher') is True)
     raizes = [n['id'] for n in limpos.values() if n['pai'] is None]
     if len(raizes) != 1:
@@ -151,7 +168,14 @@ def validar_mapa(d):
         if chave in unicas:
             continue
         unicas.add(chave)
-        extras.append(dict(a=a, b=b, rotulo=texto(l.get('rotulo', ''), 80, 'O rótulo')))
+        conexao = dict(a=a, b=b, rotulo=texto(l.get('rotulo', ''), 80, 'O rótulo'))
+        for campo in ('ladoA', 'ladoB'):
+            lado = l.get(campo, '')
+            if lado:
+                if lado not in ('cima', 'direita', 'baixo', 'esquerda'):
+                    raise ValueError('Ponto de conexão inválido.')
+                conexao[campo] = lado
+        extras.append(conexao)
     return dict(titulo=titulo, nos=list(limpos.values()), ligacoes=extras,
                 tracos=validar_tracos(d.get('tracos', [])))
 
@@ -166,7 +190,8 @@ def gerar_com_ia(g, descricao):
                  'Se for um funil de vendas, organize os ramos na ordem das etapas e inclua critérios de passagem, '
                  'ações e indicadores pertinentes. Não crie links, código ou ações externas.')
     try:
-        bruto = g['ia_chamar'](instrucao, json.dumps({'pedido': descricao}, ensure_ascii=False), 3500)
+        with g.get('_ia_uso_recurso', nullcontext)('mapas'):
+            bruto = g['ia_chamar'](instrucao, json.dumps({'pedido': descricao}, ensure_ascii=False), 3500)
         arvore = g['_briefing_json'](bruto)
     except Exception:
         raise ValueError('A IA não retornou um mapa. Confira se uma integração de IA está conectada no painel.') from None
@@ -203,6 +228,9 @@ class MapasMentais:
             c.execute('CREATE INDEX IF NOT EXISTS mapas_dono ON mapas(dono, lixeira, atualizado)')
             c.execute('''CREATE TABLE IF NOT EXISTS mapas_links (
                 mapa_id TEXT PRIMARY KEY, token TEXT UNIQUE NOT NULL)''')
+            c.execute('''CREATE TABLE IF NOT EXISTS mapas_crm (
+                mapa_id TEXT PRIMARY KEY, conta TEXT NOT NULL, oportunidade_id TEXT NOT NULL)''')
+            c.execute('CREATE INDEX IF NOT EXISTS mapas_crm_oportunidade ON mapas_crm(conta, oportunidade_id)')
 
     @contextmanager
     def db(self):
@@ -228,6 +256,31 @@ class MapasMentais:
             link = c.execute('SELECT token FROM mapas_links WHERE mapa_id=?', (id_,)).fetchone()
             return dict(json.loads(row['conteudo']), id=row['id'], revisao=row['revisao'],
                         lixeira=bool(row['lixeira']), partilha=link['token'] if link else '')
+
+    def vinculo(self, dono, id_, conta):
+        with self.db() as c:
+            self._obter(c, dono, id_)
+            row = c.execute('SELECT conta,oportunidade_id FROM mapas_crm WHERE mapa_id=?', (id_,)).fetchone()
+            return row['oportunidade_id'] if row and row['conta'] == conta else ''
+
+    def mapas_da_oportunidade(self, dono, conta, oportunidade):
+        with self.db() as c:
+            return [dict(r) for r in c.execute('''SELECT m.id,m.titulo FROM mapas m JOIN mapas_crm v ON m.id=v.mapa_id
+                WHERE m.dono=? AND m.lixeira=0 AND v.conta=? AND v.oportunidade_id=? ORDER BY m.titulo COLLATE NOCASE''',
+                (dono, conta, oportunidade))]
+
+    def vincular(self, dono, id_, conta, oportunidade):
+        with self.db() as c:
+            c.execute('BEGIN IMMEDIATE')
+            row = self._obter(c, dono, id_)
+            if row['lixeira']:
+                raise ValueError('Restaure o mapa antes de vincular.')
+            if oportunidade:
+                c.execute('''INSERT INTO mapas_crm(mapa_id,conta,oportunidade_id) VALUES(?,?,?)
+                    ON CONFLICT(mapa_id) DO UPDATE SET conta=excluded.conta,oportunidade_id=excluded.oportunidade_id''',
+                    (id_, conta, oportunidade))
+            else:
+                c.execute('DELETE FROM mapas_crm WHERE mapa_id=? AND conta=?', (id_, conta))
 
     def abrir_partilha(self, token):
         with self.db() as c:
@@ -270,6 +323,7 @@ class MapasMentais:
                     if not row['lixeira']:
                         raise ValueError('Envie o mapa à lixeira antes de excluir definitivamente.')
                     c.execute('DELETE FROM mapas_links WHERE mapa_id=?', (id_,))
+                    c.execute('DELETE FROM mapas_crm WHERE mapa_id=?', (id_,))
                     c.execute('DELETE FROM mapas WHERE id=? AND dono=?', (id_, dono))
                     return dict(id=id_)
             if acao == 'salvar':
@@ -304,6 +358,33 @@ def instalar(Handler, g):
             raise PermissionError('Entre no painel para abrir seus mapas.')
         return 'dono' if q['tipo'] == 'dono' else 'p:' + str(q['pessoa']['id'])
 
+    def oportunidades(req, conta, exige_edicao=False):
+        pessoa = req._ac_quem
+        acessos = g.get('_acessos_mod')
+        if exige_edicao and pessoa['tipo'] != 'dono' and not pessoa.get('gestor') and acessos.nivel(pessoa, 'crm') < 2:
+            raise PermissionError('Seu perfil só pode consultar oportunidades.')
+        if conta == g['CONTA_ID']:
+            dados_crm = g['_crm_domain'].listar()
+        else:
+            destino = g.get('PAINEL_ACCOUNT_BACKENDS', {}).get(conta)
+            if not destino:
+                raise FileNotFoundError('Conta de WhatsApp não encontrada.')
+            url = urlsplit(destino)
+            if url.scheme != 'http' or url.hostname not in ('127.0.0.1', '::1', 'localhost'):
+                raise ValueError('Conta de WhatsApp inválida.')
+            with closing(http.client.HTTPConnection(url.hostname, url.port, timeout=5)) as conexao:
+                conexao.request('GET', '/api/crm', headers={'X-WhatsApp-Account-ID': conta})
+                resposta = conexao.getresponse()
+                if resposta.status != 200:
+                    raise OSError('CRM da conta indisponível.')
+                dados_crm = json.load(resposta)
+            if acessos and acessos._proprio(pessoa):
+                nome = acessos._meu_nome(pessoa)
+                clientes = {c['id'] for c in dados_crm['clientes'] if str(c.get('responsavel', '')).strip().casefold() == nome}
+                dados_crm['oportunidades'] = [o for o in dados_crm['oportunidades']
+                                             if o.get('cliente_id') in clientes or str(o.get('responsavel', '')).strip().casefold() == nome]
+        return [{'id': o['id'], 'titulo': o['titulo'], 'arquivado': bool(o.get('arquivado'))} for o in dados_crm['oportunidades']]
+
     def erro(req, e):
         if isinstance(e, FileNotFoundError):
             status, msg = 404, str(e)
@@ -330,6 +411,17 @@ def instalar(Handler, g):
                 html = html.replace('__WA_ACCOUNT_ID__', g['CONTA_ID'])
                 return req.enviar(200, html, 'text/html; charset=utf-8', {'Content-Security-Policy': g['csp_com_scripts'](html)})
             q = parse_qs(url.query)
+            conta = req.headers.get('X-WhatsApp-Account-ID') or g['CONTA_ID']
+            if 'oportunidade' in q:
+                op = q['oportunidade'][0]
+                if not any(o['id'] == op for o in oportunidades(req, conta)):
+                    raise FileNotFoundError('Oportunidade não encontrada.')
+                return req.json({'success': True, 'mapas': mapas.mapas_da_oportunidade(chave, conta, op)})
+            if 'oportunidades' in q:
+                id_ = q.get('mapa', [''])[0]
+                atual = mapas.vinculo(chave, id_, conta)
+                lista = [o for o in oportunidades(req, conta) if not o['arquivado'] or o['id'] == atual]
+                return req.json({'success': True, 'oportunidades': lista, 'vinculo': atual if any(o['id'] == atual for o in lista) else ''})
             if 'partilha' in q:
                 return req.json({'success': True, 'mapa': mapas.abrir_partilha(q['partilha'][0])})
             if 'id' in q:
@@ -352,6 +444,14 @@ def instalar(Handler, g):
             if not isinstance(d, dict):
                 raise ValueError('Mapa inválido.')
             chave = dono(req)
+            if d.get('acao') == 'vincular_crm':
+                conta = req.headers.get('X-WhatsApp-Account-ID') or g['CONTA_ID']
+                id_, op = texto(d.get('id'), 64, 'O mapa'), texto(d.get('oportunidade'), 64, 'A oportunidade')
+                lista = oportunidades(req, conta, exige_edicao=True)
+                if op and not any(o['id'] == op and not o['arquivado'] for o in lista):
+                    raise FileNotFoundError('Oportunidade ativa não encontrada.')
+                mapas.vincular(chave, id_, conta, op)
+                return req.json({'success': True})
             if d.get('acao') == 'gerar_ia':
                 if chave != 'dono' and g['_acessos_mod'].nivel(req._ac_quem, 'ia') < 1:
                     raise PermissionError('Seu perfil não tem acesso à IA do painel.')
