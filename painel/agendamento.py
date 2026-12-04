@@ -239,6 +239,8 @@ class Agendamento:
             cal = str(d.get("calendar_id") or "primary").strip() or "primary"
             if not cid or not csec:
                 raise ValueError("Informe Client ID e Client Secret do Google.")
+            if not cid.endswith(".apps.googleusercontent.com"):
+                raise ValueError("O Client ID deve terminar com .apps.googleusercontent.com (criado no Google Cloud Console, não é o seu e-mail Gmail).")
             self._save_google_cfg(client_id=cid, client_secret=csec, calendar_id=cal)
             redirect_uri = base_url.rstrip("/") + "/api/agendamento/google/callback"
             auth_url = "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode({

@@ -11383,8 +11383,8 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       const redir = location.origin + '/api/agendamento/google/callback';
       abrirDlg2('Integração Google Agenda', '<form id="ag-g-form" style="display:flex;flex-direction:column;gap:10px">' +
         '<p style="margin:0;font-size:13px;color:var(--sub)">No Google Cloud Console, crie um ID do cliente OAuth 2.0 (Aplicativo da Web) e adicione esta URL de redirecionamento:<br><code>' + esc(redir) + '</code></p>' +
-        '<label>Client ID<input id="ag-g-cid" required style="width:100%"></label>' +
-        '<label>Client Secret<input id="ag-g-csec" required type="password" style="width:100%"></label>' +
+        '<label>Client ID (do Google Cloud Console)<input id="ag-g-cid" required placeholder="123456789-xxxx.apps.googleusercontent.com" style="width:100%"></label>' +
+        '<label>Client Secret<input id="ag-g-csec" required type="password" placeholder="GOCSPX-..." style="width:100%"></label>' +
         '<button type="submit" class="pill" style="background:var(--verde);color:#fff;border-color:var(--verde)">Salvar e conectar Google Agenda</button></form>', 'Fechar', fecharDlg2);
       document.getElementById('ag-g-form').onsubmit = async ev => {
         ev.preventDefault();
