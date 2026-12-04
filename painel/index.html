@@ -11295,45 +11295,157 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     }
     const abaAgendaContato = document.getElementById('aba-agenda-contato');
     let agDados = null, agSel = 'todas';
+    // [agenda-form] formulário de nova reunião: escolha de contato, data/hora clara e opções em botões
+    if(!document.getElementById('agf-css')){
+      const s2 = document.createElement('style'); s2.id = 'agf-css';
+      s2.textContent = '.agf-fundo{position:fixed;inset:0;z-index:90;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;padding:16px}' +
+        '.agf{width:min(560px,100%);max-height:92vh;display:flex;flex-direction:column;background:var(--painel,#fff);color:inherit;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.3);overflow:hidden}' +
+        '.agf-cab{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 4px}.agf-cab h3{margin:0;font-size:18px}' +
+        '.agf-x{border:0;background:transparent;font-size:22px;line-height:1;width:34px;height:34px;border-radius:50%;cursor:pointer;color:var(--sub)}.agf-x:hover{background:rgba(0,0,0,.07)}' +
+        '.agf-corpo{padding:8px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px}' +
+        '.agf-tit{width:100%;border:0;border-bottom:2px solid var(--borda);font-size:21px;padding:8px 2px;background:transparent;color:inherit;outline:none}.agf-tit:focus{border-bottom-color:var(--verde)}' +
+        '.agf-lin{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start}.agf-ic{font-size:17px;line-height:38px;text-align:center}' +
+        '.agf-lin label{display:block;font-size:12px;color:var(--sub);margin-bottom:4px}' +
+        '.agf input:not([type=checkbox]):not(.agf-tit),.agf select,.agf textarea{width:100%;box-sizing:border-box;border:1px solid var(--borda);border-radius:10px;padding:9px 11px;font:inherit;background:var(--fundo-conv,#fff);color:inherit}' +
+        '.agf input:focus,.agf select:focus,.agf textarea:focus{outline:2px solid color-mix(in srgb,var(--verde) 35%,transparent);border-color:var(--verde)}' +
+        '.agf-quando{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}' +
+        '.agf-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.agf-chips button{border:1px solid var(--borda);background:transparent;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:inherit}' +
+        '.agf-chips button[aria-pressed=true]{background:var(--verde);border-color:var(--verde);color:#fff}' +
+        '.agf-fim{font-size:12px;color:var(--sub);margin-top:6px}' +
+        '.agf-busca{position:relative}.agf-res{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:2;background:var(--painel,#fff);border:1px solid var(--borda);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.15);max-height:240px;overflow:auto;display:none}' +
+        '.agf-res button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;padding:8px 12px;text-align:left;cursor:pointer;font:inherit;color:inherit}.agf-res button:hover,.agf-res button.on{background:rgba(0,0,0,.05)}' +
+        '.agf-res small,.agf-sel small{display:block;color:var(--sub);font-size:12px}.agf-res .vazio{padding:10px 12px;color:var(--sub);font-size:13px}' +
+        '.agf-av{flex:none;width:32px;height:32px;border-radius:50%;background:var(--verde);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}' +
+        '.agf-sel{display:flex;align-items:center;gap:10px;border:1px solid var(--borda);border-radius:12px;padding:8px 10px}.agf-sel>div{flex:1;min-width:0}.agf-sel button{border:0;background:transparent;cursor:pointer;color:var(--sub);font-size:13px}' +
+        '.agf-conv{display:flex;align-items:center;gap:8px;font-size:14px}.agf-dica{font-size:12px;color:var(--sub);margin-top:4px}' +
+        '.agf-rod{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--borda)}.agf-err{flex:1;color:#b42318;font-size:13px;margin:0}';
+      document.head.appendChild(s2);
+    }
     const abrirFormReuniao = async (pref = {}) => {
-      const amanha = new Date(Date.now() + 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
       if(!agDados){ try { agDados = await get('/api/agendamento'); } catch {} }
       const editaveis = (agDados?.agendas || []).filter(a => a.nivel === 'editar');
       const padrao = (agSel !== 'todas' && editaveis.some(a => a.id === agSel)) ? agSel : (agDados?.eu || '');
-      const selAgenda = editaveis.length > 1 ? '<label>Agenda<select id="ag-agenda" style="width:100%">' + editaveis.map(a =>
-        '<option value="' + esc(a.id) + '"' + (a.id === padrao ? ' selected' : '') + '>' + esc(a.minha ? a.nome + ' (minha)' : a.nome) + (a.conectado ? '' : ' · sem Google') + '</option>').join('') + '</select></label>' : '';
-      abrirDlg2('Agendar reunião', '<form id="ag-form" style="display:flex;flex-direction:column;gap:10px">' + selAgenda +
-        '<label>Título<input id="ag-tit" required value="' + esc(pref.titulo || (pref.nome ? 'Reunião com ' + pref.nome : '')) + '" placeholder="Ex.: Alinhamento comercial" style="width:100%"></label>' +
-        '<label>E-mail do convidado (Google Agenda)<input id="ag-email" type="email" value="' + esc(pref.email || '') + '" placeholder="cliente@email.com" style="width:100%"></label>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Data e hora<input id="ag-inicio" type="datetime-local" required value="' + esc(pref.inicio || amanha) + '" style="width:100%"></label><label>Duração (min)<input id="ag-dur" type="number" min="5" max="480" value="30" style="width:100%"></label></div>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Lembrete automático<select id="ag-lemb" style="width:100%"><option value="60">1 hora antes</option><option value="30" selected>30 min antes</option><option value="15">15 min antes</option><option value="0">Sem lembrete</option></select></label><label>Link da reunião (opcional)<input id="ag-link" placeholder="Automático se Google Meet conectado" style="width:100%"></label></div>' +
-        '<label>Observações<textarea id="ag-obs" rows="2" style="width:100%"></textarea></label>' +
-        (pref.jid ? '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="ag-conv" checked> Enviar convite agora no WhatsApp</label>' : '') +
-        '<button type="submit" class="pill" id="ag-salvar" style="background:var(--verde);color:#fff;border-color:var(--verde)">Confirmar agendamento</button><p id="ag-err" role="status"></p></form>', 'Fechar', fecharDlg2);
-      document.getElementById('ag-form').onsubmit = async ev => {
+      const agendaDe = id => (agDados?.agendas || []).find(a => a.id === id) || {};
+      // horário inicial: o escolhido no calendário, ou a próxima meia hora cheia
+      let ini;
+      if(pref.inicio){ ini = new Date(pref.inicio); }
+      if(!ini || isNaN(ini)){ ini = new Date(); ini.setSeconds(0, 0); ini.setMinutes(ini.getMinutes() < 30 ? 30 : 60); }
+      const p2 = n => String(n).padStart(2, '0');
+      const dataIni = ini.getFullYear() + '-' + p2(ini.getMonth() + 1) + '-' + p2(ini.getDate()), horaIni = p2(ini.getHours()) + ':' + p2(ini.getMinutes());
+      let contato = pref.jid ? {jid: pref.jid, nome: pref.nome || '', tel: String(pref.jid).split('@')[0], email: pref.email || ''} : null;
+      let dur = 30, lemb = 30;
+      const chips = (nome, ops, atual) => '<div class="agf-chips" data-grupo="' + nome + '">' + ops.map(([v, t]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (v === atual) + '">' + t + '</button>').join('') + '</div>';
+      const fundo = document.createElement('div'); fundo.className = 'agf-fundo';
+      fundo.innerHTML = '<form class="agf" role="dialog" aria-modal="true" aria-labelledby="agf-h" novalidate>' +
+        '<div class="agf-cab"><h3 id="agf-h">Nova reunião</h3><button type="button" class="agf-x" data-sair aria-label="Fechar">×</button></div>' +
+        '<div class="agf-corpo">' +
+          '<input class="agf-tit" id="agf-tit" placeholder="Adicionar título" aria-label="Título da reunião" value="' + esc(pref.titulo || (contato?.nome ? 'Reunião com ' + contato.nome : '')) + '">' +
+          '<div class="agf-lin"><span class="agf-ic">👤</span><div><label for="agf-q">Com quem</label><div id="agf-contato"></div></div></div>' +
+          '<div class="agf-lin"><span class="agf-ic">🗓️</span><div><label>Quando</label><div class="agf-quando"><input type="date" id="agf-data" value="' + dataIni + '" aria-label="Data"><input type="time" id="agf-hora" step="900" value="' + horaIni + '" aria-label="Horário"></div>' +
+            chips('dur', [[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1h30'], [120, '2 h']], dur) + '<div class="agf-fim" id="agf-fim"></div></div></div>' +
+          (editaveis.length > 1 ? '<div class="agf-lin"><span class="agf-ic">📒</span><div><label for="agf-agenda">Agenda</label><select id="agf-agenda">' + editaveis.map(a =>
+            '<option value="' + esc(a.id) + '"' + (a.id === padrao ? ' selected' : '') + '>' + esc(a.minha ? 'Minha agenda' : a.nome) + (a.email ? ' · ' + esc(a.email) : (a.conectado ? '' : ' · sem Google')) + '</option>').join('') + '</select></div></div>' : '') +
+          '<div class="agf-lin"><span class="agf-ic">✉️</span><div><label for="agf-email">E-mail do convidado</label><input type="email" id="agf-email" placeholder="Opcional: recebe o convite do Google Agenda" value="' + esc(contato?.email || pref.email || '') + '"></div></div>' +
+          '<div class="agf-lin"><span class="agf-ic">🎥</span><div><label for="agf-link">Link da reunião</label><input id="agf-link" placeholder="" ><div class="agf-dica" id="agf-link-dica"></div></div></div>' +
+          '<div class="agf-lin"><span class="agf-ic">🔔</span><div><label>Lembrete no WhatsApp do contato</label>' + chips('lemb', [[0, 'Sem lembrete'], [15, '15 min antes'], [30, '30 min antes'], [60, '1 h antes'], [1440, '1 dia antes']], lemb) + '</div></div>' +
+          '<div class="agf-lin"><span class="agf-ic">📝</span><div><label for="agf-obs">Observações</label><textarea id="agf-obs" rows="2" placeholder="Pauta, endereço ou detalhes"></textarea></div></div>' +
+          '<div class="agf-lin"><span></span><label class="agf-conv" id="agf-conv-l"><input type="checkbox" id="agf-conv"> Avisar o contato no WhatsApp agora (data, horário e link da reunião)</label></div>' +
+        '</div>' +
+        '<div class="agf-rod"><p class="agf-err" id="agf-err" role="alert"></p><button type="button" class="pill" data-sair>Cancelar</button><button type="submit" class="pill" id="agf-ok" style="background:var(--verde);color:#fff;border-color:var(--verde)">Agendar</button></div>' +
+      '</form>';
+      document.body.appendChild(fundo);
+      const $f = sel => fundo.querySelector(sel);
+      const fechar = () => { fundo.remove(); document.removeEventListener('keydown', tecla, true); };
+      const tecla = e => { if(e.key === 'Escape' && !fundo.querySelector('.agf-res[style*="block"]')){ e.stopPropagation(); fechar(); } };
+      document.addEventListener('keydown', tecla, true);
+      fundo.addEventListener('click', e => { if(e.target === fundo || e.target.closest('[data-sair]')) fechar(); });
+      // fim da reunião e link conforme a agenda escolhida
+      const atualizar = () => {
+        const d0 = new Date($f('#agf-data').value + 'T' + ($f('#agf-hora').value || '00:00'));
+        if(!isNaN(d0)){ const d1 = new Date(d0.getTime() + dur * 60000);
+          $f('#agf-fim').textContent = d0.toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'}) + ', das ' + p2(d0.getHours()) + ':' + p2(d0.getMinutes()) + ' às ' + p2(d1.getHours()) + ':' + p2(d1.getMinutes()); }
+        const ag = agendaDe($f('#agf-agenda')?.value || padrao);
+        $f('#agf-link').placeholder = ag.conectado ? 'Deixe vazio para criar um Google Meet automático' : 'Cole o link (Meet, Zoom, Teams…)';
+        $f('#agf-link-dica').textContent = ag.conectado ? '✓ Entra no Google Agenda' + (ag.email ? ' de ' + ag.email : '') + ' com link do Meet.' : 'Esta agenda não está conectada ao Google: o link não é gerado automaticamente.';
+      };
+      fundo.querySelectorAll('.agf-chips').forEach(g => g.onclick = e => { const b = e.target.closest('[data-v]'); if(!b) return;
+        g.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        if(g.dataset.grupo === 'dur') dur = +b.dataset.v; else lemb = +b.dataset.v; atualizar(); });
+      ['#agf-data', '#agf-hora', '#agf-agenda'].forEach(s => { const el = $f(s); if(el) el.onchange = atualizar; });
+      // ---- escolher contato ----
+      const dig = v => String(v || '').replace(/\D/g, '');
+      const telFmt = t => { t = dig(t); if(t.startsWith('55') && t.length >= 12) t = t.slice(2); return t.length === 11 ? '(' + t.slice(0, 2) + ') ' + t.slice(2, 7) + '-' + t.slice(7) : t.length === 10 ? '(' + t.slice(0, 2) + ') ' + t.slice(2, 6) + '-' + t.slice(6) : t; };
+      const inicial = n => (String(n || '?').trim()[0] || '?').toUpperCase();
+      const pintarContato = () => {
+        const box = $f('#agf-contato');
+        if(contato){
+          box.innerHTML = '<div class="agf-sel"><span class="agf-av">' + esc(inicial(contato.nome)) + '</span><div><b>' + esc(contato.nome || telFmt(contato.tel)) + '</b><small>' + esc(telFmt(contato.tel)) + (contato.email ? ' · ' + esc(contato.email) : '') + '</small></div><button type="button" id="agf-trocar">Trocar</button></div>';
+          $f('#agf-trocar').onclick = () => { contato = null; pintarContato(); $f('#agf-q').focus(); };
+          $f('#agf-conv').disabled = false; $f('#agf-conv').checked = true; $f('#agf-conv-l').style.opacity = '1';
+          const tit = $f('#agf-tit'); if(!tit.value.trim() || /^Reunião com /.test(tit.value)) tit.value = 'Reunião com ' + (contato.nome || telFmt(contato.tel));
+          if(contato.email && !$f('#agf-email').value.trim()) $f('#agf-email').value = contato.email;
+        } else {
+          box.innerHTML = '<div class="agf-busca"><input type="search" id="agf-q" placeholder="Buscar contato por nome ou telefone" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="agf-res"><div class="agf-res" id="agf-res" role="listbox"></div></div>';
+          $f('#agf-conv').checked = false; $f('#agf-conv').disabled = true; $f('#agf-conv-l').style.opacity = '.5';
+          ligarBusca();
+        }
+      };
+      let linhas = [], seq = 0, tt = 0, ativo = -1;
+      const ligarBusca = () => {
+        const inp = $f('#agf-q'), res = $f('#agf-res');
+        const mostrar = on => { res.style.display = on ? 'block' : 'none'; inp.setAttribute('aria-expanded', String(on)); };
+        const pintar = extra => {
+          const b = normTxt(inp.value), vistos = new Set(); linhas = [];
+          const doChat = (st.chats || []).filter(c => c.tipo === 'individual' || /@s\.whatsapp\.net$/.test(c.jid))
+            .filter(c => !b || normTxt(c.nome || '').includes(b) || (dig(inp.value) && dig(c.jid).includes(dig(inp.value))))
+            .slice(0, 30).map(c => ({nome: c.nome || '', jid: c.jid, tel: dig(String(c.jid).split('@')[0]), email: ''}));
+          for(const c of [...(extra || []), ...doChat]){ const k = c.jid; if(!k || vistos.has(k)) continue; vistos.add(k); linhas.push(c); }
+          ativo = -1;
+          res.innerHTML = linhas.slice(0, 40).map((c, i) => '<button type="button" role="option" data-i="' + i + '"><span class="agf-av">' + esc(inicial(c.nome)) + '</span><span><b>' + esc(c.nome || telFmt(c.tel)) + '</b><small>' + esc(telFmt(c.tel)) + (c.email ? ' · ' + esc(c.email) : '') + '</small></span></button>').join('') || '<div class="vazio">Nenhum contato encontrado</div>';
+          mostrar(true);
+        };
+        const buscarAgenda = async () => { const s0 = ++seq;
+          try { const r = await get('/api/contatos?' + new URLSearchParams({q: inp.value.trim(), origem: 'todos', pagina: 1})); if(s0 !== seq || !inp.isConnected) return;
+            pintar((r.contatos || []).map(c => { const t = dig(c.telefone), j = c.wa_jid || c.chat_jid || (t.length >= 10 ? (t.length <= 11 ? '55' + t : t) + '@s.whatsapp.net' : '');
+              return {nome: c.nome || '', jid: j, tel: t || dig(String(j).split('@')[0]), email: c.email || ''}; }).filter(c => c.jid)); } catch {} };
+        inp.oninput = () => { pintar(); clearTimeout(tt); tt = setTimeout(buscarAgenda, 250); };
+        inp.onfocus = () => { pintar(); buscarAgenda(); };
+        inp.onkeydown = e => {
+          const bts = [...res.querySelectorAll('[data-i]')]; if(!bts.length) return;
+          if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){ e.preventDefault(); ativo = (ativo + (e.key === 'ArrowDown' ? 1 : -1) + bts.length) % bts.length; bts.forEach((x, i) => x.classList.toggle('on', i === ativo)); bts[ativo].scrollIntoView({block: 'nearest'}); }
+          else if(e.key === 'Enter'){ e.preventDefault(); (bts[ativo] || bts[0]).click(); }
+          else if(e.key === 'Escape'){ e.stopPropagation(); mostrar(false); }
+        };
+        res.onclick = e => { const b = e.target.closest('[data-i]'); if(!b) return; contato = linhas[+b.dataset.i]; pintarContato(); };
+        inp.onblur = () => setTimeout(() => { if(inp.isConnected) mostrar(false); }, 180);
+      };
+      pintarContato();
+      if(contato) $f('#agf-conv').checked = true;
+      atualizar();
+      (contato ? $f('#agf-tit') : $f('#agf-q') || $f('#agf-tit')).focus();
+      // ---- salvar ----
+      $f('.agf').onsubmit = async ev => {
         ev.preventDefault();
-        const btn = document.getElementById('ag-salvar'), errEl = document.getElementById('ag-err');
-        btn.disabled = true; errEl.textContent = '';
+        const btn = $f('#agf-ok'), errEl = $f('#agf-err'); errEl.textContent = '';
+        const titulo = $f('#agf-tit').value.trim(), data = $f('#agf-data').value, hora = $f('#agf-hora').value, email = $f('#agf-email').value.trim();
+        if(!titulo){ errEl.textContent = 'Dê um título para a reunião.'; $f('#agf-tit').focus(); return; }
+        if(!data || !hora){ errEl.textContent = 'Escolha a data e o horário.'; return; }
+        if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ errEl.textContent = 'Confira o e-mail do convidado.'; $f('#agf-email').focus(); return; }
+        btn.disabled = true; btn.textContent = 'Agendando…';
         try {
           await post('/api/agendamento', {
             action: 'criar',
-            agenda: document.getElementById('ag-agenda')?.value || padrao || undefined,
-            titulo: document.getElementById('ag-tit').value.trim(),
-            jid: pref.jid || '',
-            contato_nome: pref.nome || '',
-            email_convidado: document.getElementById('ag-email').value.trim(),
-            inicio_iso: document.getElementById('ag-inicio').value,
-            duracao_min: Number(document.getElementById('ag-dur').value || 30),
-            lembrete_min: Number(document.getElementById('ag-lemb').value || 30),
-            link_reuniao: document.getElementById('ag-link').value.trim(),
-            observacoes: document.getElementById('ag-obs').value.trim(),
-            enviar_convite: !!(document.getElementById('ag-conv') && document.getElementById('ag-conv').checked)
+            agenda: $f('#agf-agenda')?.value || padrao || undefined,
+            titulo, jid: contato?.jid || '', contato_nome: contato ? (contato.nome || telFmt(contato.tel)) : '',
+            email_convidado: email, inicio_iso: data + 'T' + hora, duracao_min: dur, lembrete_min: lemb,
+            link_reuniao: $f('#agf-link').value.trim(), observacoes: $f('#agf-obs').value.trim(),
+            enviar_convite: !!(contato && $f('#agf-conv').checked)
           });
           toast('Reunião agendada!');
-          try { const dtNova = new Date(document.getElementById('ag-inicio').value); if(!isNaN(dtNova)) agRef = dtNova; } catch {}
-          fecharDlg2();
+          try { const dtNova = new Date(data + 'T' + hora); if(!isNaN(dtNova)) agRef = dtNova; } catch {}
+          fechar();
           if(agendaModal && agendaModal.classList.contains('on')) carregarAgenda();
-        } catch(ex) { errEl.textContent = ex.message; btn.disabled = false; }
+        } catch(ex) { errEl.textContent = ex.message; btn.disabled = false; btn.textContent = 'Agendar'; }
       };
     };
     if(abaAgendaContato){
