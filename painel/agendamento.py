@@ -8,6 +8,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlparse
 
@@ -23,10 +24,11 @@ class Agendamento:
         self._init_db()
         self._start_reminder_loop()
 
+    @contextmanager
     def _db(self):
-        conn = sqlite3.connect(self.db_path, timeout=15)
-        conn.row_factory = sqlite3.Row
-        return conn
+        with closing(sqlite3.connect(self.db_path, timeout=15)) as conn, conn:
+            conn.row_factory = sqlite3.Row
+            yield conn
 
     def _init_db(self):
         with self._lock, self._db() as c:
@@ -320,19 +322,31 @@ class Agendamento:
             inicio = str(d.get("inicio_iso") or "").strip()
             if not titulo or not inicio:
                 raise ValueError("Informe título e data/hora da reunião.")
+            try:
+                if len(inicio) < 16:
+                    raise ValueError
+                inicio = datetime.fromisoformat(inicio).isoformat()
+            except ValueError:
+                raise ValueError("Confira a data e o horário da reunião.") from None
+            link = str(d.get("link_reuniao") or "").strip()
+            if link:
+                parsed = urlparse(link)
+                if len(link) > 500 or parsed.scheme not in ("http", "https") or not parsed.hostname or any(ch.isspace() for ch in link):
+                    raise ValueError("Informe um link de reunião válido começando com http:// ou https://.")
+            jid = str(d.get("jid") or "").strip()
             rid = uuid.uuid4().hex[:16]
             r = {
                 "id": rid,
                 "titulo": titulo[:200],
-                "jid": str(d.get("jid") or "").strip(),
+                "jid": jid,
                 "contato_nome": str(d.get("contato_nome") or "").strip()[:160],
                 "email_convidado": str(d.get("email_convidado") or "").strip()[:160],
                 "inicio_iso": inicio,
                 "duracao_min": max(5, min(480, int(d.get("duracao_min") or 30))),
-                "link_reuniao": str(d.get("link_reuniao") or "").strip()[:500],
+                "link_reuniao": link,
                 "observacoes": str(d.get("observacoes") or "").strip()[:2000],
                 "status": "agendada",
-                "lembrete_min": max(0, min(1440, int(d.get("lembrete_min") if d.get("lembrete_min") is not None else 30))),
+                "lembrete_min": max(0, min(1440, int(d.get("lembrete_min") if d.get("lembrete_min") is not None else 30))) if jid else 0,
                 "lembrete_enviado": 0,
                 "convite_enviado": 0,
                 "google_event_id": "",
@@ -470,27 +484,27 @@ class Agendamento:
         self._salvar_conta(owner, **updates)
         self._fetch_connected_email(owner)
 
+    def _enviar_lembretes_pendentes(self, agora):
+        with self._lock, self._db() as c:
+            rows = [dict(r) for r in c.execute("SELECT * FROM reunioes WHERE status='agendada' AND lembrete_enviado=0 AND lembrete_min>0 AND jid<>''")]
+        for r in rows:
+            try:
+                dt = datetime.fromisoformat(r["inicio_iso"])
+            except (TypeError, ValueError):
+                continue
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=TZ_BR)
+            diff_min = (dt - agora).total_seconds() / 60.0
+            if -5 <= diff_min <= r["lembrete_min"] and self._send_whatsapp(r["jid"], self._format_invite(r, is_reminder=True)):
+                with self._lock, self._db() as c:
+                    c.execute("UPDATE reunioes SET lembrete_enviado=1 WHERE id=?", (r["id"],))
+
     def _start_reminder_loop(self):
         def loop():
             while True:
                 time.sleep(60)
                 try:
-                    now = datetime.now(TZ_BR)
-                    with self._lock, self._db() as c:
-                        rows = [dict(r) for r in c.execute("SELECT * FROM reunioes WHERE status='agendada' AND lembrete_enviado=0 AND lembrete_min>0")]
-                    for r in rows:
-                        try:
-                            dt = datetime.fromisoformat(r["inicio_iso"])
-                            if dt.tzinfo is None:
-                                dt = dt.replace(tzinfo=TZ_BR)
-                            diff_min = (dt - now).total_seconds() / 60.0
-                            if -5 <= diff_min <= float(r["lembrete_min"]):
-                                if r.get("jid"):
-                                    self._send_whatsapp(r["jid"], self._format_invite(r, is_reminder=True))
-                                with self._lock, self._db() as c:
-                                    c.execute("UPDATE reunioes SET lembrete_enviado=1 WHERE id=?", (r["id"],))
-                        except Exception:
-                            pass
+                    self._enviar_lembretes_pendentes(datetime.now(TZ_BR))
                 except Exception:
                     pass
         threading.Thread(target=loop, daemon=True, name="agenda-lembretes").start()

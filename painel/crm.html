@@ -37,9 +37,23 @@
 .crm-card-tarefas li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--borda)}
 .crm-card-tarefas li small{display:block;color:var(--sub);margin-top:3px}
 .crm-op-reason .btn{justify-self:start}
+#content{overflow:auto}
+#content:has(>.board){overflow:hidden}
+.crm-embutido .shell{display:flex;flex-direction:column;min-height:0}
+.crm-embutido aside{padding:5px 12px;border-right:0;border-bottom:1px solid var(--borda)}
+.crm-embutido aside>div{display:none}
+.crm-embutido #nav{display:flex;overflow-x:auto}
+.crm-embutido #nav button{flex:none;white-space:nowrap;padding:8px 10px}
+.crm-embutido main{flex:1;height:auto;min-height:0;padding:16px!important}
+@media(max-width:950px){
+  .shell{grid-template-rows:auto minmax(0,1fr)}
+  main{height:auto;min-height:0}
+}
+@media(max-width:520px){.board .column{flex-basis:min(320px,calc(100% - 12px))!important;min-width:0!important}}
 </style></head><body><div class="shell"><aside><div><h1>Mark<br>WhatsApp CRM</h1><small>Seu relacionamento, organizado.</small></div><nav id="nav"></nav><div><a href="/">← Voltar ao WhatsApp</a><select id="crm-theme" class="theme-picker" aria-label="Tema"><option value="auto">Tema automático</option><option value="claro">Tema claro</option><option value="escuro">Tema escuro</option></select></div></aside><main><header><div><h2 id="page-title"></h2><p id="subtitle"></p></div><div class="actions" id="actions"></div></header><div id="notice" role="status"></div><div class="filters" id="filters"></div><div id="content"></div><footer>Criado por Marcos Roberto · Mark WhatsApp CRM</footer></main></div><dialog id="modal"><header><h2 id="modal-title"></h2><button class="btn" id="close" aria-label="Fechar">✕</button></header><div id="modal-body"></div></dialog><div class="print" id="print"></div><input hidden type="file" id="import-file" accept=".csv,text/csv"><div id="toast" class="toast" hidden role="status"></div>
 <script>
 'use strict';
+document.documentElement.classList.toggle('crm-embutido', window.parent !== window);
 let WA_ACCOUNT_ID='__WA_ACCOUNT_ID__';try{WA_ACCOUNT_ID=localStorage.getItem('painel.conta_ativa')||WA_ACCOUNT_ID}catch(e){}
 const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pages={configuracoes:['Configurações','Colunas, campos e preferências do seu CRM.'],dashboard:['Visão geral','Seus próximos passos e resultados.'],oportunidades:['Funil de vendas','Acompanhe cada negociação até o fechamento.'],clientes:['Clientes','Contatos, empresas e histórico em um só lugar.'],propostas:['Propostas','Monte propostas, acompanhe o retorno e imprima em PDF.'],tarefas:['Tarefas','Organize retornos, compromissos e prazos.'],atividades:['Atividades','Registre ligações, reuniões e anotações.'],produtos:['Produtos e serviços','Seu catálogo para montar propostas.'],equipe:['Responsáveis','Cadastre as pessoas que acompanham clientes e vendas.'],relatorios:['Relatórios','Visão dos valores registrados no CRM.'],historico:['Histórico','Alterações e movimentações dos registros.']};
