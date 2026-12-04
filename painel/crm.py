@@ -263,7 +263,7 @@ class CRM:
    c.execute('BEGIN IMMEDIATE');old=self.config(c)
    if d.get('versao')!=old['versao']:raise Conflito('As configurações mudaram. Atualize antes de salvar.')
    campos=novo.get('campos');funis_in=novo.get('funis')
-   if funis_in is None:
+   if funis_in is None or (funis_in==old['funis'] and 'etapas' in novo and novo['etapas']!=old['etapas']):
     # Formato antigo: só as colunas, que valem para o funil padrão.
     funis_in=copy.deepcopy(old['funis'])
     next(f for f in funis_in if f['id']==old['funil_padrao'])['etapas']=novo.get('etapas')
@@ -280,6 +280,7 @@ class CRM:
    padrao=novo.get('funil_padrao',old['funil_padrao'])
    if padrao not in fids:raise ValueError('Escolha qual funil será o padrão')
    oldf={f['id']:f for f in old['funis']};newf={f['id']:f for f in funis};renames={}
+   destinos=self.destinos_colunas(d.get('destinos_colunas',[]),oldf,newf)
    for fid,of in oldf.items():
     if fid not in newf:
      if c.execute('SELECT 1 FROM oportunidades WHERE funil_id=? LIMIT 1',(fid,)).fetchone():raise ValueError('Mova as oportunidades do funil '+of['nome']+' antes de apagá-lo (incluindo arquivadas)')
@@ -287,6 +288,10 @@ class CRM:
     byid={e['id']:e for e in newf[fid]['etapas']};nomes_novos={e['nome'] for e in newf[fid]['etapas']}
     for e in of['etapas']:
      if e['id'] not in byid:
+      destino=destinos.get((fid,e['id']))
+      if destino:
+       renames.setdefault(fid,{})[e['nome']]=byid[destino]['nome']
+       continue
       if e['nome'] not in nomes_novos and c.execute('SELECT 1 FROM oportunidades WHERE funil_id=? AND etapa=? LIMIT 1',(fid,e['nome'])).fetchone():raise ValueError('Mova as oportunidades da coluna '+e['nome']+' (funil '+of['nome']+') antes de removê-la (incluindo arquivadas)')
      elif e['nome']!=byid[e['id']]['nome']:renames.setdefault(fid,{})[e['nome']]=byid[e['id']]['nome']
    if not isinstance(campos,list) or len(campos)>100:raise ValueError('Limite de 100 campos')
@@ -325,12 +330,28 @@ class CRM:
     motivos=[m.strip() for m in motivos]
     if len({m.casefold() for m in motivos})!=len(motivos):raise ValueError('Motivos de cancelamento repetidos')
    cfg=normalizar_config(dict(empresa=company,propostas=dict(validade_dias=days,condicoes=terms),funis=funis,funil_padrao=padrao,campos=fields,listas=dict(old['listas'],motivos_cancelamento=motivos),versao=old['versao']+1))
+   agora=datetime.now(timezone.utc).isoformat()
    for fid,mp in renames.items():
-    cases=' '.join('WHEN ? THEN ?' for _ in mp);args=[v for pair in mp.items() for v in pair]+[fid]
-    c.execute('UPDATE oportunidades SET etapa=CASE etapa '+cases+' ELSE etapa END WHERE funil_id=?',args)
+    cases=' '.join('WHEN ? THEN ?' for _ in mp);slots=','.join('?' for _ in mp)
+    args=[v for pair in mp.items() for v in pair]+[agora,fid,*mp]
+    c.execute('UPDATE oportunidades SET etapa=CASE etapa '+cases+' END, atualizado=? WHERE funil_id=? AND etapa IN ('+slots+')',args)
    c.execute('INSERT INTO configuracao(id,dados) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET dados=excluded.dados',(json.dumps(cfg,ensure_ascii=False),))
    c.execute('INSERT INTO historico(entidade,registro_id,evento,em) VALUES(?,?,?,?)',('configuracao','1','Configurações atualizadas',datetime.now(timezone.utc).isoformat()))
   return {'success':True,'config':cfg}
+ @staticmethod
+ def destinos_colunas(lista,antigos,atuais):
+  if not isinstance(lista,list) or len(lista)>400:raise ValueError('Lista de destinos de colunas inválida')
+  destinos={}
+  for item in lista:
+   if not isinstance(item,dict):raise ValueError('Destino de coluna inválido')
+   fid,origem,destino=(item.get(k) for k in ('funil_id','origem_id','destino_id'))
+   if not all(isinstance(x,str) for x in (fid,origem,destino)) or fid not in antigos or fid not in atuais:
+    raise ValueError('Escolha uma coluna de destino no mesmo funil')
+   antigas={e['id'] for e in antigos[fid]['etapas']};novas={e['id'] for e in atuais[fid]['etapas']}
+   if origem not in antigas or origem in novas or destino not in novas or (fid,origem) in destinos:
+    raise ValueError('A coluna de origem deve ser removida e o destino deve ficar no funil')
+   destinos[fid,origem]=destino
+  return destinos
  def validar_etapas(self,etapas,funil=''):
   if not isinstance(etapas,list) or not 3<=len(etapas)<=20:raise ValueError('Use de 3 a 20 colunas'+(' no funil '+funil if funil else ''))
   ids=set();nomes=set();clean=[]

@@ -9313,6 +9313,15 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 @media(max-width:500px){.crm-op-campos{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script id="mark-crm-navigation">
+function avisarCRM(conta){
+  if(typeof BroadcastChannel === "function"){
+    const canal = new BroadcastChannel("mark-crm-atualizar:" + conta);
+    canal.postMessage("dados-alterados");
+    canal.close();
+  } else {
+    $("#crm-frame")?.contentWindow?.postMessage({tipo:"mark-crm-atualizar",conta},location.origin);
+  }
+}
 (function(){
   const header = document.querySelector("#conv .cab");
   if(header && !$("#crm-contact")){
@@ -9404,6 +9413,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     $("#crm-op-cancelar").onclick = () => { if(!bt.disabled) fecharDlg2(); };
     form.onsubmit = async e => {
       e.preventDefault(); if(bt.disabled || st.jid !== jid) return;
+      const conta = window.__WA_ACCOUNT_ID;
       const dados = new FormData(form);
       const cli = lerCamposCRM(dados,"crm-cli-",dadosCliente,cliCampos);
       const nova = lerCamposCRM(dados,"crm-op-",dadosOportunidade,opCampos);
@@ -9415,7 +9425,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       try {
         await post("/api/crm",{acao:"criar_oportunidade_conversa",jid,cliente:cli,oportunidade:nova,
           cliente_id:c?.id || "",versao_cliente:c?.atualizado || ""});
-        $("#crm-frame")?.contentWindow?.postMessage({tipo:"mark-crm-atualizar",conta:window.__WA_ACCOUNT_ID},location.origin);
+        avisarCRM(conta);
         toast("Oportunidade criada no CRM","ok");
         if(form.isConnected && $("#dlg2").classList.contains("on") && st.jid === jid) crmLink.click();
       } catch(ex){ erro.textContent = ex.message; }
@@ -10387,6 +10397,8 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 .crmc-vazio{margin:6px 0;color:var(--sub);font-size:13px}
 .crmc-acoes{margin:12px 0 4px}
 .crmc-etapa{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--borda)}.crmc-etapa>[data-e=nome]{flex:1 1 160px}.crmc-etapa>select{flex:0 1 150px}.crmc-etapa>input[type=color]{flex:none}
+.crmc-destinos:not(:empty){display:grid;gap:10px;padding:12px;border:1px solid var(--borda);border-radius:10px;margin-top:12px}
+.crmc-destinos label{display:grid;gap:5px}
 .crmc-etapa input[type=color]{width:34px;height:34px;padding:2px;border:1px solid var(--borda);border-radius:8px;background:var(--painel);cursor:pointer}
 .crmc-funil{margin:0 0 12px;border:1px solid var(--borda);border-radius:12px;background:var(--painel)}
 .crmc-funil-cab{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px}
@@ -10761,7 +10773,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     const ENT = [["clientes", "Clientes"], ["oportunidades", "Oportunidades"], ["propostas", "Propostas"], ["tarefas", "Tarefas"], ["atividades", "Atividades"], ["produtos", "Produtos"], ["equipe", "Equipe"]];
     const TIPOS = [["texto", "Texto"], ["numero", "Número"], ["data", "Data"], ["selecao", "Lista de opções"], ["booleano", "Sim / Não"]];
     const EMPRESA = [["nome", "Nome da empresa"], ["documento", "CPF / CNPJ"], ["email", "E-mail comercial"], ["telefone", "Telefone"], ["endereco", "Endereço"]];
-    let CFG = null, CONT = {};
+    let CFG = null, CONT = {}, oportunidades = [];
     const opt = (lista, v) => lista.map(([k, n]) => `<option value="${k}"${k === v ? " selected" : ""}>${esc(n)}</option>`).join("");
     const novoId = p => p + "_" + (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "").slice(0, 16) : Date.now().toString(36));
     function linhaCampo(f){
@@ -10778,7 +10790,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
         <input data-e="nome" maxlength="60" value="${esc(e.nome)}" aria-label="Nome da coluna">
         <select data-e="tipo" aria-label="Tipo da coluna">${opt([["aberta", "Em aberto"], ["ganho", "Venda ganha"], ["perdido", "Venda perdida"]], e.tipo)}</select>
         <span class="crmc-ord"><button type="button" data-crm="etapa-subir" title="Subir" aria-label="Subir">${luc("chevron-up", 16)}</button><button type="button" data-crm="etapa-descer" title="Descer" aria-label="Descer">${luc("chevron-down", 16)}</button>
-        <button type="button" class="crmc-x" data-crm="etapa-tirar" title="Remover coluna (mova antes as oportunidades dela)" aria-label="Remover coluna">${luc("trash-2", 16)}</button></span></div>`; }
+        <button type="button" class="crmc-x" data-crm="etapa-tirar" title="Remover coluna" aria-label="Remover coluna">${luc("trash-2", 16)}</button></span></div>`; }
     const CORPADRAO = "#008069";
     function cartaoFunil(f, padrao, n){
       return `<div class="crmc-funil" data-crm-funil="${esc(f.id)}"><div class="crmc-funil-cab"><input type="color" data-f="cor" value="${esc(f.cor || CORPADRAO)}" aria-label="Cor do funil">
@@ -10799,9 +10811,10 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
           <p class="crmc-vazio" ${c.campos.length ? "hidden" : ""}>Nenhum campo criado ainda.</p>
           <div class="crmc-acoes"><button type="button" class="pill" data-crm="campo-novo">+ Novo campo</button></div>${rodape}</div>
         <div class="cfg-sec crm-cfg" data-crm-sec="funil"><h4>Funis e colunas</h4>
-          <p class="crmc-nota">Cada funil tem as próprias colunas (ex.: Vendas, Pós-venda, Cobrança) e cada oportunidade vive em um funil. Em cada funil: uma coluna de venda ganha, uma de perdida e pelo menos uma em aberto (de 3 a 20 colunas). Só dá para apagar funil ou coluna sem oportunidades dentro (incluindo as arquivadas).</p>
+          <p class="crmc-nota">Mantenha uma coluna de venda ganha, uma de perdida e pelo menos uma em aberto. Renomear uma coluna mantém os cards nela. Ao remover uma coluna com oportunidades, escolha o destino antes de salvar.</p>
           <div class="crmc-funis">${c.funis.map(f => cartaoFunil({...f, aberto: c.funis.length === 1}, f.id === c.funil_padrao, CONT[f.id] || 0)).join("")}</div>
           <div class="crmc-acoes"><button type="button" class="pill" data-crm="funil-novo">+ Novo funil</button></div>
+          <div class="crmc-destinos"></div>
           <div class="crmc-novo-funil" hidden><label>Nome do funil<input data-nf="nome" maxlength="60" placeholder="Ex.: Pós-venda"></label>
             <label>Cor<input type="color" data-nf="cor" value="${CORPADRAO}"></label>
             <label style="grid-column:1/-1">Colunas<select data-nf="modo"></select></label>
@@ -10839,14 +10852,50 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
         if(n("ganho") !== 1 || n("perdido") !== 1 || !n("aberta")) return `O funil "${f.nome}" precisa de exatamente uma coluna de venda ganha, uma de perdida e pelo menos uma em aberto.`; }
       if(!(c.propostas.validade_dias >= 1 && c.propostas.validade_dias <= 365)) return "A validade das propostas vai de 1 a 365 dias.";
       return ""; }
+    function colunasRemovidas(funis){
+      return CFG.funis.flatMap(antigo => {
+        const funil = funis.find(f => f.id === antigo.id);
+        if(!funil) return [];
+        return antigo.etapas.filter(e => !funil.etapas.some(nova => nova.id === e.id)).map(etapa => ({funil, etapa}));
+      });
+    }
+    function escolhasDeDestino(raiz, removidas, oportunidades){
+      const caixa = raiz.querySelector(".crmc-destinos");
+      const anteriores = new Map([...caixa.querySelectorAll("select")].map(s => [s.id, s.value]));
+      const ocupadas = removidas.map(({funil, etapa}) => ({funil, etapa, quantidade: oportunidades.filter(o =>
+        (o.funil_id || CFG.funil_padrao) === funil.id && o.etapa === etapa.nome).length})).filter(x => x.quantidade);
+      caixa.innerHTML = ocupadas.map(({funil, etapa, quantidade}) => {
+        const id = `crm-destino-${funil.id}-${etapa.id}`;
+        return `<label for="${esc(id)}">Mover ${quantidade} ${quantidade === 1 ? "oportunidade" : "oportunidades"} de ${esc(funil.nome)} › ${esc(etapa.nome)}
+          <select id="${esc(id)}" data-funil="${esc(funil.id)}" data-origem="${esc(etapa.id)}"><option value="">Escolha a coluna de destino</option>
+          ${funil.etapas.map(e => `<option value="${esc(e.id)}">${esc(e.nome)}</option>`).join("")}</select></label>`;
+      }).join("");
+      const selects = [...caixa.querySelectorAll("select")];
+      for(const select of selects){
+        const anterior = anteriores.get(select.id);
+        if([...select.options].some(o => o.value === anterior)) select.value = anterior;
+      }
+      return selects;
+    }
     async function salvar(raiz, bt){
       const erros = raiz.querySelectorAll(".crmc-erro"); erros.forEach(e => e.textContent = "");
       const c = ler(raiz), msg = conferir(c);
       const mostrar = m => { const e = bt.closest(".crm-cfg").querySelector(".crmc-erro"); if(e) e.textContent = m; };
       if(msg){ mostrar(msg); return; }
+      const conta = window.__WA_ACCOUNT_ID;
       bt.disabled = true; const txt = bt.textContent; bt.textContent = "Salvando…";
-      try { const r = await post("/api/crm", {acao: "configurar", config: c, versao: CFG.versao}); CFG = r.config; pintar(raiz); toast("Configurações do CRM salvas", "ok"); }
-      catch(err){ mostrar(err.message === "login" ? "Sessão expirada; entre de novo." : err.message); bt.disabled = false; bt.textContent = txt; } }
+      try {
+        const removidas = colunasRemovidas(c.funis);
+        if(removidas.length) oportunidades = (await get("/api/crm")).oportunidades || [];
+        const selects = escolhasDeDestino(raiz, removidas, oportunidades);
+        const faltante = selects.find(s => !s.value);
+        if(faltante){ mostrar("Escolha onde colocar as oportunidades das colunas removidas e clique em Salvar CRM."); faltante.focus(); return; }
+        const destinos_colunas = selects.map(s => ({funil_id:s.dataset.funil, origem_id:s.dataset.origem, destino_id:s.value}));
+        const r = await post("/api/crm", {acao:"configurar", config:c, versao:CFG.versao, destinos_colunas});
+        avisarCRM(conta);
+        CFG = r.config; pintar(raiz); toast("Configurações do CRM salvas", "ok");
+      } catch(err){ mostrar(err.message === "login" ? "Sessão expirada; entre de novo." : err.message); }
+      finally{ bt.disabled = false; bt.textContent = txt; } }
     function pintar(raiz){
       const novo = document.createElement("div"); novo.innerHTML = html(CFG);
       const secs = [...raiz.querySelectorAll(".crm-cfg")];
@@ -10893,12 +10942,16 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
           const l = b.closest("[data-crm-etapa]"); if(!l) return;
           if(a === "etapa-subir" && l.previousElementSibling) l.previousElementSibling.before(l);
           if(a === "etapa-descer" && l.nextElementSibling) l.nextElementSibling.after(l);
-          if(a === "etapa-tirar") l.remove(); }); }); }
+          if(a === "etapa-tirar"){
+            l.remove();
+            const raiz = raizCRM();
+            escolhasDeDestino(raiz, colunasRemovidas(ler(raiz).funis), oportunidades);
+          } }); }); }
     const cfgC = document.getElementById("bt-cfg").onclick;
     document.getElementById("bt-cfg").onclick = async function(){ await cfgC.apply(this, arguments);
       const corpo = document.getElementById("dlg2-corpo"); if(!corpo || document.getElementById("dlg2-tit").textContent !== "Configurações" || corpo.querySelector(".crm-cfg")) return;
       corpo.insertAdjacentHTML("beforeend", `<div class="cfg-sec crm-cfg crmc-carregando"><h4>CRM</h4><p class="crmc-nota">Carregando configurações do CRM…</p></div>`);
-      try { const d = await get("/api/crm"); CFG = d.config; CONT = {}; (d.oportunidades || []).forEach(o => { const k = o.funil_id || CFG.funil_padrao; CONT[k] = (CONT[k] || 0) + 1; }); const ph = document.querySelector("#dlg2-corpo .crmc-carregando"); if(!ph) return;
+      try { const d = await get("/api/crm"); CFG = d.config; oportunidades = d.oportunidades || []; CONT = {}; oportunidades.forEach(o => { const k = o.funil_id || CFG.funil_padrao; CONT[k] = (CONT[k] || 0) + 1; }); const ph = document.querySelector("#dlg2-corpo .crmc-carregando"); if(!ph) return;
         const tmp = document.createElement("div"); tmp.innerHTML = html(CFG); ph.replaceWith(...tmp.children); ligar(); }
       catch(err){ const ph = document.querySelector("#dlg2-corpo .crmc-carregando p"); if(ph) ph.textContent = "Não foi possível carregar o CRM agora (" + err.message + ")."; } };
   })();

@@ -16,6 +16,25 @@ class TestConfig(unittest.TestCase):
   c=self.config();c['empresa']['nome']='Não deve salvar';c['etapas']=c['etapas'][1:]
   with self.assertRaises(ValueError):self.save(c)
   self.assertEqual(self.config()['empresa']['nome'],'')
+ def test_move_oportunidades_ao_remover_coluna(self):
+  ids=[]
+  for titulo in ('Ativa','Arquivada'):
+   ids.append(self.crm.salvar({'entidade':'oportunidades','titulo':titulo,'etapa':'Negociação'})['id'])
+  self.crm.salvar({'entidade':'oportunidades','id':ids[1],'acao':'arquivar'})
+  c=self.config();funil=c['funis'][0]
+  origem=next(e for e in funil['etapas'] if e['nome']=='Negociação')
+  destino=next(e for e in funil['etapas'] if e['nome']=='Proposta')
+  funil['etapas'].remove(origem);destino['nome']='Proposta enviada'
+  escolha=dict(funil_id=funil['id'],origem_id=origem['id'],destino_id=destino['id'])
+  pedido=dict(acao='configurar',config=c,versao=c['versao'])
+  with self.assertRaises(ValueError):
+   self.crm.salvar(dict(pedido,destinos_colunas=[dict(escolha,destino_id=origem['id'])]))
+  self.assertEqual({o['etapa'] for o in self.crm.listar()['oportunidades']},{'Negociação'})
+  self.crm.salvar(dict(pedido,destinos_colunas=[escolha]))
+  registros=self.crm.listar()['oportunidades']
+  self.assertEqual({o['id'] for o in registros},set(ids))
+  self.assertEqual({o['etapa'] for o in registros},{'Proposta enviada'})
+  self.assertEqual(sum(o['arquivado'] for o in registros),1)
  def test_campos_obrigatorios_tipos_e_desativacao(self):
   c=self.config();f={'id':'segmento','nome':'Segmento','entidade':'clientes','tipo':'selecao','ativo':True,'obrigatorio':True,'opcoes':['Varejo','Serviços']};c['campos']=[f];self.save(c)
   with self.assertRaises(ValueError):self.crm.salvar({'entidade':'clientes','nome':'Teste'})
