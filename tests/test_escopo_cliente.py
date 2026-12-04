@@ -1,0 +1,64 @@
+import json
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from painel import escopo_cliente as escopo
+
+
+class EscopoClienteTest(unittest.TestCase):
+    def test_usa_apenas_a_conversa_e_relata_midias_analisadas(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            banco = Path(pasta) / 'mensagens.db'
+            with sqlite3.connect(banco) as db:
+                db.execute('''CREATE TABLE messages (
+                    id TEXT, chat_jid TEXT, timestamp TEXT, media_type TEXT,
+                    filename TEXT, is_from_me INT, revoked INT)''')
+                db.executemany('INSERT INTO messages VALUES (?,?,?,?,?,?,?)', [
+                    ('voz', 'titular', '2026-12-04 14:01', 'audio', '', 0, 0),
+                    ('gravacao', 'alias', '2026-12-04 14:02', 'document', 'demo.MP4', 0, 0),
+                    ('revogado', 'titular', '2026-12-04 14:03', 'video', '', 0, 1),
+                    ('enviado', 'titular', '2026-12-04 14:04', 'video', '', 1, 0),
+                    ('fora', 'outro', '2026-12-04 14:05', 'video', '', 0, 0),
+                    ('documento', 'titular', '2026-12-04 14:06', 'document', 'escopo.pdf', 0, 0),
+                ])
+            db.close()
+            transcritos, fases, contexto = {}, [], []
+            g = {
+                'MSG_DB': banco, 'ro': sqlite3.connect, 'colunas_novas': lambda _: True,
+                'jids_da_conversa': lambda _: ['titular', 'alias'],
+                '_ler_transcricao_audio': lambda chat, mid: transcritos.get((chat, mid)),
+                '_executar_transcricao_audio': lambda chat, mid, *_: transcritos.update({(chat, mid): 'Pedido falado'}),
+                '_briefing_contexto': lambda _: ('Texto da conversa e pedido falado', 2, 2),
+                '_briefing_json': json.loads,
+            }
+
+            def ia(_instrucao, dados, _limite):
+                contexto.append(json.loads(dados))
+                return json.dumps({'objetivo': 'Revisar a integração', 'pendencias': ['Validar escopo']})
+
+            g['ia_chamar'] = ia
+            leitura = {'nome': 'demo.MP4', 'quadros_analisados': 5, 'fala': [], 'partes_de_audio': 1}
+            with patch.object(escopo, 'analisar_video', return_value=leitura) as analisar:
+                resultado = escopo.montar_escopo(g, 'titular', fases.append, None, None)
+
+            analisar.assert_called_once_with(g, ('gravacao', 'alias', '2026-12-04 14:02', 'demo.MP4'), None, None)
+            self.assertEqual(resultado['objetivo'], 'Revisar a integração')
+            self.assertEqual(resultado['pendencias'], ['Validar escopo'])
+            self.assertEqual(resultado['cobertura'], {
+                'mensagens': 2, 'mensagens_total': 2, 'audios': 1, 'audios_total': 1,
+                'videos': 1, 'videos_total': 1, 'quadros': 5, 'videos_com_fala': 0,
+                'partes_de_audio_ausentes': 1,
+            })
+            self.assertIn('pedido falado', contexto[0]['mensagens'])
+            self.assertEqual(contexto[0]['videos'], [leitura])
+            self.assertEqual(len(fases), 3)
+
+    def test_valida_resposta_estruturada(self):
+        with self.assertRaises(ValueError):
+            escopo.normalizar_resultado({'objetivo': '  '})
+        resultado = escopo.normalizar_resultado({'objetivo': ' Projeto ', 'pendencias': [' A ', {}, ''], 'requisitos': 'texto'})
+        self.assertEqual(resultado['pendencias'], ['A'])
+        self.assertEqual(resultado['requisitos'], [])

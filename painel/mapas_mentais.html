@@ -90,8 +90,33 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
 .partilha-formatos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .partilha-formatos button{white-space:normal;padding:10px 6px}
 .cores-forma .amostra{margin-right:6px;vertical-align:middle}.cores-forma button{padding:9px;min-height:38px}
+.cores-forma .amostra-transparente{border:1px dashed var(--ajuda)}
+.cor-personalizada{align-items:end}.cor-personalizada input[type=color]{height:40px;padding:4px;cursor:pointer}
+.no[data-preenchimento]:not(.geometrica):not(.texto):not(.imagem){background:var(--fundo-escolhido)}
+.no.geometrica[data-preenchimento] .contorno path{fill:var(--fundo-escolhido)}
+.no[data-preenchimento=transparente]{--contorno-no:#17191b}
+.no[data-preenchimento=transparente]:is([aria-pressed=true],[data-editando],:focus-visible){--contorno-no:var(--selecionado-no)}
+.mapa-ia{position:absolute;z-index:4;right:14px;bottom:129px;display:grid;justify-items:end;gap:8px;pointer-events:none}
+.mapa-ia>*{pointer-events:auto}
+.mapa-ia-abre{border-radius:999px;padding:6px 12px;color:var(--marca);box-shadow:0 3px 14px #19312718}
+.mapa-ia-painel{width:min(360px,calc(100vw - 28px));max-height:min(560px,calc(100dvh - 184px));background:var(--painel);border:1px solid var(--borda);
+  border-radius:14px;box-shadow:0 8px 34px #19312730;display:flex;flex-direction:column;overflow:hidden}
+.mapa-ia-topo{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-bottom:1px solid var(--borda)}
+.mapa-ia-topo button{min-height:30px;padding:3px 8px}.mapa-ia-topo h2{font-size:15px}
+.mapa-ia-escopo{display:block;padding:7px 11px;background:var(--papel)}
+.mapa-ia-corpo{overflow:auto;overscroll-behavior:contain;min-height:58px;padding:9px 11px}
+.mapa-ia-log{display:grid;gap:7px}
+.mapa-ia-msg{padding:7px 9px;border:1px solid var(--borda);border-radius:9px;white-space:pre-wrap;overflow-wrap:anywhere;justify-self:start}
+.mapa-ia-msg[data-autor=usuario]{background:var(--hover);justify-self:end}
+.mapa-ia-previa{margin-top:8px;padding:8px;border:1px solid var(--borda);border-radius:9px;background:var(--papel);display:grid;gap:6px}
+.mapa-ia-previa ul{margin:0;padding-left:19px}.mapa-ia-previa li{overflow-wrap:anywhere}.mapa-ia-previa li+li{margin-top:5px}
+.mapa-ia-previa summary{font-size:12px;color:var(--marca)}.mapa-ia-previa p{white-space:pre-wrap}
+.mapa-ia-status{padding:0 11px;color:var(--ajuda);font-size:12px}.mapa-ia-status[data-erro=true]{color:var(--erro)}
+.mapa-ia-status:not(:empty){padding:4px 11px}
+.mapa-ia-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end;padding:8px 11px;border-top:1px solid var(--borda)}
+.mapa-ia-form textarea{min-height:52px;max-height:96px;resize:vertical}
 @media(max-width:650px){.topo{inset:7px 8px auto;gap:4px}.topo-acoes{margin-left:0;gap:3px}.topo #gravacao:not(:empty){position:absolute;top:100%;margin-top:4px;padding:3px 7px;font-size:11px}#mapa-nome{flex:1 1 130px}.biblioteca,.inspetor{top:122px}.flutuantes{bottom:80px;right:8px}.ferramentas{bottom:10px}#minimapa{bottom:129px}.contexto button{min-width:36px}}
-@media(max-width:650px){#mapa-nome{flex:none;width:130px}}
+@media(max-width:650px){#mapa-nome{flex:none;width:130px}.mapa-ia{right:8px;bottom:129px}.mapa-ia-painel{max-height:min(510px,calc(100dvh - 183px))}}
 </style>
 </head>
 <body>
@@ -153,6 +178,25 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
         <button id="minimapa" title="Clique para navegar pelo mapa" aria-label="Ir ao tópico central ou clicar na visão geral" hidden><canvas width="304" height="192"></canvas></button>
         <div class="flutuantes" id="flutuantes" hidden><button id="menos" aria-label="Afastar">−</button><button id="mais" aria-label="Aproximar">+</button><button id="encaixar" title="Enquadrar o mapa">Enquadrar</button><button id="visao-geral" aria-label="Mostrar visão geral" aria-pressed="false" title="Visão geral">▧</button><small id="zoom"></small></div>
       </div>
+      <div id="mapa-ia" class="mapa-ia edita" hidden>
+        <section id="mapa-ia-painel" class="mapa-ia-painel" aria-labelledby="mapa-ia-titulo" hidden>
+          <header class="mapa-ia-topo"><h2 id="mapa-ia-titulo">Assistente do mapa</h2><button id="mapa-ia-fechar" type="button" aria-label="Fechar assistente">×</button></header>
+          <small id="mapa-ia-escopo" class="mapa-ia-escopo"></small>
+          <div id="mapa-ia-corpo" class="mapa-ia-corpo">
+            <div id="mapa-ia-log" class="mapa-ia-log" role="log" aria-label="Conversa com a IA"></div>
+            <section id="mapa-ia-previa" class="mapa-ia-previa" aria-labelledby="mapa-ia-previa-titulo" hidden>
+              <h2 id="mapa-ia-previa-titulo"></h2><ul id="mapa-ia-alteracoes"></ul>
+              <div class="linha"><button id="mapa-ia-aplicar" type="button" class="primario"></button><button id="mapa-ia-descartar" type="button">Descartar</button></div>
+            </section>
+          </div>
+          <p id="mapa-ia-status" class="mapa-ia-status" role="status"></p>
+          <form id="mapa-ia-form" class="mapa-ia-form">
+            <textarea id="mapa-ia-pedido" rows="2" maxlength="2000" aria-label="Mensagem para o assistente" placeholder="Pergunte ou peça uma alteração" required></textarea>
+            <button id="mapa-ia-enviar" type="submit" class="primario">Enviar</button>
+          </form>
+        </section>
+        <button id="mapa-ia-abre" class="mapa-ia-abre" type="button" aria-label="Assistente de IA do mapa" aria-controls="mapa-ia-painel" aria-expanded="false">✦ IA</button>
+      </div>
     </main>
     <aside class="inspetor" id="inspetor" aria-label="Detalhes do tópico">
       <div class="linha" style="justify-content:space-between;margin-top:0"><h2>Detalhes do tópico</h2><button class="painel-fechar" data-painel="inspetor">Fechar</button></div>
@@ -212,6 +256,9 @@ const formas={
 const geometricas=new Set(Object.keys(formas).filter(f=>!['quadrado','retangulo','elipse'].includes(f)));
 const nomesFormas=Object.assign({},...Object.values(gruposFormas));
 const formaLivre=n=>n.livre&&Object.hasOwn(formas,n.forma);
+const hexForma = valor => typeof valor==='string'&&/^#[0-9a-f]{6}$/i.test(valor);
+const fundoEscolhido = n => n.preenchimento==='transparente' ? 'transparent' :
+  n.preenchimento==='personalizado'&&hexForma(n.cor_personalizada) ? n.cor_personalizada : '';
 const rotuloNo=n=>n.titulo||nomesFormas[n.forma]||'Tópico sem título';
 const icones={
   cursor:'M4 3l16 9-7 1-3 7z',mao:'M8 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-6 6h-2c-3 0-5-2-7-5l-2-3c-1-2 1-3 2-2l3 3',
@@ -330,6 +377,7 @@ const visor = $('visor'), mundo = $('mundo'), arestas = $('arestas');
 const opcoesMapa=$('opcoes-mapa');
 const dados = {mapa:null,id:'',revisao:0,partilha:'',leitura:false,lixeira:false,lista:[],ativo:'',conectar:'',
   historico:[],futuro:[],alteracao:0,salvo:0,gravando:null,temporizador:0,troca:0,escala:1,x:0,y:0};
+const chatMapa={disponivel:false, aberto:false, ocupado:false, mensagens:[], previa:null, epoca:0};
 const idNovo = () => 'n-' + Array.from(crypto.getRandomValues(new Uint32Array(2)), n => n.toString(36)).join('-');
 const clone = d => structuredClone(d);
 const nos = () => dados.mapa?.nos || [];
@@ -493,6 +541,9 @@ function desenhar() {
     b.dataset.livre=String(!!n.livre);b.style.left=n.x+'px';b.style.top=n.y+'px';b.style.width=(n.largura||(n.forma==='imagem'?320:186))+'px';b.style.setProperty('--no-cor',cores[n.cor]);
     b.toggleAttribute('data-desenhada',!!n.altura);b.style.minHeight=n.altura?n.altura+'px':'';
     b.toggleAttribute('data-forma-livre',!!formaLivre(n));
+    const fundo=fundoEscolhido(n);
+    if(fundo){b.dataset.preenchimento=n.preenchimento;b.style.setProperty('--fundo-escolhido',fundo);}
+    else{delete b.dataset.preenchimento;b.style.removeProperty('--fundo-escolhido');}
     const rede=Object.hasOwn(figurasQuadro,n.rede)?figurasQuadro[n.rede]:null;
     b.toggleAttribute('data-rede',!!rede);b.toggleAttribute('data-sem-legenda',!!rede&&rede[0]===n.titulo);
     const t=tipografia(n);
@@ -597,6 +648,7 @@ function conectarItens(a,b,ladoA='',ladoB=''){
 }
 function alterado() {
   dados.alteracao++; estado('Alterações pendentes');
+  if(chatMapa.previa)invalidarPreviaChat();
   clearTimeout(dados.temporizador); dados.temporizador=setTimeout(()=>guardar(),850);
 }
 function gravarHistorico(anterior) {
@@ -625,6 +677,7 @@ function ocupar(m) {
   $('minimapa').hidden=true;$('visao-geral').setAttribute('aria-pressed','false');
   dados.ativo=central()?.id||'';dados.conectar='';dados.historico=[];dados.futuro=[];dados.alteracao=0;dados.salvo=0;
   $('mapa-nome').value=m?.titulo||''; aviso(); estado(m?(dados.leitura?'Somente leitura':dados.id?'Salvo':'Rascunho'):'');
+  limparChatMapa();
   desenhar(); if(m) encaixar(); pintarLista();
 }
 async function guardar() {
@@ -658,7 +711,10 @@ function mostrarConflito(){
 async function listar() {
   const lixeira=dados.lixeira;
   const d=await api(lixeira?'?lixeira=1':'');
-  if(lixeira===dados.lixeira){dados.lista=d.mapas;pintarLista();}
+  if(lixeira===dados.lixeira){
+    dados.lista=d.mapas;chatMapa.disponivel=d.ia===true;
+    pintarLista();atualizarChatMapa();
+  }
 }
 const normalizar = s => s.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu,'');
 function pintarLista(){
@@ -692,6 +748,196 @@ async function novoMapa(m, layout=''){
   if(dados.lixeira){dados.lixeira=false;$('lixeira').setAttribute('aria-pressed','false');await listar();}
   painel('',false);alterado();
 }
+
+function atualizarChatMapa(){
+  const mostrar=chatMapa.disponivel&&!dados.leitura;
+  $('mapa-ia').hidden=!mostrar;
+  $('mapa-ia-painel').hidden=!mostrar||!chatMapa.aberto;
+  $('mapa-ia-abre').setAttribute('aria-expanded',String(mostrar&&chatMapa.aberto));
+  $('mapa-ia-escopo').textContent=dados.mapa?
+    'A IA usa os tópicos, as anotações e a seleção do mapa atual.':
+    'Descreva o projeto ou peça para montar um mapa.';
+  $('mapa-ia-pedido').disabled=chatMapa.ocupado;
+  $('mapa-ia-enviar').disabled=chatMapa.ocupado;
+  $('mapa-ia-aplicar').disabled=chatMapa.ocupado||!chatMapa.previa;
+  $('mapa-ia-descartar').disabled=chatMapa.ocupado;
+}
+function statusChatMapa(mensagem='',erro=false){
+  const status=$('mapa-ia-status');
+  status.textContent=mensagem;status.dataset.erro=String(erro);
+}
+function mostrarChatMapa(aberto){
+  chatMapa.aberto=aberto;atualizarChatMapa();
+  if(aberto){fecharPaleta();painel('',false);if(!chatMapa.ocupado)$('mapa-ia-pedido').focus();}
+  else if(!$('mapa-ia').hidden)$('mapa-ia-abre').focus();
+}
+function rolarChatMapa(){
+  const corpo=$('mapa-ia-corpo');corpo.scrollTop=corpo.scrollHeight;
+}
+function limparPreviaChat(){
+  chatMapa.previa=null;$('mapa-ia-previa').hidden=true;$('mapa-ia-alteracoes').replaceChildren();
+}
+function invalidarPreviaChat(){
+  limparPreviaChat();
+  statusChatMapa('O mapa mudou. Peça uma nova sugestão com a versão atual.',true);
+}
+function limparChatMapa(){
+  chatMapa.epoca++;chatMapa.mensagens=[];chatMapa.ocupado=false;
+  $('mapa-ia-log').replaceChildren();$('mapa-ia-pedido').value='';
+  limparPreviaChat();statusChatMapa();atualizarChatMapa();
+}
+function mensagemChatMapa(autor,texto){
+  const p=document.createElement('p');
+  p.className='mapa-ia-msg';p.dataset.autor=autor;p.textContent=(autor==='usuario'?'Você · ':'IA · ')+texto;
+  $('mapa-ia-log').append(p);chatMapa.mensagens.push({autor,texto});
+  if(chatMapa.mensagens.length>40){chatMapa.mensagens.shift();$('mapa-ia-log').firstElementChild.remove();}
+  return p;
+}
+function descreverAcaoChat(acao){
+  if(acao.tipo==='criar_topico')return 'Criar “'+acao.titulo+'” em “'+acao.destino+'”.';
+  if(acao.tipo==='editar_topico')return acao.titulo?
+    'Renomear “'+acao.alvo+'” para “'+acao.titulo+'”.':'Editar “'+acao.alvo+'”.';
+  if(acao.tipo==='mover_topico')return 'Mover “'+acao.alvo+'” para “'+acao.destino+'”.';
+  if(acao.tipo==='conectar'){
+    const rotulo=acao.rotulo?' com o rótulo “'+acao.rotulo+'”':acao.atualizar?' e remover o rótulo':'';
+    return (acao.atualizar?'Atualizar a conexão entre ':'Conectar ')+'“'+acao.alvo+'” e “'+acao.destino+'”'+rotulo+'.';
+  }
+  if(acao.tipo==='renomear_mapa')return 'Renomear o mapa para “'+acao.titulo+'”.';
+  return 'Organizar o mapa de '+acao.alvo+'.';
+}
+function desenharPreviaChat(r, versao){
+  if(!r.acoes.length&&!r.mapa_novo)return;
+  const novo=r.mapa_novo;
+  const itens=document.createDocumentFragment();
+  function item(titulo,nota){
+    const li=document.createElement('li');li.textContent=titulo;
+    if(nota){
+      const detalhe=document.createElement('details'),resumo=document.createElement('summary'),conteudo=document.createElement('p');
+      resumo.textContent='Ver anotação';conteudo.textContent=nota;detalhe.append(resumo,conteudo);li.append(detalhe);
+    }else if(nota==='')li.append(' Remover anotação.');
+    return li;
+  }
+  if(novo){
+    const porPai=new Map();
+    for(const n of novo.nos){if(!porPai.has(n.pai))porPai.set(n.pai,[]);porPai.get(n.pai).push(n);}
+    function arvore(pai,alvo){
+      for(const n of porPai.get(pai)||[]){
+        const li=item(n.titulo,n.nota||undefined);
+        if(porPai.has(n.id)){const ul=document.createElement('ul');arvore(n.id,ul);li.append(ul);}
+        alvo.append(li);
+      }
+    }
+    arvore(null,itens);
+  }else for(const a of r.acoes)itens.append(item(descreverAcaoChat(a),a.tipo==='criar_topico'&&!a.nota?undefined:a.nota));
+  chatMapa.previa={r,versao};
+  $('mapa-ia-previa-titulo').textContent=novo?'Novo mapa · '+novo.titulo:'Mudanças sugeridas';
+  $('mapa-ia-aplicar').textContent=novo?'Criar mapa':'Aplicar mudanças';
+  $('mapa-ia-alteracoes').replaceChildren(itens);$('mapa-ia-previa').hidden=false;
+}
+const versaoChatMapa=()=>({id:dados.id,revisao:dados.revisao,troca:dados.troca,alteracao:dados.alteracao});
+function mesmaVersaoChat(versao){
+  return !dados.leitura&&versao.troca===dados.troca&&versao.id===dados.id&&
+    versao.alteracao===dados.alteracao&&versao.revisao===dados.revisao&&!gesto?.original;
+}
+async function enviarChatMapa(e){
+  e.preventDefault();
+  const campo=$('mapa-ia-pedido'), mensagem=campo.value.trim(), epoca=chatMapa.epoca;
+  if(!mensagem||chatMapa.ocupado||!chatMapa.disponivel||dados.leitura)return;
+  finalizarTexto();
+  const antes={troca:dados.troca,alteracao:dados.alteracao};
+  limparPreviaChat();chatMapa.ocupado=true;atualizarChatMapa();statusChatMapa('Preparando a resposta…');
+  let bolha;
+  try{
+    if(podeEditar()&&!await guardar())throw Error('Salve o mapa para conversar sobre a versão atual.');
+    if(epoca!==chatMapa.epoca)return;
+    if(antes.troca!==dados.troca||antes.alteracao!==dados.alteracao)
+      throw Error('O mapa mudou. Envie a mensagem novamente para usar a versão atual.');
+    const versao=versaoChatMapa();
+    const selecionadosAgora=[...new Set([dados.ativo,...selecionados])].filter(Boolean).slice(0,20);
+    const historico=chatMapa.mensagens.slice(-8).map(({autor,texto})=>({autor,texto:texto.slice(0,1700)}));
+    bolha=mensagemChatMapa('usuario',mensagem);campo.value='';rolarChatMapa();
+    const r=await api('',{acao:'chat_ia',id:versao.id,revisao:versao.revisao,mensagem,selecionados:selecionadosAgora,historico});
+    if(epoca!==chatMapa.epoca)return;
+    if(r.resposta)mensagemChatMapa('ia',r.resposta);
+    if((r.acoes.length||r.mapa_novo)&&!mesmaVersaoChat(versao)){invalidarPreviaChat();return;}
+    desenharPreviaChat(r,versao);statusChatMapa();
+  }catch(err){
+    if(epoca!==chatMapa.epoca)return;
+    if(bolha){bolha.remove();chatMapa.mensagens.pop();campo.value=mensagem;}
+    statusChatMapa(err.message,true);
+  }finally{
+    if(epoca===chatMapa.epoca){
+      chatMapa.ocupado=false;atualizarChatMapa();rolarChatMapa();
+      if(chatMapa.aberto&&document.activeElement===document.body)$('mapa-ia-pedido').focus();
+    }
+  }
+}
+function aplicarAcoesChat(acoes){
+  const copia=clone(dados.mapa), porId=new Map(copia.nos.map(n=>[n.id,n]));
+  let disposicao='';
+  for(const a of acoes){
+    const n=porId.get(a.id), pai=porId.get(a.pai);
+    if(a.tipo==='criar_topico'){
+      const x=limitarPosicao(pai.x+(pai.x<0?-258:258));
+      let y=pai.y;
+      for(let i=1;i<=copia.nos.length;i++){
+        if(!copia.nos.some(v=>Math.abs(v.x-x)<180&&Math.abs(v.y-y)<90))break;
+        const passo=(i%2?1:-1)*Math.ceil(i/2)*108;
+        y=limitarPosicao(pai.y+passo);
+      }
+      const novo=montarNo(a.titulo,pai.id,x,y,pai.cor,a.nota);
+      novo.id=a.id;pai.fechado=false;copia.nos.push(novo);porId.set(a.id,novo);
+    }else if(a.tipo==='editar_topico'){
+      for(const campo of ['titulo','nota'])if(Object.hasOwn(a,campo))n[campo]=a[campo];
+    }else if(a.tipo==='mover_topico'){
+      n.pai=pai.id;pai.fechado=false;
+    }else if(a.tipo==='conectar'){
+      const l=copia.ligacoes.find(l=>(l.a===a.a&&l.b===a.b)||(l.a===a.b&&l.b===a.a));
+      if(l)l.rotulo=a.rotulo;else copia.ligacoes.push({a:a.a,b:a.b,rotulo:a.rotulo});
+    }else if(a.tipo==='renomear_mapa')copia.titulo=a.titulo;
+    else if(a.tipo==='organizar')disposicao=a.disposicao;
+  }
+  mudar(()=>{
+    dados.mapa=copia;$('mapa-nome').value=copia.titulo;
+    if(disposicao)posicionar(disposicao);
+  });
+  if(disposicao)encaixar();
+}
+async function aplicarPreviaChat(){
+  const previa=chatMapa.previa;
+  let epoca=chatMapa.epoca;
+  if(!previa||chatMapa.ocupado)return;
+  finalizarTexto();
+  if(!mesmaVersaoChat(previa.versao)){invalidarPreviaChat();return;}
+  chatMapa.ocupado=true;atualizarChatMapa();statusChatMapa('Conferindo a versão do mapa…');
+  try{
+    const {id,revisao}=previa.versao;
+    if(id)await api('?id='+encodeURIComponent(id)+'&revisao='+revisao);
+    if(epoca!==chatMapa.epoca)return;
+    if(!mesmaVersaoChat(previa.versao)){invalidarPreviaChat();return;}
+    limparPreviaChat();
+    if(previa.r.mapa_novo){
+      await novoMapa(previa.r.mapa_novo,'radial');
+      epoca=chatMapa.epoca;chatMapa.ocupado=true;atualizarChatMapa();
+      const salvo=await guardar();
+      if(epoca===chatMapa.epoca)statusChatMapa(salvo?'Novo mapa salvo.':'O novo mapa está aberto com alterações pendentes.');
+    }else{
+      aplicarAcoesChat(previa.r.acoes);
+      const salvo=await guardar();
+      if(epoca===chatMapa.epoca)statusChatMapa(salvo?'Mudanças salvas. Use Desfazer para revertê-las.':'Mudanças aplicadas com salvamento pendente.');
+    }
+  }catch(err){
+    if(epoca!==chatMapa.epoca)return;
+    if(err.status===409)limparPreviaChat();
+    statusChatMapa(err.message,true);
+  }finally{
+    if(epoca===chatMapa.epoca){
+      chatMapa.ocupado=false;atualizarChatMapa();
+      if(chatMapa.aberto&&!chatMapa.previa)$('mapa-ia-pedido').focus();
+    }
+  }
+}
+
 function modeloVendas(){
   const raiz=montarNo('Funil de vendas',null,0,0,'verde','Defina a meta, o período e o responsável pelo funil.');
   const etapas=[
@@ -905,13 +1151,40 @@ function formatarItem(n){
 }
 function escolherCorForma(n){
   const lista=document.createElement('div');lista.className='campo-duplo cores-forma';
+  function aplicar(preenchimento, cor=n.cor, personalizada=''){
+    if(n.preenchimento!==preenchimento||n.cor!==cor||(n.cor_personalizada||'')!==personalizada){
+      mudar(()=>Object.assign(n,{preenchimento,cor,cor_personalizada:personalizada}));
+    }
+    $('janela').close();
+  }
   for(const o of $('n-cor').options){
-    const b=botao('',()=>{mudar(()=>n.cor=o.value);$('janela').close();});
+    const b=botao('',()=>aplicar('paleta',o.value));
     const amostra=document.createElement('span');amostra.className='amostra';
     amostra.style.setProperty('--amostra',cores[o.value]);
     b.append(amostra,document.createTextNode(o.textContent));
-    b.setAttribute('aria-pressed',String(n.cor===o.value));lista.append(b);
+    b.setAttribute('aria-pressed',String((n.preenchimento||'paleta')==='paleta'&&n.cor===o.value));lista.append(b);
   }
+  const sem=botao('',()=>aplicar('transparente')), amostra=document.createElement('span');
+  amostra.className='amostra amostra-transparente';
+  sem.append(amostra,document.createTextNode('Sem cor'));
+  sem.setAttribute('aria-pressed',String(n.preenchimento==='transparente'));
+  const mais=botao('Mais cores personalizadas',()=>{
+    const grupo=document.createElement('div');grupo.className='campo-duplo cor-personalizada';
+    const cor=hexForma(n.cor_personalizada)?n.cor_personalizada:cores[n.cor];
+    const seletor=campo('input',cor,'Seletor de cor personalizada');seletor.type='color';seletor.value=cor;
+    const hexadecimal=campo('input',cor,'Cor hexadecimal');hexadecimal.maxLength=7;
+    const esquerda=document.createElement('label'), direita=document.createElement('label');
+    esquerda.append('Selecionar cor',seletor);direita.append('Hexadecimal',hexadecimal);grupo.append(esquerda,direita);
+    seletor.oninput=()=>{hexadecimal.value=seletor.value;};
+    hexadecimal.oninput=()=>{if(hexForma(hexadecimal.value))seletor.value=hexadecimal.value;};
+    dialogo('Cor personalizada',grupo,()=>{
+      const valor=hexadecimal.value.trim().toLowerCase();
+      if(!hexForma(valor))throw Error('Use seis dígitos no formato #RRGGBB.');
+      aplicar('personalizado',n.cor,valor);
+    },'Aplicar cor');
+  });
+  mais.setAttribute('aria-pressed',String(n.preenchimento==='personalizado'));
+  lista.append(sem,mais);
   dialogo('Cor da forma',lista);
 }
 function editarLink(n){
@@ -1186,7 +1459,9 @@ function mapaSvg(){
       const legenda=n.titulo===marca?'':`<text x="${cw/2}" y="${ch-4}" text-anchor="middle" font-size="10">${xml(n.titulo)}</text>`;
       return `<g transform="translate(${n.x},${n.y})"><svg x="${(cw-38)/2}" y="8" width="38" height="38" viewBox="0 0 ${w} ${h}" fill="${cor}">${paths.map(d=>`<path d="${d}"/>`).join('')}</svg>${legenda}</g>`;
     }
-    const livre=formaLivre(n),fundo=livre||n.forma==='nota'?cores[n.cor]+'30':'white',borda=livre?'none':'#17191b';
+    const livre=formaLivre(n),escolhido=fundoEscolhido(n);
+    const fundo=escolhido==='transparent'?'none':escolhido||(livre||n.forma==='nota'?cores[n.cor]+'30':'white');
+    const borda=livre&&escolhido!=='transparent'?'none':'#17191b';
     const contorno=geometricas.has(n.forma)?`<svg width="${cw}" height="${ch}" viewBox="0 0 24 24" preserveAspectRatio="none"><path d="${formas[n.forma]}" vector-effect="non-scaling-stroke" fill="${fundo}" stroke="${borda}" stroke-width="2"/></svg>`:
       n.forma==='texto'?'':`<${forma} fill="${fundo}" stroke="${borda}" stroke-width="${n.pai?1.5:2.5}"${n.forma==='pontilhado'?' stroke-dasharray="5 4"':''}/>`;
     return `<g transform="translate(${n.x},${n.y})">${contorno}${textos}${img}</g>`;
@@ -1423,6 +1698,10 @@ function urlValida(v){
 }
 document.addEventListener('keydown',e=>{
   if($('janela').open)return;
+  if(e.target.closest('#mapa-ia')){
+    if(e.key==='Escape'&&chatMapa.aberto){e.preventDefault();mostrarChatMapa(false);}
+    return;
+  }
   if(e.key==='Escape'){dados.conectar='';ladoConexao='';cancelarGestosExtras();fecharPaleta();definirModo('selecionar');aviso();controles();return;}
   if(['Enter',' '].includes(e.key)&&e.target.matches('[data-no]')){e.preventDefault();e.target.click();return;}
   if(!podeEditar())return;
@@ -1452,6 +1731,11 @@ $('janela-form').onsubmit=async e=>{
 };
 $('novo').onclick=abrirNovo;
 $('criar-do-quadro').onclick=abrirNovo;
+$('mapa-ia-abre').onclick=()=>mostrarChatMapa(!chatMapa.aberto);
+$('mapa-ia-fechar').onclick=()=>mostrarChatMapa(false);
+$('mapa-ia-form').onsubmit=enviarChatMapa;
+$('mapa-ia-aplicar').onclick=aplicarPreviaChat;
+$('mapa-ia-descartar').onclick=()=>{limparPreviaChat();statusChatMapa('Sugestão descartada.');$('mapa-ia-pedido').focus();};
 for(const [forma,nome] of Object.entries(Object.assign({},...Object.values(gruposFormas),{texto:'Texto',imagem:'Imagem'}))){
   if(![...$('n-forma').options].some(o=>o.value===forma))$('n-forma').add(new Option(nome,forma));
 }
@@ -1473,7 +1757,12 @@ for(const k of ['titulo','nota','cor','forma','icone','pai','situacao','link','f
   if(k==='link'&&v&&!urlValida(v)){aviso('Cole um endereço começando com https:// ou http://.');alvo.value=n.link||'';return;}
   if(k==='tamanho'&&!alvo.validity.valid){aviso('Use um tamanho entre 10 e 36 px.');alvo.value=tipografia(n).tamanho;return;}
   const valor=k==='tamanho'?Number(v||tipografia(n).tamanho):k==='titulo'?(v||'Tópico sem título'):v;
-  if(valor!==n[k]){aviso();mudar(()=>n[k]=valor);}
+  if(valor!==n[k]){
+    aviso();mudar(()=>{
+      n[k]=valor;
+      if(k==='cor'){n.preenchimento='paleta';n.cor_personalizada='';}
+    });
+  }
 };
 for(const k of ['negrito','italico'])$('n-'+k).onclick=()=>mudar(()=>ativo()[k]=k==='negrito'?ativo().negrito===false:!ativo().italico);
 $('ajuda').onclick=()=>{

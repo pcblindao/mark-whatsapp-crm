@@ -1,5 +1,7 @@
+import base64
 import io
 import json
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -9,7 +11,7 @@ from types import SimpleNamespace
 
 PAINEL = Path(__file__).resolve().parents[1] / 'painel'
 sys.path.insert(0, str(PAINEL))
-from marketing_conteudo import API, MAX_CORPO, CalendarioEditorial, Conflito, instalar
+from marketing_conteudo import API, MAX_CORPO, MAX_VIDEO, CalendarioEditorial, Conflito, instalar
 
 
 CONTEUDO = {
@@ -17,6 +19,7 @@ CONTEUDO = {
     'status': 'planejado', 'data': '2028-02-29', 'hora': '09:15',
     'briefing': 'Explicar como funciona a oferta.', 'texto': 'Abra a primeira tela.\nDepois, veja as opções.',
 }
+PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jkioAAAAASUVORK5CYII=')
 
 
 class TestCalendarioEditorial(unittest.TestCase):
@@ -68,6 +71,77 @@ class TestCalendarioEditorial(unittest.TestCase):
             with self.subTest(alteracao=alteracao), self.assertRaises(ValueError):
                 self.calendario.alterar('dono', 'salvar', None, 0, dict(CONTEUDO, **alteracao))
         self.assertEqual(self.calendario.listar('dono', '2028-02'), [])
+
+    def test_migra_quadro_preservando_status_data_roteiro_e_arquivo(self):
+        antigo = self.caminho.with_name('antigo.db')
+        id_ = 'a' * 32
+        campos = ('titulo', 'canal', 'formato', 'status', 'data', 'hora', 'briefing', 'texto')
+        with sqlite3.connect(antigo) as banco:
+            banco.execute('''CREATE TABLE conteudo_editorial (
+                dono TEXT, id TEXT, revisao INTEGER, titulo TEXT, canal TEXT, formato TEXT, status TEXT,
+                data TEXT, hora TEXT, briefing TEXT, texto TEXT, arquivado INTEGER,
+                criado TEXT, atualizado TEXT, PRIMARY KEY (dono, id))''')
+            banco.execute('INSERT INTO conteudo_editorial VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                          ('p:1', id_, 4, *(CONTEUDO[c] for c in campos), 1, '2026-12-04', '2026-12-04'))
+        banco.close()
+        calendario = CalendarioEditorial(antigo)
+        item = calendario.obter('p:1', id_)
+        self.assertEqual((item['revisao'], item['coluna'], item['plataformas']), (4, 'planejado', ['instagram']))
+        self.assertEqual((item['status'], item['data'], item['texto'], item['arquivado']),
+                         ('planejado', CONTEUDO['data'], CONTEUDO['texto'], 1))
+        novas = [{'id': 'd' * 32, 'nome': 'Produção'}, {'id': 'ideia', 'nome': 'Pautas'}]
+        destinos = dict.fromkeys(['rascunho', 'revisao', 'planejado', 'publicado'], novas[0]['id'])
+        with self.assertRaises(ValueError):
+            calendario.salvar_quadro('p:1', 0, novas, {})
+        atualizado = calendario.salvar_quadro('p:1', 0, novas, destinos)
+        self.assertEqual(atualizado['colunas'], novas)
+        item = CalendarioEditorial(antigo).obter('p:1', id_)
+        self.assertEqual((item['coluna'], item['revisao'], item['status'], item['data'], item['arquivado']),
+                         (novas[0]['id'], 5, 'planejado', CONTEUDO['data'], 1))
+        self.assertEqual(calendario.quadro('p:2')['revisao'], 0)
+        with self.assertRaises(Conflito):
+            calendario.salvar_quadro('p:1', 0, novas, destinos)
+
+    def test_mover_card_preserva_estados_e_filtra_todas_as_plataformas(self):
+        item = self.calendario.alterar('p:1', 'salvar', None, 0,
+                                      dict(CONTEUDO, plataformas=['instagram', 'youtube']))
+        outro = self.calendario.alterar('p:1', 'salvar', None, 0, dict(CONTEUDO, status='ideia', data='', hora=''))
+        movido = self.calendario.alterar('p:1', 'mover', item['id'], item['revisao'], {'coluna': 'revisao'})
+        self.assertEqual((movido['coluna'], movido['status'], movido['data'], movido['texto']),
+                         ('revisao', 'planejado', CONTEUDO['data'], CONTEUDO['texto']))
+        with self.assertRaises(Conflito):
+            self.calendario.alterar('p:1', 'mover', item['id'], item['revisao'], {'coluna': 'ideia'})
+        with self.assertRaises(FileNotFoundError):
+            self.calendario.alterar('p:2', 'mover', item['id'], movido['revisao'], {'coluna': 'ideia'})
+        itens = self.calendario.listar('p:1', '2026-12', kanban=True)
+        self.assertEqual([c['id'] for c in itens], [outro['id'], item['id']])
+        filtrados = self.calendario.listar('p:1', '2026-12', canal='youtube', status='planejado', kanban=True)
+        self.assertEqual([c['id'] for c in filtrados], [item['id']])
+        self.assertEqual(filtrados[0]['plataformas'], ['instagram', 'youtube'])
+        self.assertEqual(self.calendario.listar('p:1', '2026-12', canal='youtube'), [])
+        self.assertEqual(self.calendario.listar('p:1', '2028-02', canal='youtube')[0]['id'], item['id'])
+
+    def test_midia_privada_e_persistente_com_revisao_e_limites(self):
+        id_ = self.calendario.alterar('p:1', 'salvar', None, 0, CONTEUDO)['id']
+        self.calendario.alterar_midia('p:1', id_, 'a' * 32, 1, 'capa.png', PNG)
+        video = b'\0\0\0 ftypisom' + b'\0' * 20
+        anexado = self.calendario.alterar_midia('p:1', id_, 'b' * 32, 2, 'roteiro.mp4', video)
+        quadro = self.calendario.listar('p:1', '2028-02', kanban=True)
+        self.assertEqual((quadro[0]['imagens'], quadro[0]['videos']), (1, 1))
+        self.assertEqual([m['mime'] for m in anexado['midias']], ['image/png', 'video/mp4'])
+        reaberto = CalendarioEditorial(self.caminho)
+        self.assertEqual(reaberto.midia('p:1', id_, 'a' * 32, 'bytes=0-7')[:3], (206, PNG[:8], 'image/png'))
+        self.assertEqual(reaberto.midia('p:1', id_, 'a' * 32, 'bytes=900-')[0], 416)
+        with self.assertRaises(FileNotFoundError):
+            reaberto.midia('p:2', id_, 'a' * 32, '')
+        with self.assertRaises(ValueError):
+            reaberto.alterar_midia('p:1', id_, 'c' * 32, 3, 'script.html', b'<html>')
+        with self.assertRaises(Conflito):
+            reaberto.alterar_midia('p:1', id_, 'a' * 32, 2)
+        removido = reaberto.alterar_midia('p:1', id_, 'a' * 32, 3)
+        self.assertEqual([m['id'] for m in removido['midias']], ['b' * 32])
+        with self.assertRaises(FileNotFoundError):
+            reaberto.midia('p:1', id_, 'a' * 32, '')
 
 
 class TestRotasMarketing(unittest.TestCase):
@@ -159,6 +233,35 @@ class TestRotasMarketing(unittest.TestCase):
         self.assertEqual(self.chamadas, ['marketing', {'titulo': CONTEUDO['titulo'], 'canal': 'Instagram',
                                                         'formato': 'Carrossel', 'briefing': CONTEUDO['briefing']}])
         self.assertEqual(self.Handler(API + '?mes=2028-02', autora, None, True).do_GET()[1]['conteudos'], [])
+
+    def test_api_anexos_com_privacidade_e_portaria(self):
+        autora, leitor, terceiro = self.pessoa(1, 2), self.pessoa(1, 1), self.pessoa(2, 2)
+        item = self.Handler(API, autora, {'acao':'salvar', **CONTEUDO}, True).do_POST()[1]['conteudo']
+        id_, midia = item['id'], 'e' * 32
+        url = API + f'?anexo=1&id={id_}&midia={midia}&revisao=1'
+
+        def upload(quem, tamanho=len(PNG)):
+            req = self.Handler(url, quem, None, True)
+            req.headers.update({'Content-Length': str(tamanho), 'X-Mark-Arquivo': 'foto%20privada.png'})
+            req.rfile = io.BytesIO(PNG)
+            return req.do_POST()
+
+        self.assertEqual(upload(leitor)[0], 403)
+        self.assertEqual(upload(terceiro)[0], 404)
+        self.assertEqual(upload(autora, MAX_VIDEO + 1)[0], 400)
+        resp = upload(autora)
+        self.assertEqual(resp[0], 200)
+        self.assertEqual(resp[1]['conteudo']['midias'][0]['nome'], 'foto privada.png')
+        download = API + f'?id={id_}&midia={midia}'
+        self.assertEqual(self.Handler(download, terceiro, None, True).do_GET()[0], 404)
+        req = self.Handler(download, leitor, None, True)
+        req.headers['Range'] = 'bytes=-5'
+        code, corpo, headers = req.do_GET()
+        self.assertEqual((code, corpo), (206, PNG[-5:]))
+        self.assertEqual(headers['Cache-Control'], 'no-store, private')
+        removido = {'acao':'retirar_midia', 'id':id_, 'midia':midia, 'revisao':2}
+        self.assertEqual(self.Handler(API, leitor, removido, True).do_POST()[0], 403)
+        self.assertEqual(self.Handler(API, autora, removido, True).do_POST()[0], 200)
 
 
 if __name__ == '__main__':

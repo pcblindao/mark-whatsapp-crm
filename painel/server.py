@@ -15361,6 +15361,11 @@ _marketing_mod = _crm_import.module_from_spec(_marketing_spec)
 _marketing_spec.loader.exec_module(_marketing_mod)
 _marketing_mod.instalar(Handler, globals())
 
+_escopo_spec = _crm_import.spec_from_file_location("mark_escopo_cliente", os.path.join(AQUI, "escopo_cliente.py"))
+_escopo_mod = _crm_import.module_from_spec(_escopo_spec)
+_escopo_spec.loader.exec_module(_escopo_mod)
+_escopo_mod.instalar(Handler, globals())
+
 _multi_spec = _crm_import.spec_from_file_location("mark_multiconta", os.path.join(AQUI, "multiconta.py"))
 _multi_mod = _crm_import.module_from_spec(_multi_spec)
 _multi_spec.loader.exec_module(_multi_mod)

@@ -1,12 +1,15 @@
 import base64
+import io
 import json
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'painel'))
-from mapas_mentais import Conflito, MapasMentais, gerar_com_ia
+from mapas_mentais import Conflito, MapasMentais, conversar_com_ia, gerar_com_ia, instalar, validar_acoes_chat
 
 
 class TestMapasMentais(unittest.TestCase):
@@ -61,6 +64,134 @@ class TestMapasMentais(unittest.TestCase):
         r = gerar_com_ia({'ia_chamar': lambda *_: json.dumps(arvore), '_briefing_json': json.loads}, 'Monte um funil')
         self.assertEqual(r['nos'][2]['pai'], r['nos'][1]['id'])
         self.assertEqual(r['nos'][3]['nota'], 'Registrar o resultado')
+
+    def test_chat_usa_apenas_contexto_textual_do_mapa_e_selecao(self):
+        self.mapa['nos'][1].update(nota='Registrar objeções.', link='https://exemplo.com/dado-externo',
+                                   alt='Texto de mídia fora do contexto')
+        self.mapa['tracos'] = [{'cor': '#765bc3', 'largura': 5, 'pontos': [[1, 2], [3, 4]]}]
+        novo = self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa))
+        atual = self.mapas.obter('dono', novo['id'])
+        chamadas = []
+
+        @contextmanager
+        def recurso(nome):
+            chamadas.append(nome)
+            yield
+
+        def ia(_, contexto, limite):
+            chamadas.append(json.loads(contexto))
+            return json.dumps({'resposta': 'A próxima etapa é registrar objeções.', 'acoes': [], 'mapa_novo': None})
+
+        g = {'ia_chamar': ia, '_briefing_json': json.loads, '_ia_uso_recurso': recurso}
+        resposta = conversar_com_ia(g, atual, {'mensagem': 'Qual é o próximo passo?', 'selecionados': ['proposta', 'de-outro-mapa'],
+                                              'historico': [{'autor': 'usuario', 'texto': 'Projeto de vendas'}]})
+        self.assertIn('objeções', resposta['resposta'])
+        self.assertEqual(chamadas[0], 'mapas')
+        entrada = chamadas[1]
+        self.assertEqual(entrada['historico'][0]['texto'], 'Projeto de vendas')
+        self.assertEqual(entrada['mapa']['selecionados'], ['proposta'])
+        topico = entrada['mapa']['topicos'][1]
+        self.assertEqual(topico, {'id': 'proposta', 'pai': 'centro', 'titulo': 'Proposta', 'nota': 'Registrar objeções.'})
+        self.assertEqual(entrada['mapa']['conexoes'], [{'a': 'centro', 'b': 'proposta', 'rotulo': 'Próximo passo'}])
+        serializado = json.dumps(entrada)
+        for valor in ('imagem', 'data:image', 'tracos', 'partilha', 'https://exemplo.com', 'de-outro-mapa'):
+            self.assertNotIn(valor, serializado)
+
+    def test_chat_valida_alteracoes_referencias_e_estrutura_do_mapa(self):
+        proposta = [
+            {'tipo': 'criar_topico', 'id': 'novo-1', 'pai': 'centro', 'titulo': 'Qualificação'},
+            {'tipo': 'editar_topico', 'id': 'proposta', 'titulo': 'Preparar proposta', 'nota': 'Validar orçamento.'},
+            {'tipo': 'mover_topico', 'id': 'proposta', 'pai': 'novo-1'},
+            {'tipo': 'conectar', 'a': 'novo-1', 'b': 'proposta', 'rotulo': 'Apoia'},
+            {'tipo': 'conectar', 'a': 'centro', 'b': 'proposta', 'rotulo': 'Depende de'},
+            {'tipo': 'renomear_mapa', 'titulo': 'Vendas consultivas'},
+            {'tipo': 'organizar', 'disposicao': 'vertical'},
+        ]
+        mudancas = validar_acoes_chat(self.mapa, proposta)
+        id_ = mudancas[0]['id']
+        self.assertNotEqual(id_, 'novo-1')
+        self.assertEqual(mudancas[2]['pai'], id_)
+        self.assertEqual(mudancas[3]['a'], id_)
+        self.assertTrue(mudancas[4]['atualizar'])
+        self.assertEqual(mudancas[1]['nota'], 'Validar orçamento.')
+        self.assertEqual(self.mapa['nos'][1]['titulo'], 'Proposta')
+        ciclo = [
+            {'tipo': 'criar_topico', 'id': 'filho', 'pai': 'proposta', 'titulo': 'Diagnóstico'},
+            {'tipo': 'mover_topico', 'id': 'proposta', 'pai': 'filho'},
+        ]
+        with self.assertRaisesRegex(ValueError, 'sem ciclos'):
+            validar_acoes_chat(self.mapa, ciclo)
+        with self.assertRaisesRegex(ValueError, 'não oferece'):
+            validar_acoes_chat(self.mapa, [{'tipo': 'excluir_topico', 'id': 'proposta'}])
+        with self.assertRaisesRegex(ValueError, 'inexistente'):
+            validar_acoes_chat(self.mapa, [{'tipo': 'editar_topico', 'id': 'privado', 'titulo': 'Novo'}])
+
+    def test_chat_pode_propor_um_mapa_novo_sem_grava_lo(self):
+        arvore = {'titulo': 'Produto', 'filhos': [{'titulo': 'Público', 'nota': 'Definir o segmento'}]}
+        resposta = {'resposta': 'Segue uma estrutura inicial.', 'acoes': [], 'mapa_novo': arvore}
+        g = {'ia_chamar': lambda *_: json.dumps(resposta), '_briefing_json': json.loads}
+        novo = conversar_com_ia(g, None, {'mensagem': 'Crie um mapa de Produto'})['mapa_novo']
+        self.assertEqual(novo['nos'][1]['pai'], novo['nos'][0]['id'])
+        self.assertEqual(novo['nos'][1]['nota'], 'Definir o segmento')
+        self.assertEqual(self.mapas.listar('dono'), [])
+
+    def test_preenchimento_persiste_sem_cor_e_hex_validado(self):
+        self.mapa['nos'][0].update(preenchimento='transparente', cor_personalizada='#000000')
+        self.mapa['nos'][1].update(preenchimento='personalizado', cor_personalizada='#D06F5C')
+        novo = self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa))
+        raiz, filho = self.mapas.obter('dono', novo['id'])['nos']
+        self.assertEqual((raiz['preenchimento'], raiz['cor_personalizada']), ('transparente', ''))
+        self.assertEqual((filho['preenchimento'], filho['cor_personalizada']), ('personalizado', '#d06f5c'))
+        filho['cor_personalizada'] = '#D06'
+        with self.assertRaisesRegex(ValueError, 'hexadecimal'):
+            self.mapas.alterar('dono', dict(acao='salvar', mapa=dict(self.mapa, nos=[raiz, filho]), **novo))
+        self.assertEqual(self.mapas.obter('dono', novo['id'])['nos'][1]['cor_personalizada'], '#d06f5c')
+
+    def test_rotas_chat_detectam_conflito_e_respeitam_dono_e_permissao(self):
+        pasta = Path(self.mapas.arquivo).parent
+        mapas = MapasMentais(pasta / 'mapas_mentais.db')
+        atual = mapas.alterar('p:1', dict(acao='salvar', mapa=self.mapa))
+        chamadas = []
+
+        class Handler:
+            def __init__(self, id_, ia, pedido=None, query=''):
+                self.path = '/api/mapas-mentais' + query
+                self._ac_quem = {'tipo': 'pessoa', 'pessoa': {'id': id_}, 'ia': ia}
+                self.corpo = json.dumps(pedido).encode()
+                self.headers = {'Content-Length': str(len(self.corpo))}
+                self.rfile = io.BytesIO(self.corpo)
+
+            def do_GET(self):
+                raise AssertionError('A rota do mapa não foi reconhecida.')
+
+            do_POST = do_GET
+
+            def portaria(self, post):
+                return True
+
+            def json(self, dados, codigo=200):
+                return codigo, dados
+
+        def ia(_, contexto, limite):
+            chamadas.append(json.loads(contexto))
+            mapas.alterar('p:1', dict(acao='salvar', mapa=dict(self.mapa, titulo='Alterado em outra aba'), **atual))
+            return json.dumps({'resposta': 'Sugestão',
+                               'acoes': [{'tipo': 'editar_topico', 'id': 'proposta', 'titulo': 'Título proposto'}]})
+
+        instalar(Handler, {'AQUI': pasta, 'CONTA_ID': 'teste', '_briefing_json': json.loads, 'ia_chamar': ia,
+                           '_acessos_mod': SimpleNamespace(nivel=lambda quem, area: quem['ia'])})
+        pedido = dict(acao='chat_ia', mensagem='Edite a proposta', **atual)
+        self.assertEqual(Handler(1, 0, pedido).do_POST()[0], 403)
+        self.assertEqual(Handler(2, 1, pedido).do_POST()[0], 404)
+        self.assertEqual(Handler(1, 1, dict(pedido, revisao=0)).do_POST()[0], 409)
+        self.assertEqual(chamadas, [])
+        self.assertEqual(Handler(1, 1, pedido).do_POST()[0], 409)
+        self.assertEqual(len(chamadas), 1)
+        self.assertEqual(mapas.obter('p:1', atual['id'])['nos'][1]['titulo'], 'Proposta')
+        self.assertFalse(Handler(1, 0).do_GET()[1]['ia'])
+        self.assertTrue(Handler(1, 1).do_GET()[1]['ia'])
+        self.assertEqual(Handler(1, 1, query=f'?id={atual["id"]}&revisao=1').do_GET()[0], 409)
+        self.assertEqual(Handler(1, 1, query=f'?id={atual["id"]}&revisao=2').do_GET()[0], 200)
 
     def test_texto_forma_e_link_sao_preservados(self):
         estilos = dict(forma='elipse', fonte='serifa', tamanho=26, alinhar='centro', negrito=False,

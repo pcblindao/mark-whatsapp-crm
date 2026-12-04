@@ -6,7 +6,7 @@ import sqlite3
 from contextlib import closing, nullcontext
 from datetime import date
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 from uuid import uuid4
 
 
@@ -29,7 +29,12 @@ STATUS = {
     'planejado': 'Planejado', 'publicado': 'Publicado',
 }
 CAMPOS = ('titulo', 'canal', 'formato', 'status', 'data', 'hora', 'briefing', 'texto')
-RESUMO = 'id, revisao, titulo, canal, formato, status, data, hora, arquivado'
+RESUMO = 'id, revisao, titulo, canal, formato, status, data, hora, arquivado, coluna, plataformas'
+MAX_COLUNAS = 12
+MAX_MIDIAS = 6
+MAX_IMAGEM = 6 * 1024 * 1024
+MAX_VIDEO = 24 * 1024 * 1024
+MAX_TOTAL_MIDIAS = 55 * 1024 * 1024
 
 
 class Conflito(ValueError):
@@ -85,19 +90,62 @@ def data_hora(dia, horario):
     return dia, horario
 
 
+def plataformas(dados):
+    canais = dados.get('plataformas')
+    if canais is None:
+        canais = [dados.get('canal')]
+    if not isinstance(canais, list) or not 1 <= len(canais) <= len(CANAIS):
+        raise ValueError('Selecione uma ou mais plataformas válidas.')
+    canais = [opcao(canal, CANAIS, 'Plataforma') for canal in canais]
+    if len(set(canais)) != len(canais):
+        raise ValueError('Selecione cada plataforma apenas uma vez.')
+    return canais
+
+
 def validar_conteudo(dados):
     dia, horario = data_hora(dados.get('data', ''), dados.get('hora', ''))
     status = opcao(dados.get('status', 'ideia'), STATUS, 'Status')
     if status == 'planejado' and not dia:
         raise ValueError('Escolha uma data para o conteúdo planejado.')
+    canais = plataformas(dados)
     return {
         'titulo': texto(dados.get('titulo', ''), 160, 'Título', obrigatorio=True),
-        'canal': opcao(dados.get('canal'), CANAIS, 'Canal'),
+        'canal': canais[0], 'plataformas': canais,
         'formato': opcao(dados.get('formato'), FORMATOS, 'Formato'),
         'status': status, 'data': dia, 'hora': horario,
         'briefing': texto(dados.get('briefing', ''), 3000, 'Briefing'),
         'texto': texto(dados.get('texto', ''), MAX_TEXTO, 'Rascunho'),
     }
+
+
+def tipo_midia(corpo):
+    if corpo.startswith(b'\xff\xd8\xff'):
+        return 'image/jpeg'
+    if corpo.startswith(b'\x89PNG\r\n\x1a\n'):
+        return 'image/png'
+    if corpo.startswith((b'GIF87a', b'GIF89a')):
+        return 'image/gif'
+    if corpo[:4] == b'RIFF' and corpo[8:12] == b'WEBP':
+        return 'image/webp'
+    if corpo[4:8] == b'ftyp':
+        return 'video/mp4'
+    if corpo.startswith(b'\x1a\x45\xdf\xa3') and b'webm' in corpo[:1024]:
+        return 'video/webm'
+    raise ValueError('Anexe uma imagem JPEG, PNG, GIF ou WebP, ou um vídeo MP4 ou WebM.')
+
+
+def intervalo_bytes(cabecalho, total):
+    if not cabecalho:
+        return 0, total - 1
+    trecho = re.fullmatch(r'bytes=([0-9]{0,10})-([0-9]{0,10})', cabecalho)
+    if not trecho or not any(trecho.groups()):
+        return None
+    inicio, fim = trecho.groups()
+    if not inicio:
+        inicio, fim = max(0, total - int(fim)), total - 1
+    else:
+        inicio, fim = int(inicio), min(total - 1, int(fim)) if fim else total - 1
+    return (inicio, fim) if inicio <= fim else None
 
 
 class CalendarioEditorial:
@@ -124,7 +172,27 @@ class CalendarioEditorial:
                 );
                 CREATE INDEX IF NOT EXISTS editorial_dono_data
                     ON conteudo_editorial (dono, arquivado, data, hora);
+                CREATE TABLE IF NOT EXISTS editorial_quadros (
+                    dono TEXT PRIMARY KEY,
+                    revisao INTEGER NOT NULL,
+                    colunas TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS editorial_midias (
+                    dono TEXT NOT NULL,
+                    conteudo TEXT NOT NULL,
+                    id TEXT NOT NULL,
+                    nome TEXT NOT NULL,
+                    mime TEXT NOT NULL,
+                    binario BLOB NOT NULL,
+                    PRIMARY KEY (dono, conteudo, id)
+                );
             ''')
+            banco.execute('BEGIN IMMEDIATE')
+            campos = {linha[1] for linha in banco.execute('PRAGMA table_info(conteudo_editorial)')}
+            if 'coluna' not in campos:
+                banco.execute("ALTER TABLE conteudo_editorial ADD COLUMN coluna TEXT NOT NULL DEFAULT ''")
+            if 'plataformas' not in campos:
+                banco.execute("ALTER TABLE conteudo_editorial ADD COLUMN plataformas TEXT NOT NULL DEFAULT '[]'")
 
     def conectar(self):
         banco = sqlite3.connect(self.caminho, timeout=5)
@@ -132,40 +200,166 @@ class CalendarioEditorial:
         return banco
 
     @staticmethod
-    def registro(banco, dono, id_):
-        item = banco.execute('''SELECT id, revisao, titulo, canal, formato, status,
-                                        data, hora, briefing, texto, arquivado, criado, atualizado
-                                 FROM conteudo_editorial WHERE dono = ? AND id = ?''', (dono, id_)).fetchone()
+    def decodificar(item):
+        item = dict(item)
+        item['coluna'] = item['coluna'] or item['status']
+        item['plataformas'] = json.loads(item['plataformas']) or [item['canal']]
+        return item
+
+    @staticmethod
+    def quadro_registro(banco, dono):
+        linha = banco.execute('SELECT revisao, colunas FROM editorial_quadros WHERE dono = ?', (dono,)).fetchone()
+        if linha:
+            return {'revisao': linha['revisao'], 'colunas': json.loads(linha['colunas'])}
+        return {'revisao': 0, 'colunas': [{'id': chave, 'nome': nome} for chave, nome in STATUS.items()]}
+
+    def quadro(self, dono):
+        with closing(self.conectar()) as banco:
+            return self.quadro_registro(banco, dono)
+
+    def salvar_quadro(self, dono, revisao, colunas, destinos):
+        if type(revisao) is not int or not isinstance(colunas, list) or not 1 <= len(colunas) <= MAX_COLUNAS or not isinstance(destinos, dict):
+            raise ValueError(f'Mantenha entre 1 e {MAX_COLUNAS} colunas no quadro.')
+        with closing(self.conectar()) as banco, banco:
+            banco.execute('BEGIN IMMEDIATE')
+            quadro = self.quadro_registro(banco, dono)
+            if revisao != quadro['revisao']:
+                raise Conflito('O quadro mudou em outra aba. Reabra as configurações de colunas.')
+            anteriores = {coluna['id'] for coluna in quadro['colunas']}
+            novas = {}
+            nomes = set()
+            for coluna in colunas:
+                if not isinstance(coluna, dict):
+                    raise ValueError('Coluna inválida.')
+                id_ = coluna.get('id')
+                if not isinstance(id_, str) or (id_ not in anteriores and not re.fullmatch(r'[0-9a-f]{32}', id_)) or id_ in novas:
+                    raise ValueError('Coluna inválida ou repetida.')
+                nome = texto(coluna.get('nome'), 48, 'Nome da coluna', obrigatorio=True)
+                if nome.casefold() in nomes:
+                    raise ValueError('Use um nome diferente para cada coluna.')
+                nomes.add(nome.casefold())
+                novas[id_] = nome
+            removidas = anteriores - novas.keys()
+            if set(destinos) != removidas or any(not isinstance(destino, str) or destino not in novas for destino in destinos.values()):
+                raise ValueError('Escolha uma coluna de destino para cada coluna retirada.')
+            for origem, destino in destinos.items():
+                banco.execute('''UPDATE conteudo_editorial SET coluna = ?, revisao = revisao + 1,
+                                   atualizado = CURRENT_TIMESTAMP
+                                   WHERE dono = ? AND COALESCE(NULLIF(coluna, ''), status) = ?''',
+                              (destino, dono, origem))
+            lista = [{'id': id_, 'nome': nome} for id_, nome in novas.items()]
+            banco.execute('''INSERT INTO editorial_quadros (dono, revisao, colunas) VALUES (?, ?, ?)
+                             ON CONFLICT(dono) DO UPDATE SET revisao = excluded.revisao, colunas = excluded.colunas''',
+                          (dono, revisao + 1, json.dumps(lista, ensure_ascii=False)))
+            return {'revisao': revisao + 1, 'colunas': lista}
+
+    def registro(self, banco, dono, id_):
+        item = banco.execute(f'''SELECT {RESUMO}, briefing, texto, criado, atualizado
+                                  FROM conteudo_editorial WHERE dono = ? AND id = ?''', (dono, id_)).fetchone()
         if item is None:
             raise FileNotFoundError('Conteúdo não encontrado.')
-        return dict(item)
+        dados = self.decodificar(item)
+        dados['midias'] = [dict(midia) for midia in banco.execute('''SELECT id, nome, mime, length(binario) AS tamanho
+                          FROM editorial_midias WHERE dono = ? AND conteudo = ? ORDER BY rowid''', (dono, id_))]
+        return dados
 
     def obter(self, dono, id_):
         with closing(self.conectar()) as banco:
             return self.registro(banco, dono, identificador(id_))
 
-    def listar(self, dono, mes, canal='', status='', sem_data=False):
+    def midia(self, dono, conteudo, id_, trecho):
+        chave = (dono, identificador(conteudo), identificador(id_))
+        with closing(self.conectar()) as banco, banco:
+            banco.execute('BEGIN')
+            dados = banco.execute('''SELECT mime, length(binario) AS tamanho FROM editorial_midias
+                                     WHERE dono = ? AND conteudo = ? AND id = ?''', chave).fetchone()
+            if dados is None:
+                raise FileNotFoundError('Anexo não encontrado.')
+            total, mime = dados['tamanho'], dados['mime']
+            limites = intervalo_bytes(trecho, total)
+            cab = {'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store, private'}
+            if limites is None:
+                cab['Content-Range'] = f'bytes */{total}'
+                return 416, b'', mime, cab
+            inicio, fim = limites
+            if trecho:
+                cab['Content-Range'] = f'bytes {inicio}-{fim}/{total}'
+            binario = banco.execute('''SELECT substr(binario, ?, ?) FROM editorial_midias
+                                      WHERE dono = ? AND conteudo = ? AND id = ?''',
+                                   (inicio + 1, fim - inicio + 1, *chave)).fetchone()[0]
+            return 206 if trecho else 200, binario, mime, cab
+
+    def alterar_midia(self, dono, conteudo, id_, revisao, nome=None, corpo=None):
+        conteudo, id_ = identificador(conteudo), identificador(id_)
+        if type(revisao) is not int or not 0 < revisao < 2**63 - 1:
+            raise ValueError('Revisão de conteúdo inválida.')
+        mime = None
+        if corpo is not None:
+            nome = texto(nome, 180, 'Nome do anexo', obrigatorio=True)
+            mime = tipo_midia(corpo)
+            limite = MAX_IMAGEM if mime.startswith('image/') else MAX_VIDEO
+            if len(corpo) > limite:
+                raise ValueError(f'O anexo excede o limite de {limite // (1024 * 1024)} MB.')
+        chave = (dono, conteudo, id_)
+        with closing(self.conectar()) as banco, banco:
+            banco.execute('BEGIN IMMEDIATE')
+            item = self.registro(banco, dono, conteudo)
+            if item['arquivado'] or item['revisao'] != revisao:
+                raise Conflito('O conteúdo mudou em outra aba. Reabra antes de alterar os anexos.')
+            if corpo is not None:
+                total = sum(midia['tamanho'] for midia in item['midias'])
+                if len(item['midias']) >= MAX_MIDIAS or total + len(corpo) > MAX_TOTAL_MIDIAS:
+                    raise ValueError('Use até 6 anexos e 55 MB por conteúdo.')
+                cursor = banco.execute('''INSERT INTO editorial_midias (dono, conteudo, id, nome, mime, binario)
+                                          VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING''',
+                                       (*chave, nome, mime, corpo))
+                if cursor.rowcount != 1:
+                    raise Conflito('Este anexo já existe. Reabra o conteúdo para conferir.')
+            else:
+                cursor = banco.execute('DELETE FROM editorial_midias WHERE dono = ? AND conteudo = ? AND id = ?', chave)
+                if cursor.rowcount != 1:
+                    raise FileNotFoundError('Anexo não encontrado.')
+            banco.execute('''UPDATE conteudo_editorial SET revisao = revisao + 1, atualizado = CURRENT_TIMESTAMP
+                              WHERE dono = ? AND id = ?''', (dono, conteudo))
+            return self.registro(banco, dono, conteudo)
+
+    def listar(self, dono, mes, canal='', status='', sem_data=False, kanban=False, com_quadro=False):
         arquivado = status == 'arquivado'
         filtro = ['dono = ?', 'arquivado = ?']
         valores = [dono, arquivado]
         if sem_data:
             filtro.append("data = ''")
-        else:
+        elif not kanban:
             if not isinstance(mes, str) or not re.fullmatch(r'[0-9]{4}-(?:0[1-9]|1[0-2])', mes) or mes.startswith('0000'):
                 raise ValueError('Mês inválido.')
             filtro.append('data BETWEEN ? AND ?')
             valores.extend((mes + '-01', mes + '-31'))
         if canal:
-            filtro.append('canal = ?')
-            valores.append(opcao(canal, CANAIS, 'Canal'))
+            filtro.append('(canal = ? OR EXISTS (SELECT 1 FROM json_each(plataformas) WHERE value = ?))')
+            valores.extend([opcao(canal, CANAIS, 'Plataforma')] * 2)
         if status and not arquivado:
             filtro.append('status = ?')
             valores.append(opcao(status, STATUS, 'Status'))
         where = ' AND '.join(filtro)
-        with closing(self.conectar()) as banco:
-            linhas = banco.execute(f'''SELECT {RESUMO} FROM conteudo_editorial WHERE {where}
+        extras = ''' , substr(texto, 1, 165) AS trecho,
+                     (SELECT count(*) FROM editorial_midias AS m WHERE m.dono = c.dono AND m.conteudo = c.id
+                       AND m.mime LIKE 'image/%') AS imagens,
+                     (SELECT count(*) FROM editorial_midias AS m WHERE m.dono = c.dono AND m.conteudo = c.id
+                       AND m.mime LIKE 'video/%') AS videos''' if kanban else ''
+        with closing(self.conectar()) as banco, banco:
+            banco.execute('BEGIN')
+            linhas = banco.execute(f'''SELECT {RESUMO}{extras} FROM conteudo_editorial AS c WHERE {where}
                                         ORDER BY data, hora, rowid DESC''', valores)
-            return [dict(item) for item in linhas]
+            itens = [self.decodificar(item) for item in linhas]
+            return (itens, self.quadro_registro(banco, dono)) if com_quadro else itens
+
+    def coluna(self, banco, dono, coluna, padrao):
+        ids = [c['id'] for c in self.quadro_registro(banco, dono)['colunas']]
+        if coluna is None:
+            return padrao if padrao in ids else ids[0]
+        if coluna not in ids:
+            raise ValueError('Escolha uma coluna disponível no Kanban.')
+        return coluna
 
     def alterar(self, dono, acao, id_, revisao, dados):
         if type(revisao) is not int or not 0 <= revisao < 2**63 - 1:
@@ -174,23 +368,36 @@ class CalendarioEditorial:
             id_ = uuid4().hex
         id_ = identificador(id_)
         with closing(self.conectar()) as banco, banco:
+            banco.execute('BEGIN IMMEDIATE')
             if acao == 'salvar':
                 novo = validar_conteudo(dados)
+                atual = self.registro(banco, dono, id_) if revisao else None
+                if atual and 'plataformas' not in dados and atual['canal'] == novo['canal']:
+                    novo['plataformas'] = atual['plataformas']
+                padrao = atual['coluna'] if atual else novo['status']
+                coluna = self.coluna(banco, dono, dados.get('coluna'), padrao)
+                canais = json.dumps(novo['plataformas'])
                 valores = tuple(novo[campo] for campo in CAMPOS)
                 if revisao == 0:
                     banco.execute('''INSERT INTO conteudo_editorial
-                                     (dono, id, titulo, canal, formato, status, data, hora, briefing, texto)
-                                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                                     ON CONFLICT (dono, id) DO NOTHING''', (dono, id_, *valores))
+                                     (dono, id, titulo, canal, formato, status, data, hora, briefing, texto, coluna, plataformas)
+                                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                     ON CONFLICT (dono, id) DO NOTHING''', (dono, id_, *valores, coluna, canais))
                     item = self.registro(banco, dono, id_)
-                    if item['revisao'] == 1 and all(item[campo] == novo[campo] for campo in CAMPOS):
+                    if item['revisao'] == 1 and item['coluna'] == coluna and all(item[campo] == valor for campo, valor in novo.items()):
                         return item
                     raise Conflito('Este conteúdo já existe. Abra a versão salva antes de continuar.')
                 cursor = banco.execute('''UPDATE conteudo_editorial SET titulo = ?, canal = ?, formato = ?,
-                                          status = ?, data = ?, hora = ?, briefing = ?, texto = ?,
+                                          status = ?, data = ?, hora = ?, briefing = ?, texto = ?, coluna = ?, plataformas = ?,
                                           revisao = revisao + 1, atualizado = CURRENT_TIMESTAMP
                                           WHERE dono = ? AND id = ? AND revisao = ? AND arquivado = 0''',
-                                       (*valores, dono, id_, revisao))
+                                       (*valores, coluna, canais, dono, id_, revisao))
+            elif acao == 'mover' and revisao:
+                coluna = self.coluna(banco, dono, dados.get('coluna', ''), '')
+                cursor = banco.execute('''UPDATE conteudo_editorial SET coluna = ?, revisao = revisao + 1,
+                                          atualizado = CURRENT_TIMESTAMP
+                                          WHERE dono = ? AND id = ? AND revisao = ? AND arquivado = 0''',
+                                       (coluna, dono, id_, revisao))
             elif acao in ('arquivar', 'restaurar') and revisao:
                 arquivar = acao == 'arquivar'
                 cursor = banco.execute('''UPDATE conteudo_editorial SET arquivado = ?,
@@ -279,20 +486,26 @@ def instalar(Handler, g):
                               'Cache-Control': 'no-store, private'}
                 return req.enviar(200, html, 'text/html; charset=utf-8', cabecalhos)
             filtros = parse_qs(url.query, max_num_fields=12, keep_blank_values=True)
+            if 'midia' in filtros:
+                codigo, corpo, mime, cab = calendario.midia(dono, filtros.get('id', [''])[0], filtros['midia'][0],
+                                                             req.headers.get('Range'))
+                return req.enviar(codigo, corpo, mime, cab)
             if 'id' in filtros:
                 return responder(req, {'success': True, 'conteudo': calendario.obter(dono, filtros['id'][0])})
-            itens = calendario.listar(dono, filtros.get('mes', [date.today().isoformat()[:7]])[0],
-                                      filtros.get('canal', [''])[0], filtros.get('status', [''])[0],
-                                      filtros.get('sem_data') == ['1'])
+            itens, quadro = calendario.listar(dono, filtros.get('mes', [date.today().isoformat()[:7]])[0],
+                                               filtros.get('canal', [''])[0], filtros.get('status', [''])[0],
+                                               filtros.get('sem_data') == ['1'], filtros.get('vista') == ['kanban'], True)
             edita = nivel(quem, 'campanhas') >= 2
-            return responder(req, {'success': True, 'conteudos': itens,
+            return responder(req, {'success': True, 'conteudos': itens, 'quadro': quadro,
                                    'permissoes': {'editar': edita, 'ia': edita and nivel(quem, 'ia') >= 1},
-                                   'catalogos': {'canais': CANAIS, 'formatos': FORMATOS, 'status': STATUS}})
+                                   'catalogos': {'canais': CANAIS, 'formatos': FORMATOS, 'status': STATUS,
+                                                'max_colunas': MAX_COLUNAS}})
         except (OSError, ValueError, sqlite3.Error) as causa:
             return erro(req, causa)
 
     def post(req):
-        if urlsplit(req.path).path != API:
+        url = urlsplit(req.path)
+        if url.path != API:
             return post0(req)
         if not req.portaria(True):
             return
@@ -303,10 +516,13 @@ def instalar(Handler, g):
             req.close_connection = True
             return erro(req, causa)
         try:
+            params = parse_qs(url.query, max_num_fields=12)
             tamanho = int(req.headers.get('Content-Length', '0'))
         except ValueError:
-            tamanho = 0
-        if not 0 < tamanho <= MAX_CORPO:
+            req.close_connection = True
+            return erro(req, ValueError('Pedido de conteúdo inválido.'))
+        anexo = params.get('anexo') == ['1']
+        if not 0 < tamanho <= (MAX_VIDEO if anexo else MAX_CORPO):
             req.close_connection = True
             return erro(req, ValueError('Pedido de conteúdo inválido ou muito grande.'))
         try:
@@ -314,6 +530,11 @@ def instalar(Handler, g):
             if len(corpo) != tamanho:
                 req.close_connection = True
                 raise ValueError('Pedido de conteúdo incompleto.')
+            if anexo:
+                nome = unquote(req.headers.get('X-Mark-Arquivo', ''), errors='strict')
+                item = calendario.alterar_midia(dono, params.get('id', [''])[0], params.get('midia', [''])[0],
+                                                int(params.get('revisao', ['0'])[0]), nome, corpo)
+                return responder(req, {'success': True, 'conteudo': item})
             try:
                 dados = json.loads(corpo)
             except (ValueError, RecursionError):
@@ -325,6 +546,12 @@ def instalar(Handler, g):
                 if nivel(quem, 'ia') < 1:
                     raise PermissionError('Seu perfil não tem acesso à IA do painel.')
                 return responder(req, {'success': True, 'texto': gerar_rascunho(g, dados)})
+            if acao == 'salvar_quadro':
+                quadro = calendario.salvar_quadro(dono, dados.get('revisao'), dados.get('colunas'), dados.get('destinos'))
+                return responder(req, {'success': True, 'quadro': quadro})
+            if acao == 'retirar_midia':
+                item = calendario.alterar_midia(dono, dados.get('id'), dados.get('midia'), dados.get('revisao'))
+                return responder(req, {'success': True, 'conteudo': item})
             item = calendario.alterar(dono, acao, dados.get('id'), dados.get('revisao', 0), dados)
             return responder(req, {'success': True, 'conteudo': item})
         except (OSError, ValueError, sqlite3.Error, IAIndisponivel) as causa:

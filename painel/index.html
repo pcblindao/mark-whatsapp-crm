@@ -331,6 +331,8 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 #cliente-briefing h4{font-size:12px;margin:14px 0 4px;color:var(--sub)}
 #cliente-briefing p{margin:5px 0;overflow-wrap:anywhere}
 #cliente-briefing ul{margin:5px 0;padding-left:18px}
+#escopo-cliente{margin-top:14px;padding-top:14px;border-top:1px solid var(--borda)}
+#escopo-cliente #escopo-executar{font-weight:650;color:var(--verde)}
 #cliente-briefing li{margin:4px 0;overflow-wrap:anywhere}
 #cliente-briefing .briefing-fonte{display:block;margin:5px 0;color:var(--verde);overflow-wrap:anywhere}
 #briefing-atualizar{font-size:12px;padding:5px 9px}
@@ -1359,7 +1361,12 @@ window.__waFetchAccount = function(accountId, url, init){
       </div>
     </section>
     <input id="busca" type="search" placeholder="Pesquisar conversa ou contato" autocomplete="off">
-    <div class="filtros-wrap"><div class="filtros-barra"><button type="button" id="bt-filtros" aria-expanded="false" aria-controls="filtros-menu">Filtros</button><span id="filtro-atual">Todas</span></div>
+    <div class="filtros-wrap"><div class="filtros-barra"><button type="button" id="bt-filtros" aria-expanded="false" aria-controls="filtros-menu">Filtros</button>
+      <div id="filtros-rapidos" role="group" aria-label="Filtros rápidos das conversas">
+        <button type="button" data-filtro-rapido="todas" aria-pressed="true">Todas</button>
+        <button type="button" data-filtro-rapido="naolidas" aria-pressed="false">Não lidas</button>
+        <button type="button" data-filtro-rapido="grupo" aria-pressed="false">Grupos</button>
+      </div><span id="filtro-atual" hidden></span></div>
     <div id="filtros-menu" hidden><div class="abas">
       <button data-f="todas" class="ativo">Todas</button>
       <button data-f="individual">Individuais</button>
@@ -1434,6 +1441,12 @@ window.__waFetchAccount = function(accountId, url, init){
           <div class="briefing-cab"><h3>Entendimento do cliente</h3><button type="button" class="pill" id="briefing-atualizar">Atualizar</button></div>
           <p id="briefing-status" role="status">Abra a conversa para analisar a demanda.</p>
           <div id="briefing-conteudo"></div>
+          <div id="escopo-cliente">
+            <button type="button" class="pill" id="escopo-executar">Montar escopo completo</button>
+            <p class="resumo-ia-nota">Usa as mensagens, a fala dos áudios e os quadros dos vídeos disponíveis nesta conversa.</p>
+            <p id="escopo-status" role="status"></p>
+            <div id="escopo-resultado"></div>
+          </div>
         </div>
       </section>
       <details id="resumo-ia-estilo">
@@ -1664,21 +1677,31 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
   carregarPendentes(); if(typeof verSaude === "function") verSaude(); if(typeof carregarAgendadas === "function") carregarAgendadas(); });
 
 // ---------- fotos de perfil (carregadas só para as linhas visíveis, 2 por vez) ----------
-const fotos = new Map(); // jid -> "blob:..." | null (sem foto) | "carregando"
+const fotos = new Map(); // jid -> URL local | null (sem foto) | "carregando"
 const filaFotos = []; let fotosAtivas = 0;
 // [fotosh2] HTTP/2 (atrás do proxy) multiplexa numa conexão só: 6 fotos por vez; HTTP/1.1 continua 2
 const FOTOS_VEZ = (() => { try { return /^h[23]/.test((performance.getEntriesByType("navigation")[0] || {}).nextHopProtocol || "") ? 6 : 2; } catch(e){ return 2; } })();
-const ehFoto = u => typeof u === "string" && u.startsWith("blob:");
+const ehFoto = u => typeof u === "string" && (u.startsWith("blob:") || u.startsWith("/api/avatar?"));
 function avHtml(jid, nome, grupo, tag = "div"){ const u = fotos.get(jid);
-  return `<${tag} class="av" data-av="${esc(jid)}">${ehFoto(u) ? `<img src="${u}" alt="">` : (grupo ? luc("users", 22) : esc(iniciais(nome)))}</${tag}>`; }
+  return `<${tag} class="av" data-av="${esc(jid)}">${ehFoto(u) ? `<img src="${esc(u)}" alt="">` : (grupo ? luc("users", 22) : esc(iniciais(nome)))}</${tag}>`; }
 function pintarFoto(jid){ const u = fotos.get(jid); if(!ehFoto(u)) return;
-  document.querySelectorAll(".av[data-av]").forEach(el => { if(el.dataset.av === jid && !el.querySelector("img")) el.innerHTML = `<img src="${u}" alt="">`; }); }
+  document.querySelectorAll(".av[data-av]").forEach(el => { if(el.dataset.av === jid && !el.querySelector("img")) el.innerHTML = `<img src="${esc(u)}" alt="">`; }); }
+function compartilharFotoCompleta(jid,url,conta){
+  if(window.__WA_ACCOUNT_ID!==conta||!ehFoto(url))return;
+  if(!ehFoto(fotos.get(jid)))fotos.set(jid,url);
+  pintarFoto(jid);
+}
 function pedirFoto(jid){ if(!/@(s\.whatsapp\.net|lid|g\.us)$/.test(jid || "") || fotos.has(jid)) return; fotos.set(jid, "carregando"); filaFotos.push(jid); proximaFoto(); }
-function proximaFoto(){ while(fotosAtivas < FOTOS_VEZ && filaFotos.length){ const jid = filaFotos.shift(); fotosAtivas++;
-  fetch(window.__waApiUrl("/api/avatar?jid=" + encodeURIComponent(jid)))
-    .then(r => r.status === 204 || r.status === 404 ? null : r.ok ? r.blob() : Promise.reject(r.status))
-    .then(b => { fotos.set(jid, b && b.size ? URL.createObjectURL(b) : null); pintarFoto(jid); })
-    .catch(() => setTimeout(() => fotos.delete(jid), 60000)) // ponte fora do ar: tenta de novo depois
+function proximaFoto(){ while(fotosAtivas < FOTOS_VEZ && filaFotos.length){ const jid = filaFotos.shift(), conta=window.__WA_ACCOUNT_ID; fotosAtivas++;
+  const consultar=full=>fetch(window.__waApiUrl("/api/avatar?jid="+encodeURIComponent(jid)+(full?"&full=1":""),conta))
+    .then(r=>r.status===204||r.status===404?null:r.ok?r.blob():Promise.reject(r.status));
+  consultar(false).then(b=>b?.size||ehFoto(fotos.get(jid))?b:consultar(true))
+    .then(b => {
+      if(conta!==window.__WA_ACCOUNT_ID)return;
+      if(fotos.get(jid)==="carregando")fotos.set(jid,b?.size?URL.createObjectURL(b):null);
+      pintarFoto(jid);
+    })
+    .catch(() => setTimeout(() => {if(conta===window.__WA_ACCOUNT_ID&&fotos.get(jid)==="carregando")fotos.delete(jid);}, 60000))
     .finally(() => { fotosAtivas--; proximaFoto(); }); } }
 function carregarFotosVisiveis(entradas, observador){
   for(const entrada of entradas){
@@ -2778,9 +2801,9 @@ function mostrarCabecalhoInfo(jid, nomeC, titulo, grupo = false){
   $("#info-corpo").innerHTML = `<div class="info-topo"><div class="av grande" data-av="${esc(jid)}" role="button" tabindex="0" title="Ampliar foto" aria-label="Ampliar foto do contato" style="cursor:zoom-in">${ehFoto(u) ? `<img src="${u}" alt="">` : (grupo ? luc("users", 40) : esc(iniciais(nomeC)))}</div>
     <h3>${esc(nomeC)}</h3><p id="info-sub">Carregando…</p></div><div id="info-mais"></div>`;
   const av = $("#info-corpo .av.grande"), fotoMaior = new Image();
-  const urlFoto = window.__waApiUrl("/api/avatar?full=1&jid=" + encodeURIComponent(jid));
+  const contaFoto=window.__WA_ACCOUNT_ID,urlFoto = window.__waApiUrl("/api/avatar?full=1&jid=" + encodeURIComponent(jid),contaFoto);
   fotoMaior.alt = "Foto de " + nomeC;
-  fotoMaior.onload = () => { if(av.isConnected) av.replaceChildren(fotoMaior); const cab = $("#av-cab"); if(cab && cab.dataset.av === jid && !cab.querySelector("img")){ const im = fotoMaior.cloneNode(); cab.replaceChildren(im); } };
+  fotoMaior.onload = () => { if(window.__WA_ACCOUNT_ID!==contaFoto)return; if(av.isConnected) av.replaceChildren(fotoMaior); compartilharFotoCompleta(jid,urlFoto,contaFoto); };
   fotoMaior.src = urlFoto;
   av.onclick = () => abrirFotoContato(jid, nomeC, av.querySelector("img")?.src);
   av.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); av.click(); } };
@@ -4067,10 +4090,11 @@ function cabecalho(c){
   const ac = $("#av-cab"); if(ac.dataset.av !== st.jid){ ac.dataset.av = st.jid; ac.hidden = false; ac.innerHTML = c.tipo === "grupo" ? luc("users", 22) : esc(iniciais(c.nome)); }
   pedirFoto(st.jid); pintarFoto(st.jid);
   if(!ac.querySelector("img") && /@(s\.whatsapp\.net|lid|g\.us)$/.test(st.jid || "")){
-    const im = new Image(), j = st.jid;
+    const im = new Image(), j = st.jid, contaFoto=window.__WA_ACCOUNT_ID;
     im.alt = "";
-    im.onload = () => { if(ac.dataset.av === j && !ac.querySelector("img")) ac.replaceChildren(im); };
-    im.src = window.__waApiUrl("/api/avatar?full=1&jid=" + encodeURIComponent(j));
+    const urlFoto=window.__waApiUrl("/api/avatar?full=1&jid=" + encodeURIComponent(j),contaFoto);
+    im.onload = () => compartilharFotoCompleta(j,urlFoto,contaFoto);
+    im.src = urlFoto;
   }
   st.subPadrao = c.tipo === "grupo" ? "Grupo · " + c.total + " mensagens" : c.total + " mensagens"; st.tipoConv = c.tipo; subtitulo();
 }
@@ -4225,6 +4249,15 @@ $("#lista").addEventListener("mouseover", e => { const el = e.target.closest(".c
 function esqueleto(){ return `<div class="esqueleto">${[60, 35, 70, 45, 55, 30].map((w, i) => `<div class="sk${i % 2 ? " eu" : ""}" style="width:${w}%"></div>`).join("")}</div>`; }
 function abrir(jid){
   briefingSeq++; briefingUltima = 0; clearTimeout(briefingTimer);
+  if(st.jid !== jid){
+    $("#briefing-conteudo").replaceChildren();
+    $("#briefing-status").textContent = "Analisando a demanda…";
+    escopoSeq++; clearTimeout(escopoTimer);
+    $("#escopo-resultado").replaceChildren();
+    $("#escopo-status").textContent = "";
+    $("#escopo-executar").disabled = false;
+    $("#escopo-executar").textContent = "Montar escopo completo";
+  }
   if(st.jid && st.jid !== jid){ salvarVista(); guardarAnexos(st.jid); setTimeout(renderLista, 0); }
   if(gravador) cancelarGravacao();
   cancelarResposta(); fecharBusca(); if(typeof sairSelecao === "function") sairSelecao();
@@ -4248,6 +4281,7 @@ function abrir(jid){
   if(!$("#info").hidden) abrirInfo();
   if(window.innerWidth > 700) $("#texto").focus();
   atualizarBriefingCliente();
+  consultarEscopoCliente();
 }
 $("#pilula").addEventListener("click", () => rolarFim(true));
 // rolar até uma mensagem (citação, busca), trazendo-a para a janela se preciso
@@ -4617,9 +4651,7 @@ function md(txt){
 }
 const chaveEstiloResposta = "whatsapp-ia-estilo-respostas";
 let briefingSeq = 0, briefingOcupado = false, briefingUltima = 0, briefingTimer = null;
-function desenharBriefingCliente(d){
-  const corpo = $("#briefing-conteudo"); corpo.replaceChildren();
-  const sec = (titulo, valor) => {
+function secaoBriefing(corpo, titulo, valor){
     if(!valor || (Array.isArray(valor) && !valor.length)) return;
     const h = document.createElement("h4"); h.textContent = titulo; corpo.append(h);
     if(Array.isArray(valor)){
@@ -4627,7 +4659,10 @@ function desenharBriefingCliente(d){
       for(const item of valor){ const li = document.createElement("li"); li.textContent = item; ul.append(li); }
       corpo.append(ul);
     } else { const p = document.createElement("p"); p.textContent = valor; corpo.append(p); }
-  };
+}
+function desenharBriefingCliente(d){
+  const corpo = $("#briefing-conteudo"); corpo.replaceChildren();
+  const sec = (titulo, valor) => secaoBriefing(corpo, titulo, valor);
   sec("Demanda principal", d.demanda);
   sec("Confirmado na conversa", d.confirmado);
   sec("Ainda precisa esclarecer", d.faltam);
@@ -4663,9 +4698,49 @@ async function atualizarBriefingCliente(forcar = false){
     else if(r.status === "erro") status.textContent = "Não foi possível analisar: " + (r.erro || "tente atualizar");
     else { status.textContent = "Transcrevendo áudios e analisando a conversa…";
       clearTimeout(briefingTimer); briefingTimer = setTimeout(() => { briefingUltima = 0; atualizarBriefingCliente(); }, 5000); }
-  } catch(e){ if(st.jid === jid) status.textContent = "Não foi possível analisar: " + e.message; }
+  } catch(e){ if(seq === briefingSeq && st.jid === jid && window.__WA_ACCOUNT_ID === conta) status.textContent = "Não foi possível analisar: " + e.message; }
   finally { briefingOcupado = false; if(st.jid && st.jid !== jid){ briefingUltima = 0; atualizarBriefingCliente(); } }
 }
+let escopoSeq = 0, escopoTimer;
+async function consultarEscopoCliente(iniciar = false){
+  const jid = st.jid, conta = window.__WA_ACCOUNT_ID;
+  if(!jid) return;
+  const seq = ++escopoSeq;
+  clearTimeout(escopoTimer);
+  const status = $("#escopo-status"), corpo = $("#escopo-resultado"), botao = $("#escopo-executar");
+  if(iniciar){ botao.disabled = true; status.textContent = "Preparando a análise…"; }
+  const atual = () => seq === escopoSeq && st.jid === jid && window.__WA_ACCOUNT_ID === conta;
+  const url = "/api/ia/escopo-cliente";
+  try {
+    const r = iniciar ? await post(window.__waApiUrl(url, conta), {jid}) :
+      await get(window.__waApiUrl(url+"?jid="+encodeURIComponent(jid), conta));
+    if(!atual()) return;
+    botao.disabled = r.status === "processando";
+    status.textContent = r.fase || r.erro || "";
+    if(r.status === "processando"){
+      escopoTimer = setTimeout(consultarEscopoCliente, 9000);
+    } else if(r.status === "pronto" && r.resultado){
+      corpo.replaceChildren();
+      const d = r.resultado, c = d.cobertura || {};
+      botao.textContent = "Atualizar escopo completo";
+      for(const [campo, titulo] of Object.entries({
+        objetivo:"Objetivo", necessidades:"Necessidades do cliente", entregaveis:"Entregáveis",
+        requisitos:"Requisitos", restricoes:"Restrições", pendencias:"Pendências",
+        proximos_passos:"Próximos passos", evidencias:"Evidências da conversa"
+      })) secaoBriefing(corpo, titulo, d[campo]);
+      const nota = document.createElement("p"); nota.className = "resumo-ia-nota";
+      nota.textContent = `Cobertura da análise · ${c.mensagens || 0}/${c.mensagens_total || 0} mensagens · ${c.audios || 0}/${c.audios_total || 0} áudios do cliente · ${c.videos || 0}/${c.videos_total || 0} vídeos · ${c.quadros || 0} quadros analisados · ${c.videos_com_fala || 0} vídeos com fala transcrita.`;
+      if(c.partes_de_audio_ausentes) nota.textContent += ` ${c.partes_de_audio_ausentes} trecho(s) de fala sem transcrição.`;
+      corpo.append(nota);
+    }
+  } catch(e){
+    if(atual()){
+      if(iniciar || botao.disabled) status.textContent = "Não foi possível consultar o escopo. Tente novamente.";
+      botao.disabled = false;
+    }
+  }
+}
+$("#escopo-executar").onclick = () => consultarEscopoCliente(true);
 $("#briefing-atualizar").onclick = () => { briefingUltima = 0; atualizarBriefingCliente(true); };
 setInterval(() => { if(st.jid && !document.hidden){ briefingUltima = 0; atualizarBriefingCliente(); } }, 45000);
 {
@@ -10330,6 +10405,9 @@ function avisarCRM(conta){
 <style id="filtro-ia-config-estilo">
 .filtros-wrap{position:relative;flex:0 0 auto}
 .filtros-barra{display:flex;align-items:center;gap:10px;padding:0 10px 8px}
+#filtros-rapidos{min-width:0;display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none}
+#filtros-rapidos button{flex:none;border:1px solid var(--borda);padding:5px 8px;border-radius:16px;background:var(--painel);color:var(--sub);cursor:pointer;font:inherit;font-size:11.5px;white-space:nowrap}
+#filtros-rapidos button[aria-pressed=true]{background:var(--sel);color:var(--verde);font-weight:650}
 #bt-filtros{border:1px solid var(--borda);border-radius:18px;background:var(--sel);color:var(--texto);padding:6px 14px;min-height:34px;cursor:pointer;font:inherit;font-weight:600}
 #bt-filtros[aria-expanded=true],#bt-filtros:hover{background:var(--verde);color:#fff}
 #filtro-atual{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub);font-size:12px}
@@ -10463,6 +10541,15 @@ function avisarCRM(conta){
 #mapas-modal>header strong{margin-right:auto;font-size:13px}
 #mapas-modal>header :is(a,button){display:inline-flex;align-items:center;gap:6px;padding:5px 9px;min-height:31px;text-decoration:none}
 #mapas-modal>header a svg{width:14px;height:14px}
+#marketing-modal>.marketing-areas{flex:none;display:flex;gap:6px;padding:7px 14px;border-bottom:1px solid var(--borda);background:var(--painel)}
+.marketing-areas button[aria-current=page]{background:var(--sel);border-color:var(--borda);color:var(--verde);font-weight:650}
+.marketing-inicio{flex:1;min-height:0;overflow:auto;padding:clamp(18px,4vw,48px)}
+.marketing-inicio h2{margin:0 0 15px;font-size:22px;letter-spacing:-.02em}
+.marketing-inicio .marketing-cartao{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:12px;width:min(440px,100%);text-align:left;background:var(--painel);border:1px solid var(--borda);border-radius:14px;padding:14px;color:var(--texto)}
+.marketing-inicio .marketing-cartao:hover{border-color:var(--verde)}
+.marketing-cartao .marketing-icone{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:var(--sel);color:var(--verde)}
+.marketing-cartao small{display:block;color:var(--sub);margin-top:3px;font-size:12px}
+#marketing-modal>iframe[hidden],.marketing-inicio[hidden]{display:none}
 .ia-uso-card{margin-bottom:14px;border:1px solid var(--borda);border-radius:13px;background:var(--painel);padding:12px 16px}
 .ia-uso-card summary{cursor:pointer;font-weight:700}
 .ia-uso-filtros,.ia-uso-kpis{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-block:12px}
@@ -10786,11 +10873,17 @@ function avisarCRM(conta){
 </style>
 <script id="filtro-ia-config">
 (() => {
-  const filtros=document.getElementById('filtros-menu'), toggle=document.getElementById('bt-filtros'), rotulo=document.getElementById('filtro-atual');
+  const filtros=document.getElementById('filtros-menu'), toggle=document.getElementById('bt-filtros'), rotulo=document.getElementById('filtro-atual'), rapidos=document.getElementById('filtros-rapidos');
   const fechar=()=>{filtros.hidden=true;toggle.setAttribute('aria-expanded','false');};
   const pintar=()=>{const ativo=filtros.querySelector('.abas button.ativo');let nome=ativo?.textContent.trim()||'Todas';
     const etiqueta=document.getElementById('f-etiq');if(etiqueta?.value)nome+=' · '+etiqueta.selectedOptions[0]?.textContent.trim();
-    if(document.getElementById('ocultos')?.checked)nome+=' · ocultos';rotulo.textContent=nome;};
+    const ocultos=document.getElementById('ocultos')?.checked;if(ocultos)nome+=' · ocultos';
+    let achou=false;
+    rapidos.querySelectorAll('[data-filtro-rapido]').forEach(b=>{
+      const ligado=b.dataset.filtroRapido===(ativo?.dataset.f||'todas');b.setAttribute('aria-pressed',String(ligado));achou||=ligado;
+    });
+    rotulo.hidden=achou&&!etiqueta?.value&&!ocultos;rotulo.textContent=nome;};
+  rapidos.onclick=e=>{const b=e.target.closest('[data-filtro-rapido]');if(b)filtros.querySelector(`button[data-f="${b.dataset.filtroRapido}"]`)?.click();};
   toggle.onclick=()=>{const aberto=filtros.hidden;filtros.hidden=!aberto;toggle.setAttribute('aria-expanded',String(aberto));if(aberto)pintar();};
   filtros.addEventListener('click',e=>{if(e.target.closest('button[data-f]')){setTimeout(()=>{pintar();fechar();},0);}});
   filtros.addEventListener('change',()=>{pintar();fechar();});
@@ -11648,9 +11741,31 @@ function avisarCRM(conta){
     });
     const marketing=document.createElement('section');
     marketing.id='marketing-modal';marketing.setAttribute('aria-label','Marketing');marketing.setAttribute('aria-hidden','true');
-    marketing.innerHTML='<header><strong>Marketing</strong></header><iframe title="Produção de conteúdo"></iframe>';
+    marketing.innerHTML=`<header><strong>Marketing</strong></header>
+      <nav class="marketing-areas" aria-label="Seções de Marketing">
+        <button class="pill" type="button" data-marketing-area="inicio" aria-current="page">Visão geral</button>
+        <button class="pill" type="button" data-marketing-area="conteudo">Produção de conteúdo</button>
+      </nav>
+      <section class="marketing-inicio" aria-labelledby="marketing-escolher"><h2 id="marketing-escolher">Ferramentas de Marketing</h2>
+        <button class="marketing-cartao" type="button" data-marketing-area="conteudo">
+          <span class="marketing-icone">${luc("file-text",22)}</span><span><strong>Produção de conteúdo</strong>
+            <small>Planeje, produza e organize seu conteúdo.</small></span>${luc("chevron-right",16)}
+        </button>
+      </section><iframe title="Produção de conteúdo" hidden></iframe>`;
     document.body.append(marketing);
     const frameMarketing=marketing.querySelector('iframe');
+    const inicioMarketing=marketing.querySelector('.marketing-inicio');
+    const mostrarMarketing=area=>{
+      const conteudo=area==='conteudo';
+      if(conteudo&&!frameMarketing.getAttribute('src'))frameMarketing.src='/marketing';
+      inicioMarketing.hidden=conteudo;frameMarketing.hidden=!conteudo;
+      marketing.querySelectorAll('.marketing-areas [data-marketing-area]').forEach(b=>{
+        if(b.dataset.marketingArea===area)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+      });
+    };
+    marketing.addEventListener('click',e=>{
+      const b=e.target.closest('[data-marketing-area]');if(b)mostrarMarketing(b.dataset.marketingArea);
+    });
     let marketingAntes;
     const fecharMarketing=()=>{
       if(!marketing.classList.contains('on'))return;
@@ -11659,8 +11774,7 @@ function avisarCRM(conta){
     };
     botaoVoltar(marketing.querySelector('header'),'marketing-voltar',fecharMarketing);
     document.getElementById('aba-marketing').addEventListener('click',()=>{
-      if(!marketing.classList.contains('on'))marketingAntes=abaDeRetorno();
-      if(!frameMarketing.getAttribute('src'))frameMarketing.src='/marketing';
+      if(!marketing.classList.contains('on')){marketingAntes=abaDeRetorno();mostrarMarketing('inicio');}
       marketing.classList.add('on');marketing.setAttribute('aria-hidden','false');
       selecionarSecaoPainel('aba-marketing');
     });
