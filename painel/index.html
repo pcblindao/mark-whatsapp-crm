@@ -1318,6 +1318,7 @@ window.__waFetchAccount = function(accountId, url, init){
     <button type="button" class="pill on" id="aba-conversas" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Conversas</span></button>
     <button type="button" class="pill" id="aba-crm" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>CRM</span></button>
     <button type="button" class="pill" id="aba-contatos" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Contatos</span></button>
+    <button type="button" class="pill" id="aba-agenda" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Agenda</span></button>
     <button type="button" class="pill" id="aba-estoque" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Produtos e serviços</span></button>
     <button type="button" class="pill" id="aba-financeiro" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg><span>Financeiro</span></button>
     <button type="button" class="pill" id="aba-automacoes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Automações</span></button>
@@ -1405,6 +1406,7 @@ window.__waFetchAccount = function(accountId, url, init){
       <button type="button" class="pill" id="aba-resumo-ia" title="Resumo de IA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg><span>Resumo de IA</span></button>
       <button type="button" class="pill" id="aba-crm-contato" title="Card / Oportunidade no CRM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>CRM</span></button>
       <button type="button" class="pill" id="aba-cobranca-contato" title="Cobrança do contato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg><span>Cobrança</span></button>
+      <button type="button" class="pill" id="aba-agenda-contato" title="Agendar reunião com este contato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Agendar</span></button>
     </nav>
     <div id="dem">
       <section id="resumo-ia-geral">
@@ -10142,8 +10144,8 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
   #dlg2.cfg-full .cfg-pag>.cfg-sec{padding:14px}
 }
 /* [telas-encaixadas 03/12] Configurações e Gestão na área da direita, coluna da esquerda à vista, Voltar fixo no topo */
-#crm-modal{position:fixed;inset:0;z-index:50;display:none}
-#crm-modal.on{display:flex;left:96px;top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
+#crm-modal,#agenda-modal{position:fixed;inset:0;z-index:50;display:none}
+#crm-modal.on,#agenda-modal.on{display:flex;left:96px;top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 #gestao-modal.on,#dlg2.cfg-full.on{left:96px;top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 @media (max-width:700px){#crm-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}}
 #gestao-modal .caixa,#dlg2.cfg-full .caixa{width:100%!important;padding:0 clamp(16px,3.5%,44px) 22px!important;box-shadow:none}
@@ -11159,7 +11161,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       const b = document.createElement('button'); b.type = 'button'; b.className = 'tl-voltar'; b.innerHTML = voltarHtml('Voltar');
       b.title = 'Voltar para as conversas (Esc)'; b.onclick = () => (fecharDlg2.real || fecharDlg2)(); topo.append(b, tit); }
     // abas da coluna: acende Estoque/Financeiro/CRM enquanto a tela está aberta; ao sair, volta como estava
-    const abas = ['aba-inicio', 'aba-conversas', 'aba-contatos', 'aba-estoque', 'aba-financeiro', 'aba-crm', 'aba-automacoes', 'aba-configuracoes'].map(id => document.getElementById(id));
+    const abas = ['aba-inicio', 'aba-conversas', 'aba-contatos', 'aba-agenda', 'aba-estoque', 'aba-financeiro', 'aba-crm', 'aba-automacoes', 'aba-configuracoes'].map(id => document.getElementById(id));
     let crmModal = document.getElementById('crm-modal');
     if(!crmModal){
       crmModal = document.createElement('div');
@@ -11284,6 +11286,118 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
         }
       });
     }
+    const abaAgendaContato = document.getElementById('aba-agenda-contato');
+    const abrirFormReuniao = (pref = {}) => {
+      const amanha = new Date(Date.now() + 3600000 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      abrirDlg2('Agendar reunião', '<form id="ag-form" style="display:flex;flex-direction:column;gap:10px">' +
+        '<label>Título<input id="ag-tit" required value="' + esc(pref.titulo || (pref.nome ? 'Reunião com ' + pref.nome : '')) + '" placeholder="Ex.: Alinhamento comercial" style="width:100%"></label>' +
+        '<label>E-mail do convidado (Google Agenda)<input id="ag-email" type="email" value="' + esc(pref.email || '') + '" placeholder="cliente@email.com" style="width:100%"></label>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Data e hora<input id="ag-inicio" type="datetime-local" required value="' + esc(pref.inicio || amanha) + '" style="width:100%"></label><label>Duração (min)<input id="ag-dur" type="number" min="5" max="480" value="30" style="width:100%"></label></div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label>Lembrete automático<select id="ag-lemb" style="width:100%"><option value="60">1 hora antes</option><option value="30" selected>30 min antes</option><option value="15">15 min antes</option><option value="0">Sem lembrete</option></select></label><label>Link da reunião (opcional)<input id="ag-link" placeholder="Automático se Google Meet conectado" style="width:100%"></label></div>' +
+        '<label>Observações<textarea id="ag-obs" rows="2" style="width:100%"></textarea></label>' +
+        (pref.jid ? '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="ag-conv" checked> Enviar convite agora no WhatsApp</label>' : '') +
+        '<button type="submit" class="pill" id="ag-salvar" style="background:var(--verde);color:#fff;border-color:var(--verde)">Confirmar agendamento</button><p id="ag-err" role="status"></p></form>', 'Fechar', fecharDlg2);
+      document.getElementById('ag-form').onsubmit = async ev => {
+        ev.preventDefault();
+        const btn = document.getElementById('ag-salvar'), errEl = document.getElementById('ag-err');
+        btn.disabled = true; errEl.textContent = '';
+        try {
+          await post('/api/agendamento', {
+            action: 'criar',
+            titulo: document.getElementById('ag-tit').value.trim(),
+            jid: pref.jid || '',
+            contato_nome: pref.nome || '',
+            email_convidado: document.getElementById('ag-email').value.trim(),
+            inicio_iso: document.getElementById('ag-inicio').value,
+            duracao_min: Number(document.getElementById('ag-dur').value || 30),
+            lembrete_min: Number(document.getElementById('ag-lemb').value || 30),
+            link_reuniao: document.getElementById('ag-link').value.trim(),
+            observacoes: document.getElementById('ag-obs').value.trim(),
+            enviar_convite: !!(document.getElementById('ag-conv') && document.getElementById('ag-conv').checked)
+          });
+          toast('Reunião agendada!');
+          fecharDlg2();
+          if(agendaModal && agendaModal.classList.contains('on')) carregarAgenda();
+        } catch(ex) { errEl.textContent = ex.message; btn.disabled = false; }
+      };
+    };
+    if(abaAgendaContato){
+      abaAgendaContato.addEventListener('click', () => {
+        if(!st.jid){ toast('Abra uma conversa primeiro para agendar com o contato.'); return; }
+        const chat = chatInfo(st.jid) || {};
+        const txtMsgs = document.querySelector('#msgs')?.innerText || '';
+        const mEmail = txtMsgs.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+        abrirFormReuniao({ jid: st.jid, nome: chat.nome || '', email: mEmail ? mEmail[0] : '' });
+      });
+    }
+    let agendaModal = document.getElementById('agenda-modal');
+    if(!agendaModal){
+      agendaModal = document.createElement('div');
+      agendaModal.id = 'agenda-modal';
+      agendaModal.setAttribute('aria-hidden', 'true');
+      agendaModal.innerHTML = '<div style="width:100%;height:100%;display:flex;flex-direction:column;background:var(--fundo-conv,var(--painel,#fff))"><header style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;background:var(--painel);border-bottom:1px solid var(--borda)"><div><h2 style="margin:0;font-size:20px">Agenda de Reuniões</h2><small id="ag-google-status" style="color:var(--sub)"></small></div><div style="display:flex;gap:8px"><button type="button" class="pill" id="ag-btn-google">Google Agenda</button><button type="button" class="pill" id="ag-btn-nova" style="background:var(--verde);color:#fff;border-color:var(--verde)">+ Nova reunião</button></div></header><div id="ag-lista" style="flex:1;overflow:auto;padding:20px 28px"></div></div>';
+      document.body.appendChild(agendaModal);
+    }
+    const carregarAgenda = async () => {
+      const listaEl = document.getElementById('ag-lista'), stEl = document.getElementById('ag-google-status');
+      listaEl.innerHTML = '<p>Carregando reuniões…</p>';
+      try {
+        const d = await get('/api/agendamento');
+        stEl.textContent = d.google?.connected ? '✓ Google Agenda conectado' : 'Google Agenda não conectado (clique em Google Agenda para integrar)';
+        const fmtDt = iso => { try { const x = new Date(iso); return x.toLocaleDateString('pt-BR') + ' ' + x.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}); } catch { return iso; } };
+        const rows = d.reunioes || [];
+        listaEl.innerHTML = rows.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px">' + rows.map(r =>
+          '<div style="padding:14px 16px;border:1px solid var(--borda);border-radius:12px;background:var(--painel);display:flex;flex-direction:column;gap:8px">' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong style="font-size:15px">' + esc(r.titulo) + '</strong><span class="tag">' + esc(r.status) + '</span></div>' +
+            '<small style="color:var(--sub)">🗓️ ' + fmtDt(r.inicio_iso) + ' (' + r.duracao_min + ' min)' + (r.contato_nome ? ' · ' + esc(r.contato_nome) : '') + (r.email_convidado ? ' · ' + esc(r.email_convidado) : '') + '</small>' +
+            (r.link_reuniao ? '<a href="' + esc(r.link_reuniao) + '" target="_blank" rel="noopener" style="font-size:13px;color:var(--verde);word-break:break-all">🔗 ' + esc(r.link_reuniao) + '</a>' : '') +
+            '<small style="color:var(--sub)">' + (r.convite_enviado ? '✓ Convite enviado' : 'Convite não enviado') + ' · ' + (r.lembrete_min > 0 ? (r.lembrete_enviado ? '✓ Lembrete enviado' : 'Lembrete ' + r.lembrete_min + ' min antes') : 'Sem lembrete') + (r.google_event_id ? ' · ✓ Google Agenda' : '') + '</small>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">' +
+              (r.jid ? '<button type="button" class="pill ag-act" data-act="enviar_convite" data-id="' + esc(r.id) + '">Enviar convite</button>' : '') +
+              (r.status === 'agendada' ? '<button type="button" class="pill ag-act" data-act="concluida" data-id="' + esc(r.id) + '">Concluir</button><button type="button" class="pill ag-act" data-act="cancelada" data-id="' + esc(r.id) + '">Cancelar</button>' : '') +
+            '</div>' +
+          '</div>'
+        ).join('') + '</div>' : '<p>Nenhuma reunião agendada ainda. Clique em <b>+ Nova reunião</b> para começar.</p>';
+        listaEl.querySelectorAll('.ag-act').forEach(b => {
+          b.onclick = async () => {
+            b.disabled = true;
+            try {
+              if(b.dataset.act === 'enviar_convite') await post('/api/agendamento', {action:'enviar_convite', id: b.dataset.id});
+              else await post('/api/agendamento', {action:'atualizar', id: b.dataset.id, status: b.dataset.act});
+              toast('Atualizado!');
+              carregarAgenda();
+            } catch(ex) { toast(ex.message); b.disabled = false; }
+          };
+        });
+      } catch(ex) { listaEl.textContent = 'Erro ao carregar agenda: ' + ex.message; }
+    };
+    document.getElementById('ag-btn-nova').onclick = () => abrirFormReuniao({});
+    document.getElementById('ag-btn-google').onclick = async () => {
+      const redir = location.origin + '/api/agendamento/google/callback';
+      abrirDlg2('Integração Google Agenda', '<form id="ag-g-form" style="display:flex;flex-direction:column;gap:10px">' +
+        '<p style="margin:0;font-size:13px;color:var(--sub)">No Google Cloud Console, crie um ID do cliente OAuth 2.0 (Aplicativo da Web) e adicione esta URL de redirecionamento:<br><code>' + esc(redir) + '</code></p>' +
+        '<label>Client ID<input id="ag-g-cid" required style="width:100%"></label>' +
+        '<label>Client Secret<input id="ag-g-csec" required type="password" style="width:100%"></label>' +
+        '<button type="submit" class="pill" style="background:var(--verde);color:#fff;border-color:var(--verde)">Salvar e conectar Google Agenda</button></form>', 'Fechar', fecharDlg2);
+      document.getElementById('ag-g-form').onsubmit = async ev => {
+        ev.preventDefault();
+        try {
+          const res = await post('/api/agendamento', {action:'google_config', client_id: document.getElementById('ag-g-cid').value.trim(), client_secret: document.getElementById('ag-g-csec').value.trim()});
+          if(res.auth_url) location.href = res.auth_url;
+        } catch(ex) { toast(ex.message); }
+      };
+    };
+    const fecharAgenda = () => { if(agendaModal.classList.contains('on')){ agendaModal.classList.remove('on'); agendaModal.setAttribute('aria-hidden', 'true'); } };
+    const abaAgenda = document.getElementById('aba-agenda');
+    if(abaAgenda){
+      abaAgenda.addEventListener('click', () => {
+        fecharCrm();
+        agendaModal.classList.add('on');
+        agendaModal.setAttribute('aria-hidden', 'false');
+        carregarAgenda();
+        abas.forEach(a => { if(!a) return; const on = a.id === 'aba-agenda'; a.classList.toggle('on', on); a.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      });
+    }
     const abaPergunteIa = document.getElementById('aba-pergunte-ia');
     if(abaPergunteIa){
       abaPergunteIa.addEventListener('click', () => {
@@ -11354,6 +11468,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       navRail.addEventListener('click', e => {
         const alvo = e.target.closest('button'); if(!alvo || alvo.id === 'aba-crm') return;
         if(crmModal.classList.contains('on')){ if(abas.includes(alvo)) antes = [alvo]; fecharCrm(); }
+        if(agendaModal.classList.contains('on') && alvo.id !== 'aba-agenda'){ if(abas.includes(alvo)) antes = [alvo]; fecharAgenda(); }
         if(d2.classList.contains('on') && d2.classList.contains('cfg-full')) (fecharDlg2.real || fecharDlg2)();
         if(gm.classList.contains('on') && !gm.classList.contains('embutido') && alvo.id !== 'aba-estoque' && alvo.id !== 'aba-financeiro' && gClose){ if(abas.includes(alvo)) antes = [alvo]; gClose.click(); }
       }, true);
@@ -11377,6 +11492,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     esq.addEventListener('click', e => {
       const alvo = e.target.closest('button,a,input,select,[role="option"],[data-jid],.chat,.agenda-linha'); if(!alvo) return;
       if(crmModal.classList.contains('on')) fecharCrm();
+      if(agendaModal.classList.contains('on')) fecharAgenda();
       if(d2.classList.contains('on') && d2.classList.contains('cfg-full') && alvo.id !== 'bt-cfg') (fecharDlg2.real || fecharDlg2)();
       if(gm.classList.contains('on') && !gm.classList.contains('embutido') && alvo.id !== 'aba-estoque' && alvo.id !== 'aba-financeiro' && gClose){ if(abas.includes(alvo)) antes = [alvo]; gClose.click(); }
     }, true);
