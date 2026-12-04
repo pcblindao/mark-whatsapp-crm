@@ -11126,7 +11126,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
         if(gm.classList.contains('on') && !gm.classList.contains('embutido') && gClose) gClose.click();
         if(!antes) antes = abas.filter(a => a && a.classList.contains('on'));
         const fr = document.getElementById('crm-frame');
-        if(fr && !fr.getAttribute('src')) fr.setAttribute('src', '/crm.html');
+        if(fr && !fr.getAttribute('src')) fr.setAttribute('src', '/crm');
         crmModal.classList.add('on');
         crmModal.setAttribute('aria-hidden', 'false');
         abas.forEach(a => { if(!a) return; const on = a.id === 'aba-crm'; a.classList.toggle('on', on); a.setAttribute('aria-pressed', on ? 'true' : 'false'); });
