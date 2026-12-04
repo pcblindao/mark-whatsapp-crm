@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produção de conteúdo · Mark WhatsApp CRM</title>
+<style>
+:root {
+  color-scheme: light; font: 15px/1.45 system-ui, sans-serif;
+  --fundo:#f2f6f3; --painel:#fff; --neutro:#f6f8f7; --texto:#172d23; --suave:#52675c;
+  --linha:#dbe6df; --verde:#10734f; --verde-forte:#086141; --verde-texto:#fff; --selecao:#e5f3eb;
+  --erro:#ad2b3e; --sombra:#223b2810; --foco:#19845d;
+  --ideia:#e8e9f7; --ideia-texto:#4d4c87; --revisao:#f8edd3; --revisao-texto:#6f5113;
+  --planejado:#dcecf8; --planejado-texto:#24567c; --publicado:#def1e6; --publicado-texto:#206444;
+}
+:root[data-tema=escuro] {
+  color-scheme:dark; --fundo:#121c17; --painel:#1a2821; --neutro:#202e26; --texto:#e8f2ec;
+  --suave:#b3c8bb; --linha:#35473d; --verde:#71cda5; --verde-forte:#9cdfbf; --verde-texto:#10271c;
+  --selecao:#284637; --erro:#ff9aac; --sombra:#0003; --foco:#8bd6b5;
+  --ideia:#373851; --ideia-texto:#d9d5ff; --revisao:#473d25; --revisao-texto:#f3d890;
+  --planejado:#294151; --planejado-texto:#b1defa; --publicado:#244b38; --publicado-texto:#a9e6c6;
+}
+* { box-sizing:border-box }
+body { margin:0; min-height:100vh; color:var(--texto); background:var(--fundo) }
+[hidden] { display:none!important }
+h1,h2,h3,p { margin:0 }
+a { color:var(--verde-forte) }
+button,select,input,textarea { font:inherit; color:inherit }
+button,select,input,textarea,.botao {
+  border:1px solid var(--linha); border-radius:8px; background:var(--painel); padding:7px 11px; min-height:39px;
+}
+button,.botao,select { cursor:pointer }
+button,.botao { font-weight:650 }
+button:hover:not(:disabled),.botao:hover { background:var(--selecao) }
+button:disabled { cursor:default; opacity:.58 }
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible {
+  outline:2px solid var(--foco); outline-offset:2px;
+}
+.primario { background:var(--verde); border-color:var(--verde); color:var(--verde-texto) }
+.primario:hover:not(:disabled) { background:var(--verde-forte); border-color:var(--verde-forte) }
+.botao { display:inline-flex; align-items:center; text-decoration:none }
+.embutido #voltar { display:none }
+.pagina { max-width:1540px; margin:auto; padding:clamp(12px,2.8vw,36px) }
+.header { display:flex; gap:14px; align-items:flex-start; justify-content:space-between; margin-bottom:20px; flex-wrap:wrap }
+.breadcrumb { display:flex; align-items:center; gap:9px; margin-bottom:6px; font-size:.83rem; color:var(--suave) }
+#voltar { text-decoration:none; font-weight:650 }
+h1 { font-size:clamp(23px,3vw,33px); line-height:1.15; letter-spacing:-.035em }
+.header .primario { margin-top:8px; padding-inline:15px }
+.superficie { background:var(--painel); border:1px solid var(--linha); border-radius:14px; box-shadow:0 4px 16px var(--sombra) }
+.barra { display:flex; flex-wrap:wrap; align-items:end; gap:11px; justify-content:space-between; margin-bottom:12px }
+.grupo { display:flex; flex-wrap:wrap; align-items:center; gap:7px }
+.abas { display:flex; padding:3px; gap:3px; background:var(--neutro); border:1px solid var(--linha); border-radius:10px }
+.abas button { min-height:32px; padding:4px 10px; border-color:transparent; background:transparent; white-space:nowrap }
+.abas button[aria-pressed=true] { background:var(--selecao); color:var(--verde-forte) }
+.filtros label { display:flex; align-items:center; gap:6px; font-size:.89rem; color:var(--suave) }
+.filtros select { font-size:.89rem; color:var(--texto) }
+.workspace { display:grid; grid-template-columns:minmax(0,1fr) 250px; gap:13px; align-items:start }
+.workspace[data-vista]:not([data-vista=calendario]) { display:block }
+.calendario,.dia-painel,.lista { min-width:0 }
+.topo-calendario,.topo-dia,.topo-lista { padding:13px 16px; display:flex; align-items:center; justify-content:space-between; gap:8px }
+.topo-calendario h2,.topo-lista h2 { font-size:1.14rem }
+.topo-calendario h2::first-letter,.topo-dia h2::first-letter,.topo-lista h2::first-letter { text-transform:uppercase }
+.seta { width:36px; padding-inline:0; font-size:1.2rem; line-height:1 }
+.semana,.grade { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)) }
+.semana { color:var(--suave); background:var(--neutro); border-top:1px solid var(--linha); font-size:.78rem; font-weight:650 }
+.semana span { padding:7px; text-align:center }
+.grade { overflow:hidden; border-radius:0 0 14px 14px }
+.celula { display:flex; flex-direction:column; gap:3px; min-width:0; min-height:95px; border-top:1px solid var(--linha); border-right:1px solid var(--linha); padding:4px }
+.celula:nth-child(7n) { border-right:0 }
+.celula.fora { background:var(--neutro) }
+.celula.selecionada { background:var(--selecao); box-shadow:inset 0 0 0 1px var(--foco) }
+.dia-numero,.evento { min-height:0; border:0; border-radius:5px; text-align:left; background:transparent }
+.dia-numero { display:flex; align-items:center; justify-content:space-between; gap:2px; width:100%; padding:3px 4px; font-size:.82rem }
+.dia-numero[aria-current=date] .numero { background:var(--verde); color:var(--verde-texto); border-radius:50% }
+.numero { display:grid; place-items:center; width:23px; height:23px; flex:0 0 23px }
+.contagem-dia { color:var(--suave); font-size:.71rem }
+.evento { padding:3px 4px; width:100%; display:flex; align-items:center; gap:4px; font-size:.74rem; background:var(--neutro) }
+.evento span:last-child { text-overflow:ellipsis; overflow:hidden; white-space:nowrap }
+.evento time { flex:none; font-variant-numeric:tabular-nums }
+.estado { border-radius:999px; background:var(--neutro); color:var(--suave); white-space:nowrap; padding:2px 7px; font-size:.73rem; font-weight:675 }
+[data-situacao=ideia] { background:var(--ideia); color:var(--ideia-texto) }
+[data-situacao=revisao] { background:var(--revisao); color:var(--revisao-texto) }
+[data-situacao=planejado] { background:var(--planejado); color:var(--planejado-texto) }
+[data-situacao=publicado] { background:var(--publicado); color:var(--publicado-texto) }
+.topo-dia { align-items:flex-start; flex-wrap:wrap; border-bottom:1px solid var(--linha) }
+.topo-dia h2 { font-size:1rem; overflow-wrap:anywhere }
+.topo-dia .suave { font-size:.8rem }
+.topo-dia button { min-height:32px; font-size:.82rem }
+.vazio { padding:17px 16px; color:var(--suave); font-size:.88rem }
+.suave { color:var(--suave) }
+.lista-conteudos { list-style:none; margin:0; padding:0 }
+.lista-conteudos li + li { border-top:1px solid var(--linha) }
+.item { display:grid; align-items:start; gap:3px 10px; width:100%; text-align:left; border:0; border-radius:0; padding:11px 15px; background:transparent }
+.item:last-child { border-radius:0 0 11px 11px }
+.item strong { font-size:.92rem; overflow-wrap:anywhere }
+.item small { color:var(--suave); font-weight:500 }
+.item .estado { justify-self:start; margin-top:2px }
+#lista-itens .item { grid-template-columns:140px minmax(0,1fr) auto; align-items:center }
+#lista-itens .item .dados { display:grid; gap:2px }
+#lista-itens .item .estado { justify-self:end; margin:0 }
+.workspace[data-vista=sem-data] #lista-itens .item { grid-template-columns:minmax(0,1fr) auto }
+.topo-lista { flex-wrap:wrap; border-bottom:1px solid var(--linha) }
+.resultado { min-height:1.3em; margin:0 0 8px; color:var(--suave); font-size:.86rem }
+.resultado:empty { display:none }
+.erro { color:var(--erro) }
+dialog { width:min(720px,calc(100% - 24px)); max-height:calc(100dvh - 24px); border:1px solid var(--linha); border-radius:14px; padding:0; background:var(--painel); color:var(--texto); box-shadow:0 18px 70px #12271c60 }
+dialog::backdrop { background:#101f18a6 }
+dialog header { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:13px 17px; border-bottom:1px solid var(--linha) }
+dialog h2 { font-size:1.13rem }
+dialog .fechar { min-height:32px; line-height:1; padding:4px 9px }
+.formulario { padding:14px 17px; display:grid; gap:12px }
+.campos { border:0; margin:0; padding:0; min-width:0; display:grid; gap:10px }
+.campos label { display:grid; gap:4px; font-size:.83rem; font-weight:650 }
+.campos input,.campos select,.campos textarea { width:100%; min-width:0; font-size:.94rem; font-weight:400 }
+.campos textarea { resize:vertical; min-height:79px }
+.campos #texto { min-height:124px }
+.colunas { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px }
+.acoes-editor { justify-content:space-between }
+.acoes-editor .grupo { gap:6px }
+.acoes-editor button { font-size:.87rem }
+.sugestao { border:1px solid var(--linha); background:var(--neutro); border-radius:9px; padding:10px; display:grid; gap:7px }
+.sugestao textarea { min-height:88px; resize:vertical; width:100% }
+.sugestao h3 { font-size:.91rem }
+.editor-aviso { font-size:.86rem; min-height:1.2em }
+.editor-aviso:empty { display:none }
+#confirmacao { width:min(416px,calc(100% - 24px)) }
+#confirmacao section { padding:15px 17px; display:grid; gap:14px }
+#confirmacao .grupo { justify-content:flex-end }
+@media(max-width:850px){
+  .workspace { grid-template-columns:minmax(0,1fr) 215px }
+  .celula { min-height:81px }
+  .evento { font-size:.68rem; padding-inline:2px; gap:2px }
+}
+@media(max-width:660px){
+  .workspace { grid-template-columns:minmax(0,1fr) }
+  .celula { min-height:54px }
+  .evento { display:none }
+  .header { margin-bottom:13px; gap:7px }
+  .header .primario { margin-top:0 }
+  .topo-calendario,.topo-dia,.topo-lista { padding:9px 11px }
+  .barra,.grupo { gap:6px }
+  .filtros { width:100%; justify-content:space-between }
+  .filtros label { flex:1; display:grid; gap:3px }
+  .dia-numero { min-height:34px; padding-inline:1px }
+  .semana span { padding-inline:2px }
+  #lista-itens .item { grid-template-columns:minmax(0,1fr) auto }
+  #lista-itens .item .dados { grid-row:1/3 }
+  #lista-itens .item > small { text-align:right }
+}
+@media(max-width:380px){
+  .colunas { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .numero { width:19px; height:19px; flex-basis:19px }
+  .celula { padding-inline:2px }
+}
+</style>
+</head>
+<body>
+<main class="pagina">
+  <header class="header">
+    <div>
+      <nav class="breadcrumb" aria-label="Você está em"><a id="voltar" href="/">‹ Painel</a><span>Marketing</span></nav>
+      <h1>Produção de conteúdo</h1>
+    </div>
+    <button id="novo" type="button" class="primario" hidden>＋ Novo conteúdo</button>
+  </header>
+  <div class="barra">
+    <div class="abas" role="group" aria-label="Visualização editorial">
+      <button id="aba-calendario" type="button" aria-pressed="true">Calendário</button>
+      <button id="aba-lista" type="button" aria-pressed="false">Lista</button>
+      <button id="aba-sem-data" type="button" aria-pressed="false">Sem data</button>
+    </div>
+    <div class="grupo filtros" role="group" aria-label="Filtros editoriais">
+      <label>Canal <select id="filtro-canal"><option value="">Todos os canais</option></select></label>
+      <label>Status <select id="filtro-status"><option value="">Ativos</option><option value="arquivado">Arquivados</option></select></label>
+    </div>
+  </div>
+  <p id="resultado" class="resultado" role="status"></p>
+  <div class="workspace" id="workspace" data-vista="calendario" aria-busy="true">
+    <section id="calendario" class="superficie calendario" aria-labelledby="mes-calendario">
+      <header class="topo-calendario">
+        <h2 id="mes-calendario"></h2>
+        <div class="grupo" role="group" aria-label="Navegação do mês">
+          <button id="anterior" type="button" class="seta" aria-label="Mês anterior">‹</button>
+          <button id="hoje" type="button">Hoje</button>
+          <button id="proximo" type="button" class="seta" aria-label="Próximo mês">›</button>
+        </div>
+      </header>
+      <div class="semana" aria-hidden="true"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
+      <div id="grade" class="grade"></div>
+    </section>
+    <aside id="dia-painel" class="superficie dia-painel" aria-labelledby="dia-selecionado">
+      <header class="topo-dia">
+        <div><p class="suave">Conteúdo do dia</p><h2 id="dia-selecionado"></h2></div>
+        <button id="novo-dia" type="button" hidden>＋ Adicionar</button>
+      </header>
+      <ul id="dia-itens" class="lista-conteudos"></ul>
+      <p id="dia-vazio" class="vazio" hidden>Sem conteúdo neste dia.</p>
+    </aside>
+    <section id="lista" class="superficie lista" aria-labelledby="lista-titulo" hidden>
+      <header class="topo-lista">
+        <h2 id="lista-titulo"></h2>
+        <div id="lista-navegacao" class="grupo" role="group" aria-label="Navegação do mês">
+          <button id="lista-anterior" type="button" class="seta" aria-label="Mês anterior">‹</button>
+          <button id="lista-hoje" type="button">Hoje</button>
+          <button id="lista-proximo" type="button" class="seta" aria-label="Próximo mês">›</button>
+        </div>
+      </header>
+      <ul id="lista-itens" class="lista-conteudos"></ul>
+      <p id="lista-vazia" class="vazio" hidden></p>
+    </section>
+  </div>
+</main>
+
+<dialog id="editor" aria-labelledby="editor-titulo">
+  <header><h2 id="editor-titulo">Novo conteúdo</h2><button id="fechar" type="button" class="fechar" aria-label="Fechar editor">×</button></header>
+  <form class="formulario" id="formulario">
+    <p id="editor-aviso" class="editor-aviso" role="status"></p>
+    <fieldset id="campos" class="campos" aria-label="Dados do conteúdo">
+      <label>Título <input id="titulo" name="titulo" maxlength="160" required></label>
+      <div class="colunas">
+        <label>Canal <select id="canal" name="canal" required></select></label>
+        <label>Formato <select id="formato" name="formato" required></select></label>
+        <label>Status <select id="status" name="status" required></select></label>
+        <label>Data <input id="data" name="data" type="date" min="0001-01-01" max="9999-12-31"></label>
+        <label>Hora <input id="hora" name="hora" type="time"></label>
+      </div>
+      <label>Briefing <textarea id="briefing" name="briefing" rows="3" maxlength="3000" placeholder="Tema, público, objetivo e tom do conteúdo"></textarea></label>
+      <label>Rascunho <textarea id="texto" name="texto" rows="5" maxlength="12000" placeholder="Escreva a legenda, o roteiro ou o texto do conteúdo"></textarea></label>
+    </fieldset>
+    <section id="sugestao" class="sugestao" aria-labelledby="sugestao-titulo" hidden>
+      <h3 id="sugestao-titulo">Sugestão da IA</h3>
+      <textarea id="texto-sugestao" aria-label="Texto sugerido" rows="4" readonly></textarea>
+      <div class="grupo"><button id="usar-sugestao" type="button">Usar sugestão</button><button id="descartar-sugestao" type="button">Descartar</button></div>
+    </section>
+    <footer class="grupo acoes-editor">
+      <div class="grupo">
+        <button id="copiar" type="button">Copiar rascunho</button>
+        <button id="gerar" type="button" hidden>Gerar com IA</button>
+      </div>
+      <div class="grupo">
+        <button id="arquivar" type="button" hidden>Arquivar</button>
+        <button id="salvar" type="submit" class="primario" hidden>Salvar</button>
+      </div>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="confirmacao" aria-labelledby="confirmacao-titulo" aria-describedby="confirmacao-texto">
+  <form method="dialog">
+    <header><h2 id="confirmacao-titulo"></h2></header>
+    <section>
+      <p id="confirmacao-texto"></p>
+      <div class="grupo"><button value="cancelar" autofocus>Cancelar</button><button id="confirmar-acao" value="confirmar" class="primario"></button></div>
+    </section>
+  </form>
+</dialog>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, texto, classe) => {
+  const no = document.createElement(tag);
+  if (texto !== undefined) no.textContent = texto;
+  if (classe) no.className = classe;
+  return no;
+};
+if (window.parent !== window) document.documentElement.classList.add('embutido');
+const temaSistema = matchMedia('(prefers-color-scheme: dark)');
+function aplicarTema() {
+  const tema = localStorage.getItem('painel.tema');
+  document.documentElement.dataset.tema = ['claro', 'escuro'].includes(tema) ? tema : (temaSistema.matches ? 'escuro' : 'claro');
+}
+aplicarTema();
+temaSistema.addEventListener('change', aplicarTema);
+window.addEventListener('storage', e => { if (e.key === 'painel.tema') aplicarTema(); });
+
+const mesExtenso = new Intl.DateTimeFormat('pt-BR', { month:'long', year:'numeric' });
+const diaExtenso = new Intl.DateTimeFormat('pt-BR', { weekday:'long', day:'numeric', month:'long' });
+const diaCurto = new Intl.DateTimeFormat('pt-BR', { day:'2-digit', month:'2-digit' });
+const pad2 = n => String(n).padStart(2, '0');
+const chaveDia = d => `${String(d.getFullYear()).padStart(4, '0')}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const dataLocal = (ano, mes, dia) => {
+  const d = new Date(0);
+  d.setFullYear(ano, mes, dia);
+  d.setHours(12, 0, 0, 0);
+  return d;
+};
+const deChave = chave => {
+  const [ano, mes, dia] = chave.split('-').map(Number);
+  return dataLocal(ano, mes - 1, dia);
+};
+const hojeChave = () => chaveDia(new Date());
+const formulario = $('formulario');
+const editor = $('editor');
+const confirmacao = $('confirmacao');
+const st = {
+  data: hojeChave(), modo: 'calendario', lista: [], catalogos: null, permissoes: {},
+  editor: null, ocupado: false, seq: 0, seqEditor: 0, carregando: true, falhou: false,
+};
+
+async function api(query, pedido) {
+  const conta = localStorage.getItem('painel.conta_ativa') || '__WA_ACCOUNT_ID__';
+  const headers = { 'X-WhatsApp-Account-ID': conta };
+  const opcoes = { headers, cache: 'no-store' };
+  if (pedido) {
+    headers['Content-Type'] = 'application/json';
+    headers['X-Painel'] = '1';
+    opcoes.method = 'POST';
+    opcoes.body = JSON.stringify(pedido);
+  }
+  const r = await fetch(`/api/marketing/conteudo${query ? '?' + new URLSearchParams(query) : ''}`, opcoes);
+  const resposta = await r.json().catch(() => null);
+  if (!r.ok || !resposta?.success) throw new Error(resposta?.erro || 'O calendário está indisponível. Tente novamente.');
+  return resposta;
+}
+
+function aviso(id, mensagem, erro = false) {
+  const area = $(id);
+  area.textContent = mensagem;
+  area.classList.toggle('erro', erro);
+}
+
+function opcoes(id, valores, inicial) {
+  const sel = $(id);
+  const valor = sel.value;
+  const itens = Object.entries(valores);
+  if (inicial) itens.unshift(['', inicial]);
+  sel.replaceChildren(...itens.map(([chave, nome]) => new Option(nome, chave)));
+  if (itens.some(([chave]) => chave === valor)) sel.value = valor;
+}
+
+function carregarCatalogos(catalogos) {
+  st.catalogos = catalogos;
+  opcoes('filtro-canal', catalogos.canais, 'Todos os canais');
+  opcoes('filtro-status', { ...catalogos.status, arquivado:'Arquivados' }, 'Ativos');
+  opcoes('canal', catalogos.canais, 'Selecione o canal');
+  opcoes('formato', catalogos.formatos, 'Selecione o formato');
+  opcoes('status', catalogos.status);
+}
+
+async function carregar(mensagem = '') {
+  const seq = ++st.seq;
+  st.lista = [];
+  st.carregando = true;
+  st.falhou = false;
+  renderizar();
+  aviso('resultado', mensagem || 'Carregando conteúdo…');
+  try {
+    const r = await api({ mes:st.data.slice(0, 7), canal:$('filtro-canal').value, status:$('filtro-status').value,
+      sem_data:st.modo === 'sem-data' ? '1' : '0' });
+    if (seq !== st.seq) return;
+    if (!st.catalogos) carregarCatalogos(r.catalogos);
+    st.permissoes = r.permissoes;
+    st.lista = r.conteudos;
+    aviso('resultado', mensagem);
+  } catch (e) {
+    if (seq !== st.seq) return;
+    st.falhou = true;
+    aviso('resultado', mensagem ? `${mensagem} ${e.message}` : e.message, true);
+  } finally {
+    if (seq === st.seq) {
+      st.carregando = false;
+      renderizar();
+    }
+  }
+}
+
+function situacao(item) { return item.arquivado ? 'arquivado' : item.status; }
+
+function rotulo(item) {
+  const chave = situacao(item);
+  const no = el('span', chave === 'arquivado' ? 'Arquivado' : st.catalogos.status[chave], 'estado');
+  no.dataset.situacao = chave;
+  return no;
+}
+
+function linha(item, naLista) {
+  const li = el('li');
+  const botao = el('button', undefined, 'item');
+  botao.type = 'button';
+  botao.addEventListener('click', () => abrirEditor(item.id));
+  const dados = el('span', undefined, 'dados');
+  dados.append(el('strong', item.titulo), el('small', `${st.catalogos.canais[item.canal]} · ${st.catalogos.formatos[item.formato]}`));
+  const data = item.data && naLista ? diaCurto.format(deChave(item.data)) : '';
+  const horario = [data, item.hora].filter(Boolean).join(' · ');
+  if (naLista && horario) botao.append(el('small', horario));
+  botao.append(dados, rotulo(item));
+  if (!naLista && horario) botao.append(el('small', horario));
+  li.append(botao);
+  return li;
+}
+
+function desenharDia() {
+  const itens = st.lista.filter(c => c.data === st.data);
+  $('dia-selecionado').textContent = diaExtenso.format(deChave(st.data));
+  $('dia-itens').replaceChildren(...itens.map(c => linha(c, false)));
+  $('dia-vazio').hidden = st.carregando || st.falhou || itens.length > 0;
+}
+
+function desenharCalendario() {
+  const selecionado = deChave(st.data);
+  const ano = selecionado.getFullYear();
+  const mes = selecionado.getMonth();
+  const inicio = dataLocal(ano, mes, 1);
+  const deslocamento = (inicio.getDay() + 6) % 7;
+  const dias = dataLocal(ano, mes + 1, 0).getDate();
+  const total = Math.ceil((dias + deslocamento) / 7) * 7;
+  const itensPorDia = new Map();
+  for (const item of st.lista) {
+    if (!itensPorDia.has(item.data)) itensPorDia.set(item.data, []);
+    itensPorDia.get(item.data).push(item);
+  }
+  const celulas = Array.from({ length:total }, (_, i) => {
+    const n = i - deslocamento + 1;
+    const celula = el('div', undefined, 'celula');
+    if (n < 1 || n > dias) {
+      celula.classList.add('fora');
+      celula.setAttribute('aria-hidden', 'true');
+      return celula;
+    }
+    const d = dataLocal(ano, mes, n);
+    const chave = chaveDia(d);
+    const itens = itensPorDia.get(chave) || [];
+    celula.classList.toggle('selecionada', chave === st.data);
+    const botao = el('button', undefined, 'dia-numero');
+    botao.type = 'button';
+    botao.setAttribute('aria-pressed', String(chave === st.data));
+    botao.setAttribute('aria-label', `${diaExtenso.format(d)}, ${itens.length} ${itens.length === 1 ? 'conteúdo' : 'conteúdos'}`);
+    if (chave === hojeChave()) botao.setAttribute('aria-current', 'date');
+    botao.append(el('span', String(n), 'numero'));
+    if (itens.length) botao.append(el('span', String(itens.length), 'contagem-dia'));
+    botao.addEventListener('click', () => {
+      st.data = chave;
+      const anterior = $('grade').querySelector('[aria-pressed=true]');
+      anterior?.setAttribute('aria-pressed', 'false');
+      anterior?.parentElement.classList.remove('selecionada');
+      botao.setAttribute('aria-pressed', 'true');
+      celula.classList.add('selecionada');
+      desenharDia();
+      if (matchMedia('(max-width:660px)').matches) $('dia-painel').scrollIntoView({ block:'nearest' });
+    });
+    celula.append(botao);
+    for (const item of itens.slice(0, 2)) {
+      const evento = el('button', undefined, 'evento');
+      evento.type = 'button';
+      evento.dataset.situacao = situacao(item);
+      evento.title = item.titulo;
+      if (item.hora) evento.append(el('time', item.hora));
+      evento.append(el('span', item.titulo));
+      evento.addEventListener('click', () => abrirEditor(item.id));
+      celula.append(evento);
+    }
+    return celula;
+  });
+  $('grade').replaceChildren(...celulas);
+  desenharDia();
+}
+
+function renderizar() {
+  const calendario = st.modo === 'calendario';
+  const semData = st.modo === 'sem-data';
+  const mes = mesExtenso.format(deChave(st.data));
+  const arquivo = $('filtro-status').value === 'arquivado';
+  const novo = st.permissoes.editar && !arquivo;
+  $('workspace').dataset.vista = st.modo;
+  $('workspace').setAttribute('aria-busy', String(st.carregando));
+  $('calendario').hidden = $('dia-painel').hidden = !calendario;
+  $('lista').hidden = calendario;
+  $('lista-navegacao').hidden = semData;
+  $('novo').hidden = $('novo-dia').hidden = !novo;
+  for (const modo of ['calendario', 'lista', 'sem-data']) $('aba-' + modo).setAttribute('aria-pressed', String(modo === st.modo));
+  $('mes-calendario').textContent = mes;
+  $('lista-titulo').textContent = semData ? 'Conteúdos sem data' : mes;
+  if (calendario) desenharCalendario();
+  else {
+    $('lista-itens').replaceChildren(...st.lista.map(c => linha(c, true)));
+    $('lista-vazia').hidden = st.carregando || st.falhou || st.lista.length > 0;
+    $('lista-vazia').textContent = semData ? 'Nenhum conteúdo sem data para estes filtros.' : 'Nenhum conteúdo neste mês para estes filtros.';
+  }
+}
+
+function navegar(delta) {
+  const d = deChave(st.data);
+  const proximo = dataLocal(d.getFullYear(), d.getMonth() + delta, 1);
+  if (proximo.getFullYear() < 1 || proximo.getFullYear() > 9999) return;
+  st.data = chaveDia(proximo);
+  carregar();
+}
+
+function mudarVista(modo) {
+  if (st.modo === modo) return;
+  const antesSemData = st.modo === 'sem-data';
+  st.modo = modo;
+  if (antesSemData || modo === 'sem-data') carregar();
+  else renderizar();
+}
+
+function valoresForm() {
+  return Object.fromEntries(Array.from($('campos').querySelectorAll('[name]'), no => [no.name, no.value]));
+}
+
+function novoId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+}
+
+function configurarEditor() {
+  const item = st.editor;
+  const escritura = st.permissoes.editar && !item.arquivado;
+  $('campos').disabled = st.ocupado;
+  for (const campo of $('campos').querySelectorAll('input,textarea')) campo.readOnly = !escritura;
+  for (const campo of $('campos').querySelectorAll('select')) campo.disabled = !escritura;
+  $('gerar').hidden = !escritura || !st.permissoes.ia;
+  $('salvar').hidden = !escritura;
+  $('arquivar').hidden = !st.permissoes.editar || !item.revisao;
+  $('arquivar').textContent = item.arquivado ? 'Restaurar' : 'Arquivar';
+  for (const id of ['fechar', 'gerar', 'salvar', 'arquivar', 'usar-sugestao', 'descartar-sugestao']) $(id).disabled = st.ocupado;
+  $('copiar').disabled = st.ocupado || !$('texto').value.trim();
+  $('usar-sugestao').textContent = $('texto').value.trim() ? 'Substituir rascunho' : 'Usar sugestão';
+  formulario.setAttribute('aria-busy', String(st.ocupado));
+}
+
+function limparSugestao() {
+  $('texto-sugestao').value = '';
+  $('sugestao').hidden = true;
+}
+
+async function abrirEditor(id = '', dia = '') {
+  const seq = ++st.seqEditor;
+  const gatilho = document.activeElement;
+  let item = { id:novoId(), revisao:0, data:dia, status:'ideia' };
+  if (id) {
+    try {
+      item = (await api({ id })).conteudo;
+    } catch (e) {
+      if (seq === st.seqEditor) aviso('resultado', e.message, true);
+      return;
+    }
+  }
+  if (seq !== st.seqEditor) return;
+  st.editor = { ...item, gatilho };
+  formulario.reset();
+  for (const [campo, valor] of Object.entries(item)) if (formulario.elements.namedItem(campo)) formulario.elements.namedItem(campo).value = valor;
+  st.editor.inicial = JSON.stringify(valoresForm());
+  limparSugestao();
+  aviso('editor-aviso', item.arquivado ? 'Conteúdo arquivado.' : '');
+  $('editor-titulo').textContent = item.revisao ? 'Conteúdo editorial' : 'Novo conteúdo';
+  configurarEditor();
+  editor.showModal();
+  (st.permissoes.editar && !item.arquivado ? $('titulo') : $('fechar')).focus();
+}
+
+function confirmar(titulo, texto, acao, executar) {
+  $('confirmacao-titulo').textContent = titulo;
+  $('confirmacao-texto').textContent = texto;
+  $('confirmar-acao').textContent = acao;
+  confirmacao.returnValue = 'cancelar';
+  confirmacao.addEventListener('close', () => {
+    if (confirmacao.returnValue === 'confirmar') executar();
+  }, { once:true });
+  confirmacao.showModal();
+}
+
+function pedirFechamento() {
+  if (st.ocupado) return;
+  if (!temAlteracoes()) editor.close();
+  else confirmar('Descartar alterações?', 'As alterações feitas desde o último salvamento serão perdidas.', 'Descartar', () => editor.close());
+}
+
+function temAlteracoes() {
+  return JSON.stringify(valoresForm()) !== st.editor.inicial;
+}
+
+function setOcupado(ocupado) {
+  st.ocupado = ocupado;
+  configurarEditor();
+}
+
+async function alterar(acao, campos) {
+  setOcupado(true);
+  aviso('editor-aviso', 'Salvando…');
+  try {
+    const r = await api(null, { acao, id:st.editor.id, revisao:st.editor.revisao, ...campos });
+    const item = r.conteudo;
+    editor.close();
+    if (acao === 'salvar') {
+      const status = $('filtro-status');
+      const canal = $('filtro-canal');
+      if (status.value && status.value !== item.status) status.value = '';
+      if (canal.value && canal.value !== item.canal) canal.value = '';
+      if (item.data) {
+        st.data = item.data;
+        if (st.modo === 'sem-data') st.modo = 'calendario';
+      } else st.modo = 'sem-data';
+    }
+    const feedback = { salvar:'Conteúdo salvo.', arquivar:'Conteúdo arquivado.', restaurar:'Conteúdo restaurado.' };
+    carregar(feedback[acao]);
+  } catch (e) {
+    aviso('editor-aviso', e.message, true);
+  } finally {
+    setOcupado(false);
+  }
+}
+
+async function gerar() {
+  const titulo = $('titulo');
+  const canal = $('canal');
+  const formato = $('formato');
+  for (const campo of [titulo, canal, formato]) if (!campo.reportValidity()) return;
+  const briefing = $('briefing');
+  if (!briefing.value.trim()) {
+    aviso('editor-aviso', 'Preencha o briefing para gerar um rascunho.', true);
+    briefing.focus();
+    return;
+  }
+  setOcupado(true);
+  aviso('editor-aviso', 'Gerando rascunho…');
+  limparSugestao();
+  try {
+    const r = await api(null, { acao:'gerar_ia', titulo:titulo.value, canal:canal.value, formato:formato.value, briefing:briefing.value });
+    $('texto-sugestao').value = r.texto;
+    $('sugestao').hidden = false;
+    $('texto-sugestao').focus();
+    aviso('editor-aviso', 'Sugestão pronta para revisão.');
+  } catch (e) {
+    aviso('editor-aviso', e.message, true);
+  } finally {
+    setOcupado(false);
+  }
+}
+
+async function copiar() {
+  const campo = $('texto');
+  try {
+    await navigator.clipboard.writeText(campo.value);
+  } catch {
+    campo.focus();
+    campo.select();
+    let copiado = false;
+    try { copiado = document.execCommand('copy'); } catch {}
+    if (!copiado) return aviso('editor-aviso', 'Texto selecionado. Use o comando de copiar do navegador.');
+  }
+  aviso('editor-aviso', 'Rascunho copiado.');
+}
+
+for (const modo of ['calendario', 'lista', 'sem-data']) $('aba-' + modo).addEventListener('click', () => mudarVista(modo));
+for (const prefixo of ['', 'lista-']) {
+  $(prefixo + 'anterior').addEventListener('click', () => navegar(-1));
+  $(prefixo + 'proximo').addEventListener('click', () => navegar(1));
+  $(prefixo + 'hoje').addEventListener('click', () => { st.data = hojeChave(); carregar(); });
+}
+$('filtro-canal').addEventListener('change', () => carregar());
+$('filtro-status').addEventListener('change', () => carregar());
+$('novo').addEventListener('click', () => abrirEditor('', st.modo === 'sem-data' ? '' : st.data));
+$('novo-dia').addEventListener('click', () => abrirEditor('', st.data));
+$('fechar').addEventListener('click', pedirFechamento);
+editor.addEventListener('cancel', e => { e.preventDefault(); pedirFechamento(); });
+editor.addEventListener('close', () => {
+  const gatilho = st.editor?.gatilho;
+  if (gatilho?.isConnected) gatilho.focus();
+  else if (!$('novo').hidden) $('novo').focus();
+  else $('aba-' + st.modo).focus();
+});
+formulario.addEventListener('input', configurarEditor);
+formulario.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!st.ocupado && st.permissoes.editar && !st.editor.arquivado) alterar('salvar', valoresForm());
+});
+$('arquivar').addEventListener('click', () => {
+  if (st.editor.arquivado) alterar('restaurar');
+  else confirmar('Arquivar conteúdo?', temAlteracoes() ? 'A versão salva ficará em Arquivados. As alterações deste editor serão descartadas.' :
+    'O conteúdo ficará disponível no filtro Arquivados.', 'Arquivar', () => alterar('arquivar'));
+});
+$('gerar').addEventListener('click', gerar);
+$('usar-sugestao').addEventListener('click', () => {
+  $('texto').value = $('texto-sugestao').value;
+  limparSugestao();
+  configurarEditor();
+  $('texto').focus();
+  aviso('editor-aviso', 'Sugestão aplicada ao rascunho.');
+});
+$('descartar-sugestao').addEventListener('click', () => { limparSugestao(); $('gerar').focus(); });
+$('copiar').addEventListener('click', copiar);
+carregar();
+</script>
+</body>
+</html>

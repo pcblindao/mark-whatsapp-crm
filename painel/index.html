@@ -142,6 +142,9 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 .abas label{margin-left:auto;color:var(--sub);font-size:12px;cursor:pointer;user-select:none}
 #lista{overflow-y:auto;flex:1}
 .agenda-nav{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px 6px;border-right:1px solid var(--borda);background:var(--bg-esq,var(--fundo,#fff));overflow-y:auto;overflow-x:hidden;scrollbar-width:none;z-index:2}
+.versao-painel{margin-top:auto;display:grid;gap:2px;flex:none;border-top:1px solid var(--borda);padding:7px 2px 0;text-align:center;color:var(--sub);font-size:10px;line-height:1.35;font-variant-numeric:tabular-nums}
+.versao-painel b{font-size:11px;color:var(--texto)}
+@media(max-width:700px){.versao-painel{margin:auto 0 auto 4px;border-top:0;border-left:1px solid var(--borda);padding:4px 7px}}
 .agenda-nav::-webkit-scrollbar{display:none}
 .agenda-nav button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:11px 4px;font-size:12px;line-height:1.2;text-align:center;white-space:normal;border-radius:10px;width:100%}
 .agenda-nav button svg{width:20px;height:20px;flex-shrink:0}
@@ -267,23 +270,21 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 #sel-bar .pill.prim:hover:not(:disabled){filter:brightness(1.08)}
 #sel-bar .bt{width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center}
 #msgs.selecao .wrap:not(.pendw){margin-left:40px;cursor:pointer;transition:margin-left .18s ease-out,background-color .15s}
-#msgs.selecao .wrap.chamada-w{cursor:default}
-#msgs.selecao .wrap:not(.pendw):not(.chamada-w)::before{content:"";position:absolute;left:-30px;top:50%;width:20px;height:20px;margin-top:-10px;box-sizing:border-box;border:2px solid var(--sub);border-radius:50%;background:var(--painel);transition:background-color .15s,border-color .15s,box-shadow .15s}
+#msgs.selecao .wrap:not(:has(.sel-check)){cursor:default}
+#msgs .sel-check{display:none}
+#msgs.selecao .sel-check{display:block;position:absolute;left:-30px;top:50%;width:20px;height:20px;margin:-10px 0 0;accent-color:var(--verde);cursor:pointer}
 #msgs.selecao .wrap.sel-m{background:var(--sel-tint);box-shadow:-40px 0 0 var(--sel-tint);border-radius:2px}
-#msgs.selecao .wrap.sel-m:not(.pendw):not(.chamada-w)::before{background:var(--verde);border-color:var(--verde)}
-#msgs.selecao .wrap.sel-m::after{content:"";position:absolute;left:-23.5px;top:50%;width:5px;height:10px;margin-top:-7px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
-#msgs.selecao .wrap:not(.sel-m):not(.chamada-w):hover::before{border-color:var(--verde)}
 #msgs.selecao .b .menu-bt{display:none}
 /* [seltecl] cursor do teclado na seleção */
 #msgs.selecao:focus{outline:none}
 :root{--cur-tint:rgba(0,128,105,.05);--cur-anel:rgba(0,128,105,.32)}:root[data-tema=escuro]{--cur-tint:rgba(0,168,132,.07);--cur-anel:rgba(0,168,132,.45)}
 #msgs.selecao.sel-tecl .wrap.sel-cur:not(.sel-m){background:var(--cur-tint);box-shadow:-40px 0 0 var(--cur-tint);border-radius:2px}
-#msgs.selecao.sel-tecl .wrap.sel-cur:not(.pendw):not(.chamada-w)::before{border-color:var(--verde);box-shadow:0 0 0 3px var(--cur-anel)}
+#msgs.selecao.sel-tecl .wrap.sel-cur .sel-check{outline:3px solid var(--cur-anel);outline-offset:2px}
 @media (max-width:700px){#msgs.selecao.sel-tecl .wrap.sel-cur:not(.sel-m){box-shadow:-34px 0 0 var(--cur-tint)}}
 :root{--sel-tint:rgba(0,128,105,.10)}
 :root[data-tema=escuro]{--sel-tint:rgba(0,168,132,.16)}
 @media (prefers-color-scheme:dark){:root:not([data-tema=claro]){--sel-tint:rgba(0,168,132,.16)}}
-@media (max-width:700px){#sel-bar{gap:4px;padding:6px 8px}#sel-bar .pill{padding:0 12px}#sel-bar .pill .rot-l{display:none}#msgs.selecao .wrap:not(.pendw){margin-left:34px}#msgs.selecao .wrap:not(.pendw):not(.chamada-w)::before{left:-28px}#msgs.selecao .wrap.sel-m::after{left:-21.5px}#msgs.selecao .wrap.sel-m{box-shadow:-34px 0 0 var(--sel-tint)}}
+@media (max-width:700px){#sel-bar{gap:4px;padding:6px 8px}#sel-bar .pill{padding:0 12px}#sel-bar .pill .rot-l{display:none}#msgs.selecao .wrap:not(.pendw){margin-left:34px}#msgs.selecao .sel-check{left:-28px}#msgs.selecao .wrap.sel-m{box-shadow:-34px 0 0 var(--sel-tint)}}
 @media (prefers-reduced-motion:reduce){#conv.sel-on #sel-bar{animation:none}#msgs.selecao .wrap{transition:none}}
 /* [selajuda] atalhos da seleção */
 #sel-bar{position:relative}
@@ -693,6 +694,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #rapida-pop[hidden]{display:none}
 #rapida-pop .mc{padding:8px 14px;cursor:pointer}#rapida-pop .mc.on,#rapida-pop .mc:hover{background:var(--sel)}
 #rapida-pop .mc span{display:flex;flex-direction:column}#rapida-pop .mc b{color:var(--verde)}#rapida-pop .mc small{color:var(--sub);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rapida-pop .rq-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 9px 5px 14px;border-bottom:1px solid var(--borda)}
+#bt-rapidas[aria-expanded=true]{color:var(--verde);background:var(--sel)}
 #agendadas-bar{padding:6px 14px;font-size:12.5px;color:var(--sub);background:var(--sel);border-top:1px solid var(--borda);cursor:pointer}
 #agendadas-bar[hidden]{display:none}#agendadas-bar u{color:var(--verde)}
 #dlg2 .lista label .pill{flex:0 0 auto;margin-left:auto}
@@ -1254,11 +1257,16 @@ svg.ic{display:block;flex:0 0 auto}
 /* encaminhar: foto, número e seleção múltipla */
 .enc-previa{display:flex;align-items:center;gap:8px;color:var(--sub);background:var(--sel);border-radius:8px;padding:8px 10px;margin:2px 0 8px}
 .enc-previa span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.enc-editar{display:inline-flex;align-items:center;gap:6px;min-height:34px}
+.enc-destinos{min-width:0;margin:0;padding:0;border:0}
+.enc-status{color:var(--sub);font-size:13px;margin:0 0 10px}
+.enc-falhas{max-height:22vh;overflow:auto;font-size:13px;margin:0 0 12px;padding-left:20px}
+.enc-status:empty,.enc-falhas:empty{display:none}
 #enc-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}#enc-chips:empty{display:none}
-.enc-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(0,168,132,.14);color:var(--texto);border-radius:14px;padding:3px 6px 3px 10px;font-size:13px}
+.enc-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(0,168,132,.14);color:var(--texto);border:0;border-radius:14px;padding:3px 6px 3px 10px;font:inherit;font-size:13px;cursor:pointer}
 .enc-chip b{cursor:pointer;color:var(--sub);font-size:15px;line-height:1;padding:0 4px}
 .enc-lista{max-height:min(380px,50vh)!important;border:0!important;border-radius:0!important}
-.enc-item{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:10px;cursor:pointer;transition:background .1s}
+.enc-item{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border:0;border-radius:10px;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;transition:background .1s}
 .enc-item:hover{background:var(--sel)}.enc-item.on{background:rgba(0,168,132,.10)}
 .enc-item .av{flex-basis:42px;height:42px;font-size:14px}
 .enc-txt{flex:1;min-width:0;display:flex;flex-direction:column}
@@ -1322,9 +1330,11 @@ window.__waFetchAccount = function(accountId, url, init){
     <button type="button" class="pill" id="aba-estoque" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Produtos e serviços</span></button>
     <button type="button" class="pill" id="aba-financeiro" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg><span>Financeiro</span></button>
     <button type="button" class="pill" id="aba-automacoes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Automações</span></button>
+    <button type="button" class="pill" id="aba-marketing" aria-controls="marketing-modal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v4a2 2 0 0 0 2 2h4l3 4h2l-2-4 7 3V5L9 9H5a2 2 0 0 0-2 2zM9 9v8m12-7 2-1m-2 5 2 1"/></svg><span>Marketing</span></button>
     <button type="button" class="pill" id="aba-mapas" aria-controls="mapas-modal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="9" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M8 12h4m0 0V5.5h4m-4 6.5v6.5h4"/></svg><span>Mapa mental</span></button>
     <button type="button" class="pill" id="aba-pergunte-ia" title="Pergunte à IA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg><span>Pergunte à IA</span></button>
     <button type="button" class="pill" id="aba-configuracoes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>Configurações</span></button>
+    <div class="versao-painel" aria-label="Versão da plataforma"><b>Versão __MARK_RELEASE__</b><span>Atualizada em</span><time datetime="__MARK_RELEASE_ISO__">__MARK_RELEASE_DATE__</time></div>
   </nav>
   <section class="col" id="esq">
     <div class="cab cab-contas">
@@ -1385,6 +1395,7 @@ window.__waFetchAccount = function(accountId, url, init){
       <button class="bt" id="bt-fig" title="Figurinhas: enviar, criar e organizar">🏷️</button>
       <button class="bt" id="bt-cam" title="Tirar foto com a webcam">📷</button>
       <button class="bt" id="bt-emoji" title="Emojis"></button>
+      <button class="bt" id="bt-rapidas" type="button" title="Respostas rápidas" aria-label="Respostas rápidas" aria-expanded="false" aria-controls="rapida-pop"></button>
       <button class="bt" id="bt-ia" title="Sugerir resposta com IA (não envia nada)" hidden></button>
       <textarea id="texto" rows="1" placeholder="Digite uma mensagem"></textarea>
       <button class="bt" id="bt-enviar" title="Enviar (Enter)" hidden>➤</button>
@@ -1437,7 +1448,7 @@ window.__waFetchAccount = function(accountId, url, init){
 <div id="lightbox" class="modal"><div class="lb-bar"><div class="lb-info"></div><span class="lb-cont"></span><a class="lb-baixar" title="Baixar" href="#">⬇</a><button class="lb-x" title="Fechar (Esc)">✕</button></div>
   <button class="lb-ant" title="Anterior (←)">‹</button><img alt=""><button class="lb-prox" title="Próxima (→)">›</button></div>
 <div id="menu-chat"></div><div id="menu-mais"></div>
-<div id="menu-anexo"><button data-a="doc"><span class="ma" style="--c:#7f66ff" data-ic="file-text"></span>Documento</button><button data-a="midia"><span class="ma" style="--c:#007bfc" data-ic="image"></span>Fotos e vídeos</button><button data-a="cam"><span class="ma" style="--c:#ff2e74" data-ic="camera"></span>Câmera</button><button data-a="fig"><span class="ma" style="--c:#02a698" data-ic="sticker"></span>Figurinha</button><button data-a="local"><span class="ma" style="--c:#1fa855" data-ic="map-pin"></span>Localização</button><button data-a="contato"><span class="ma" style="--c:#009de2" data-ic="contact"></span>Contato</button><button data-a="agendar"><span class="ma" style="--c:#ff9f0a" data-ic="clock"></span>Agendar mensagem</button><button data-a="rapidas"><span class="ma" style="--c:#c4a000" data-ic="zap"></span>Respostas rápidas</button></div>
+<div id="menu-anexo"><button data-a="doc"><span class="ma" style="--c:#7f66ff" data-ic="file-text"></span>Documento</button><button data-a="midia"><span class="ma" style="--c:#007bfc" data-ic="image"></span>Fotos e vídeos</button><button data-a="cam"><span class="ma" style="--c:#ff2e74" data-ic="camera"></span>Câmera</button><button data-a="fig"><span class="ma" style="--c:#02a698" data-ic="sticker"></span>Figurinha</button><button data-a="local"><span class="ma" style="--c:#1fa855" data-ic="map-pin"></span>Localização</button><button data-a="contato"><span class="ma" style="--c:#009de2" data-ic="contact"></span>Contato</button><button data-a="agendar"><span class="ma" style="--c:#ff9f0a" data-ic="clock"></span>Agendar mensagem</button></div>
 <div id="camera" class="modal">
   <div class="msg" id="cam-msg"></div>
   <video id="cam-video" autoplay playsinline muted></video>
@@ -1451,7 +1462,7 @@ window.__waFetchAccount = function(accountId, url, init){
   </div>
 </div>
 <div id="menu-msg"></div>
-<div id="dlg2" class="modal"><div class="caixa" role="dialog" aria-modal="true" style="background:var(--painel);color:var(--texto);border-radius:10px;padding:20px 22px;max-width:460px;width:92vw">
+<div id="dlg2" class="modal"><div class="caixa" role="dialog" aria-modal="true" aria-labelledby="dlg2-tit" style="background:var(--painel);color:var(--texto);border-radius:10px;padding:20px 22px;max-width:460px;width:92vw">
   <h3 id="dlg2-tit" style="margin:0 0 4px;font-size:16px"></h3><div id="dlg2-corpo"></div>
   <div class="acoes" style="display:flex;justify-content:flex-end;gap:10px"><button id="dlg2-cancelar" class="pill">Cancelar</button><button id="dlg2-ok" class="pill" style="background:var(--verde);color:#fff;border-color:var(--verde)"></button></div>
 </div></div>
@@ -1557,7 +1568,7 @@ async function post(url, dados){
   if(r.status === 429){ const s = Math.max(1, Math.min(300, parseInt(r.headers.get("Retry-After"), 10) || 30));
     const er = new Error("Muitas ações seguidas. Aguarde " + s + " s e tente de novo."); er.espera = s; throw er; }
   let j = {}; try { j = await r.json(); } catch(e) {}
-  if(!r.ok || j.success === false) throw new Error(j.erro || j.message || ("HTTP " + r.status));
+  if(!r.ok || j.success === false){ const erro = new Error(j.erro || j.message || ("HTTP " + r.status)); erro.status = r.status; throw erro; }
   return j;
 }
 function toast(msg, tipo, opc){ const box = $("#toasts"); while(box && box.children.length >= 2) box.firstElementChild.remove();
@@ -1658,8 +1669,8 @@ const filaFotos = []; let fotosAtivas = 0;
 // [fotosh2] HTTP/2 (atrás do proxy) multiplexa numa conexão só: 6 fotos por vez; HTTP/1.1 continua 2
 const FOTOS_VEZ = (() => { try { return /^h[23]/.test((performance.getEntriesByType("navigation")[0] || {}).nextHopProtocol || "") ? 6 : 2; } catch(e){ return 2; } })();
 const ehFoto = u => typeof u === "string" && u.startsWith("blob:");
-function avHtml(jid, nome, grupo){ const u = fotos.get(jid);
-  return `<div class="av" data-av="${esc(jid)}">${ehFoto(u) ? `<img src="${u}" alt="">` : (grupo ? luc("users", 22) : esc(iniciais(nome)))}</div>`; }
+function avHtml(jid, nome, grupo, tag = "div"){ const u = fotos.get(jid);
+  return `<${tag} class="av" data-av="${esc(jid)}">${ehFoto(u) ? `<img src="${u}" alt="">` : (grupo ? luc("users", 22) : esc(iniciais(nome)))}</${tag}>`; }
 function pintarFoto(jid){ const u = fotos.get(jid); if(!ehFoto(u)) return;
   document.querySelectorAll(".av[data-av]").forEach(el => { if(el.dataset.av === jid && !el.querySelector("img")) el.innerHTML = `<img src="${u}" alt="">`; }); }
 function pedirFoto(jid){ if(!/@(s\.whatsapp\.net|lid|g\.us)$/.test(jid || "") || fotos.has(jid)) return; fotos.set(jid, "carregando"); filaFotos.push(jid); proximaFoto(); }
@@ -1891,7 +1902,7 @@ $("#menu-msg").addEventListener("click", async e => { const b = e.target.closest
   else if(acao === "responder") responderA(m);
   else if(acao === "copiar"){ try { await navigator.clipboard.writeText(m.texto); toast("Texto copiado", "ok"); } catch(err){ toast("Não foi possível copiar", "erro"); } }
   else if(acao === "editar") pedirEditar(m);
-  else if(acao === "encaminhar") pedirEncaminhar(m);
+  else if(acao === "encaminhar") pedirEncaminhar([m]);
   else if(acao === "selecionar") entrarSelecao(m);
   else if(acao === "transcrever") await transcreverAudio(m);
   else if(acao === "reaudio"){ if(!confirm("Reenviar este áudio (recodificado) para esta conversa?")) return;
@@ -1929,14 +1940,18 @@ function responderA(m){ if(m && m.midia === "call") return; resposta = {id: m.id
 function cancelarResposta(){ resposta = null; $("#resp").classList.remove("on"); }
 $("#resp-x").onclick = cancelarResposta;
 // diálogo genérico (editar / encaminhar)
-let dlg2Acao = null, dlg2Seq = 0;
+let dlg2Acao = null, dlg2Seq = 0, dlg2Bloqueio = 0;
 function abrirDlg2(titulo, html, botao, acao){ dlg2Seq++; $("#dlg2-tit").textContent = titulo; $("#dlg2-corpo").innerHTML = html; $("#dlg2-ok").textContent = botao;
+  $("#dlg2-cancelar").textContent = "Cancelar"; $("#dlg2-cancelar").disabled = false;
   $("#dlg2-ok").disabled = false; dlg2Acao = acao; $("#dlg2").classList.add("on"); }
-function fecharDlg2(){ $("#dlg2").classList.remove("on"); dlg2Acao = null; }
+function fecharDlg2(){ if(dlg2Bloqueio && dlg2Bloqueio === dlg2Seq) return;
+  $("#dlg2").classList.remove("on"); dlg2Acao = null; }
 $("#dlg2-cancelar").onclick = fecharDlg2;
 $("#dlg2").addEventListener("click", e => { if(e.target.id === "dlg2") fecharDlg2(); });
-$("#dlg2-ok").onclick = async () => { if(!dlg2Acao) return; const bt = $("#dlg2-ok"), txt = bt.textContent, seq = dlg2Seq; bt.disabled = true; bt.textContent = "Aguarde…";
-  try { await dlg2Acao(); if(seq === dlg2Seq) fecharDlg2(); } catch(err){ if(seq === dlg2Seq){ bt.disabled = false; bt.textContent = txt; } toast(err.message, "erro"); } };
+$("#dlg2-ok").onclick = async () => { const bt = $("#dlg2-ok"); if(!dlg2Acao || bt.disabled) return;
+  const txt = bt.textContent, seq = dlg2Seq; bt.disabled = true; bt.textContent = "Aguarde…";
+  try { const fechar = await dlg2Acao(); if(fechar !== false && seq === dlg2Seq) fecharDlg2(); }
+  catch(err){ if(seq === dlg2Seq){ bt.disabled = false; bt.textContent = txt; } toast(err.message, "erro"); } };
 function pedirEditar(m){
   abrirDlg2("Editar mensagem", `<textarea id="dlg2-texto"></textarea>`, "Salvar", async () => {
     const t = $("#dlg2-texto").value; if(!t.trim()) throw new Error("O texto não pode ficar vazio");
@@ -1944,55 +1959,161 @@ function pedirEditar(m){
   const ta = $("#dlg2-texto"); ta.value = m.texto || ""; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
   ta.onkeydown = e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $("#dlg2-ok").click(); } };
 }
-function pedirEncaminhar(m){
-  const msgs = Array.isArray(m) ? m : [m], varias = msgs.length > 1, escolhidos = new Map(); // jid -> nome (até 5, como no WhatsApp)
-  // limite de envio do painel é 60/min: no lote, mensagens x conversas fica em até 40
-  const maxDest = varias ? Math.max(1, Math.min(5, Math.floor(40 / msgs.length))) : 5;
-  const previa = varias ? msgs.slice(0, 3).map(x => resumoMsg(x).replace(/\s+/g, " ").slice(0, 50)).join(" · ") + (msgs.length > 3 ? ` +${msgs.length - 3}` : "") : resumoMsg(m).slice(0, 140);
+function pedirEncaminhar(msgs, escolhidos = new Map()){
+  if(!st.jid || !msgs.length || !msgs.every(selPode)) return;
+  const conversa = st.jid, conta = window.__WA_ACCOUNT_ID;
+  const mesmasOrigens = () => conversa === st.jid && conta === window.__WA_ACCOUNT_ID;
+  const fontes = msgs.map(m => ({jid: chatDe(m), id: m.id}));
+  const varias = msgs.length > 1, maxDest = Math.min(5, Math.floor(40 / msgs.length));
+  const previa = varias ? msgs.slice(0, 3).map(m => resumoMsg(m).replace(/\s+/g, " ").slice(0, 50)).join(" · ") + (msgs.length > 3 ? ` +${msgs.length - 3}` : "") : resumoMsg(msgs[0]).slice(0, 140);
   abrirDlg2(varias ? `Encaminhar ${msgs.length} mensagens` : "Encaminhar mensagem", `<div class="enc-previa">${luc("forward", 16)}<span>${esc(previa)}</span></div>
-    <input type="search" id="dlg2-busca" placeholder="Pesquisar nome ou número"><div id="enc-chips"></div><div class="lista enc-lista" id="dlg2-lista"></div>`, "Encaminhar", async () => {
-    if(!escolhidos.size) throw new Error("Escolha pelo menos uma conversa");
-    const total = msgs.length * escolhidos.size, bt = $("#dlg2-ok"); let feitas = 0, ok = 0;
-    for(const [jid, nome] of escolhidos){ let falhou = null;
-      for(const x of msgs){ if(varias) bt.textContent = `Encaminhando ${++feitas} de ${total}…`;
-        try { await post("/api/encaminhar", {jid: chatDe(x), id: x.id, destino: jid}); } catch(e){ falhou = e; break; } }
-      if(falhou) toast(`Não foi para ${nome}: ${falhou.message}`, "erro"); else ok++; }
-    const oQue = varias ? `${msgs.length} mensagens encaminhadas` : "Encaminhada";
-    if(ok) toast(ok === 1 ? `${oQue} para ${[...escolhidos.values()][0]}` : `${oQue} para ${ok} conversas`, "ok");
-    if(ok && varias) sairSelecao(); atualizar(); });
-  const sub = c => c.tipo === "grupo" ? "Grupo" : (c.tel ? fmtTel(c.tel) : "");
-  const atualizarBotao = () => { $("#dlg2-ok").textContent = escolhidos.size > 1 ? `Encaminhar (${escolhidos.size})` : "Encaminhar";
-    $("#enc-chips").innerHTML = [...escolhidos].map(([jid, nome]) => `<span class="enc-chip" data-jid="${esc(jid)}">${esc(nome)}<b title="Tirar">×</b></span>`).join(""); };
-  const desenhar = () => { const b = normTxt($("#dlg2-busca").value), bd = $("#dlg2-busca").value.replace(/\D/g, "");
-    const lista = st.chats.filter(c => !c.oculto && (c.tipo === "individual" || c.tipo === "grupo") && (!b || normTxt(c.nome).includes(b) || (bd.length >= 3 && (c.tel || "").includes(bd)))).slice(0, 80);
-    $("#dlg2-lista").innerHTML = lista.map(c => { const sel = escolhidos.has(c.jid);
-      return `<div class="enc-item${sel ? " on" : ""}" data-jid="${esc(c.jid)}" data-nome="${esc(c.nome)}">${avHtml(c.jid, c.nome, c.tipo === "grupo")}
-        <span class="enc-txt"><b>${esc(c.nome)}</b>${sub(c) ? `<small>${esc(sub(c))}</small>` : ""}</span><span class="enc-marca">${sel ? luc("check", 14) : ""}</span></div>`; }).join("") || `<div class="vazio">Nenhuma conversa</div>`;
-    $("#dlg2-lista").querySelectorAll(".av[data-av]").forEach(el => { if(!fotos.has(el.dataset.av)) pedirFoto(el.dataset.av); }); };
-  $("#dlg2-lista").onclick = e => { const it = e.target.closest(".enc-item"); if(!it) return; const jid = it.dataset.jid;
-    if(escolhidos.has(jid)) escolhidos.delete(jid); else { if(escolhidos.size >= maxDest){ toast(maxDest === 5 ? "No máximo 5 conversas por vez" : `Com ${msgs.length} mensagens, no máximo ${maxDest} ${maxDest === 1 ? "conversa" : "conversas"} por vez`, ""); return; } escolhidos.set(jid, it.dataset.nome); }
-    atualizarBotao(); desenhar(); };
-  $("#enc-chips").onclick = e => { const c = e.target.closest(".enc-chip"); if(!c) return; escolhidos.delete(c.dataset.jid); atualizarBotao(); desenhar(); };
-  $("#dlg2-busca").oninput = desenhar; desenhar(); atualizarBotao(); $("#dlg2-busca").focus();
+    <fieldset id="enc-destinos" class="enc-destinos">
+      <button class="pill enc-editar" id="enc-editar" type="button">${luc("list-checks", 16)}${varias ? "Editar seleção" : "Marcar mais mensagens"}</button>
+      <input type="search" id="dlg2-busca" aria-label="Pesquisar conversa de destino" placeholder="Pesquisar nome ou número">
+      <div id="enc-chips"></div><div class="lista enc-lista" id="dlg2-lista"></div>
+    </fieldset>
+    <p class="enc-status" id="enc-status" role="status"></p><ul class="enc-falhas" id="enc-falhas" aria-label="Ocorrências do encaminhamento"></ul>`, "Encaminhar", enviar);
+  const seq = dlg2Seq, destinos = $("#enc-destinos"), busca = $("#dlg2-busca"), lista = $("#dlg2-lista"), chips = $("#enc-chips");
+  const bt = $("#dlg2-ok"), fechar = $("#dlg2-cancelar"), status = $("#enc-status"), falhas = $("#enc-falhas");
+  const aindaAberto = () => seq === dlg2Seq && $("#dlg2").classList.contains("on");
+  const destinoValido = c => !c.oculto && (c.tipo === "individual" || c.tipo === "grupo");
+  const limite = `Escolha até ${maxDest} ${maxDest === 1 ? "conversa" : "conversas"} para ${varias ? `estas ${msgs.length} mensagens` : "esta mensagem"}.`;
+  let fila = null, cursor = 0, enviadas = 0, simuladas = 0, tentarApos = 0;
+
+  const esperaRestante = () => Math.max(0, Math.ceil((tentarApos - Date.now()) / 1000));
+  const resumo = () => [`${enviadas} de ${fila.length} encaminhadas`, simuladas ? `${simuladas} simuladas` : "",
+    falhas.children.length ? `${falhas.children.length} com problema` : ""].filter(Boolean).join(" · ");
+  function concluirTarefa(tarefa, detalhe, semConfirmacao){
+    cursor++;
+    const linha = document.createElement("li");
+    linha.textContent = `Mensagem ${tarefa.pos + 1} para ${tarefa.nome}: ${detalhe}${semConfirmacao ? " Confira a conversa antes de tentar reenviar." : ""}`;
+    falhas.appendChild(linha);
+  }
+  async function enviar(){
+    if(!mesmasOrigens()) throw new Error("A conversa ou a conta mudou. Abra o encaminhamento de novo.");
+    if(fila && cursor === fila.length) return;
+    if(!fila){
+      const disponiveis = new Set(st.chats.filter(destinoValido).map(c => c.jid));
+      if(!escolhidos.size || escolhidos.size > maxDest) throw new Error(limite);
+      if([...escolhidos.keys()].some(jid => !disponiveis.has(jid))) throw new Error("Uma conversa selecionada não está disponível. Escolha de novo.");
+      fila = [...escolhidos].flatMap(([destino, nome]) => fontes.map((fonte, pos) => ({...fonte, destino, nome, pos})));
+      destinos.hidden = true;
+      if(selAtiva) sairSelecao(false);
+    }
+    const espera = esperaRestante();
+    if(espera){
+      status.textContent = `${resumo()}. Aguarde ${espera} s para continuar.`;
+      bt.textContent = "Continuar encaminhamento";
+      bt.disabled = false;
+      return false;
+    }
+    const runtime = window.__WA_ACCOUNT_RUNTIME;
+    runtime.mutations++;
+    dlg2Bloqueio = seq;
+    fechar.disabled = true;
+    bt.textContent = "Encaminhando…";
+    try {
+      while(cursor < fila.length && aindaAberto() && mesmasOrigens()){
+        const tarefa = fila[cursor], m = selMsg(tarefa.id);
+        if(!selPode(m) || chatDe(m) !== tarefa.jid){
+          concluirTarefa(tarefa, "a mensagem de origem ficou indisponível.");
+          break;
+        }
+        status.textContent = `Encaminhando ${cursor + 1} de ${fila.length} para ${tarefa.nome}…`;
+        try {
+          const r = await post(window.__waApiUrl("/api/encaminhar", conta), {jid: tarefa.jid, id: tarefa.id, destino: tarefa.destino});
+          if(r.success !== true || (!r.id && !r.dry_run)) throw new Error("Resposta de encaminhamento incompleta.");
+          if(r.dry_run) simuladas++; else enviadas++;
+          cursor++;
+        } catch(err){
+          if(err.espera){ tentarApos = Date.now() + err.espera * 1000; break; }
+          const rejeitado = [400, 401, 403, 404, 409, 413].includes(err.status);
+          concluirTarefa(tarefa, rejeitado ? err.message : "envio sem confirmação.", !rejeitado);
+          break;
+        }
+      }
+    } finally {
+      dlg2Bloqueio = 0;
+      runtime.mutations--;
+      if(aindaAberto()) fechar.disabled = false;
+    }
+    if(enviadas && mesmasOrigens()) atualizar();
+    if(!aindaAberto()) return false;
+    const disponivel = mesmasOrigens();
+    if(disponivel && cursor === fila.length && !falhas.children.length){
+      const destinatarios = escolhidos.size === 1 ? [...escolhidos.values()][0] : `${escolhidos.size} conversas`;
+      toast(simuladas ? "Encaminhamento simulado" : `${varias ? `${msgs.length} mensagens encaminhadas` : "Mensagem encaminhada"} para ${destinatarios}`, "ok");
+      return;
+    }
+    const faltam = fila.length - cursor, aguardar = esperaRestante();
+    status.textContent = `${resumo()}.${faltam ? ` Restam ${faltam}.` : ""}${!disponivel ? " A conversa ou a conta mudou." : aguardar ? ` Aguarde ${aguardar} s para continuar.` : ""}`;
+    fechar.textContent = "Fechar";
+    bt.textContent = faltam ? "Continuar encaminhamento" : "Concluir";
+    bt.disabled = !disponivel;
+    return false;
+  }
+
+  function atualizarDestinos(){
+    bt.disabled = !escolhidos.size || escolhidos.size > maxDest;
+    bt.textContent = escolhidos.size > 1 ? `Encaminhar (${escolhidos.size} conversas)` : "Encaminhar";
+    status.textContent = escolhidos.size > maxDest ? limite : "";
+    chips.innerHTML = [...escolhidos].map(([jid, nome]) => `<button type="button" class="enc-chip" data-jid="${esc(jid)}" aria-label="Tirar ${esc(nome)} dos destinos">${esc(nome)}<b aria-hidden="true">×</b></button>`).join("");
+  }
+  function desenhar(){
+    const b = normTxt(busca.value), bd = busca.value.replace(/\D/g, "");
+    const resultados = st.chats.filter(c => destinoValido(c) && (!b || normTxt(c.nome).includes(b) || (bd.length >= 3 && (c.tel || "").includes(bd)))).slice(0, 80);
+    lista.innerHTML = resultados.map(c => {
+      const sel = escolhidos.has(c.jid), sub = c.tipo === "grupo" ? "Grupo" : (c.tel ? fmtTel(c.tel) : "");
+      return `<button type="button" class="enc-item${sel ? " on" : ""}" data-jid="${esc(c.jid)}" data-nome="${esc(c.nome)}" aria-pressed="${sel}">${avHtml(c.jid, c.nome, c.tipo === "grupo", "span")}
+        <span class="enc-txt"><b>${esc(c.nome)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="enc-marca" aria-hidden="true">${sel ? luc("check", 14) : ""}</span></button>`;
+    }).join("") || `<div class="vazio">Nenhuma conversa</div>`;
+    lista.querySelectorAll(".av[data-av]").forEach(el => { if(!fotos.has(el.dataset.av)) pedirFoto(el.dataset.av); });
+  }
+  $("#enc-editar").onclick = () => {
+    if(!mesmasOrigens()){ fecharDlg2(); toast("A conversa ou a conta mudou. Abra o encaminhamento de novo.", "erro"); return; }
+    if(!selAtiva){
+      const primeira = selMsg(fontes[0].id);
+      if(!selPode(primeira) || chatDe(primeira) !== fontes[0].jid){ toast("A mensagem de origem ficou indisponível.", "erro"); return; }
+      if(!entrarSelecao(primeira)) return;
+    }
+    selDestinos = escolhidos;
+    fecharDlg2();
+    $("#sel-enc").focus();
+  };
+  lista.onclick = e => {
+    const it = e.target.closest(".enc-item"); if(!it) return;
+    const jid = it.dataset.jid;
+    if(escolhidos.has(jid)) escolhidos.delete(jid);
+    else if(escolhidos.size >= maxDest){ status.textContent = limite; return; }
+    else escolhidos.set(jid, it.dataset.nome);
+    atualizarDestinos(); desenhar(); lista.querySelector(`[data-jid="${CSS.escape(jid)}"]`)?.focus();
+  };
+  chips.onclick = e => {
+    const chip = e.target.closest(".enc-chip"); if(!chip) return;
+    escolhidos.delete(chip.dataset.jid); atualizarDestinos(); desenhar(); busca.focus();
+  };
+  busca.oninput = desenhar; desenhar(); atualizarDestinos(); busca.focus();
 }
 // ---------- seleção de várias mensagens: encaminhar / copiar em lote ----------
-const selMsgs = new Set(), SEL_MAX = 30; let selAtiva = false, selPintando = 0, selAncora = null, selCursor = null, selBase = null;  // [seltecl] cursor e base do Shift+seta
+const selMsgs = new Set(), SEL_MAX = 30; let selAtiva = false, selPintando = 0, selAncora = null, selCursor = null, selBase = null, selDestinos = null;  // [seltecl] cursor e base do Shift+seta
   // [selint] âncora do Shift+clique
 function selMsg(id){ return st.porId && st.porId.get(id); }
 function selPode(m){ return !!m && m.midia !== "call" && !m.apagada; }
 function selOrdenadas(){ const ids = [...selMsgs], pos = new Map(R.msgs.map((x, i) => [x.id, i]));
-  return ids.map(selMsg).filter(Boolean).sort((a, b) => (pos.has(a.id) && pos.has(b.id)) ? pos.get(a.id) - pos.get(b.id) : (parseTs(a.hora) || 0) - (parseTs(b.hora) || 0)); }
+  return ids.map(selMsg).filter(selPode).sort((a, b) => (pos.has(a.id) && pos.has(b.id)) ? pos.get(a.id) - pos.get(b.id) : (parseTs(a.hora) || 0) - (parseTs(b.hora) || 0)); }
 function entrarSelecao(m){ if(!st.jid) return; if(gravador){ toast("Termine a gravação antes de selecionar", ""); return; }
   fecharMenu(); if(!$("#sel-x").firstChild){ $("#sel-x").innerHTML = luc("x", 20); $("#sel-ajuda").innerHTML = luc("keyboard", 20);
     $("#sel-copiar").innerHTML = luc("copy", 18) + '<span class="rot-l">Copiar</span>'; $("#sel-enc").innerHTML = luc("forward", 18) + '<span class="rot-l">Encaminhar</span>'; }
-  selMsgs.clear(); if(selPode(m)) selMsgs.add(m.id); selAncora = selPode(m) ? m.id : null; selCursor = selAncora; selBase = null; selAtiva = true;
-  $("#msgs").classList.add("selecao"); $("#conv").classList.add("sel-on"); pintarSelecao(); $("#sel-x").focus(); }
-function sairSelecao(){ if(!selAtiva) return; selAjuda(false); selAtiva = false; selMsgs.clear(); selAncora = null; selCursor = null; selBase = null; $("#msgs").classList.remove("selecao", "sel-tecl"); $("#msgs").querySelectorAll(".wrap.sel-cur").forEach(w => w.classList.remove("sel-cur")); $("#conv").classList.remove("sel-on");
-  $("#msgs").querySelectorAll(".wrap.sel-m").forEach(w => { w.classList.remove("sel-m"); w.removeAttribute("aria-selected"); });
-  if(st.jid && !$("#compositor").hidden) $("#texto").focus(); }
+  selMsgs.clear(); if(selPode(m)) selMsgs.add(m.id); selAncora = selPode(m) ? m.id : null; selCursor = selAncora; selBase = null; selAtiva = true; selDestinos = new Map();
+  $("#msgs").classList.add("selecao"); $("#conv").classList.add("sel-on"); pintarSelecao(); $("#sel-x").focus(); return true; }
+function sairSelecao(devolverFoco = true){ if(!selAtiva) return; selAjuda(false); selAtiva = false; selMsgs.clear(); selAncora = null; selCursor = null; selBase = null; selDestinos = null; $("#msgs").classList.remove("selecao", "sel-tecl"); $("#conv").classList.remove("sel-on");
+  $("#msgs").querySelectorAll(".wrap.sel-m, .wrap.sel-cur").forEach(w => w.classList.remove("sel-m", "sel-cur"));
+  if(devolverFoco && st.jid && !$("#compositor").hidden) $("#texto").focus(); }
 function pintarSelecao(){ if(!selAtiva) return;
+  for(const id of selMsgs) if(!selPode(selMsg(id))) selMsgs.delete(id);
   $("#msgs").querySelectorAll(".b[data-id]").forEach(b => { const w = b.closest(".wrap"); if(!w || w.classList.contains("pendw")) return;
-    const on = selMsgs.has(b.dataset.id); w.classList.toggle("sel-m", on); w.classList.toggle("sel-cur", b.dataset.id === selCursor); w.setAttribute("aria-selected", on ? "true" : "false"); });
+    const on = selMsgs.has(b.dataset.id), check = w.querySelector(".sel-check");
+    w.classList.toggle("sel-m", on); w.classList.toggle("sel-cur", b.dataset.id === selCursor); if(check) check.checked = on; });
   const n = selMsgs.size, ms = selOrdenadas(), comTexto = ms.some(x => x.texto);
   $("#sel-cont").innerHTML = n ? `${n} ${n === 1 ? "selecionada" : "selecionadas"}${n >= SEL_MAX ? "<small>Limite de " + SEL_MAX + " por vez</small>" : ""}` : "Nenhuma selecionada<small>Toque nas mensagens para marcar</small>";
   if(n && n < SEL_MAX && n < 3 && !matchMedia("(hover:none)").matches) $("#sel-cont").insertAdjacentHTML("beforeend", "<small>Shift+clique: intervalo · ? atalhos</small>");
@@ -2020,17 +2141,17 @@ $("#sel-fav").onclick = async () => { const ms = selOrdenadas(), bt = $("#sel-fa
   toast(sim ? `⭐ ${n} ${n === 1 ? "mensagem favoritada" : "mensagens favoritadas"}` : `${n} ${n === 1 ? "removida" : "removidas"} das favoritas`, "desfazer",
     {ms: 7000, titulo: "Clique para desfazer", acao: async () => { const de = sim ? feitas.slice().reverse() : feitas.slice().sort((a, b) => ((volta.get(a.id) || {pos: 1e9}).pos - (volta.get(b.id) || {pos: 1e9}).pos));
       try { await selFavLote(de, !sim, conv, sim ? null : volta); toast("Desfeito", "ok"); } catch(err){ toast(err.message, "erro"); } recarregar(); }}); };
-$("#sel-enc").onclick = () => { const ms = selOrdenadas(); if(ms.length) pedirEncaminhar(ms.length === 1 ? ms[0] : ms); };
+$("#sel-enc").onclick = () => { const ms = selOrdenadas(); if(ms.length) pedirEncaminhar(ms, selDestinos); };
 $("#sel-copiar").onclick = async () => { const ms = selOrdenadas().filter(x => x.texto); if(!ms.length) return;
   const nome = $("#titulo").textContent, dd = d => d ? `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} ${hm(d)}` : "";
   const txt = ms.length === 1 ? ms[0].texto : ms.map(x => `[${dd(parseTs(x.hora))}] ${x.eu ? "Você" : (x.remetente || nome)}: ${x.texto}`).join("\n");
   try { await navigator.clipboard.writeText(txt); toast(ms.length === 1 ? "Texto copiado" : `${ms.length} mensagens copiadas`, "ok"); sairSelecao(); } catch(e){ toast("Não foi possível copiar", "erro"); } };
 $("#msgs").addEventListener("click", e => { if(!selAtiva) return; const w = e.target.closest(".wrap"); if(!w || w.classList.contains("pendw")) return;
-  const b = w.querySelector(".b[data-id]"); if(!b) return; e.preventDefault(); e.stopPropagation();
+  const b = w.querySelector(".b[data-id]"); if(!b) return; if(!e.target.classList.contains("sel-check")) e.preventDefault(); e.stopPropagation();
   const id = b.dataset.id, m = selMsg(id);
-  if(!selPode(m)){ if(m) toast(m.midia === "call" ? "Chamadas não podem ser encaminhadas" : "Mensagem apagada não pode ser selecionada", ""); return; }
+  if(!selPode(m)){ pintarSelecao(); if(m) toast(m.midia === "call" ? "Chamadas não podem ser encaminhadas" : "Mensagem apagada não pode ser selecionada", ""); return; }
   if(e.shiftKey && selAncora && selAncora !== id && selIntervalo(selAncora, id)){ selCursor = id; selBase = null; $("#msgs").classList.remove("sel-tecl"); pintarSelecao(); return; }
-  if(selMsgs.has(id)) selMsgs.delete(id); else { if(selMsgs.size >= SEL_MAX){ toast(`No máximo ${SEL_MAX} mensagens por vez`, ""); return; } selMsgs.add(id); }
+  if(selMsgs.has(id)) selMsgs.delete(id); else { if(selMsgs.size >= SEL_MAX){ pintarSelecao(); toast(`No máximo ${SEL_MAX} mensagens por vez`, ""); return; } selMsgs.add(id); }
   selAncora = id; selCursor = id; selBase = null; $("#msgs").classList.remove("sel-tecl"); pintarSelecao(); }, true);
 // [selint] Shift+clique marca do último clique até aqui; Ctrl/⌘+clique numa mensagem entra na seleção
 function selIntervalo(a, b){ const ids = R.msgs.map(x => x.id), i = ids.indexOf(a), j = ids.indexOf(b); if(i < 0 || j < 0) return false;
@@ -2390,7 +2511,8 @@ function htmlMsg(m, grupo, ant){ if(m.midia === "call") return htmlChamada(m, gr
       : `<div class="av mini">${foto}</div>`;
   }
   const cls = ["b", m.eu && "eu", fig && "sem-fundo", reac && "com-reacao", !seq && !fig && "cauda", fim === "midia" && !m.apagada && "so-midia", fim === "bloco" && "h-linha", fim === "audio" && "aud"].filter(Boolean).join(" ");
-  return `<div class="wrap${seq ? " seq" : ""}${outro ? " com-av" : ""}">${av}<div class="${cls}" data-id="${esc(m.id)}">${menu}${nome}${corpo}${esp}<div class="h">${hora}${tk}</div>${reac}</div></div>`;
+  const marcar = selPode(m) ? `<input type="checkbox" class="sel-check" aria-label="Selecionar mensagem${d ? ` das ${hm(d)}` : ""}: ${esc(resumoMsg(m).replace(/\s+/g, " ").slice(0, 100))}">` : "";
+  return `<div class="wrap${seq ? " seq" : ""}${outro ? " com-av" : ""}">${marcar}${av}<div class="${cls}" data-id="${esc(m.id)}">${menu}${nome}${corpo}${esp}<div class="h">${hora}${tk}</div>${reac}</div></div>`;
 }
 // ---------- player de áudio com onda ----------
 function barrasOnda(id){ let h = hashStr(id) || 7, s = "";
@@ -3149,8 +3271,7 @@ $("#menu-anexo").addEventListener("click", e => { const b = e.target.closest("bu
   else if(a === "fig") $("#f-fig").click();
   else if(a === "local") pedirLocal();
   else if(a === "contato") pedirContato();
-  else if(a === "agendar") agendarMensagem();
-  else if(a === "rapidas") gerenciarRapidas(); });
+  else if(a === "agendar") agendarMensagem(); });
 document.addEventListener("click", e => { if(!e.target.closest("#menu-anexo") && !e.target.closest("#bt-clip")) $("#menu-anexo").classList.remove("on"); });
 function coordsDe(txt){ txt = String(txt || "");
   const m = txt.match(/@(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)/) || txt.match(/[?&](?:q|query|ll)=(-?\d{1,3}\.\d+),\s*(-?\d{1,3}\.\d+)/) || txt.match(/(-?\d{1,3}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/);
@@ -3212,26 +3333,47 @@ function pedirContato(){ const jid = st.jid; if(!jid) return;
 
 // ---------- ⚡ respostas rápidas: digite "/" na caixa de mensagem ----------
 let rapidas = [], popRap = {lista: [], i: 0};
-async function carregarRapidas(){ try { rapidas = await get("/api/rapidas"); } catch(e){} }
+async function carregarRapidas(){ try { const r=await get("/api/rapidas"); if(Array.isArray(r))rapidas=r; } catch(e){} }
 carregarRapidas();
 function primeiroNome(){ const c = chatInfo(st.jid); return c && c.tipo === "individual" ? String(c.nome || "").replace(/^\+.*/, "").split(/\s+/)[0] : ""; }
 function preencher(t, avisar){ return preencherFicha(t.replace(/\{nome\}/gi, primeiroNome()), avisar); }  // [ficha] {empresa} {valor} {vencimento}
-function fecharRapidas(){ $("#rapida-pop").hidden = true; }
+function fecharRapidas(){ $("#rapida-pop").hidden = true; $("#bt-rapidas").setAttribute("aria-expanded","false"); }
+function listarRapidas(lista,inicio,fim,direto=false){
+  popRap={lista,i:0,inicio,fim};
+  const pop=$("#rapida-pop");pop.hidden=false;$("#bt-rapidas").setAttribute("aria-expanded","true");
+  const cab=direto?'<div class="rq-cab"><strong>Respostas rápidas</strong><button type="button" class="pill" data-rq-gerenciar>Gerenciar</button></div>':"";
+  pop.innerHTML=cab+(lista.map((r,i)=>`<div class="mc${i===0?" on":""}" data-i="${i}"><span><b>/${esc(r.atalho)}</b><small>${esc(preencher(r.texto).slice(0,90))}</small></span></div>`).join("")
+    || '<div class="vazio">Nenhuma resposta rápida cadastrada.</div>');
+}
 function verRapida(){ const t = $("#texto"), m = t.value.slice(0, t.selectionStart).match(/^\/([\p{L}\p{N}_\-]{0,30})$/u);
   if(!m || !rapidas.length){ fecharRapidas(); return; }
   const q = normTxt(m[1]), lista = rapidas.filter(r => !q || normTxt(r.atalho).includes(q) || normTxt(r.texto).includes(q)).slice(0, 8);
   if(!lista.length){ fecharRapidas(); return; }
-  popRap = {lista, i: 0}; const pop = $("#rapida-pop"); pop.hidden = false;
-  pop.innerHTML = lista.map((r, i) => `<div class="mc${i === 0 ? " on" : ""}" data-i="${i}"><span><b>/${esc(r.atalho)}</b><small>${esc(preencher(r.texto).slice(0, 90))}</small></span></div>`).join(""); }
+  listarRapidas(lista,0,t.selectionStart);
+}
 function usarRapida(i){ const r = popRap.lista[i]; if(!r) return; const t = $("#texto");
-  t.value = preencher(r.texto, true) + t.value.slice(t.selectionStart); t.setSelectionRange(t.value.length, t.value.length); t.focus(); fecharRapidas(); ajustarTexto(); }
+  const resposta=preencher(r.texto,true);
+  t.setRangeText(resposta,popRap.inicio,popRap.fim,"end");t.focus();fecharRapidas();ajustarTexto();
+  t.dispatchEvent(new Event("input",{bubbles:true})); }
+$("#bt-rapidas").innerHTML=luc("zap",22);
+$("#bt-rapidas").onclick=()=>{
+  if(!st.jid)return;
+  if(!$("#rapida-pop").hidden){fecharRapidas();return;}
+  const t=$("#texto");listarRapidas(rapidas,t.selectionStart,t.selectionEnd,true);t.focus();
+};
 $("#texto").addEventListener("input", verRapida);
 $("#texto").addEventListener("keydown", e => { if($("#rapida-pop").hidden) return;
+  if(e.key === "Escape"){e.stopPropagation();fecharRapidas();return;}
+  if(!popRap.lista.length)return;
   if(e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); popRap.i = (popRap.i + (e.key === "ArrowDown" ? 1 : -1) + popRap.lista.length) % popRap.lista.length;
     $("#rapida-pop").querySelectorAll(".mc").forEach((el, i) => el.classList.toggle("on", i === popRap.i)); }
-  else if(e.key === "Enter" || e.key === "Tab"){ e.preventDefault(); e.stopImmediatePropagation(); usarRapida(popRap.i); }
-  else if(e.key === "Escape"){ e.stopPropagation(); fecharRapidas(); } }, true);
-$("#rapida-pop").addEventListener("mousedown", e => { const el = e.target.closest(".mc"); if(el){ e.preventDefault(); usarRapida(+el.dataset.i); } });
+  else if(e.key === "Enter" || e.key === "Tab"){ e.preventDefault(); e.stopImmediatePropagation(); usarRapida(popRap.i); } }, true);
+$("#rapida-pop").addEventListener("mousedown",e=>{if(e.target.closest(".mc"))e.preventDefault();});
+$("#rapida-pop").addEventListener("click",e=>{
+  const el=e.target.closest(".mc");if(el){usarRapida(+el.dataset.i);return;}
+  if(e.target.closest("[data-rq-gerenciar]")){fecharRapidas();gerenciarRapidas();}
+});
+document.addEventListener("click",e=>{if(!e.target.closest("#rapida-pop,#bt-rapidas,#texto"))fecharRapidas();});
 function gerenciarRapidas(){
   const desenhar = () => { $("#rq-lista").innerHTML = rapidas.map((r, i) => `<label><span><b>/${esc(r.atalho)}</b> — ${esc(r.texto.slice(0, 80))}</span><button type="button" class="pill" data-del="${i}">Excluir</button></label>`).join("")
     || `<div class="vazio" style="padding:14px">Nenhuma ainda. Crie abaixo: o atalho é o que você digita depois da barra.</div>`; };
@@ -10312,11 +10454,11 @@ function avisarCRM(conta){
   #dlg2.cfg-full .cfg-pag>.cfg-sec{padding:14px}
 }
 /* [telas-encaixadas 03/12] Configurações e Gestão na área da direita, coluna da esquerda à vista, Voltar fixo no topo */
-#crm-modal,#agenda-modal,#mapas-modal,#social-modal{position:fixed;inset:0;z-index:45;display:none}
+#crm-modal,#agenda-modal,#mapas-modal,#social-modal,#marketing-modal{position:fixed;inset:0;z-index:45;display:none}
 #dlg2:not(.cfg-full){z-index:80!important}
-#crm-modal.on,#agenda-modal.on,#mapas-modal.on,#social-modal.on{display:flex;left:96px;top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
-#mapas-modal.on,#social-modal.on{flex-direction:column}
-#mapas-modal>header,#social-modal>header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--painel);border-bottom:1px solid var(--borda)}
+#crm-modal.on,#agenda-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on{display:flex;left:96px;top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
+#mapas-modal.on,#social-modal.on,#marketing-modal.on{flex-direction:column}
+#mapas-modal>header,#social-modal>header,#marketing-modal>header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--painel);border-bottom:1px solid var(--borda)}
 #mapas-modal>header{gap:12px;padding:6px 14px}
 #mapas-modal>header strong{margin-right:auto;font-size:13px}
 #mapas-modal>header :is(a,button){display:inline-flex;align-items:center;gap:6px;padding:5px 9px;min-height:31px;text-decoration:none}
@@ -10330,11 +10472,11 @@ function avisarCRM(conta){
 .ia-uso-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
 .ia-uso-ranks h5{margin:0 0 6px}.ia-uso-ranks ol{padding-left:22px;margin:0}
 .ia-uso-ranks li>div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--borda)}
-#mapas-modal>iframe,#social-modal>iframe{flex:1;min-height:0;width:100%;border:0;background:var(--painel)}
+#mapas-modal>iframe,#social-modal>iframe,#marketing-modal>iframe{flex:1;min-height:0;width:100%;border:0;background:var(--painel)}
 .cab-canais-sociais{display:flex}.cab-canais-sociais button{font-size:12px;padding:4px 9px;max-width:100%;white-space:normal;text-align:left}#esq.modo-agenda .cab-canais-sociais{display:none}
 #gestao-modal.on,#dlg2.cfg-full.on{left:96px;top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 @media (max-width:700px){
-  #agenda-modal.on,#crm-modal.on,#mapas-modal.on,#social-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}
+  #agenda-modal.on,#crm-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}
   #agenda-modal header{flex-wrap:wrap;padding:10px 12px!important}
   #agenda-modal #ag-seletor{padding:8px 12px 0!important}
   #agenda-modal .agc-barra{padding:8px 12px}
@@ -11504,6 +11646,24 @@ function avisarCRM(conta){
       if(!frame.getAttribute('src')) frame.src = '/mapas-mentais';
       selecionarSecaoPainel('aba-mapas');
     });
+    const marketing=document.createElement('section');
+    marketing.id='marketing-modal';marketing.setAttribute('aria-label','Marketing');marketing.setAttribute('aria-hidden','true');
+    marketing.innerHTML='<header><strong>Marketing</strong></header><iframe title="Produção de conteúdo"></iframe>';
+    document.body.append(marketing);
+    const frameMarketing=marketing.querySelector('iframe');
+    let marketingAntes;
+    const fecharMarketing=()=>{
+      if(!marketing.classList.contains('on'))return;
+      marketing.classList.remove('on');marketing.setAttribute('aria-hidden','true');
+      if(abaAtiva()==='aba-marketing')selecionarSecaoPainel(marketingAntes||'aba-conversas');
+    };
+    botaoVoltar(marketing.querySelector('header'),'marketing-voltar',fecharMarketing);
+    document.getElementById('aba-marketing').addEventListener('click',()=>{
+      if(!marketing.classList.contains('on'))marketingAntes=abaDeRetorno();
+      if(!frameMarketing.getAttribute('src'))frameMarketing.src='/marketing';
+      marketing.classList.add('on');marketing.setAttribute('aria-hidden','false');
+      selecionarSecaoPainel('aba-marketing');
+    });
     const socialModal = document.createElement('section');
     socialModal.id = 'social-modal'; socialModal.setAttribute('aria-hidden', 'true');
     socialModal.innerHTML = '<header></header><iframe title="Conversas de Instagram, Messenger e TikTok" loading="lazy"></iframe>';
@@ -12130,6 +12290,7 @@ function avisarCRM(conta){
         if(alvo.id !== 'aba-crm') fecharCrm();
         if(alvo.id !== 'aba-agenda') fecharAgenda();
         if(alvo.id !== 'aba-mapas') fecharMapas();
+        if(alvo.id !== 'aba-marketing') fecharMarketing();
         fecharSocial();
         if(d2.classList.contains('on') && d2.classList.contains('cfg-full')) (fecharDlg2.real || fecharDlg2)();
         fecharGestaoAoNavegar(alvo);
@@ -12162,6 +12323,7 @@ function avisarCRM(conta){
       if(crmModal.classList.contains('on')) fecharCrm();
       if(agendaModal.classList.contains('on')) fecharAgenda();
       fecharMapas();
+      fecharMarketing();
       if(alvo.id !== 'bt-canais-sociais') fecharSocial();
       if(d2.classList.contains('on') && d2.classList.contains('cfg-full') && alvo.id !== 'bt-cfg') (fecharDlg2.real || fecharDlg2)();
       fecharGestaoAoNavegar(alvo);
@@ -14105,6 +14267,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     const eu = A.eu; if(!eu || !eu.success) return; const n = eu.niveis, g = eu.gestor, oc = [];
     const esconde = (sel, cond) => { if(cond) oc.push(sel); };
     esconde("#aba-mapas", !g && n.crm < 1);
+    esconde("#aba-marketing", !g && n.campanhas < 1);
     esconde("#bt-canais-sociais", !g && n.conversas < 1);
     esconde("#aba-estoque", n.estoque < 1); esconde("#aba-financeiro", n.financeiro < 1 && n.nota_fiscal < 1); esconde("#aba-contatos", n.contatos < 1);
     esconde("#bt-pergunte-ia", !g); esconde("#aba-conversas", n.conversas < 1); esconde("#dlg2-corpo>.aprov-cfg", !g);

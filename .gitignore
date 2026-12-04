@@ -12,6 +12,7 @@ backups/
 config.json
 sessoes.json
 painel_estado.json*
+release_painel.json
 ACESSO.txt
 certificado/
 uploads/

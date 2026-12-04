@@ -36,7 +36,7 @@ AREAS = [
      ["Consultar", "Criar e alterar", "Mudar campos e colunas do funil"]),
     ("automacoes", "Automações", "Fluxos QUANDO → SE → ENTÃO e cadências.",
      ["Ver os fluxos", "Criar, ligar e desligar fluxos", "—"]),
-    ("campanhas", "Campanhas", "Programação de mensagens em grupos.",
+    ("campanhas", "Marketing e campanhas", "Calendário editorial e programação de mensagens em grupos.",
      ["Ver", "Criar e programar", "—"]),
     ("ia", "IA", "Sugestões, resumos e base de conhecimento.",
      ["Usar a IA nas conversas", "Ajustar conhecimento e autonomia", "Conectar contas e chaves de IA"]),
@@ -107,7 +107,7 @@ _r("/mapas-mentais /api/mapas-mentais", "crm", 1, 1)
 _r("/social/retorno", LIVRE, 0, 0)
 _r("/conversas-sociais /api/social", "conversas", 1, 2)
 _r("/api/automacoes /api/cadencias", "automacoes", 1, 2)
-_r("/api/campanhas", "campanhas", 1, 2)
+_r("/api/campanhas /marketing /api/marketing/conteudo", "campanhas", 1, 2)
 _r("/api/ia /api/ia/uso", "ia", 3, 3)
 _r("/api/ia/sugerir /api/ia/resumir /api/ia/resumir-audios /api/ia/resumo-geral /api/ia/briefing /api/ia/corrigir "
    "/api/ia/transcrever-audio", "ia", 1, 1)

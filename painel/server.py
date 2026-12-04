@@ -750,15 +750,33 @@ def index_html():
     """(corpo, corpo_gzip, etag, csp) do index.html; só relê, recomprime e re-hasheia quando muda."""
     caminho = os.path.join(AQUI, "index.html")
     st = os.stat(caminho)
-    chave = (st.st_mtime_ns, st.st_size, CONTA_ID)
+    arquivo_versao = Path(AQUI) / "release_painel.json"
+    try:
+        revisao_versao = arquivo_versao.stat().st_mtime_ns
+    except OSError:
+        revisao_versao = 0
+    chave = (st.st_mtime_ns, st.st_size, CONTA_ID, revisao_versao)
     with _index_lock:
         if _index_cache.get("chave") == chave:
             return (_index_cache["corpo"], _index_cache["gz"],
                     _index_cache["etag"], _index_cache["csp"])
     with open(caminho, "rb") as f:
         corpo = enxugar_html(f.read()).replace(b"__WA_ACCOUNT_ID__", CONTA_ID.encode("ascii"))
+    versao, dia, data_pt = "—", "", "—"
+    if revisao_versao:
+        try:
+            release = json.loads(arquivo_versao.read_text(encoding="utf-8"))
+            codigo, data = release["versao"], release["atualizada_em"]
+            if re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}", codigo):
+                data = datetime.strptime(data, "%Y-%m-%d")
+                versao, dia, data_pt = codigo, data.date().isoformat(), data.strftime("%d/%m/%Y")
+        except (OSError, KeyError, TypeError, ValueError):
+            pass
+    corpo = (corpo.replace(b"__MARK_RELEASE__", versao.encode("utf-8"))
+             .replace(b"__MARK_RELEASE_ISO__", dia.encode("ascii"))
+             .replace(b"__MARK_RELEASE_DATE__", data_pt.encode("utf-8")))
     gz = comprimir(corpo)
-    etag = '"%x-%x-%s"' % (st.st_mtime_ns, st.st_size, CONTA_ID)
+    etag = '"%x-%x-%s-%x"' % (st.st_mtime_ns, st.st_size, CONTA_ID, revisao_versao)
     csp = csp_com_scripts(corpo)
     with _index_lock:
         _index_cache.update(chave=chave, corpo=corpo, gz=gz, etag=etag, csp=csp)
@@ -1095,9 +1113,9 @@ document.getElementById("f").onsubmit = async e => { e.preventDefault(); const b
   try { const r = await fetch("/api/login", {method: "POST", headers: {"Content-Type": "application/json", "X-Painel": "1"}, body: JSON.stringify({email: document.getElementById("email").value, senha: document.getElementById("senha").value})});
     const j = await r.json(); if(j.success){
       const voltar = new URLSearchParams(location.search).get("voltar");
-      const destinos = {mapas: ["/mapas-mentais", "#partilha="], social: ["/conversas-sociais", "#retorno="]};
+      const destinos = {mapas: ["/mapas-mentais", "#partilha="], social: ["/conversas-sociais", "#retorno="], marketing: ["/marketing", null]};
       const destino = Object.hasOwn(destinos, voltar) ? destinos[voltar] : null;
-      location.replace(destino ? destino[0] + (location.hash.startsWith(destino[1]) ? location.hash : "") : "/"); return;
+      location.replace(destino ? destino[0] + (destino[1] && location.hash.startsWith(destino[1]) ? location.hash : "") : "/"); return;
     } document.getElementById("erro").textContent = j.erro || "Não foi possível entrar"; }
   catch(err){ document.getElementById("erro").textContent = "Sem conexão com o painel"; }
   b.disabled = false; document.getElementById("senha").select(); };
@@ -1106,7 +1124,7 @@ document.getElementById("f").onsubmit = async e => { e.preventDefault(); const b
 CSP_LOGIN = csp_com_scripts(PAGINA_LOGIN)
 
 REDIRECIONAMENTOS_LOGIN = {"/": "/login", "/index.html": "/login", "/mapas-mentais": "/login?voltar=mapas",
-                          "/conversas-sociais": "/login?voltar=social"}
+                          "/conversas-sociais": "/login?voltar=social", "/marketing": "/login?voltar=marketing"}
 
 _LEGAL_CSS = "body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.6;color:#1f2937}h1{font-size:26px}h2{font-size:18px;margin-top:28px}a{color:#0b7a5c}nav{margin-top:40px;font-size:14px}"
 def _pagina_legal(titulo, corpo):
@@ -4455,14 +4473,19 @@ def apagar_para_todos(dados):
     return r
 
 
-def _msg_existe(jid, mid):
+def _msg_existe(jid, mid, *, encaminhavel=False):
     if not jid or not mid or not jid_conhecido(jid):
         raise ErroEnvio("mensagem desconhecida")
     db = ro(MSG_DB)
-    r = db.execute("select is_from_me, media_type from messages where id=? and chat_jid=?", (mid, jid)).fetchone()
-    db.close()
+    try:
+        revogada = "coalesce(revoked, 0)" if encaminhavel and colunas_novas(db) else "0"
+        r = db.execute(f"select is_from_me, media_type, {revogada} from messages where id=? and chat_jid=?", (mid, jid)).fetchone()
+    finally:
+        db.close()
     if not r:
         raise ErroEnvio("mensagem não encontrada")
+    if encaminhavel and (r[1] == "call" or r[2]):
+        raise ErroEnvio("essa mensagem não pode ser encaminhada")
     return bool(r[0]), r[1] or ""
 
 
@@ -4494,7 +4517,7 @@ def editar(dados):
 
 def encaminhar(dados):
     jid, mid, destino = str(dados.get("jid") or ""), str(dados.get("id") or ""), str(dados.get("destino") or "")
-    _msg_existe(jid, mid)
+    _msg_existe(jid, mid, encaminhavel=True)
     if not destino or not jid_conhecido(destino):
         raise ErroEnvio("conversa de destino desconhecida")
     return _ponte_ok("/api/forward", {"chat_jid": jid, "message_id": mid, "recipient": destino}, dados, "falha ao encaminhar")
@@ -15332,6 +15355,11 @@ _uso_spec = _crm_import.spec_from_file_location("mark_ia_uso", os.path.join(AQUI
 _uso_mod = _crm_import.module_from_spec(_uso_spec)
 _uso_spec.loader.exec_module(_uso_mod)
 _uso_mod.instalar(Handler, globals())
+
+_marketing_spec = _crm_import.spec_from_file_location("mark_marketing_conteudo", os.path.join(AQUI, "marketing_conteudo.py"))
+_marketing_mod = _crm_import.module_from_spec(_marketing_spec)
+_marketing_spec.loader.exec_module(_marketing_mod)
+_marketing_mod.instalar(Handler, globals())
 
 _multi_spec = _crm_import.spec_from_file_location("mark_multiconta", os.path.join(AQUI, "multiconta.py"))
 _multi_mod = _crm_import.module_from_spec(_multi_spec)
