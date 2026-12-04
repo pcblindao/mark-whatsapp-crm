@@ -149,7 +149,8 @@ def _migrate_package(c):
     # [servicos 03/12] catálogo único de produtos E serviços: tipo, unidade de cobrança, recorrência e ligação com o catálogo do CRM.
     # Todo item que já existia fica como "product" (valor padrão); nada é apagado.
     _add_columns(c, "products", [("kind", "TEXT NOT NULL DEFAULT 'product'"), ("billing_unit", text),
-                                 ("recurring", "INTEGER NOT NULL DEFAULT 0"), ("crm_id", text)])
+                                 ("recurring", "INTEGER NOT NULL DEFAULT 0"), ("crm_id", text),
+                                 ("deliverables", text)])
     _add_columns(c, "finance_entries", [("product_id", "INTEGER")])
     _add_columns(c, "recurrences", [("product_id", "INTEGER"), ("end_reason", text)])
     c.execute("CREATE INDEX IF NOT EXISTS idx_entries_product ON finance_entries(product_id)")
@@ -308,7 +309,7 @@ def _product_fields(data, old=None):
 
 
 PRODUCT_COLUMNS = ("name","unit","warehouse","minimum","category","supplier","barcode","cost_cents","price_cents",
-                   "reorder_qty","description","brand","ncm","kind","billing_unit","recurring")
+                   "reorder_qty","description","brand","ncm","kind","billing_unit","recurring","deliverables")
 
 
 def _detail_fields(data, old=None):
@@ -330,9 +331,16 @@ def _next_sku(c, prefix="P"):
 
 
 def _all_fields(data, old=None):
-    """Campos do item (produto ou serviço). Serviço nunca guarda NCM."""
+    """Campos do catálogo, incluindo os entregáveis usados no cadastro de serviços."""
     fields = {**_product_fields(data, old), **_detail_fields(data, old)}
-    if fields["kind"] == "service": fields["ncm"] = ""
+    fields["deliverables"] = old["deliverables"] if old else ""
+    if fields["kind"] == "service":
+        fields["ncm"] = ""
+        if "deliverables" in data:
+            raw = data["deliverables"]
+            if not isinstance(raw, str) or len(raw) > 2000:
+                raise ValueError("Informe os entregáveis como texto de até 2.000 caracteres.")
+            fields["deliverables"] = "\n".join(line for line in map(str.strip, raw.splitlines()) if line)
     return fields
 
 

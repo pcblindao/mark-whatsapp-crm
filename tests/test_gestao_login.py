@@ -100,5 +100,28 @@ class TestLoginDeUsuarioDaGestao(unittest.TestCase):
         self.assertEqual(self.pedir("/api/gestao/eu")[0], 401)
 
 
+    def test_entregaveis_do_servico_persistem_no_catalogo(self):
+        self.assertEqual(self.pedir("/api/gestao/login", {"username": "maria", "password": SENHA})[0], 200)
+        catalogo = "/api/gestao/estoque"
+        servico = {"kind": "service", "name": "Implementação", "billing_unit": "project"}
+        status, corpo = self.pedir(catalogo, dict(servico, action="product", deliverables=" Configuração  \r\n\r\n Treinamento "))
+        self.assertEqual(status, 200, corpo)
+        id_servico = json.loads(corpo)["id"]
+
+        def entregaveis():
+            status, corpo = self.pedir(catalogo)
+            self.assertEqual(status, 200, corpo)
+            return next(p["deliverables"] for p in json.loads(corpo)["products"] if p["id"] == id_servico)
+
+        self.assertEqual(entregaveis(), "Configuração\nTreinamento")
+        atualizar = dict(servico, action="product_update", product_id=id_servico, name="Implementação CRM")
+        self.assertEqual(self.pedir(catalogo, atualizar)[0], 200)
+        self.assertEqual(entregaveis(), "Configuração\nTreinamento")
+        self.assertEqual(self.pedir(catalogo, dict(atualizar, deliverables="x" * 2001))[0], 400)
+        self.assertEqual(entregaveis(), "Configuração\nTreinamento")
+        self.assertEqual(self.pedir(catalogo, dict(atualizar, deliverables=""))[0], 200)
+        self.assertEqual(entregaveis(), "")
+
+
 if __name__ == "__main__":
     unittest.main()

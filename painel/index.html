@@ -9513,6 +9513,9 @@ function avisarCRM(conta){
 #gestao-modal .g-fields[hidden]{display:none}
 #gestao-modal .g-product{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
 #gestao-modal .g-product img{max-width:180px;max-height:180px;border:1px solid var(--borda);border-radius:10px}
+#gestao-modal .g-deliverables{margin-top:6px;overflow-wrap:anywhere}
+#gestao-modal .g-deliverables summary{cursor:pointer;color:var(--verde)}
+#gestao-modal .g-deliverables ul{margin:5px 0 0;padding-left:18px}
 #gestao-modal button:disabled{opacity:.5;cursor:default}
 #gestao-modal .g-demo-banner .pill{margin-left:10px}
 #gestao-modal .g-tag{display:inline-block;margin-left:6px;padding:1px 7px;border:1px solid #b68a26;border-radius:999px;background:#fff4d9;color:#593f00;font-size:11px}
@@ -9765,19 +9768,21 @@ function avisarCRM(conta){
         text('ncm','NCM (8 números, opcional)',10,'inputmode="numeric"')+
         field('Foto (opcional)','<input name="photo" type="file" accept="image/*">')+
         (photo?'<div class="g-wide g-product"><img src="'+escape(photo)+'" alt="Foto atual"><label><span><input type="checkbox" name="remove_photo"> Remover a foto</span></label></div>':'')+
-        field('Descrição','<textarea name="description" maxlength="2000" rows="3">'+escape(p?.description||'')+'</textarea>',true),
+        field('Descrição','<textarea name="description" maxlength="2000" rows="3">'+escape(p?.description||'')+'</textarea>',true)+
+        field('Entregáveis do serviço <small>(um por linha)</small>','<textarea name="deliverables" maxlength="2000" rows="4" placeholder="Ex.: Configuração do CRM&#10;Treinamento da equipe">'+escape(p?.deliverables||'')+'</textarea>',true),
         p?'Salvar alterações':'Salvar'));
       // mostra só os campos que fazem sentido para o tipo escolhido (serviço não tem saldo, mínimo, reposição, depósito, código de barras nem NCM)
       const tipo=()=>f.elements.kind.value, svc=()=>tipo()==='service';
       const sync=()=>{const s=svc();
         for(const n of ['unit','warehouse','minimum','reorder_qty','barcode','ncm'])if(f.elements[n]){f.elements[n].disabled=s;f.elements[n].closest('label').hidden=s;}
-        for(const n of ['billing_unit','recurring'])if(f.elements[n]){f.elements[n].disabled=!s;f.elements[n].closest('label').hidden=!s;}
+        for(const n of ['billing_unit','recurring','deliverables']){f.elements[n].disabled=!s;f.elements[n].closest('label').hidden=!s;}
         f.querySelector('.g-lbl-custo').textContent=s?'Custo estimado (R$, opcional)':'Custo médio (R$)';
         f.elements.price.closest('label').firstChild.textContent=s?'Preço (R$)':'Preço de venda (R$)';};
       f.elements.kind.onchange=sync;sync();
       onSubmit(f,async()=>{
         const e=f.elements, body={action:p?'product_update':'product',product_id:p?.id,kind:tipo(),cost_cents:optionalMoney(f,'cost'),price_cents:optionalMoney(f,'price'),minimum:Number(e.minimum.value),reorder_qty:Number(e.reorder_qty.value),billing_unit:e.billing_unit.value,recurring:e.recurring.checked};
         for(const key of ['sku','name','category','brand','supplier','barcode','unit','warehouse','ncm','description'])body[key]=e[key].value;
+        if(svc())body.deliverables=e.deliverables.value;
         const picture=e.photo.files[0]?await smallPhoto(e.photo.files[0]):'';
         const r=await api('estoque',body);
         try{
@@ -9850,7 +9855,8 @@ function avisarCRM(conta){
         const pages=Math.max(1,Math.ceil(found.length/50));filters.page=Math.min(filters.page,pages-1);
         const rows=q('#g-p-rows');
         rows.innerHTML=table(['Código','Item','Categoria','Saldo / cobrança','Mínimo','Custo','Preço','Ações'],found.slice(filters.page*50,filters.page*50+50).map(p=>p.kind==='service'?[
-          escape(p.sku),escape(p.name)+tag(p)+' <span class="g-tag">Serviço</span>',escape(p.category||''),escape(unitText(p)),'—',
+          escape(p.sku),escape(p.name)+tag(p)+' <span class="g-tag">Serviço</span>'+(p.deliverables?
+            '<details class="g-deliverables"><summary>Entregáveis</summary><ul>'+p.deliverables.split('\n').map(item=>'<li>'+escape(item)+'</li>').join('')+'</ul></details>':''),escape(p.category||''),escape(unitText(p)),'—',
           p.cost_cents==null?'—':money(p.cost_cents),p.price_cents==null?'—':money(p.price_cents),
           (p.enabled?(writer?rowButton('Editar','g-edit-product',p.id):'')+(admin?rowButton('Desativar','g-disable-product',p.id):''):(admin?rowButton('Reativar','g-enable-product',p.id):''))
         ]:[
