@@ -10150,7 +10150,8 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
   #dlg2.cfg-full .cfg-pag>.cfg-sec{padding:14px}
 }
 /* [telas-encaixadas 03/12] Configurações e Gestão na área da direita, coluna da esquerda à vista, Voltar fixo no topo */
-#crm-modal,#agenda-modal{position:fixed;inset:0;z-index:50;display:none}
+#crm-modal,#agenda-modal{position:fixed;inset:0;z-index:45;display:none}
+#dlg2:not(.cfg-full){z-index:80!important}
 #crm-modal.on,#agenda-modal.on{display:flex;left:96px;top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 #gestao-modal.on,#dlg2.cfg-full.on{left:96px;top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 @media (max-width:700px){#crm-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}}
