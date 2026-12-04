@@ -1306,12 +1306,19 @@ def estado_ler_cache():
     return e
 
 
-def marcar_visto(jid):
-    """Zera as não lidas: guarda o horário da última mensagem de cada chat da conversa."""
+def ultimas_para_visto(jid):
     db = ro(MSG_DB)
-    tss = {j: str((db.execute("select max(timestamp) from messages where chat_jid=?", (j,)).fetchone() or [""])[0] or "")
-           for j in jids_da_conversa(jid)}
-    db.close()
+    try:
+        return {j: str((db.execute("select max(timestamp) from messages where chat_jid=?", (j,)).fetchone() or [""])[0] or "")
+                for j in jids_da_conversa(jid)}
+    finally:
+        db.close()
+
+
+def marcar_visto(jid, *, ultima=None, resolver_espera=False):
+    """Guarda as mensagens vistas e, quando a leitura é explícita, encerra a espera até aquele ponto."""
+    tss = ultimas_para_visto(jid) if ultima is None else ultima
+    visto = max(tss.values(), default="")
     with _estado_lock:
         e = estado_ler()
         mudou = False
@@ -1319,9 +1326,14 @@ def marcar_visto(jid):
             if ts and ts > e["vistos"].get(j, ""):
                 e["vistos"][j] = ts
                 mudou = True
+        if resolver_espera and visto:
+            resolvidas = e.setdefault("resolvidas", {})
+            if visto > str(resolvidas.get(jid, "")):
+                resolvidas[jid] = visto
+                mudou = True
         if mudou:
             estado_gravar(e)
-    return {"success": True, "visto": max(tss.values(), default="")}
+    return {"success": True, "visto": visto}
 
 
 def silenciar(dados):
@@ -4483,8 +4495,12 @@ def marcar_lida(dados):
         raise ErroEnvio("conversa desconhecida")
     if DRYRUN or dados.get("dry_run"):
         return {"success": True, "dry_run": True, "enviaria": {"/api/read": {"chat_jid": jid}}}
-    marcar_visto(jid)
-    return chamar_ponte("/api/read", {"chat_jid": jid}, timeout=30)
+    ultima = ultimas_para_visto(jid)
+    resposta = chamar_ponte("/api/read", {"chat_jid": jid}, timeout=30)
+    if isinstance(resposta, dict) and resposta.get("success") is not False:
+        visto = marcar_visto(jid, ultima=ultima, resolver_espera=True)
+        resposta["espera_encerrada"] = bool(visto["visto"])
+    return resposta
 
 
 # ==================== [campanhas] Programação em grupos ====================

@@ -555,6 +555,7 @@ def _proprio(q):
 
 def instalar_crm(crm):
     listar0, salvar0 = crm.listar, crm.salvar
+    contexto0, cliente_da_conversa0 = crm.contexto_conversa, crm.cliente_da_conversa
 
     def listar():
         r = listar0()
@@ -579,6 +580,12 @@ def instalar_crm(crm):
             if _proprio(q) and d.get("acao") != "configurar":
                 eu = _meu_nome(q)
                 t = d.get("entidade")
+                if d.get("acao") == "salvar_oportunidade_com_contato":
+                    with crm.db() as c:
+                        alvo = c.execute("SELECT responsavel FROM clientes WHERE id=? AND arquivado=0",
+                                         (d.get("cliente_id"),)).fetchone()
+                    if not alvo or str(alvo["responsavel"]).strip().casefold() != eu:
+                        raise ValueError("Esse cliente é de outra pessoa.")
                 if t in ("clientes", "oportunidades", "tarefas"):
                     if d.get("id"):
                         with crm.db() as c:
@@ -599,7 +606,22 @@ def instalar_crm(crm):
                         raise ValueError("Esse registro é de outra pessoa.")
         return salvar0(d, conexao) if conexao is not None else salvar0(d)
 
+    def cliente_da_conversa(c, jids):
+        cliente = cliente_da_conversa0(c, jids)
+        q = getattr(_tl, "quem", None)
+        if cliente and _proprio(q) and str(cliente["responsavel"]).strip().casefold() != _meu_nome(q):
+            raise ValueError("Esse cliente é de outra pessoa.")
+        return cliente
+
+    def contexto_conversa(jids):
+        resultado = contexto0(jids)
+        if _proprio(getattr(_tl, "quem", None)) and not resultado["cliente"]:
+            telefone = next((j.split("@")[0] for j in jids if j.endswith("@s.whatsapp.net")), "")
+            resultado["contato"] = {"telefone": telefone}
+        return resultado
+
     crm.listar, crm.salvar = listar, salvar
+    crm.contexto_conversa, crm.cliente_da_conversa = contexto_conversa, cliente_da_conversa
 
 
 # ---- instalação no servidor ----

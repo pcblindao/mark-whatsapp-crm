@@ -1768,9 +1768,16 @@ async function carregarChats(){
   } catch(e){ $("#status").textContent = "Erro ao carregar conversas: " + e.message; }
 }
 async function marcarLida(jid){
-  try { const r = await post("/api/lida", {jid}); zerarLocal(jid);
-    toast(r.dry_run ? "Simulação: marcaria como lida" : "Conversa marcada como lida", "ok"); }
-  catch(e){ toast("Não foi possível marcar como lida: " + e.message, "erro"); }
+  const hora = chatInfo(jid)?.hora;
+  try {
+    const r = await post("/api/lida", {jid}), conversa = chatInfo(jid);
+    if(!r.dry_run && conversa?.hora === hora){
+      zerarLocal(jid, r.espera_encerrada === true);
+      if(r.espera_encerrada) atualizarFiltroEtiq();
+    }
+    if(!r.dry_run) carregarChats();
+    toast(r.dry_run ? "Simulação: marcaria como lida" : "Conversa marcada como lida", "ok");
+  } catch(e){ toast("Não foi possível marcar como lida: " + e.message, "erro"); }
 }
 $("#lista").addEventListener("click", e => { if(e.target.closest("#vz-favs")){ $("#bt-favs").click(); return; }
   const el = e.target.closest(".chat"); if(!el) return;
@@ -2491,7 +2498,13 @@ new MutationObserver(muts => { for(const mu of muts) for(const n of mu.addedNode
 // ---------- não lidas, avisos e som ----------
 const telaAtiva = () => document.visibilityState === "visible" && document.hasFocus();
 let naoLidasAnt = null, somLigado = lsGet("painel.som", "1") === "1", ctxAudio = null;
-function zerarLocal(jid){ const c = st.chats.find(x => x.jid === jid); if(c && c.naolidas){ c.naolidas = 0; renderLista(); processarNaoLidas(); } }
+function zerarLocal(jid, encerrarEspera = false){
+  const c = chatInfo(jid);
+  if(!c || (!c.naolidas && !(encerrarEspera && c.espera))) return;
+  c.naolidas = 0;
+  if(encerrarEspera) c.espera = 0;
+  renderLista(); processarNaoLidas();
+}
 const vistoTimers = new Map(); // um timer por conversa: trocar de conversa rápido (Alt+↓) não cancela o "visto" da anterior
 function marcarVisto(jid){ zerarLocal(jid); clearTimeout(vistoTimers.get(jid));
   vistoTimers.set(jid, setTimeout(() => { vistoTimers.delete(jid); post("/api/visto", {jid}).catch(() => {}); }, 400)); }
@@ -9279,46 +9292,170 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 .cc-colar{display:flex;gap:8px;flex-wrap:wrap}
 .cc-colar input{flex:1 1 220px;min-width:0;font:inherit;font-size:14px;padding:8px 10px;border-radius:8px;border:1px solid var(--borda);background:var(--painel);color:var(--texto)}
 </style>
+<style id="crm-oportunidade-conversa">
+#dlg2:has(#crm-inline-op)>.caixa{max-width:680px!important}
+#dlg2:has(#crm-inline-op)>.caixa>.acoes{display:none!important}
+#dlg2-corpo:has(#crm-inline-op){max-height:72vh;overflow:auto;padding:4px}
+#crm-inline-op{display:grid;gap:13px}
+#crm-inline-op fieldset{min-width:0;margin:0;padding:11px 12px 12px;border:1px solid var(--borda);border-radius:10px}
+#crm-inline-op legend{padding:0 5px;font-weight:650}
+.crm-op-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.crm-op-campos label{display:grid;align-content:start;gap:4px;color:var(--sub);font-size:12.5px}
+.crm-op-campos :is(input,select,textarea){box-sizing:border-box;width:100%;min-width:0;border:1px solid var(--borda);border-radius:8px;padding:7px 9px;color:var(--texto);background:var(--painel);font:inherit;font-size:13.5px}
+.crm-op-campos :is(input,select){min-height:34px}
+.crm-op-campos :is(input,select,textarea):focus-visible{outline:2px solid var(--verde);outline-offset:1px}
+.crm-op-largo{grid-column:1/-1}
+.crm-op-botoes{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#crm-op-salvar{background:var(--verde);color:#fff;border-color:var(--verde)}
+#crm-op-err{margin:0;color:var(--err-txt);font-size:13px}
+#crm-op-err:empty{display:none}
+.crm-op-motivo{display:grid;gap:5px;min-width:0}.crm-op-motivo>.pill{justify-self:start}.crm-op-motivo [hidden]{display:none!important}
+@media(max-width:500px){.crm-op-campos{grid-template-columns:minmax(0,1fr)}}
+</style>
 <script id="mark-crm-navigation">
 (function(){
-  const header=document.querySelector('#conv .cab');
-  if(header&&!document.getElementById('crm-contact')){const a=document.createElement('a');a.id='crm-contact';a.className='pill';a.textContent='Ficha CRM';a.href='/crm';a.hidden=true;a.style.textDecoration='none';header.appendChild(a);}
-  const crmLink=document.getElementById('crm-contact');
-  if(crmLink)crmLink.addEventListener('click',async ev=>{
-    if(!st.jid)return;
-    ev.preventDefault();const jid=st.jid,chat=chatInfo(jid)||{};
-    abrirDlg2('Oportunidades','<p>Carregando oportunidades…</p>','Fechar',fecharDlg2);
-    try{
-      const d=await get('/api/crm');if(st.jid!==jid)return;
-      const c=d.clientes.find(x=>!x.arquivado&&x.jid===jid);
-      const url='/crm?jid='+encodeURIComponent(jid)+'&nome='+encodeURIComponent(chat.nome||'');
-      if(!c){
-        const corpo=document.querySelector('#dlg2-corpo');
-        corpo.innerHTML='<p>Esta conversa ainda não tem oportunidade vinculada.</p><button type="button" class="pill" id="crm-btn-criar-op">Criar Oportunidade</button>';
-        document.getElementById('crm-btn-criar-op').onclick=()=>{
-          const funis=d.funis||[],fn=funis.find(f=>f.id===d.funil_padrao)||funis[0]||{id:'',etapas:[{nome:'Novo'}]};
-          const etapas=(fn.etapas||[{nome:'Novo'}]).map(e=>'<option value="'+esc(e.nome)+'">'+esc(e.nome)+'</option>').join('');
-          corpo.innerHTML='<form id="crm-inline-op" style="display:flex;flex-direction:column;gap:10px"><label>Título da oportunidade<input id="crm-op-tit" required value="'+esc(chat.nome||'Nova oportunidade')+'" style="width:100%"></label><label>Etapa<select id="crm-op-etapa" style="width:100%">'+etapas+'</select></label><label>Valor (R$)<input id="crm-op-val" type="number" step="0.01" min="0" placeholder="0,00" style="width:100%"></label><label>Notas<textarea id="crm-op-notas" rows="3" style="width:100%"></textarea></label><div style="display:flex;gap:8px;justify-content:flex-end"><button type="submit" class="pill" id="crm-op-salvar">Salvar oportunidade</button></div><p id="crm-op-err" role="status"></p></form>';
-          document.getElementById('crm-inline-op').onsubmit=async e=>{
-            e.preventDefault();
-            const btn=document.getElementById('crm-op-salvar'),errEl=document.getElementById('crm-op-err');
-            btn.disabled=true;errEl.textContent='';
-            try{
-              const cli=await post('/api/crm',{entidade:'clientes',nome:chat.nome||jid,jid});
-              const cid=cli?.id||cli?.cliente?.id;
-              const val=Math.round((parseFloat(document.getElementById('crm-op-val').value)||0)*100);
-              await post('/api/crm',{entidade:'oportunidades',cliente_id:cid,funil_id:fn.id,etapa:document.getElementById('crm-op-etapa').value,titulo:document.getElementById('crm-op-tit').value.trim(),valor_centavos:val,notas:document.getElementById('crm-op-notas').value.trim()});
-              toast('Oportunidade criada no CRM!');
-              crmLink.click();
-            }catch(ex){errEl.textContent=ex.message;btn.disabled=false;}
-          };
-        };
-        return;
+  const header = document.querySelector("#conv .cab");
+  if(header && !$("#crm-contact")){
+    const a = document.createElement("a");
+    a.id = "crm-contact"; a.className = "pill"; a.textContent = "Ficha CRM"; a.href = "/crm"; a.hidden = true;
+    a.style.textDecoration = "none"; header.appendChild(a);
+  }
+  const crmLink = $("#crm-contact");
+  const dadosCliente = [["nome","Nome do cliente","text",200],["email","E-mail","email",254],
+    ["telefone","WhatsApp","tel",40],["empresa","Empresa","text",200],["origem","Origem","text",120],["responsavel","Responsável pelo cliente","text",120]];
+  const dadosOportunidade = [["titulo","Título da oportunidade","text",200],["valor_centavos","Valor (R$)","number"],
+    ["previsao","Previsão de fechamento","date"],["responsavel","Responsável pela oportunidade","text",120]];
+  const nomesCampos = (d, entidade) => (d.config.campos || []).filter(f => f.entidade === entidade && f.ativo);
+  const opcao = (id, nome, selecionado) => `<option value="${esc(id)}"${selecionado ? " selected" : ""}>${esc(nome)}</option>`;
+  function campoPadrao(prefixo, [nome, rotulo, tipo, limite], v){
+    const id = prefixo + nome, obrigatorio = nome === "nome" || nome === "titulo";
+    const detalhes = (limite ? ` maxlength="${limite}"` : "") + (obrigatorio ? " required" : "") +
+      (tipo === "number" ? ' min="0" max="1000000000" step="0.01"' : "") +
+      (nome === "responsavel" ? ' list="crm-op-equipe"' : "");
+    return `<label for="${id}">${rotulo}${obrigatorio ? " *" : ""}<input id="${id}" name="${id}" type="${tipo}" value="${esc(v ?? "")}"${detalhes}></label>`;
+  }
+  function camposCustomizados(campos, prefixo, valores = {}){
+    return campos.map((f, i) => {
+      const id = prefixo + "extra-" + i, v = valores[f.id] ?? "";
+      const attrs = `id="${id}" name="${id}"${f.obrigatorio ? " required" : ""}`;
+      const rotulo = `${esc(f.nome)}${f.obrigatorio ? " *" : ""}`;
+      if(f.tipo === "selecao" || f.tipo === "booleano"){
+        const opcoes = f.tipo === "booleano" ? [["true","Sim"],["false","Não"]] : f.opcoes.map(x => [x,x]);
+        return `<label for="${id}">${rotulo}<select ${attrs}><option value="">Selecione…</option>${opcoes.map(([a,b]) => opcao(a,b,String(v) === a)).join("")}</select></label>`;
       }
-      const ops=d.oportunidades.filter(x=>!x.arquivado&&x.cliente_id===c.id),tasks=d.tarefas.filter(x=>!x.arquivado&&!x.concluida&&x.cliente_id===c.id);
-      document.querySelector('#dlg2-corpo').innerHTML='<h3>'+esc(c.nome)+'</h3><p>'+esc(c.empresa||'')+' · '+esc(c.responsavel||'Sem responsável')+'</p><p style="white-space:pre-wrap">'+esc(c.notas||'')+'</p><h4>Oportunidades</h4>'+ (ops.map(o=>'<p>'+esc(o.titulo)+' · '+esc(((d.funis||[]).length>1?(((d.funis||[]).find(f=>f.id===(o.funil_id||d.funil_padrao))||{}).nome||'')+' › ':'')+o.etapa)+' · '+(o.valor_centavos/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})+'</p>').join('')||'<p>Nenhuma oportunidade.</p>')+'<h4>Próximos retornos</h4>'+(tasks.map(t=>'<p>'+esc(t.titulo)+' · '+esc(t.prazo||'Sem prazo')+'</p>').join('')||'<p>Nenhuma tarefa pendente.</p>')+'<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="pill" href="'+esc(url)+'">Abrir ficha completa</a><a class="pill" href="'+esc(url+'&acao=oportunidades')+'">Nova oportunidade</a><a class="pill" href="'+esc(url+'&acao=tarefas')+'">Nova tarefa</a><a class="pill" href="'+esc(url+'&acao=atividades')+'">Registrar atividade</a></div><label style="display:block;margin-top:16px">Nota de acompanhamento<textarea id="crm-quick-note" maxlength="5000" style="display:block;width:100%;min-height:70px"></textarea></label><button class="pill" id="crm-save-note" type="button">Salvar nota</button><p id="crm-note-status" role="status"></p>';
-      document.getElementById('crm-save-note').onclick=async()=>{const button=document.getElementById('crm-save-note'),text=document.getElementById('crm-quick-note').value.trim();if(!text)return;button.disabled=true;try{await post('/api/crm',{entidade:'atividades',cliente_id:c.id,tipo:'Nota',titulo:'Acompanhamento da conversa',notas:text});document.getElementById('crm-quick-note').value='';document.getElementById('crm-note-status').textContent='Nota registrada no CRM';}catch(e){document.getElementById('crm-note-status').textContent=e.message;}finally{button.disabled=false;}};
-    }catch(e){document.querySelector('#dlg2-corpo').textContent='Não foi possível carregar a ficha: '+e.message;}
+      const tipo = {numero:"number",data:"date",texto:"text"}[f.tipo] || "text";
+      return `<label for="${id}">${rotulo}<input ${attrs} type="${tipo}"${tipo === "number" ? ' step="any"' : ' maxlength="5000"'} value="${esc(v)}"></label>`;
+    }).join("");
+  }
+  function lerCamposCRM(form, prefixo, padrao, campos){
+    const registro = Object.fromEntries(padrao.map(([k]) => [k, String(form.get(prefixo + k) || "").trim()]));
+    registro.extras = Object.fromEntries(campos.map((f, i) => {
+      const v = String(form.get(prefixo + "extra-" + i) ?? "");
+      return [f.id, v === "" ? "" : f.tipo === "numero" ? Number(v) : f.tipo === "booleano" ? v === "true" : v.trim()];
+    }));
+    return registro;
+  }
+  function abrirOportunidade(d, jid, chat){
+    const c = d.cliente, local = d.contato || {};
+    const cliente = {nome:c?.nome || local.nome || chat.nome || jid, telefone:c?.telefone || local.telefone || d.telefone,
+      email:c?.email || local.email || "", empresa:c?.empresa || local.empresa || "",
+      origem:c ? c.origem : "WhatsApp", responsavel:c?.responsavel || ""};
+    const cliCampos = nomesCampos(d, "clientes"), opCampos = nomesCampos(d, "oportunidades");
+    const funis = d.config.funis;
+    const fn = funis.find(f => f.id === d.config.funil_padrao) || funis[0];
+    const op = {titulo:cliente.nome, responsavel:c?.responsavel || ""};
+    $("#dlg2-tit").textContent = "Nova oportunidade";
+    $("#dlg2-corpo").innerHTML = `<form id="crm-inline-op">
+      <fieldset><legend>Cliente</legend><div class="crm-op-campos">
+        ${dadosCliente.map(campo => campoPadrao("crm-cli-", campo, cliente[campo[0]])).join("")}
+        ${camposCustomizados(cliCampos,"crm-cli-",c?.extras)}
+      </div></fieldset>
+      <fieldset><legend>Oportunidade</legend><div class="crm-op-campos">
+        ${campoPadrao("crm-op-",dadosOportunidade[0],op.titulo)}
+        <label for="crm-op-funil">Funil<select id="crm-op-funil" name="crm-op-funil">${funis.map(f => opcao(f.id,f.nome,f.id===fn.id)).join("")}</select></label>
+        <label for="crm-op-etapa">Etapa<select id="crm-op-etapa" name="crm-op-etapa" required></select></label>
+        ${dadosOportunidade.slice(1).map(campo => campoPadrao("crm-op-",campo,op[campo[0]])).join("")}
+        ${camposCustomizados(opCampos,"crm-op-")}
+        <div class="crm-op-motivo"><label for="crm-op-motivo">Motivo da perda<select name="crm-op-motivo" id="crm-op-motivo"><option value="">Selecione um motivo</option>${(d.motivos_perda || []).map(m => opcao(m,m,false)).join("")}</select></label>
+          <button type="button" class="pill" id="crm-op-novo-motivo" aria-expanded="false">+ Criar novo motivo</button>
+          <label id="crm-op-novo-motivo-campo" hidden>Novo motivo<input name="crm-op-motivo-novo" maxlength="80" disabled></label></div>
+        <label class="crm-op-largo" for="crm-op-notas">Notas da oportunidade<textarea id="crm-op-notas" name="crm-op-notas" rows="3" maxlength="10000"></textarea></label>
+      </div></fieldset>
+      <datalist id="crm-op-equipe">${(d.equipe || []).map(n => opcao(n,n,false)).join("")}</datalist>
+      <p id="crm-op-err" role="alert"></p><div class="crm-op-botoes">
+        <button type="button" class="pill" id="crm-op-cancelar">Cancelar</button>
+        <button type="submit" class="pill" id="crm-op-salvar">Salvar oportunidade</button>
+      </div></form>`;
+    const form = $("#crm-inline-op"), bt = $("#crm-op-salvar"), erro = $("#crm-op-err"), funil = $("#crm-op-funil"), etapa = $("#crm-op-etapa");
+    function etapas(){
+      const selecionado = funis.find(f => f.id === funil.value);
+      const aberta = selecionado.etapas.find(x => x.tipo === "aberta") || selecionado.etapas[0];
+      etapa.innerHTML = selecionado.etapas.map(e => opcao(e.nome,e.nome,e === aberta)).join("");
+    }
+    funil.onchange = etapas; etapas();
+    const motivoNovo = form.elements["crm-op-motivo-novo"], motivo = form.elements["crm-op-motivo"], novoBt = $("#crm-op-novo-motivo");
+    novoBt.onclick = () => {
+      const abrir = motivoNovo.disabled;
+      motivoNovo.disabled = !abrir; motivoNovo.required = abrir; motivo.disabled = abrir;
+      $("#crm-op-novo-motivo-campo").hidden = !abrir;
+      novoBt.setAttribute("aria-expanded",String(abrir)); novoBt.textContent = abrir ? "Escolher motivo cadastrado" : "+ Criar novo motivo";
+      (abrir ? motivoNovo : motivo).focus();
+    };
+    $("#crm-op-cancelar").onclick = () => { if(!bt.disabled) fecharDlg2(); };
+    form.onsubmit = async e => {
+      e.preventDefault(); if(bt.disabled || st.jid !== jid) return;
+      const dados = new FormData(form);
+      const cli = lerCamposCRM(dados,"crm-cli-",dadosCliente,cliCampos);
+      const nova = lerCamposCRM(dados,"crm-op-",dadosOportunidade,opCampos);
+      nova.valor_centavos = Math.round(Number(nova.valor_centavos) * 100);
+      Object.assign(nova,{funil_id:funil.value,etapa:etapa.value,notas:String(dados.get("crm-op-notas") || "").trim(),
+        motivo_perda:String(dados.get("crm-op-motivo-novo") ?? dados.get("crm-op-motivo") ?? "").trim(),
+        novo_motivo_perda:dados.has("crm-op-motivo-novo")});
+      bt.disabled = true; erro.textContent = "";
+      try {
+        await post("/api/crm",{acao:"criar_oportunidade_conversa",jid,cliente:cli,oportunidade:nova,
+          cliente_id:c?.id || "",versao_cliente:c?.atualizado || ""});
+        $("#crm-frame")?.contentWindow?.postMessage({tipo:"mark-crm-atualizar",conta:window.__WA_ACCOUNT_ID},location.origin);
+        toast("Oportunidade criada no CRM","ok");
+        if(form.isConnected && $("#dlg2").classList.contains("on") && st.jid === jid) crmLink.click();
+      } catch(ex){ erro.textContent = ex.message; }
+      finally{ bt.disabled = false; }
+    };
+    $("#crm-cli-nome").focus();
+  }
+  if(crmLink) crmLink.addEventListener("click",async ev => {
+    ev.preventDefault(); if(!st.jid) return;
+    const jid = st.jid, chat = chatInfo(jid) || {};
+    abrirDlg2("Oportunidades","<p>Carregando oportunidades…</p>","Fechar",fecharDlg2);
+    const seq = dlg2Seq, mostrar = () => seq === dlg2Seq && st.jid === jid && $("#dlg2").classList.contains("on");
+    try {
+      const d = await get("/api/crm?conversa=" + encodeURIComponent(jid));
+      if(!mostrar()) return;
+      const c = d.cliente, corpo = $("#dlg2-corpo");
+      const url = "/crm?jid=" + encodeURIComponent(c?.jid || jid) + "&nome=" + encodeURIComponent(chat.nome || "");
+      if(!Object.hasOwn(d,"cliente")){ location.assign(url); return; }
+      const acao = '<button type="button" class="pill" id="crm-btn-criar-op">Criar oportunidade</button>';
+      if(!c) corpo.innerHTML = '<p>Esta conversa ainda não tem oportunidade vinculada.</p>' + acao;
+      else {
+        const ops = d.oportunidades.map(o => {
+          const f = d.config.funis.length > 1 ? d.config.funis.find(fn => fn.id === o.funil_id)?.nome : "";
+          return `<p>${esc(o.titulo)} · ${esc(f ? f + " › " : "")}${esc(o.etapa)} · ${(o.valor_centavos / 100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>`;
+        }).join("");
+        corpo.innerHTML = `<h3>${esc(c.nome)}</h3><p>${esc([c.empresa,c.email,c.responsavel].filter(Boolean).join(" · "))}</p>
+          <p style="white-space:pre-wrap">${esc(c.notas || "")}</p><h4>Oportunidades</h4>${ops || "<p>Nenhuma oportunidade.</p>"}
+          <h4>Próximos retornos</h4>${d.tarefas.map(t => `<p>${esc(t.titulo)} · ${esc(t.prazo || "Sem prazo")}</p>`).join("") || "<p>Nenhuma tarefa pendente.</p>"}
+          <div style="display:flex;gap:8px;flex-wrap:wrap">${acao}<a class="pill" href="${esc(url)}">Abrir ficha completa</a><a class="pill" href="${esc(url + "&acao=tarefas")}">Nova tarefa</a><a class="pill" href="${esc(url + "&acao=atividades")}">Registrar atividade</a></div>
+          <label style="display:block;margin-top:16px">Nota de acompanhamento<textarea id="crm-quick-note" maxlength="5000" style="display:block;width:100%;min-height:70px"></textarea></label><button class="pill" id="crm-save-note" type="button">Salvar nota</button><p id="crm-note-status" role="status"></p>`;
+        $("#crm-save-note").onclick = async () => {
+          const button = $("#crm-save-note"), campo = $("#crm-quick-note"), status = $("#crm-note-status"), text = campo.value.trim();
+          if(!text) return; button.disabled = true;
+          try { await post("/api/crm",{entidade:"atividades",cliente_id:c.id,tipo:"Nota",titulo:"Acompanhamento da conversa",notas:text}); campo.value = ""; status.textContent = "Nota registrada no CRM"; }
+          catch(e){ status.textContent = e.message; }
+          finally{ button.disabled = false; }
+        };
+      }
+      $("#crm-btn-criar-op").onclick = () => abrirOportunidade(d,jid,chat);
+    } catch(e){ if(mostrar()) $("#dlg2-corpo").textContent = "Não foi possível carregar a ficha: " + e.message; }
   });
   const original=abrir;
   abrir=function(jid){const r=original(jid),a=document.getElementById('crm-contact'),c=st.chats.find(x=>x.jid===jid);if(a)a.href='/crm?jid='+encodeURIComponent(jid)+'&nome='+encodeURIComponent(c?.nome||'');const ai=document.getElementById('aba-inicio'),ac=document.getElementById('aba-conversas');if(ai){ai.classList.remove('on');ai.setAttribute('aria-pressed','false');}if(ac){ac.classList.add('on');ac.setAttribute('aria-pressed','true');}return r;};
@@ -11764,6 +11901,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
         if(!crmModal.classList.contains('on')){
           if(!antes) antes = abas.filter(a => a && a.classList.contains('on'));
           if(fr && !fr.getAttribute('src')) fr.src = '/crm';
+          else fr?.contentWindow?.postMessage({tipo:"mark-crm-atualizar",conta:window.__WA_ACCOUNT_ID},location.origin);
           crmModal.classList.add('on');
           crmModal.setAttribute('aria-hidden', 'false');
         }

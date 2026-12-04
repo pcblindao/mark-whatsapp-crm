@@ -11,6 +11,7 @@ _agenda_spec.loader.exec_module(_agenda_mod)
 Agenda = _agenda_mod.Agenda
 
 ETAPAS=('Novo','Em atendimento','Proposta','Negociação','Ganho','Perdido')
+MOTIVOS_PERDA=('Preço fora do orçamento','Escolheu um concorrente','Sem retorno','Sem orçamento','Projeto adiado','Fora do perfil')
 CAMPOS={
  'clientes':('nome','telefone','email','empresa','jid','notas','origem','responsavel'),
  'oportunidades':('titulo','cliente_id','funil_id','etapa','valor_centavos','responsavel','notas','previsao','motivo_perda'),
@@ -36,6 +37,7 @@ def normalizar_config(cfg):
  # Listas que o próprio cliente define (vazias por padrão): hoje, os motivos de cancelamento de uma cobrança recorrente.
  if not isinstance(cfg.get('listas'),dict):cfg['listas']={}
  if not isinstance(cfg['listas'].get('motivos_cancelamento'),list):cfg['listas']['motivos_cancelamento']=[]
+ if not isinstance(cfg['listas'].get('motivos_perda'),list):cfg['listas']['motivos_perda']=[]
  return cfg
 CONFIG_PADRAO=normalizar_config({'empresa':{'nome':'','documento':'','email':'','telefone':'','endereco':''},'propostas':{'validade_dias':15,'condicoes':''},'campos':[],'listas':{'motivos_cancelamento':[]},'versao':0})
 DEFAULTS={'etapa':'Novo','funil_id':'','valor_centavos':0,'concluida':0,'prioridade':'Normal','status':'Rascunho','itens':[],'desconto_centavos':0,'tipo':'Nota'}
@@ -73,15 +75,17 @@ class CRM:
   with self.db() as c:
    d={t:[dict(r) for r in c.execute('SELECT * FROM '+t+' ORDER BY atualizado DESC')] for t in CAMPOS}
    cfg=self.config(c)
+   motivos_perda=self.motivos_perda(c,cfg)
    d['historico']=[dict(r) for r in c.execute('SELECT * FROM historico ORDER BY id DESC LIMIT 500')]
   for t in CAMPOS:
    for item in d[t]:item['extras']=json.loads(item.get('extras') or '{}')
   for p in d['propostas']:
    p['itens']=json.loads(p['itens'] or '[]')
    p['total_centavos']=sum(i['quantidade']*i['valor_centavos'] for i in p['itens'])-p['desconto_centavos']
-  return dict(d,etapas=[x['nome'] for x in cfg['etapas']],funis=cfg['funis'],funil_padrao=cfg['funil_padrao'],config=cfg,success=True)
+  return dict(d,etapas=[x['nome'] for x in cfg['etapas']],funis=cfg['funis'],funil_padrao=cfg['funil_padrao'],config=cfg,motivos_perda=motivos_perda,success=True)
  def salvar(self,d,conexao=None):
   if d.get('acao')=='configurar':return self.configurar(d)
+  if d.get('acao')=='salvar_oportunidade_com_contato':return self.salvar_oportunidade_com_contato(d)
   t=d.get('entidade')
   if not isinstance(t,str) or t not in CAMPOS:raise ValueError('Tipo de registro inválido')
   acao=d.get('acao','salvar');ident=str(d.get('id') or uuid.uuid4());agora=datetime.now(timezone.utc).isoformat()
@@ -126,6 +130,16 @@ class CRM:
      if vals['jid'] and not re.fullmatch(r'[0-9]{5,25}@(s\.whatsapp\.net|lid|g\.us)',vals['jid']):raise ValueError('Conversa inválida')
      if vals['jid'] and c.execute('SELECT id FROM clientes WHERE jid=? AND id<>? AND arquivado=0',(vals['jid'],ident)).fetchone():raise ValueError('Essa conversa já está vinculada a um cliente')
     if t=='oportunidades' and vals['etapa'] not in [x['nome'] for x in funil['etapas']]:raise ValueError('Etapa inválida neste funil')
+    if t=='oportunidades' and d.get('novo_motivo_perda') is True:
+     motivo=vals['motivo_perda']
+     if not motivo or len(motivo)>80:raise ValueError('Digite um motivo da perda com até 80 caracteres')
+     existente=next((m for m in self.motivos_perda(c,cfg) if m.casefold()==motivo.casefold()),None)
+     vals['motivo_perda']=existente or motivo
+     if not existente:
+      cfg['listas']['motivos_perda'].append(motivo)
+      cfg['versao']+=1
+      c.execute('INSERT INTO configuracao(id,dados) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET dados=excluded.dados',
+                (json.dumps(cfg,ensure_ascii=False),))
     if t=='tarefas':
      if vals['concluida'] not in (0,1):raise ValueError('Situação inválida')
      if vals['prioridade'] not in ('Baixa','Normal','Alta'):raise ValueError('Prioridade inválida')
@@ -157,6 +171,87 @@ class CRM:
    else:raise ValueError('Ação inválida')
    c.execute('INSERT INTO historico(entidade,registro_id,evento,em) VALUES(?,?,?,?)',(t,ident,evento,agora))
   return {'success':True,'id':ident}
+
+ def cliente_da_conversa(self,c,jids):
+  placeholders=','.join('?' for _ in jids)
+  return c.execute('SELECT * FROM clientes WHERE arquivado=0 AND jid IN ('+placeholders+
+                   ') ORDER BY (jid=?) DESC, atualizado DESC LIMIT 1', (*jids,jids[0])).fetchone()
+
+ def motivos_perda(self,c,cfg):
+  historico=[r[0] for r in c.execute("SELECT DISTINCT motivo_perda FROM oportunidades WHERE motivo_perda<>'' ORDER BY motivo_perda")]
+  motivos={}
+  for nome in [*MOTIVOS_PERDA,*cfg['listas']['motivos_perda'],*historico]:
+   if isinstance(nome,str) and nome.strip():motivos.setdefault(nome.strip().casefold(),nome.strip())
+  return list(motivos.values())
+
+ @staticmethod
+ def validar_email_contato(email):
+  if not isinstance(email,str) or (email.strip() and (len(email.strip())>254 or not re.fullmatch(r'[^\s@]+@[^\s@]+',email.strip()))):
+   raise ValueError('Informe um e-mail válido')
+
+ def salvar_oportunidade_com_contato(self,d):
+  contato=d.get('dados_contato')
+  if d.get('entidade')!='oportunidades' or not isinstance(contato,dict):
+   raise ValueError('Dados de contato inválidos')
+  cli={k:contato[k] for k in ('email','telefone') if k in contato}
+  if 'email' in cli:self.validar_email_contato(cli['email'])
+  cid=d.get('cliente_id')
+  if not isinstance(cid,str) or not cid:raise ValueError('Selecione um cliente ativo')
+  with self.db() as c:
+   c.execute('BEGIN IMMEDIATE')
+   atual=c.execute('SELECT id,email,telefone,atualizado FROM clientes WHERE id=? AND arquivado=0',(cid,)).fetchone()
+   if not atual:raise ValueError('Selecione um cliente ativo')
+   if any(atual[k]!=v for k,v in cli.items()):
+    if contato.get('versao')!=atual['atualizado']:raise Conflito('O contato do cliente mudou. Reabra o formulário antes de salvar.')
+    self.salvar(dict(cli,id=cid,entidade='clientes'),c)
+   return self.salvar(dict(d,acao='salvar'),c)
+
+ def contexto_conversa(self,jids):
+  with self.db() as c:
+   cfg=self.config(c)
+   row=self.cliente_da_conversa(c,jids)
+   cliente=dict(row) if row else None
+   cid=cliente['id'] if cliente else ''
+   telefone=next((j.split('@')[0] for j in jids if j.endswith('@s.whatsapp.net')),'')
+   local=c.execute('SELECT nome,telefone,email,empresa FROM agenda_contatos WHERE jid IN ('+
+                   ','.join('?' for _ in jids)+') OR (telefone<>\'\' AND telefone=?) OR (crm_id<>\'\' AND crm_id=?) '+
+                   'ORDER BY (crm_id<>\'\' AND crm_id=?) DESC, rowid DESC LIMIT 1', (*jids,telefone,cid,cid)).fetchone()
+   oportunidades=[dict(r) for r in c.execute('SELECT titulo,funil_id,etapa,valor_centavos FROM oportunidades WHERE cliente_id=? AND arquivado=0 ORDER BY atualizado DESC',(cid,))] if cliente else []
+   tarefas=[dict(r) for r in c.execute('SELECT titulo,prazo FROM tarefas WHERE cliente_id=? AND arquivado=0 AND concluida=0 ORDER BY prazo',(cid,))] if cliente else []
+   equipe=[r['nome'] for r in c.execute('SELECT nome FROM equipe WHERE arquivado=0 ORDER BY nome')]
+   motivos_perda=self.motivos_perda(c,cfg)
+  if cliente:cliente['extras']=json.loads(cliente['extras'] or '{}')
+  contato=dict(local) if local else {}
+  contato['telefone']=contato.get('telefone') or telefone
+  return dict(success=True,cliente=cliente,contato=contato,oportunidades=oportunidades,tarefas=tarefas,
+              config=cfg,equipe=equipe,motivos_perda=motivos_perda)
+
+ def criar_oportunidade_conversa(self,d,jids):
+  cliente=d.get('cliente')
+  oportunidade=d.get('oportunidade')
+  if not isinstance(cliente,dict) or not isinstance(oportunidade,dict):
+   raise ValueError('Informe os dados do cliente e da oportunidade')
+  self.validar_email_contato(cliente.get('email',''))
+  cli={k:cliente[k] for k in (*CAMPOS['clientes'],'extras') if k in cliente and k!='jid'}
+  op={k:oportunidade[k] for k in (*CAMPOS['oportunidades'],'extras') if k in oportunidade and k!='cliente_id'}
+  if oportunidade.get('novo_motivo_perda') is True:op['novo_motivo_perda']=True
+  with self.db() as c:
+   c.execute('BEGIN IMMEDIATE')
+   atual=self.cliente_da_conversa(c,jids)
+   if (atual['id'] if atual else '')!=(d.get('cliente_id') or ''):
+    raise Conflito('O vínculo com o cliente mudou. Reabra o formulário antes de salvar.')
+   if atual:
+    if d.get('versao_cliente')!=atual['atualizado']:
+     raise Conflito('Os dados do cliente mudaram. Reabra o formulário antes de salvar.')
+    cid=atual['id']
+    extras=self.validar_extras('clientes',cli.get('extras'),atual,self.config(c))
+    campos_mudaram=any(atual[k]!=v for k,v in cli.items() if k!='extras')
+    if campos_mudaram or extras!=json.loads(atual['extras'] or '{}'):
+     self.salvar(dict(cli,id=cid,entidade='clientes'),c)
+   else:
+    cid=self.salvar(dict(cli,jid=jids[0],entidade='clientes'),c)['id']
+   resultado=self.salvar(dict(op,cliente_id=cid,entidade='oportunidades'),c)
+  return dict(resultado,cliente_id=cid)
 
  def config(self,c):
   row=c.execute('SELECT dados FROM configuracao WHERE id=1').fetchone()
@@ -229,7 +324,7 @@ class CRM:
     if not isinstance(motivos,list) or len(motivos)>30 or any(not isinstance(m,str) or not m.strip() or len(m.strip())>80 for m in motivos):raise ValueError('Motivos de cancelamento: até 30, de até 80 letras cada')
     motivos=[m.strip() for m in motivos]
     if len({m.casefold() for m in motivos})!=len(motivos):raise ValueError('Motivos de cancelamento repetidos')
-   cfg=normalizar_config(dict(empresa=company,propostas=dict(validade_dias=days,condicoes=terms),funis=funis,funil_padrao=padrao,campos=fields,listas=dict(motivos_cancelamento=motivos),versao=old['versao']+1))
+   cfg=normalizar_config(dict(empresa=company,propostas=dict(validade_dias=days,condicoes=terms),funis=funis,funil_padrao=padrao,campos=fields,listas=dict(old['listas'],motivos_cancelamento=motivos),versao=old['versao']+1))
    for fid,mp in renames.items():
     cases=' '.join('WHEN ? THEN ?' for _ in mp);args=[v for pair in mp.items() for v in pair]+[fid]
     c.execute('UPDATE oportunidades SET etapa=CASE etapa '+cases+' ELSE etapa END WHERE funil_id=?',args)
@@ -280,6 +375,11 @@ def instalar_crm(Handler,g):
  agenda=Agenda(crm,g)
  # Expose live domain objects for explicitly scoped service API routes.
  g['_crm_domain']=crm;g['_agenda_domain']=agenda
+ def jids_conversa(jid):
+  if not isinstance(jid,str) or not re.fullmatch(r'[0-9]{5,25}@(s\.whatsapp\.net|lid|g\.us)',jid):
+   raise ValueError('Conversa inválida')
+  resolver=g.get('jids_da_conversa')
+  return list(dict.fromkeys([jid,*(resolver(jid) if resolver else [])]))
  def get(self):
   p=urlparse(self.path).path
   if p not in ('/crm','/api/crm','/api/crm/contatos','/api/contatos'):return anterior_get(self)
@@ -292,7 +392,13 @@ def instalar_crm(Handler,g):
     return self.json(agenda.listar(q.get('q',[''])[0],origem,int(q.get('pagina',['1'])[0]),q.get('atualizar',[''])[0]=='1'))
    except ValueError as e:return self.json({'success':False,'erro':str(e)},400)
    except (OSError,sqlite3.Error):return self.json({'success':False,'erro':'Agenda indisponível. Tente novamente.'},503)
-  if p=='/api/crm':return self.json(crm.listar())
+  if p=='/api/crm':
+   q=parse_qs(urlparse(self.path).query)
+   if 'conversa' in q:
+    try:return self.json(crm.contexto_conversa(jids_conversa(q['conversa'][0])))
+    except ValueError as e:return self.json({'success':False,'erro':str(e)},400)
+    except (OSError,sqlite3.Error):return self.json({'success':False,'erro':'Não foi possível carregar o cliente'},503)
+   return self.json(crm.listar())
   if p=='/api/crm/contatos':
    try:
     d=g['api_chats']();chats=d if isinstance(d,list) else d.get('chats',[])
@@ -311,7 +417,9 @@ def instalar_crm(Handler,g):
     self.close_connection=True;return self.json({'success':False,'erro':'Corpo inválido'},400)
    d=json.loads(self.rfile.read(n))
    if not isinstance(d,dict):raise ValueError('Corpo inválido')
-   result=agenda.salvar(d) if p=='/api/contatos' else crm.salvar(d)
+   if p=='/api/contatos':result=agenda.salvar(d)
+   elif d.get('acao')=='criar_oportunidade_conversa':result=crm.criar_oportunidade_conversa(d,jids_conversa(d.get('jid')))
+   else:result=crm.salvar(d)
    if p=='/api/crm' and result.get('success') and d.get('entidade')=='produtos' and g.get('gestao_mod'):
     try:g['gestao_mod'].sync_from_crm(result.get('id'))   # catálogo único: o item salvo aqui vai para a Gestão
     except Exception:pass
