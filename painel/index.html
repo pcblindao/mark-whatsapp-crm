@@ -124,7 +124,7 @@ body.audio-global-on:has(#aviso-ponte:not([hidden])) #app{height:calc(100dvh - 1
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--texto);font:14px/1.4 "Segoe UI",Helvetica,Arial,sans-serif}
 button{font:inherit}
-#app{display:grid;grid-template-columns:360px 1fr 340px;height:100vh}
+#app{display:grid;grid-template-columns:88px clamp(300px,30vw,420px) minmax(0,1fr) 340px;height:100vh}
 body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 .col{display:flex;flex-direction:column;min-height:0;background:var(--painel);border-right:1px solid var(--borda)}
 .cab{padding:10px 14px;background:var(--sel);border-bottom:1px solid var(--borda);min-height:56px;display:flex;align-items:center;gap:8px}
@@ -141,9 +141,10 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 .abas button.ativo{background:var(--verde);color:#fff}
 .abas label{margin-left:auto;color:var(--sub);font-size:12px;cursor:pointer;user-select:none}
 #lista{overflow-y:auto;flex:1}
-.agenda-nav{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--borda);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.agenda-nav{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px 6px;border-right:1px solid var(--borda);background:var(--bg-esq,var(--fundo,#fff));overflow-y:auto;overflow-x:hidden;scrollbar-width:none;z-index:2}
 .agenda-nav::-webkit-scrollbar{display:none}
-.agenda-nav button{flex:0 0 auto}
+.agenda-nav button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 4px;font-size:11px;line-height:1.2;text-align:center;white-space:normal;border-radius:10px;width:100%}
+.agenda-nav button svg{width:18px;height:18px;flex-shrink:0}
 .agenda-nav .on{background:var(--verde);color:#fff;border-color:var(--verde)}
 #esq.modo-agenda > :not(.cab,.agenda-nav,#agenda){display:none!important}
 #agenda{display:flex;flex-direction:column;flex:1;min-height:0}
@@ -420,17 +421,17 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 #dialogo .acoes button{border:1px solid var(--borda);border-radius:18px;padding:7px 16px;cursor:pointer;background:var(--painel);color:var(--texto)}
 #dialogo .acoes button.perigo{background:var(--erro);border-color:var(--erro);color:#fff;font-weight:600}
 #dialogo .acoes button:disabled{opacity:.6;cursor:default}
-@media (max-width:1100px){#app{grid-template-columns:320px 1fr}#lado{display:none}}
-@media (max-width:700px){#app{grid-template-columns:1fr}#conv{display:none}#app.aberta #conv{display:flex}#app.aberta #esq{display:none}.b{max-width:88%}#msgs{padding:10px 3%}}
+@media (max-width:1100px){#app{grid-template-columns:88px 320px 1fr}#lado{display:none}}
+@media (max-width:700px){#app{grid-template-columns:1fr;grid-template-rows:auto 1fr}.agenda-nav{flex-direction:row;border-right:none;border-bottom:1px solid var(--borda);padding:6px 8px;overflow-x:auto}.agenda-nav button{flex-direction:row;width:auto;padding:6px 10px;font-size:12px}#conv{display:none}#app.aberta #conv{display:flex}#app.aberta #esq{display:none}.b{max-width:88%}#msgs{padding:10px 3%}}
 /* ===================== polimento visual ===================== */
 :root{--sombra:0 1px .5px rgba(11,20,26,.13);--papel:rgba(0,0,0,.035);--onda:#b7bec2;--onda-on:#53bdeb;--doc:rgba(0,0,0,.05);--menu-sombra:0 2px 5px rgba(11,20,26,.26),0 2px 10px rgba(11,20,26,.16)}
 :root[data-tema=escuro]{--bg:#0c1317;--painel:#111b21;--borda:#222d34;--texto:#e9edef;--sub:#97a7b1;--ok-txt:#25d366;--amb-txt:#ffc24d;--lar-txt:#ff9d5c;--err-txt:#f15c6d;--lemb-txt:#b3a6ff;--lemb-bg:#5b45e0;--mudo:#5f6e76;--estrela:#e6a700;--verde:#00a884;--eu:#005c4b;--ele:#202c33;--sel:#2a3942;--fundo-conv:#0b141a;--link:#53bdeb;--erro:#f15c6d;--papel:rgba(255,255,255,.025);--onda:#5d6f78;--doc:rgba(255,255,255,.06);color-scheme:dark}
 @media (prefers-color-scheme:dark){:root:not([data-tema=claro]){--papel:rgba(255,255,255,.025);--onda:#5d6f78;--doc:rgba(255,255,255,.06);color-scheme:dark}}
 :root[data-tema=claro]{color-scheme:light}
 /* layout: colunas que encolhem de verdade (sem rolagem lateral no celular) */
-#app{grid-template-columns:clamp(300px,30vw,420px) minmax(0,1fr) 340px}
+#app{grid-template-columns:88px clamp(300px,30vw,420px) minmax(0,1fr) 340px}
 .col{min-width:0}
-@media (max-width:1100px){#app{grid-template-columns:clamp(280px,34vw,380px) minmax(0,1fr)}}
+@media (max-width:1100px){#app{grid-template-columns:88px clamp(280px,34vw,380px) minmax(0,1fr)}}
 @media (max-width:700px){#app{grid-template-columns:minmax(0,1fr)}}
 /* cabeçalhos */
 .cab{gap:10px}
@@ -1308,18 +1309,19 @@ window.__waFetchAccount = function(accountId, url, init){
 </script>
 <div id="aviso-ponte" role="status" aria-live="polite" hidden></div>
 <div id="app">
+  <nav class="agenda-nav" aria-label="Seções do painel">
+    <button type="button" class="pill on" id="aba-conversas" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Conversas</span></button>
+    <button type="button" class="pill" id="aba-contatos" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Contatos</span></button>
+    <button type="button" class="pill" id="aba-estoque" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Produtos e serviços</span></button>
+    <button type="button" class="pill" id="aba-financeiro" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg><span>Financeiro</span></button>
+    <button type="button" class="pill" id="aba-crm" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>CRM</span></button>
+  </nav>
   <section class="col" id="esq">
     <div class="cab cab-contas">
       <div class="cab-linha"><h1 id="esq-titulo">Conversas</h1><small id="cont"></small><span id="vivo" title="Atualização em tempo real"><i></i> conectando…</span>
         <span id="notif-bts"><button id="bt-inicio" class="bt" title="Início: visão do dia (Alt+H)"></button><button id="bt-pergunte-ia" class="bt" type="button" title="Pergunte à IA" aria-label="Pergunte à IA"></button><button id="bt-mais" class="bt" title="Mais opções"></button><button id="bt-favs" class="bt" title="Mensagens favoritas"></button><button id="bt-cfg" class="bt" title="Configurações do painel"></button><button id="bt-integracoes" hidden></button><button id="bt-tema" title="Tema"></button><button id="notif-ativar" hidden title="Permitir avisos do navegador quando chegar mensagem">🔔 Avisos</button><button id="bt-sair" hidden title="Sair deste aparelho">Sair</button><button id="bt-som" title="Som das novas mensagens">🔊</button></span></div>
       <div class="cab-numeros"><label for="seletor-conta">Número ativo<select id="seletor-conta" aria-label="Alternar número WhatsApp" hidden></select></label><button id="adicionar-conta" type="button" hidden>+ Adicionar número</button><small id="conta-identidade" aria-live="polite"></small></div>
     </div>
-    <nav class="agenda-nav" aria-label="Seções do painel">
-      <button type="button" class="pill on" id="aba-conversas" aria-pressed="true">Conversas</button>
-      <button type="button" class="pill" id="aba-contatos" aria-pressed="false">Contatos</button>
-      <button type="button" class="pill" id="aba-estoque" aria-haspopup="dialog">Produtos e serviços</button>
-      <button type="button" class="pill" id="aba-financeiro" aria-haspopup="dialog">Financeiro</button>
-    </nav>
     <section id="agenda" hidden aria-label="Contatos">
       <div class="agenda-filtros">
         <input type="search" id="agenda-busca" placeholder="Buscar nome ou telefone" aria-label="Buscar contatos" autocomplete="off">
@@ -11089,8 +11091,47 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       const topo = document.createElement('div'); topo.id = 'tl-cfg-topo'; tit.before(topo);
       const b = document.createElement('button'); b.type = 'button'; b.className = 'tl-voltar'; b.innerHTML = voltarHtml('Voltar');
       b.title = 'Voltar para as conversas (Esc)'; b.onclick = () => (fecharDlg2.real || fecharDlg2)(); topo.append(b, tit); }
-    // abas da coluna: acende Estoque/Financeiro enquanto a Gestão está aberta; ao sair, volta como estava
-    const abas = ['aba-conversas', 'aba-contatos', 'aba-estoque', 'aba-financeiro'].map(id => document.getElementById(id));
+    // abas da coluna: acende Estoque/Financeiro/CRM enquanto a tela está aberta; ao sair, volta como estava
+    const abas = ['aba-conversas', 'aba-contatos', 'aba-estoque', 'aba-financeiro', 'aba-crm'].map(id => document.getElementById(id));
+    let crmModal = document.getElementById('crm-modal');
+    if(!crmModal){
+      crmModal = document.createElement('div');
+      crmModal.id = 'crm-modal';
+      crmModal.className = 'g-modal';
+      crmModal.setAttribute('aria-hidden', 'true');
+      crmModal.innerHTML = '<div class="g-box" style="width:100%;height:100%;max-width:none;max-height:none;border-radius:0;display:flex;flex-direction:column"><header style="display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--borda)"><button type="button" class="tl-voltar" id="crm-voltar" title="Voltar para as conversas (Esc)">' + voltarHtml('Voltar') + '</button><h2 style="margin:0;font-size:16px">CRM</h2></header><iframe id="crm-frame" title="CRM" style="flex:1;border:0;width:100%;height:100%;background:var(--fundo,#fff)"></iframe></div>';
+      document.body.appendChild(crmModal);
+    }
+    const fecharCrm = () => {
+      if(!crmModal.classList.contains('on')) return;
+      crmModal.classList.remove('on');
+      crmModal.setAttribute('aria-hidden', 'true');
+      if(antes){ abas.forEach(a => { if(!a) return; const on = antes.includes(a); a.classList.toggle('on', on); a.setAttribute('aria-pressed', on ? 'true' : 'false'); }); antes = null; }
+    };
+    const abaCrm = document.getElementById('aba-crm');
+    if(abaCrm){
+      abaCrm.addEventListener('click', () => {
+        if(d2.classList.contains('on') && d2.classList.contains('cfg-full')) (fecharDlg2.real || fecharDlg2)();
+        if(gm.classList.contains('on') && !gm.classList.contains('embutido') && gClose) gClose.click();
+        if(!antes) antes = abas.filter(a => a && a.classList.contains('on'));
+        const fr = document.getElementById('crm-frame');
+        if(fr && !fr.getAttribute('src')) fr.setAttribute('src', '/crm.html');
+        crmModal.classList.add('on');
+        crmModal.setAttribute('aria-hidden', 'false');
+        abas.forEach(a => { if(!a) return; const on = a.id === 'aba-crm'; a.classList.toggle('on', on); a.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      });
+    }
+    const crmVoltar = document.getElementById('crm-voltar');
+    if(crmVoltar) crmVoltar.addEventListener('click', fecharCrm);
+    const navRail = document.querySelector('.agenda-nav');
+    if(navRail){
+      navRail.addEventListener('click', e => {
+        const alvo = e.target.closest('button'); if(!alvo || alvo.id === 'aba-crm') return;
+        if(crmModal.classList.contains('on')){ if(abas.includes(alvo)) antes = [alvo]; fecharCrm(); }
+        if(d2.classList.contains('on') && d2.classList.contains('cfg-full')) (fecharDlg2.real || fecharDlg2)();
+        if(gm.classList.contains('on') && !gm.classList.contains('embutido') && alvo.id !== 'aba-estoque' && alvo.id !== 'aba-financeiro' && gClose){ if(abas.includes(alvo)) antes = [alvo]; gClose.click(); }
+      }, true);
+    }
     let antes = null;
     function marcar(){
       const aberto = gm.classList.contains('on') && !gm.classList.contains('embutido');
@@ -11109,6 +11150,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     // clique na coluna da esquerda com uma tela aberta: fecha a tela e deixa o clique seguir
     esq.addEventListener('click', e => {
       const alvo = e.target.closest('button,a,input,select,[role="option"],[data-jid],.chat,.agenda-linha'); if(!alvo) return;
+      if(crmModal.classList.contains('on')) fecharCrm();
       if(d2.classList.contains('on') && d2.classList.contains('cfg-full') && alvo.id !== 'bt-cfg') (fecharDlg2.real || fecharDlg2)();
       if(gm.classList.contains('on') && !gm.classList.contains('embutido') && alvo.id !== 'aba-estoque' && alvo.id !== 'aba-financeiro' && gClose){ if(abas.includes(alvo)) antes = [alvo]; gClose.click(); }
     }, true);
