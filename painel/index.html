@@ -11203,8 +11203,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
           corpo.innerHTML = '<h3>' + esc(nome || tel) + (vinculado ? ' <small style="font-weight:400;color:var(--sub)">(vinculado a ' + esc(vinculado) + ')</small>' : '') + '</h3>' +
             htmlRecs + htmlLista +
             '<div style="margin-top:12px;padding:10px;border:1px solid var(--borda);border-radius:10px"><label style="display:block;font-size:12.5px;margin-bottom:6px">Anexar a cliente/cobrança existente (para abrir a mesma cobrança em vários contatos)</label><div style="display:flex;gap:8px"><select id="cob-vinc-sel" style="flex:1"><option value="">— Nenhum vínculo —</option>' + optsVinc + '</select><button type="button" class="pill" id="cob-vinc-btn">Vincular</button></div></div>' +
-            '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button type="button" class="pill" id="cob-nova-btn">+ Nova cobrança</button><button type="button" class="pill" id="cob-ir-fin">Abrir Financeiro</button></div>' +
-            '<form id="cob-nova-form" hidden style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><label>Descrição<input id="cob-desc" required placeholder="Ex.: Mensalidade" style="width:100%"></label><label>Valor (R$)<input id="cob-val" type="number" step="0.01" min="0.01" required style="width:100%"></label><label>Vencimento<input id="cob-venc" type="date" required value="' + new Date().toISOString().slice(0,10) + '" style="width:100%"></label><button type="submit" class="pill" id="cob-salvar">Salvar cobrança</button><p id="cob-err" role="status"></p></form>';
+            '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button type="button" class="pill" id="cob-ir-fin">Abrir Financeiro</button></div>';
           document.getElementById('cob-vinc-btn').onclick = () => {
             const v = document.getElementById('cob-vinc-sel').value;
             if(v) vinculos[jid] = v; else delete vinculos[jid];
@@ -11213,24 +11212,6 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
             abaCobrancaContato.click();
           };
           document.getElementById('cob-ir-fin').onclick = () => { fecharDlg2(); const af = document.getElementById('aba-financeiro'); if(af) af.click(); };
-          document.getElementById('cob-nova-btn').onclick = () => { const f = document.getElementById('cob-nova-form'); f.hidden = !f.hidden; };
-          document.getElementById('cob-nova-form').onsubmit = async ev => {
-            ev.preventDefault();
-            const btn = document.getElementById('cob-salvar'), errEl = document.getElementById('cob-err');
-            btn.disabled = true; errEl.textContent = '';
-            try {
-              const cents = Math.round(Number(document.getElementById('cob-val').value) * 100);
-              const res = await fetch('/api/gestao/financeiro', {
-                method: 'POST', credentials: 'same-origin',
-                headers: {'Content-Type':'application/json','X-Painel':'1'},
-                body: JSON.stringify({action:'entry', kind:'receivable', party: vinculado || nome || tel, description: document.getElementById('cob-desc').value.trim(), amount_cents: cents, due_date: document.getElementById('cob-venc').value, installments: 1})
-              });
-              const out = await res.json();
-              if(!res.ok || out.success === false) throw Error(out.erro || 'Erro ao salvar cobrança.');
-              toast('Cobrança registrada!');
-              abaCobrancaContato.click();
-            } catch(ex) { errEl.textContent = ex.message; btn.disabled = false; }
-          };
         } catch(ex) {
           document.querySelector('#dlg2-corpo').innerHTML = '<p>' + esc(ex.message) + '</p><button type="button" class="pill" id="cob-ir-fin">Abrir Financeiro</button>';
           const bf = document.getElementById('cob-ir-fin');
