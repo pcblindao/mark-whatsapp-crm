@@ -12155,18 +12155,40 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 .fx-form-dialog h3{margin:0 0 12px}.fx-form-dialog label,.fx-form-dialog small{display:block;margin:8px 0;color:var(--sub)}
 .fx-form-dialog input,.fx-form-dialog select{box-sizing:border-box;width:100%;padding:9px 11px;color:var(--texto);background:var(--painel);border:1px solid var(--borda);border-radius:8px;font:inherit}
 .fx-form-dialog .fx-erro,.fx-ia-inicio .fx-erro{margin:8px 0;display:block}.fx-form-dialog .fx-erro:empty,.fx-ia-inicio .fx-erro:empty{display:none}
-.fx-ia-inicio{flex:none;margin:12px 14px 0;border:1px solid color-mix(in srgb,var(--fx-roxo) 25%,var(--borda));border-radius:12px;background:color-mix(in srgb,var(--fx-roxo) 5%,var(--painel));padding:12px 15px}
-.fx-ia-inicio summary{color:var(--fx-roxo);cursor:pointer;font-weight:650}.fx-ia-inicio summary svg{vertical-align:-3px;margin-right:5px}
-.fx-ia-inicio form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}
-.fx-ia-inicio label,.fx-ia-inicio .fx-ia-exemplos,.fx-ia-inicio .fx-erro{grid-column:1/-1}
-.fx-ia-inicio textarea{box-sizing:border-box;width:100%;resize:vertical;min-height:64px}.fx-ia-inicio button[type=submit]{align-self:end}
-.fx-ia-exemplos{display:flex;gap:6px;flex-wrap:wrap}
+.fx-catalogo{box-sizing:border-box;flex:0 0 clamp(175px,16vw,228px);min-width:0;min-height:0;overflow:auto;background:var(--painel);border-right:1px solid var(--borda)}
+.fx-cheio .fx-catalogo{flex:0 0 clamp(174px,15vw,222px);overflow:auto;overscroll-behavior:contain}
+.fx-catalogo summary{cursor:pointer}
+.fx-catalogo>.fx-catalogo-cab{display:flex;align-items:center;gap:7px;padding:12px;font-size:14px;font-weight:700;list-style:none}
+.fx-catalogo-cab::-webkit-details-marker,.fx-pal-grupo>summary::-webkit-details-marker,.fx-ia-inicio>summary::-webkit-details-marker{display:none}
+.fx-catalogo-cab svg{color:var(--verde)}
+.fx-catalogo-cab:focus-visible,.fx-pal-grupo>summary:focus-visible,.fx-pal-item:focus-visible,.fx-ia-inicio>summary:focus-visible{outline:2px solid var(--verde);outline-offset:-2px}
+.fx-pal-corpo{padding:0 8px 12px}
+.fx-pal-grupo{padding:7px 0;border-top:1px solid var(--borda)}
+.fx-pal-grupo>summary{display:flex;align-items:center;gap:6px;list-style:none;padding:4px;font-size:12px;font-weight:700;color:var(--sub)}
+.fx-pal-grupo>summary svg:last-child{margin-left:auto;transform:rotate(-90deg)}
+.fx-pal-grupo[open]>summary svg:last-child{transform:none}
+.fx-pal-lista{display:grid;gap:2px;margin-top:4px}
+.fx-pal-item,.fx-ia-inicio>summary{display:flex;align-items:center;gap:7px;min-height:30px;padding:5px 6px;border:0;border-radius:7px;background:transparent;color:var(--texto);font:inherit;font-size:12px;line-height:1.25;text-align:left;cursor:pointer}
+.fx-pal-item svg,.fx-ia-inicio>summary svg{flex:none;color:var(--sub)}
+.fx-pal-item:hover:not(:disabled),.fx-ia-inicio>summary:hover{background:var(--sel)}
+.fx-pal-item:disabled{opacity:.55;cursor:default}
+.fx-pal-item.envia svg{color:var(--amb-txt)}
+.fx-pal-destino{display:block;margin:5px 4px;color:var(--sub);font-size:11.5px;line-height:1.35;overflow-wrap:anywhere}
+.fx-catalogo select.fx-pal-ramo{width:100%;margin:3px 0 6px;padding:6px;font-size:12px}
+.fx-catalogo select.fx-pal-ramo[hidden]{display:none}
+.fx-ia-inicio{margin:0 0 6px}
+.fx-ia-inicio>summary{width:fit-content;color:var(--fx-roxo);list-style:none}
+.fx-ia-inicio>summary svg{color:inherit}
+.fx-ia-inicio form{display:grid;gap:7px;padding:7px 3px 5px}
+.fx-ia-inicio label{font-size:12px;color:var(--sub)}
+.fx-ia-inicio textarea{box-sizing:border-box;width:100%;resize:vertical;min-height:68px}
+.fx-ia-exemplos{display:flex;gap:5px;flex-wrap:wrap}
 @media(max-width:700px){
   .fx-inventario h2{font-size:19px}
   .fx-inventario-acoes{position:relative;width:100%}
   .fx-criar{position:static}
   .fx-criar-menu{top:calc(100% + 6px)}
-  .fx-ia-inicio form{grid-template-columns:minmax(0,1fr)}
+  .fx-cheio .fx-catalogo{border-right:0;border-bottom:1px solid var(--borda);max-height:48vh}
 }
 .fx-fluxos{overflow:hidden;border:1px solid var(--borda);border-radius:14px;background:var(--painel)}
 .fx-barra{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
@@ -12927,7 +12949,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     FX.ed.nos.push(n);
     FX.ed.ligacoes = FX.ed.ligacoes.filter(l => !(l.de === de && l.saida === s)); FX.ed.ligacoes.push({de, saida: s, para: n.id});
     if(ant){ FX.ed.ligacoes.push({de: n.id, saida: tipo === "se" ? "sim" : "", para: ant.para}); empurrar(ant.para, hz() ? LARG + 90 : tipo === "se" ? 190 : 160, n.id); }
-    FX.sel = n.id; mudou(); desenhar(); pintarLado(); }
+    FX.sel = n.id; mudou(); desenhar(); pintarLado(); return n; }
   function tirarNo(id){ const n = noDe(id); if(!n) return;
     const entra = FX.ed.ligacoes.filter(l => l.para === id), sai = FX.ed.ligacoes.filter(l => l.de === id);
     FX.ed.ligacoes = FX.ed.ligacoes.filter(l => l.para !== id && l.de !== id);
@@ -13003,6 +13025,61 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     };
     if(FX.abrirIA) desc.focus();
   }
+  function htmlCatalogo(f){
+    const item = (grupo, tipo, nome, ic, aviso = false) =>
+      `<button type="button" class="fx-pal-item${aviso ? " envia" : ""}" data-pal-grupo="${grupo}" data-pal-tipo="${esc(tipo)}">${luc(ic, 15)}<span>${esc(nome)}</span></button>`;
+    const gatilhos = Object.entries(cat().gatilhos).map(([tipo, nome]) => item("gatilho", tipo, nome, ico(GAT_ICO, tipo))).join("");
+    const acoes = Object.entries(cat().acoes);
+    const envio = cat().acoes_enviam;
+    const acao = ([tipo, nome]) => item("acao", tipo, nome, ico(ACAO_ICO, tipo), envio.includes(tipo));
+    const grupo = (nome, ic, html, aberto = true) =>
+      `<details class="fx-pal-grupo"${aberto ? " open" : ""}><summary>${luc(ic, 14)}${nome}${luc("chevron-down", 13)}</summary><div class="fx-pal-lista">${html}</div></details>`;
+    return `<details class="fx-catalogo"${!celular() || FX.abrirIA ? " open" : ""}>
+      <summary class="fx-catalogo-cab">${luc("list-checks", 16)}Gatilhos e ações</summary>
+      <div class="fx-pal-corpo">
+        ${!f.id && !f.gatilhos.length && !f.nos.length ? htmlInicioIA() : ""}
+        ${grupo("Gatilhos", "zap", gatilhos)}
+        <span class="fx-pal-destino"></span>
+        <select class="fx-pal-ramo" aria-label="Ramo da condição" hidden><option value="sim">Se sim</option><option value="nao">Se não</option></select>
+        ${grupo("Ações", "play", item("passo", "se", "Condição", "git-branch") + item("passo", "esperar", "Esperar", "hourglass")
+          + acoes.filter(([tipo]) => !envio.includes(tipo)).map(acao).join(""))}
+        ${envio.length ? grupo("Envio automático", "triangle-alert", acoes.filter(([tipo]) => envio.includes(tipo)).map(acao).join(""), false) : ""}
+      </div>
+    </details>`;
+  }
+  function atualizarCatalogo(s){
+    const catalogo = s.querySelector(".fx-catalogo"); if(!catalogo) return;
+    catalogo.querySelector(".fx-pal-destino").textContent = "Inserir após: " + resumoNo(FX.sel);
+    const ramo = catalogo.querySelector(".fx-pal-ramo");
+    ramo.hidden = noDe(FX.sel)?.tipo !== "se";
+    if(ramo.dataset.bloco !== FX.sel){ ramo.dataset.bloco = FX.sel; ramo.value = "sim"; }
+    const gatilhos = FX.ed.gatilhos.length >= ((FX.d.limites || {}).gatilhos || 5);
+    const blocos = FX.ed.nos.length >= ((FX.d.limites || {}).nos || 40);
+    for(const b of catalogo.querySelectorAll("[data-pal-grupo]")) b.disabled = b.dataset.palGrupo === "gatilho" ? gatilhos : blocos;
+    const ia = catalogo.querySelector(".fx-ia-inicio");
+    if(ia) ia.hidden = !!(FX.ed.gatilhos.length || FX.ed.nos.length);
+  }
+  function adicionarGatilho(tipo){
+    if(FX.ed.gatilhos.length >= ((FX.d.limites || {}).gatilhos || 5)) return;
+    FX.ed.gatilhos.push({tipo, ...clone(PADRAO.g[tipo])});
+    mudou(); selecionar("inicio"); desenhar();
+    const campos = sec().querySelectorAll(".fx-lado .fx-it[data-grupo=g] .fx-tipo");
+    campos[campos.length - 1]?.focus({preventScroll: true});
+  }
+  function ligarCatalogo(s){
+    const catalogo = s.querySelector(".fx-catalogo"); if(!catalogo) return;
+    catalogo.addEventListener("click", e => {
+      const b = e.target.closest("[data-pal-grupo]"); if(!b || b.disabled) return;
+      const {palGrupo, palTipo} = b.dataset;
+      if(palGrupo === "gatilho"){ adicionarGatilho(palTipo); return; }
+      const ramo = catalogo.querySelector(".fx-pal-ramo");
+      const bloco = adicionar(FX.sel, ramo.hidden ? "" : ramo.value, palGrupo === "acao" ? "acao" : palTipo, palTipo);
+      if(bloco){
+        mostrarLado(true);
+        if(celular()) s.querySelector(".fx-lado").scrollIntoView({block:"start",behavior:"smooth"});
+      }
+    });
+  }
   function htmlEditor(){ const f = FX.ed, env = f.envio || {}, ed = pode();
     const chats = (st.chats || []).filter(c => c.jid && !/@(newsletter|broadcast)/.test(c.jid)).slice(0, 300);
     const atual = st.jid && chats.some(c => c.jid === st.jid) ? st.jid : (chats.find(c => !/@g\.us$/.test(c.jid)) || {}).jid;
@@ -13023,8 +13100,8 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
         <div class="fx-lims"><span>No máximo 1 envio a cada <input type="number" class="fx-lim-c" min="1" max="720" value="${esc(env.por_contato_horas || 24)}"${travEnv ? " disabled" : ""}> h por contato</span>
           <span>e <input type="number" class="fx-lim-h" min="1" max="30" value="${esc(env.por_hora || 5)}"${travEnv ? " disabled" : ""}> por hora neste fluxo</span><span>(no total, todos os fluxos: ${FX.d.limite_global_hora} por hora). Nunca para grupos.</span></div>
         ${env.autorizado_em ? `<small style="color:var(--sub)">Autorizado: ${esc(env.autorizado_em)}</small>` : ""}</div>
-      ${ed && !f.id && !f.gatilhos.length && !f.nos.length ? htmlInicioIA() : ""}
       <div class="fx-area">
+        ${ed ? htmlCatalogo(f) : ""}
         <div class="fx-palco"></div>
         <aside class="fx-lado" aria-label="Bloco escolhido"></aside></div>
       <div class="fx-gaveta" hidden role="region" aria-label="Teste e histórico"><div class="fx-gav-cab"><div class="fx-gav-abas" role="tablist">${ed ? `<button type="button" role="tab" data-aba="teste">${luc("flask", 14)}Testar com uma conversa</button>` : ""}${f.id ? `<button type="button" role="tab" data-aba="hist">${luc("history", 14)}Histórico deste fluxo</button>` : ""}</div>
@@ -13194,7 +13271,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
       else lado.innerHTML = `<h5>${luc("play", 15)}Ação</h5>` + itHtml("a", 0, n.acao, 1); }
     if(!ed) lado.querySelectorAll("input,select,textarea,button:not([data-copiar])").forEach(x => x.disabled = true);
     lado.insertAdjacentHTML("afterbegin", `<button type="button" class="fx-ico fx-lado-x fx-so-pc" data-fechar-lado title="Fechar o painel do bloco">${luc("x", 16)}</button>`);
-    checarEnvio(); }
+    checarEnvio(); atualizarCatalogo(s); }
   function lerIt(it){ return Object.assign({tipo: it.dataset.tipo}, lerCampos(it)); }
   let tRedesenho = 0;
   function aplicarIt(it, repintar){ const g = it.dataset.grupo, i = +it.dataset.i, o = lerIt(it);
@@ -13216,7 +13293,9 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
       const cp = e.target.closest("[data-copiar]"); if(cp){ try { await navigator.clipboard.writeText(cp.dataset.copiar); toast("Endereço copiado", "ok"); } catch(_){ toast("Copie o endereço à mão", "erro"); } return; }
       const tr = e.target.closest("[data-tirar-it]"); if(tr){ const it = tr.closest(".fx-it"), i = +it.dataset.i;
         if(it.dataset.grupo === "g") FX.ed.gatilhos.splice(i, 1); else noDe(FX.sel).condicoes.splice(i, 1); mudou(); pintarLado(); desenhar(); return; }
-      const ad = e.target.closest("[data-add]"); if(ad){ if(ad.dataset.add === "g") FX.ed.gatilhos.push({tipo: "mensagem", palavras: []}); else noDe(FX.sel).condicoes.push(Object.assign({tipo: "tipo_chat"}, clone(PADRAO.c.tipo_chat)));
+      const ad = e.target.closest("[data-add]"); if(ad){
+        if(ad.dataset.add === "g"){ adicionarGatilho("mensagem"); return; }
+        noDe(FX.sel).condicoes.push(Object.assign({tipo: "tipo_chat"}, clone(PADRAO.c.tipo_chat)));
         mudou(); pintarLado(); desenhar(); const its = lado.querySelectorAll(".fx-it"); if(its.length) its[its.length - 1].querySelector(".fx-tipo").focus(); return; }
       const es = e.target.closest("[data-escolher]"); if(es){ const it = es.closest(".fx-it"), c = await escolherContato("Quem recebe");
         if(!c) return; it.querySelector('[data-k="para_jid"]').value = c.jid; it.querySelector('[data-k="para_nome"]').value = c.nome; aplicarIt(it, true); } }); }
@@ -13232,7 +13311,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
       mudou();
     });
     s.querySelector(".fx-area").classList.toggle("so", celular());
-    ligarLado(); mostrarLado(FX.ladoOn); desenhar(); pintarLado(); gatTeste(); ligarInicioIA(s);
+    ligarLado(); ligarCatalogo(s); mostrarLado(FX.ladoOn); desenhar(); pintarLado(); gatTeste(); ligarInicioIA(s);
     const t = s.querySelector('[data-fx="testar"]'); if(t) t.onclick = testar;
     const sv = s.querySelector('[data-fx="salvar"]'); if(sv) sv.onclick = salvar;
     ["fx-permitido", "fx-lim-c", "fx-lim-h"].forEach(c => { const el = s.querySelector("." + c); if(el) el.addEventListener("change", mudou); }); }
