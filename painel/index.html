@@ -1310,6 +1310,7 @@ window.__waFetchAccount = function(accountId, url, init){
 <div id="aviso-ponte" role="status" aria-live="polite" hidden></div>
 <div id="app">
   <nav class="agenda-nav" aria-label="Seções do painel">
+    <button type="button" class="pill" id="aba-inicio" title="Início: visão do dia (Alt+H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Início</span></button>
     <button type="button" class="pill on" id="aba-conversas" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Conversas</span></button>
     <button type="button" class="pill" id="aba-contatos" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Contatos</span></button>
     <button type="button" class="pill" id="aba-estoque" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Produtos e serviços</span></button>
@@ -1319,7 +1320,7 @@ window.__waFetchAccount = function(accountId, url, init){
   <section class="col" id="esq">
     <div class="cab cab-contas">
       <div class="cab-linha"><h1 id="esq-titulo">Conversas</h1><small id="cont"></small><span id="vivo" title="Atualização em tempo real"><i></i> conectando…</span>
-        <span id="notif-bts"><button id="bt-inicio" class="bt" title="Início: visão do dia (Alt+H)"></button><button id="bt-pergunte-ia" class="bt" type="button" title="Pergunte à IA" aria-label="Pergunte à IA"></button><button id="bt-mais" class="bt" title="Mais opções"></button><button id="bt-favs" class="bt" title="Mensagens favoritas"></button><button id="bt-cfg" class="bt" title="Configurações do painel"></button><button id="bt-integracoes" hidden></button><button id="bt-tema" title="Tema"></button><button id="notif-ativar" hidden title="Permitir avisos do navegador quando chegar mensagem">🔔 Avisos</button><button id="bt-sair" hidden title="Sair deste aparelho">Sair</button><button id="bt-som" title="Som das novas mensagens">🔊</button></span></div>
+        <span id="notif-bts"><button id="bt-inicio" class="bt" title="Início: visão do dia (Alt+H)" hidden></button><button id="bt-pergunte-ia" class="bt" type="button" title="Pergunte à IA" aria-label="Pergunte à IA"></button><button id="bt-mais" class="bt" title="Mais opções"></button><button id="bt-favs" class="bt" title="Mensagens favoritas"></button><button id="bt-cfg" class="bt" title="Configurações do painel"></button><button id="bt-integracoes" hidden></button><button id="bt-tema" title="Tema"></button><button id="notif-ativar" hidden title="Permitir avisos do navegador quando chegar mensagem">🔔 Avisos</button><button id="bt-sair" hidden title="Sair deste aparelho">Sair</button><button id="bt-som" title="Som das novas mensagens">🔊</button></span></div>
       <div class="cab-numeros"><label for="seletor-conta">Número ativo<select id="seletor-conta" aria-label="Alternar número WhatsApp" hidden></select></label><button id="adicionar-conta" type="button" hidden>+ Adicionar número</button><small id="conta-identidade" aria-live="polite"></small></div>
     </div>
     <section id="agenda" hidden aria-label="Contatos">
@@ -11092,7 +11093,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       const b = document.createElement('button'); b.type = 'button'; b.className = 'tl-voltar'; b.innerHTML = voltarHtml('Voltar');
       b.title = 'Voltar para as conversas (Esc)'; b.onclick = () => (fecharDlg2.real || fecharDlg2)(); topo.append(b, tit); }
     // abas da coluna: acende Estoque/Financeiro/CRM enquanto a tela está aberta; ao sair, volta como estava
-    const abas = ['aba-conversas', 'aba-contatos', 'aba-estoque', 'aba-financeiro', 'aba-crm'].map(id => document.getElementById(id));
+    const abas = ['aba-inicio', 'aba-conversas', 'aba-contatos', 'aba-estoque', 'aba-financeiro', 'aba-crm'].map(id => document.getElementById(id));
     let crmModal = document.getElementById('crm-modal');
     if(!crmModal){
       crmModal = document.createElement('div');
@@ -11108,6 +11109,14 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       crmModal.setAttribute('aria-hidden', 'true');
       if(antes){ abas.forEach(a => { if(!a) return; const on = antes.includes(a); a.classList.toggle('on', on); a.setAttribute('aria-pressed', on ? 'true' : 'false'); }); antes = null; }
     };
+    const abaInicio = document.getElementById('aba-inicio');
+    if(abaInicio){
+      abaInicio.addEventListener('click', () => {
+        const btIni = document.getElementById('bt-inicio');
+        if(btIni) btIni.click();
+        abas.forEach(a => { if(!a) return; const on = a.id === 'aba-inicio'; a.classList.toggle('on', on); a.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      });
+    }
     const abaCrm = document.getElementById('aba-crm');
     if(abaCrm){
       abaCrm.addEventListener('click', () => {
