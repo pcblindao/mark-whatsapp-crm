@@ -18,6 +18,7 @@ RECURSOS = {
     'assistente': 'Pergunte à IA', 'assistente_imagem': 'Pergunte à IA com imagens',
     'mapas': 'Criação de mapa mental', 'teste': 'Teste de conexão', 'outros': 'Outros recursos',
     'marketing': 'Produção de conteúdo', 'escopo_cliente': 'Escopo do cliente',
+    'mapas_pesquisa': 'Pesquisa web no mapa mental', 'briefing_pesquisa': 'Pesquisa web em conversas',
 }
 PROVEDORES = {
     'chatgpt': 'Conta OpenAI', 'claude_conta': 'Conta Claude', 'openai': 'OpenAI (API)',
@@ -99,6 +100,7 @@ def instalar(Handler, g):
     uso = UsoIA(Path(g['AQUI']) / 'ia_uso.db')
     g['_ia_uso_recurso'] = recurso
     g['_ia_uso_tokens'] = tokens
+    g['_ia_uso_tentativa'] = uso.tentativa
 
     tentar0 = g['_ia_tentar']
 

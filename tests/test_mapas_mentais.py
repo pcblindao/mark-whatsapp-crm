@@ -46,6 +46,50 @@ class TestMapasMentais(unittest.TestCase):
         self.assertTrue(nos[2]['topico_solto'])
         self.assertEqual(nos[2]['titulo'], 'Outra caixa')
 
+    def test_anotacao_formatada_preserva_estilo_e_restringe_atributos(self):
+        n = self.mapa['nos'][0]
+        n.update(nota='Linha 1', cor_texto='#aaf039', cor_icone='#0092fc', nota_formatada=[
+            ['b', {}, ['Linha 1']],
+            ['br', {}, []],
+            ['font', {'face': 'Georgia', 'color': '#FF00DD', 'size': '5', 'style': 'x'}, ['Texto']],
+            ['a', {'href': 'javascript:alert(1)', 'onclick': 'x'}, ['Inválido']],
+            ['a', {'href': 'https://example.com/nota', 'target': 'x'}, ['Válido']],
+        ])
+        r = self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa))
+        salvo = self.mapas.obter('dono', r['id'])['nos'][0]
+        self.assertEqual(salvo['cor_texto'], '#aaf039')
+        self.assertEqual(salvo['cor_icone'], '#0092fc')
+        self.assertEqual(salvo['nota_formatada'][2][1], {'face': 'Georgia', 'color': '#ff00dd', 'size': '5'})
+        self.assertEqual(salvo['nota_formatada'][3][1], {})
+        self.assertEqual(salvo['nota_formatada'][4][1], {'href': 'https://example.com/nota'})
+        n['nota_formatada'] = [['iframe', {}, []]]
+        with self.assertRaises(ValueError):
+            self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa))
+
+    def test_pesquisa_web_recebe_apenas_consulta_publica_e_valida_as_fontes(self):
+        consultas, entradas = [], []
+        def busca(consulta, tipo):
+            consultas.append((consulta, tipo))
+            return {'status': 'ok', 'texto': 'Pesquisa sintética', 'fontes': [
+                {'url': 'javascript:alert(1)', 'titulo': 'Inválida'},
+                {'url': 'https://example.com/guia', 'titulo': 'Guia público'},
+            ]}
+
+        def ia(_instrucao, payload, _limite):
+            entradas.append(json.loads(payload))
+            return '{"resposta":"Resposta do teste","acoes":[],"mapa_novo":null}'
+
+        self.mapa['nos'][0]['nota'] = 'Nota privada para contextualização'
+        g = {'_briefing_busca_publica': busca, 'ia_chamar': ia, '_briefing_json': json.loads}
+        r = conversar_com_ia(g, self.mapa, {'mensagem': 'Pesquise como definir etapas de vendas', 'pesquisar': True})
+        self.assertEqual(consultas, [('Pesquise como definir etapas de vendas', 'mapa')])
+        self.assertEqual(r['fontes'], [{'url': 'https://example.com/guia', 'titulo': 'Guia público'}])
+        self.assertIn('Nota privada', entradas[0]['mapa']['topicos'][0]['nota'])
+        self.assertEqual(entradas[0]['pesquisa']['fontes'], r['fontes'])
+        with self.assertRaises(ValueError):
+            conversar_com_ia(g, self.mapa, {'mensagem': 'Pesquise pessoa@example.com', 'pesquisar': True})
+        self.assertEqual(len(consultas), 1)
+
     def test_revisao_link_e_lixeira(self):
         atual = self.mapas.alterar('dono', dict(acao='salvar', mapa=self.mapa))
         token = self.mapas.alterar('dono', dict(acao='compartilhar', **atual))['partilha']

@@ -333,6 +333,14 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 #cliente-briefing ul{margin:5px 0;padding-left:18px}
 #escopo-cliente{margin-top:14px;padding-top:14px;border-top:1px solid var(--borda)}
 #escopo-cliente #escopo-executar{font-weight:650;color:var(--verde)}
+#cliente-briefing .estado-analise[data-estado]{display:grid;gap:4px;padding:9px 10px;margin:8px 0;border:1px solid var(--borda);border-radius:9px;background:var(--painel)}
+#cliente-briefing .estado-analise[data-estado=processando]{border-color:var(--verde);background:var(--sel)}
+#cliente-briefing .estado-analise[data-estado=erro]{border-color:var(--err-txt);color:var(--err-txt)}
+#cliente-briefing .estado-analise-titulo{display:flex;align-items:center;gap:7px;font-size:12px}
+#cliente-briefing .estado-analise small{font-size:12px;color:var(--sub)}
+.estado-analise-espera{width:13px;height:13px;flex:none;border:2px solid var(--borda);border-top-color:var(--verde);border-radius:50%;animation:estado-analise-giro .8s linear infinite}
+@keyframes estado-analise-giro{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.estado-analise-espera{animation:none}}
 #cliente-briefing li{margin:4px 0;overflow-wrap:anywhere}
 #cliente-briefing .briefing-fonte{display:block;margin:5px 0;color:var(--verde);overflow-wrap:anywhere}
 #briefing-atualizar{font-size:12px;padding:5px 9px}
@@ -1439,12 +1447,12 @@ window.__waFetchAccount = function(accountId, url, init){
         <button type="button" class="pill" id="resumo-ia-sugerir">Sugerir resposta</button>
         <div id="cliente-briefing">
           <div class="briefing-cab"><h3>Entendimento do cliente</h3><button type="button" class="pill" id="briefing-atualizar">Atualizar</button></div>
-          <p id="briefing-status" role="status">Abra a conversa para analisar a demanda.</p>
+          <div id="briefing-status" class="estado-analise" role="status">Abra a conversa para analisar a demanda.</div>
           <div id="briefing-conteudo"></div>
           <div id="escopo-cliente">
             <button type="button" class="pill" id="escopo-executar">Montar escopo completo</button>
             <p class="resumo-ia-nota">Usa as mensagens, a fala dos áudios e os quadros dos vídeos disponíveis nesta conversa.</p>
-            <p id="escopo-status" role="status"></p>
+            <div id="escopo-status" class="estado-analise" role="status"></div>
             <div id="escopo-resultado"></div>
           </div>
         </div>
@@ -4249,13 +4257,13 @@ $("#lista").addEventListener("mouseover", e => { const el = e.target.closest(".c
   preTimer = setTimeout(() => get("/api/mensagens?jid=" + encodeURIComponent(jid) + "&limite=200").then(c => { if(!cacheConv.has(jid)) guardarCache(jid, c); }).catch(() => {}), 120); });
 function esqueleto(){ return `<div class="esqueleto">${[60, 35, 70, 45, 55, 30].map((w, i) => `<div class="sk${i % 2 ? " eu" : ""}" style="width:${w}%"></div>`).join("")}</div>`; }
 function abrir(jid){
-  briefingSeq++; briefingUltima = 0; clearTimeout(briefingTimer);
   if(st.jid !== jid){
+    briefingSeq++; briefingUltima = 0; clearTimeout(briefingTimer);
     $("#briefing-conteudo").replaceChildren();
-    $("#briefing-status").textContent = "Analisando a demanda…";
+    estadoAnalise("briefing", "processando", "Preparando o resumo da conversa.");
     escopoSeq++; clearTimeout(escopoTimer);
     $("#escopo-resultado").replaceChildren();
-    $("#escopo-status").textContent = "";
+    estadoAnalise("escopo");
     $("#escopo-executar").disabled = false;
     $("#escopo-executar").textContent = "Montar escopo completo";
   }
@@ -4685,22 +4693,49 @@ function desenharBriefingCliente(d){
     "Confira os fatos antes de responder.";
   corpo.append(nota);
 }
+function estadoAnalise(tipo, estado="", explicacao=""){
+  const el=$("#"+tipo+"-status"), saida=$(tipo==="briefing"?"#briefing-conteudo":"#escopo-resultado");
+  const chave=estado+"|"+explicacao;
+  if(el.dataset.chave===chave)return;
+  el.dataset.chave=chave;el.replaceChildren();
+  saida.setAttribute("aria-busy",String(estado==="processando"));
+  if(!estado){delete el.dataset.estado;return;}
+  el.dataset.estado=estado;
+  const titulo=document.createElement("strong");titulo.className="estado-analise-titulo";
+  if(estado==="processando"){
+    const giro=document.createElement("span");giro.className="estado-analise-espera";giro.setAttribute("aria-hidden","true");titulo.append(giro);
+  }
+  const leg={processando:"Em andamento",pronto:"Concluído",erro:"Análise interrompida"};
+  titulo.append(leg[estado]);el.append(titulo);
+  if(explicacao){const info=document.createElement("small");info.textContent=explicacao;el.append(info);}
+}
 async function atualizarBriefingCliente(forcar = false){
   const jid = st.jid, conta = window.__WA_ACCOUNT_ID;
   if(!jid || document.hidden || briefingOcupado) return;
   if(!forcar && Date.now() - briefingUltima < 10000) return;
   briefingUltima = Date.now(); briefingOcupado = true;
-  const seq = ++briefingSeq, status = $("#briefing-status"), corpo = $("#briefing-conteudo");
-  if(forcar || !corpo.childElementCount){ status.textContent = "Analisando a demanda…"; if(forcar) corpo.replaceChildren(); }
+  const seq = ++briefingSeq, corpo = $("#briefing-conteudo"), botao=$("#briefing-atualizar");
+  const atual=()=>seq===briefingSeq&&st.jid===jid&&window.__WA_ACCOUNT_ID===conta;
+  if(forcar || !corpo.childElementCount){
+    estadoAnalise("briefing","processando","Lendo a conversa e preparando o resumo.");
+    botao.disabled=true;botao.textContent="Analisando…";
+    if(forcar)corpo.replaceChildren();
+  }
   try {
     const r = await post("/api/ia/briefing", {jid, forcar});
-    if(seq !== briefingSeq || st.jid !== jid || window.__WA_ACCOUNT_ID !== conta) return;
-    if(r.status === "pronto" && r.resultado){ desenharBriefingCliente(r.resultado); status.textContent = ""; }
-    else if(r.status === "erro") status.textContent = "Não foi possível analisar: " + (r.erro || "tente atualizar");
-    else { status.textContent = "Transcrevendo áudios e analisando a conversa…";
-      clearTimeout(briefingTimer); briefingTimer = setTimeout(() => { briefingUltima = 0; atualizarBriefingCliente(); }, 5000); }
-  } catch(e){ if(seq === briefingSeq && st.jid === jid && window.__WA_ACCOUNT_ID === conta) status.textContent = "Não foi possível analisar: " + e.message; }
-  finally { briefingOcupado = false; if(st.jid && st.jid !== jid){ briefingUltima = 0; atualizarBriefingCliente(); } }
+    if(!atual())return;
+    const emAndamento=r.status==="processando";
+    if(r.status==="pronto"&&r.resultado){
+      desenharBriefingCliente(r.resultado);estadoAnalise("briefing","pronto");
+    }else if(emAndamento){
+      estadoAnalise("briefing","processando","Preparando o resumo e transcrevendo os áudios disponíveis.");
+      clearTimeout(briefingTimer);briefingTimer=setTimeout(()=>{briefingUltima=0;atualizarBriefingCliente();},5000);
+    }else estadoAnalise("briefing","erro",r.erro||"Tente atualizar o entendimento do cliente.");
+    botao.disabled=emAndamento;botao.textContent=emAndamento?"Analisando…":"Atualizar";
+  }catch(e){
+    if(atual()){estadoAnalise("briefing","erro","Não foi possível consultar o andamento. Tente atualizar.");
+      botao.disabled=false;botao.textContent="Atualizar";}
+  }finally{briefingOcupado=false;if(st.jid&&!atual()){briefingUltima=0;atualizarBriefingCliente();}}
 }
 let escopoSeq = 0, escopoTimer;
 async function consultarEscopoCliente(iniciar = false){
@@ -4708,8 +4743,8 @@ async function consultarEscopoCliente(iniciar = false){
   if(!jid) return;
   const seq = ++escopoSeq;
   clearTimeout(escopoTimer);
-  const status = $("#escopo-status"), corpo = $("#escopo-resultado"), botao = $("#escopo-executar");
-  if(iniciar){ botao.disabled = true; status.textContent = "Preparando a análise…"; }
+  const corpo=$("#escopo-resultado"), botao=$("#escopo-executar");
+  if(iniciar){botao.disabled=true;botao.textContent="Montando escopo…";estadoAnalise("escopo","processando","Preparando a análise da conversa.");}
   const atual = () => seq === escopoSeq && st.jid === jid && window.__WA_ACCOUNT_ID === conta;
   const url = "/api/ia/escopo-cliente";
   try {
@@ -4717,11 +4752,12 @@ async function consultarEscopoCliente(iniciar = false){
       await get(window.__waApiUrl(url+"?jid="+encodeURIComponent(jid), conta));
     if(!atual()) return;
     botao.disabled = r.status === "processando";
-    status.textContent = r.fase || r.erro || "";
+    botao.textContent = botao.disabled?"Montando escopo…":corpo.childElementCount?"Atualizar escopo completo":"Montar escopo completo";
     if(r.status === "processando"){
+      estadoAnalise("escopo","processando",r.fase||"Preparando o escopo da conversa.");
       escopoTimer = setTimeout(consultarEscopoCliente, 9000);
     } else if(r.status === "pronto" && r.resultado){
-      corpo.replaceChildren();
+      estadoAnalise("escopo","pronto");corpo.replaceChildren();
       const d = r.resultado, c = d.cobertura || {};
       botao.textContent = "Atualizar escopo completo";
       for(const [campo, titulo] of Object.entries({
@@ -4733,11 +4769,12 @@ async function consultarEscopoCliente(iniciar = false){
       nota.textContent = `Cobertura da análise · ${c.mensagens || 0}/${c.mensagens_total || 0} mensagens · ${c.audios || 0}/${c.audios_total || 0} áudios do cliente · ${c.videos || 0}/${c.videos_total || 0} vídeos · ${c.quadros || 0} quadros analisados · ${c.videos_com_fala || 0} vídeos com fala transcrita.`;
       if(c.partes_de_audio_ausentes) nota.textContent += ` ${c.partes_de_audio_ausentes} trecho(s) de fala sem transcrição.`;
       corpo.append(nota);
-    }
+    }else if(r.status==="erro")estadoAnalise("escopo","erro",r.erro||"Tente montar o escopo novamente.");
+    else estadoAnalise("escopo");
   } catch(e){
     if(atual()){
-      if(iniciar || botao.disabled) status.textContent = "Não foi possível consultar o escopo. Tente novamente.";
-      botao.disabled = false;
+      if(iniciar||botao.disabled)estadoAnalise("escopo","erro","Não foi possível consultar o escopo. Tente novamente.");
+      botao.disabled=false;botao.textContent=corpo.childElementCount?"Atualizar escopo completo":"Montar escopo completo";
     }
   }
 }
@@ -11735,9 +11772,11 @@ function avisarCRM(conta){
     botaoVoltar(mapaModal.querySelector('header'), 'mapas-voltar', fecharMapas);
     document.getElementById('aba-mapas').addEventListener('click', () => {
       const frame = mapaModal.querySelector('iframe');
-      if(!mapaModal.classList.contains('on')) mapaAntes = abaDeRetorno();
+      const reabrindo = !mapaModal.classList.contains('on');
+      if(reabrindo) mapaAntes = abaDeRetorno();
       mapaModal.classList.add('on'); mapaModal.setAttribute('aria-hidden', 'false');
       if(!frame.getAttribute('src')) frame.src = '/mapas-mentais';
+      else if(reabrindo) frame.contentWindow?.postMessage({tipo:'mark-mapas-inicio'},location.origin);
       selecionarSecaoPainel('aba-mapas');
     });
     const marketing=document.createElement('section');
