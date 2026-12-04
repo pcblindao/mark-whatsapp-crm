@@ -11169,26 +11169,50 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     const abaCobrancaContato = document.getElementById('aba-cobranca-contato');
     if(abaCobrancaContato){
       abaCobrancaContato.addEventListener('click', async () => {
-        if(!st.jid){ toast('Abra uma conversa primeiro para ver a cobrança.'); return; }
-        const jid = st.jid, chat = chatInfo(jid) || {};
+        if(!st.jid){ toast('Abra uma conversa primeiro para ver ou criar cobrança.'); return; }
+        const jid = st.jid, chat = chatInfo(jid) || {}, nome = (chat.nome || '').trim(), tel = jid.replace(/@.*/, '');
         abrirDlg2('Cobrança', '<p>Carregando cobranças…</p>', 'Fechar', fecharDlg2);
         try {
-          const d = await get('/api/crm');
+          const r = await fetch('/api/gestao/financeiro', {cache:'no-store', credentials:'same-origin'});
+          const d = await r.json();
+          if(!r.ok || d.success === false) throw Error(d.erro || 'Entre no Financeiro primeiro.');
           if(st.jid !== jid) return;
-          const c = (d.clientes || []).find(x => !x.arquivado && x.jid === jid);
           const corpo = document.querySelector('#dlg2-corpo');
-          if(!c){
-            corpo.innerHTML = '<p>Este contato ainda não está cadastrado no CRM.</p><button type="button" class="pill" id="cob-ir-fin">Abrir Financeiro</button>';
-            document.getElementById('cob-ir-fin').onclick = () => { fecharDlg2(); const af = document.getElementById('aba-financeiro'); if(af) af.click(); };
-            return;
-          }
-          const props = (d.propostas || []).filter(p => !p.arquivado && p.cliente_id === c.id);
-          corpo.innerHTML = '<h3>' + esc(c.nome) + '</h3>' +
-            (props.length ? props.map(p => '<p>' + esc(p.titulo || 'Proposta') + ' · ' + esc(p.status || '') + ' · ' + ((p.valor_centavos || 0) / 100).toLocaleString('pt-BR', {style:'currency', currency:'BRL'}) + '</p>').join('') : '<p>Nenhuma cobrança/proposta registrada.</p>') +
-            '<div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="pill" id="cob-ir-fin">Abrir Financeiro</button></div>';
+          const norm = s => (s || '').toLowerCase().trim();
+          const nNome = norm(nome);
+          const lista = (d.entries || []).filter(e => e.kind === 'receivable' && (
+            (nNome && norm(e.party).includes(nNome)) || (tel && norm(e.party).includes(tel)) || (nNome && norm(e.description).includes(nNome))
+          ));
+          const fmt = c => ((c || 0) / 100).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+          const htmlLista = lista.length
+            ? lista.map(e => '<div style="padding:8px 0;border-bottom:1px solid var(--borda)"><strong>' + esc(e.description || 'Cobrança') + '</strong><br><small>' + fmt(e.amount_cents) + ' · Venc: ' + esc(e.due_date || '—') + ' · ' + (e.status === 'open' ? 'Em aberto' : 'Quitado') + '</small></div>').join('')
+            : '<p>Nenhuma cobrança encontrada para este contato.</p>';
+          corpo.innerHTML = '<h3>' + esc(nome || tel) + '</h3>' + htmlLista +
+            '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button type="button" class="pill" id="cob-nova-btn">+ Nova cobrança</button><button type="button" class="pill" id="cob-ir-fin">Abrir Financeiro</button></div>' +
+            '<form id="cob-nova-form" hidden style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><label>Descrição<input id="cob-desc" required placeholder="Ex.: Mensalidade" style="width:100%"></label><label>Valor (R$)<input id="cob-val" type="number" step="0.01" min="0.01" required style="width:100%"></label><label>Vencimento<input id="cob-venc" type="date" required value="' + new Date().toISOString().slice(0,10) + '" style="width:100%"></label><button type="submit" class="pill" id="cob-salvar">Salvar cobrança</button><p id="cob-err" role="status"></p></form>';
           document.getElementById('cob-ir-fin').onclick = () => { fecharDlg2(); const af = document.getElementById('aba-financeiro'); if(af) af.click(); };
+          document.getElementById('cob-nova-btn').onclick = () => { const f = document.getElementById('cob-nova-form'); f.hidden = !f.hidden; };
+          document.getElementById('cob-nova-form').onsubmit = async ev => {
+            ev.preventDefault();
+            const btn = document.getElementById('cob-salvar'), errEl = document.getElementById('cob-err');
+            btn.disabled = true; errEl.textContent = '';
+            try {
+              const cents = Math.round(Number(document.getElementById('cob-val').value) * 100);
+              const res = await fetch('/api/gestao/financeiro', {
+                method: 'POST', credentials: 'same-origin',
+                headers: {'Content-Type':'application/json','X-Painel':'1'},
+                body: JSON.stringify({action:'entry', kind:'receivable', party: nome || tel, description: document.getElementById('cob-desc').value.trim(), amount_cents: cents, due_date: document.getElementById('cob-venc').value, installments: 1})
+              });
+              const out = await res.json();
+              if(!res.ok || out.success === false) throw Error(out.erro || 'Erro ao salvar cobrança.');
+              toast('Cobrança registrada!');
+              abaCobrancaContato.click();
+            } catch(ex) { errEl.textContent = ex.message; btn.disabled = false; }
+          };
         } catch(ex) {
-          document.querySelector('#dlg2-corpo').textContent = 'Erro ao carregar cobranças: ' + ex.message;
+          document.querySelector('#dlg2-corpo').innerHTML = '<p>' + esc(ex.message) + '</p><button type="button" class="pill" id="cob-ir-fin">Abrir Financeiro</button>';
+          const bf = document.getElementById('cob-ir-fin');
+          if(bf) bf.onclick = () => { fecharDlg2(); const af = document.getElementById('aba-financeiro'); if(af) af.click(); };
         }
       });
     }
