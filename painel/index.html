@@ -9357,7 +9357,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
   }
   function abrirOportunidade(d, jid, chat){
     const c = d.cliente, local = d.contato || {};
-    const cliente = {nome:c?.nome || local.nome || chat.nome || jid, telefone:c?.telefone || local.telefone || d.telefone,
+    const cliente = {nome:c?.nome || local.nome || chat.nome || jid, telefone:c?.telefone || local.telefone || chat.tel || "",
       email:c?.email || local.email || "", empresa:c?.empresa || local.empresa || "",
       origem:c ? c.origem : "WhatsApp", responsavel:c?.responsavel || ""};
     const cliCampos = nomesCampos(d, "clientes"), opCampos = nomesCampos(d, "oportunidades");

@@ -379,7 +379,12 @@ def instalar_crm(Handler,g):
   if not isinstance(jid,str) or not re.fullmatch(r'[0-9]{5,25}@(s\.whatsapp\.net|lid|g\.us)',jid):
    raise ValueError('Conversa inválida')
   resolver=g.get('jids_da_conversa')
-  return list(dict.fromkeys([jid,*(resolver(jid) if resolver else [])]))
+  jids=[jid,*(resolver(jid) if resolver else [])]
+  if jid.endswith('@lid') and g.get('carregar_nomes'):
+   _, lid2pn=g['carregar_nomes']()
+   telefone=str(lid2pn.get(jid.split('@')[0]) or '')
+   if re.fullmatch(r'[0-9]{5,25}',telefone):jids.append(telefone+'@s.whatsapp.net')
+  return list(dict.fromkeys(jids))
  def get(self):
   p=urlparse(self.path).path
   if p not in ('/crm','/api/crm','/api/crm/contatos','/api/contatos'):return anterior_get(self)
