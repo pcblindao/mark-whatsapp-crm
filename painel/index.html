@@ -2642,7 +2642,7 @@ function mostrarCabecalhoInfo(jid, nomeC, titulo, grupo = false){
   const av = $("#info-corpo .av.grande"), fotoMaior = new Image();
   const urlFoto = window.__waApiUrl("/api/avatar?full=1&jid=" + encodeURIComponent(jid));
   fotoMaior.alt = "Foto de " + nomeC;
-  fotoMaior.onload = () => { if(av.isConnected) av.replaceChildren(fotoMaior); };
+  fotoMaior.onload = () => { if(av.isConnected) av.replaceChildren(fotoMaior); const cab = $("#av-cab"); if(cab && cab.dataset.av === jid && !cab.querySelector("img")){ const im = fotoMaior.cloneNode(); cab.replaceChildren(im); } };
   fotoMaior.src = urlFoto;
   av.onclick = () => abrirFotoContato(jid, nomeC, av.querySelector("img")?.src);
   av.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); av.click(); } };
@@ -3902,6 +3902,12 @@ function cabecalho(c){
   setTxt($("#titulo"), c.nome);
   const ac = $("#av-cab"); if(ac.dataset.av !== st.jid){ ac.dataset.av = st.jid; ac.hidden = false; ac.innerHTML = c.tipo === "grupo" ? luc("users", 22) : esc(iniciais(c.nome)); }
   pedirFoto(st.jid); pintarFoto(st.jid);
+  if(!ac.querySelector("img") && /@(s\.whatsapp\.net|lid|g\.us)$/.test(st.jid || "")){
+    const im = new Image(), j = st.jid;
+    im.alt = "";
+    im.onload = () => { if(ac.dataset.av === j && !ac.querySelector("img")) ac.replaceChildren(im); };
+    im.src = window.__waApiUrl("/api/avatar?full=1&jid=" + encodeURIComponent(j));
+  }
   st.subPadrao = c.tipo === "grupo" ? "Grupo · " + c.total + " mensagens" : c.total + " mensagens"; st.tipoConv = c.tipo; subtitulo();
 }
 function temAntigas(){ const c = cacheConv.get(R.jid); return R.ini > 0 || (c && c.total > R.msgs.length); }
