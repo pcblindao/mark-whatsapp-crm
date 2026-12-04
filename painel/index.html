@@ -11191,13 +11191,17 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
             if(nVinc && p === nVinc) return true;
             return (nNome && (p.includes(nNome) || desc.includes(nNome))) || (tel && p.includes(tel));
           };
-          const lista = (d.entries || []).filter(match);
+          const lista = (d.entries || []).filter(match).sort((a,b) => String(a.due_date || '').localeCompare(String(b.due_date || '')));
           const recs = (d.recurrences || []).filter(match);
           const todasPartes = [...new Set([...(d.entries || []), ...(d.recurrences || [])].filter(e => e.kind === 'receivable' && e.party).map(e => e.party.trim()))].sort((a,b) => a.localeCompare(b));
           const fmt = c => ((c || 0) / 100).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
-          const htmlRecs = recs.length ? '<h4 style="margin:10px 0 4px">Recorrências</h4>' + recs.map(rc => '<div style="padding:6px 0;border-bottom:1px solid var(--borda)"><strong>' + esc(rc.description || 'Recorrência') + '</strong><br><small>' + fmt(rc.amount_cents) + ' · Próx: ' + esc(rc.next_due_date || '—') + ' · ' + esc(rc.party || '') + '</small></div>').join('') : '';
+          const fmtData = dt => (dt && /^\d{4}-\d{2}-\d{2}/.test(dt)) ? dt.slice(8,10) + '/' + dt.slice(5,7) + '/' + dt.slice(0,4) : (dt || '—');
+          const htmlRecs = (!lista.length && recs.length) ? '<h4 style="margin:10px 0 4px">Recorrência ativa</h4>' + recs.map(rc => '<div style="padding:6px 0;border-bottom:1px solid var(--borda)"><strong>' + esc(rc.description || 'Recorrência') + '</strong><br><small>' + fmt(rc.amount_cents) + ' · Próx: ' + fmtData(rc.next_due_date) + '</small></div>').join('') : '';
+          const abertas = lista.filter(e => e.status === 'open'), pagas = lista.filter(e => e.status !== 'open');
+          const renderItem = e => '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--borda)"><div><strong>' + esc(e.description || 'Cobrança') + '</strong><br><small>' + fmt(e.amount_cents) + ' · Vence em <b>' + fmtData(e.due_date) + '</b> · ' + (e.status === 'open' ? 'Em aberto' : 'Quitado') + '</small></div>' + (e.status === 'open' ? '<button type="button" class="pill cob-baixa" data-eid="' + esc(e.id) + '" data-val="' + ((e.amount_cents || 0) - (e.settled_cents || 0)) + '">Dar baixa</button>' : '') + '</div>';
           const htmlLista = lista.length
-            ? lista.map(e => '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--borda)"><div><strong>' + esc(e.description || 'Cobrança') + '</strong><br><small>' + fmt(e.amount_cents) + ' · Venc: ' + esc(e.due_date || '—') + ' · ' + (e.status === 'open' ? 'Em aberto' : 'Quitado') + (e.party ? ' · ' + esc(e.party) : '') + '</small></div>' + (e.status === 'open' ? '<button type="button" class="pill cob-baixa" data-eid="' + esc(e.id) + '" data-val="' + ((e.amount_cents || 0) - (e.settled_cents || 0)) + '">Dar baixa</button>' : '') + '</div>').join('')
+            ? (abertas.length ? '<h4 style="margin:10px 0 4px">Em aberto (' + abertas.length + ')</h4>' + abertas.map(renderItem).join('') : '') +
+              (pagas.length ? '<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--sub);font-size:13px">Quitadas (' + pagas.length + ')</summary>' + pagas.map(renderItem).join('') + '</details>' : '')
             : (!recs.length ? '<p>Nenhuma cobrança encontrada para este contato.</p>' : '');
           const optsVinc = todasPartes.map(p => '<option value="' + esc(p) + '"' + (p === vinculado ? ' selected' : '') + '>' + esc(p) + '</option>').join('');
           const contasAtivas = (d.accounts || []).filter(a => a.enabled);
@@ -11210,7 +11214,14 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
           corpo.querySelectorAll('.cob-baixa').forEach(btn => {
             btn.onclick = async () => {
               const eid = Number(btn.dataset.eid), valCents = Number(btn.dataset.val);
-              if(!confirm('Confirmar recebimento de ' + fmt(valCents) + ' via Pix?')) return;
+              if(btn.dataset.conf !== '1'){
+                btn.dataset.conf = '1';
+                btn.textContent = 'Confirmar ' + fmt(valCents) + '?';
+                btn.style.background = 'var(--verde)';
+                btn.style.color = '#fff';
+                btn.style.borderColor = 'var(--verde)';
+                return;
+              }
               btn.disabled = true; btn.textContent = 'Salvando…';
               try {
                 const contaEl = document.getElementById('cob-conta');
@@ -11224,7 +11235,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
                 if(!res.ok || out.success === false) throw Error(out.erro || 'Erro ao dar baixa.');
                 toast('Baixa registrada!');
                 abaCobrancaContato.click();
-              } catch(ex) { toast(ex.message); btn.disabled = false; btn.textContent = 'Dar baixa'; }
+              } catch(ex) { toast(ex.message); btn.disabled = false; btn.dataset.conf = ''; btn.textContent = 'Dar baixa'; btn.removeAttribute('style'); }
             };
           });
           document.getElementById('cob-vinc-btn').onclick = () => {
