@@ -12000,7 +12000,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}
   const lsS = (k, v) => { try { localStorage.setItem("fx." + k, JSON.stringify(v)); } catch(e){} };
   function htmlWs(){ const ed = pode(), n = (FX.d.fluxos || []).length;
     return `<div class="fx-ws"><header class="fx-ws-cab">
-        <button type="button" class="fx-ws-sair" data-fx="sair" title="Voltar para as Configurações">${luc("arrow-left", 20)}<span class="fx-sr">Configurações</span></button>
+        <button type="button" class="fx-ws-sair" data-fx="sair" hidden title="Voltar para as Configurações">${luc("arrow-left", 20)}<span class="fx-sr">Configurações</span></button>
         <div class="fx-ws-tit"><h3>Automações</h3><p>Quando algo acontece, o painel faz por você. Nada vai ao cliente sem você aprovar.</p></div>
         <div class="fx-ws-bts">${ed ? `<button type="button" class="pill" data-fx="ir-modelos">${luc("sparkles", 16)}<span class="fx-rot">Modelos</span></button><button type="button" class="pill fx-prim" data-fx="novo">${luc("plus", 16)}Novo fluxo</button>` : ""}</div></header>
       <nav class="fx-abas" role="tablist" aria-label="Partes das automações">${ABAS.map(([k, t]) => `<button type="button" role="tab" data-aba="${k}" aria-selected="${FX.view === k}"${FX.view === k ? "" : ' tabindex="-1"'}>${t}${k === "lista" ? `<small>${n}</small>` : ""}</button>`).join("")}</nav>
