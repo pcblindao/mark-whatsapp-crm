@@ -5794,7 +5794,7 @@ class Handler(BaseHTTPRequestHandler):
         for k, v in (("Cache-Control", "no-store"),
                      ("X-Content-Type-Options", "nosniff"),
                      ("Referrer-Policy", "no-referrer"),
-                     ("X-Frame-Options", "DENY"),
+                     ("X-Frame-Options", "SAMEORIGIN"),
                      ("Permissions-Policy", POLITICA_PERMISSOES),
                      ("Content-Security-Policy", CSP_API)):
             cab.setdefault(k, v)  # quem chamou manda mais que o padrão
@@ -5875,7 +5875,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("X-Accel-Buffering", "no")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
         if code == 206:
             self.send_header("Content-Range", f"bytes {ini}-{fim}/{tam}")
         if mt == "document":
