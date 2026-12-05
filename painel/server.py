@@ -4418,6 +4418,11 @@ def enviar_mensagem(dados):
                 documento_grande = tamanho
         else:
             corpo.update(metadados_midia(path))
+            if path.endswith(FIG_ENVIO_SOM):
+                caminho_som = caminho_upload(path[:-5] + ".ogg")
+                if not caminho_som:
+                    raise ErroEnvio("o áudio desta figurinha não está disponível", 404)
+                corpo["seconds"] = metadados_midia(caminho_som).get("seconds", 1)
         nome_orig = os.path.basename(str(dados.get("nome") or ""))
         # nome original só quando a extensão bate (voz gravada em .webm vira .ogg; figurinha vira .sticker.webp)
         if nome_orig and (documento or not path.lower().endswith(".sticker.webp")) \
@@ -6750,8 +6755,9 @@ FIG_MAX_PIXELS = 40_000_000             # contra imagem-bomba
 FIG_LIXEIRA_DIAS = 7
 FIG_MAX_ITENS = 2000
 _fig_lock = threading.RLock()
-_fig_ponte = {"t": 0.0, "ok": False}
+_fig_ponte = {"t": 0.0, "recursos": {}}
 _FIG_HASH = re.compile(r"[0-9a-f]{40}")
+FIG_ENVIO_SOM = ".com-som.sticker.webp"
 
 
 def _fig_hash_ok(h):
@@ -6826,19 +6832,23 @@ def fig_webp_info(b):
     return anim, w, h
 
 
-def fig_ponte_animada():
-    """A ponte atualizada responde /api/recursos com sticker_animado=true (ela marca IsAnimated no envio)."""
+def fig_recursos_ponte():
     agora = time.time()
-    if agora - _fig_ponte["t"] < (300 if _fig_ponte["ok"] else 60):
-        return _fig_ponte["ok"]
-    ok = False
+    if agora - _fig_ponte["t"] < (300 if _fig_ponte["recursos"] else 30):
+        return _fig_ponte["recursos"]
+    recursos = {}
     try:
         with urllib.request.urlopen(PONTE + "/api/recursos", timeout=2) as r:
-            ok = bool(json.load(r).get("sticker_animado"))
+            resposta = json.load(r)
+            recursos = {k: resposta.get(k) is True for k in ("sticker_animado", "sticker_sonoro")}
     except Exception:
-        ok = False
-    _fig_ponte.update(t=agora, ok=ok)
-    return ok
+        pass
+    _fig_ponte.update(t=agora, recursos=recursos)
+    return recursos
+
+
+def fig_ponte_animada():
+    return fig_recursos_ponte().get("sticker_animado", False)
 
 
 def _fig_info_msg(jid, mid):
@@ -6861,7 +6871,7 @@ def _fig_info_msg(jid, mid):
 
 def _fig_publico(x):
     return {k: x.get(k) for k in ("hash", "arquivo", "animada", "largura", "altura", "origem", "salva_em",
-                                  "usos", "ultimo_uso", "favorita", "nome", "removida_em")}
+                                  "usos", "ultimo_uso", "favorita", "nome", "removida_em", "com_som")}
 
 
 def _fig_nome(v):
@@ -6870,15 +6880,15 @@ def _fig_nome(v):
     return re.sub(r"\s+", " ", v)[:60]
 
 
-def _fig_guardar(dados_webp, origem):
-    """Guarda o WebP na coleção (dedupe por sha1). Retorna (item, ja_existia)."""
+def _fig_guardar(dados_webp, origem, audio=None):
+    """Guarda a figurinha na coleção. A identidade sonora inclui a imagem e o áudio."""
     if _fig_formato(dados_webp) != "webp":
         raise ErroEnvio("a figurinha precisa ser WebP")
     anim, w, h = fig_webp_info(dados_webp)
     limite = FIG_MAX_ANIMADA if anim else FIG_MAX_ESTATICA
     if len(dados_webp) > limite:
         raise ErroEnvio("figurinha grande demais (%d KB; máx. %d KB)" % (len(dados_webp) // 1024, limite // 1024), 413)
-    hx = hashlib.sha1(dados_webp).hexdigest()
+    hx = hashlib.sha1(dados_webp + (audio or b"")).hexdigest()
     with _fig_lock:
         d = _fig_indice()
         for x in d["itens"]:
@@ -6893,6 +6903,11 @@ def _fig_guardar(dados_webp, origem):
         with open(tmp, "wb") as f:
             f.write(dados_webp)
         os.replace(tmp, os.path.join(FIG_DIR, arq))
+        if audio:
+            caminho = os.path.join(FIG_DIR, hx + ".ogg")
+            with open(caminho + ".tmp", "wb") as f:
+                f.write(audio)
+            os.replace(caminho + ".tmp", caminho)
         try:
             os.remove(os.path.join(FIG_DIR, "lixeira", arq))
         except OSError:
@@ -6905,6 +6920,8 @@ def _fig_guardar(dados_webp, origem):
         else:
             item = {"hash": hx, "arquivo": arq, "animada": anim, "largura": w, "altura": h, "origem": origem,
                     "salva_em": agora, "usos": 0, "ultimo_uso": "", "favorita": False}
+        if audio:
+            item["com_som"] = True
         d["itens"].append(item)
         _fig_gravar(d)
         return item, False
@@ -6946,6 +6963,11 @@ def _fig_lixeira_limpar(d):
                 os.remove(os.path.join(FIG_DIR, "lixeira", x["hash"] + ".webp"))
             except OSError:
                 pass
+            if x.get("com_som"):
+                try:
+                    os.remove(os.path.join(FIG_DIR, x["hash"] + ".ogg"))
+                except OSError:
+                    pass
         else:
             fica.append(x)
     d["lixeira"] = fica
@@ -6992,9 +7014,18 @@ def fig_preparar(dados):
         if not os.path.isfile(origem):
             raise ErroEnvio("arquivo da figurinha sumiu", 404)
         os.makedirs(UPLOADS, exist_ok=True)
-        destino = os.path.join(UPLOADS, nome_seguro("figurinha.sticker.webp", ".webp"))
+        sonora = item.get("com_som")
+        destino = os.path.join(UPLOADS, nome_seguro("figurinha" + (FIG_ENVIO_SOM if sonora else ".sticker.webp"), ".webp"))
         aviso = ""
-        if item.get("animada") and not fig_ponte_animada():
+        if sonora:
+            if not fig_recursos_ponte().get("sticker_sonoro"):
+                raise ErroEnvio("a conexão deste canal ainda não envia figurinhas com som", 503)
+            caminho_som = os.path.join(FIG_DIR, h + ".ogg")
+            if not os.path.isfile(caminho_som):
+                raise ErroEnvio("o áudio desta figurinha não está disponível", 404)
+            _fig_shutil.copyfile(caminho_som, destino[:-5] + ".ogg")
+            _fig_shutil.copyfile(origem, destino)
+        elif item.get("animada") and not fig_ponte_animada():
             try:
                 _fig_primeiro_quadro(origem, destino)
                 aviso = "A ponte ainda não envia figurinha animada: foi só o 1º quadro (parada)."
@@ -7078,6 +7109,41 @@ FIG_VIDEO_MAX_S = 8.0                   # trecho máximo (o WhatsApp recomenda a
 FIG_VIDEO_FPS = 15
 FIG_ALVO_ANIMADA = 500 * 1024           # limite do WhatsApp para figurinha animada
 _fig_pesado = threading.Semaphore(1)    # 1 conversão de vídeo por vez (a VPS tem 1 processador)
+
+
+def _fig_audio_video(fonte, inicio, duracao):
+    import subprocess
+    ffmpeg = _fig_shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise ErroEnvio("o conversor de áudio está indisponível", 503)
+    try:
+        convertido = subprocess.run(
+            [ffmpeg, "-nostdin", "-v", "error", "-i", "pipe:0", "-ss", str(inicio), "-t", str(duracao),
+             "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "48000", "-c:a", "libopus",
+             "-b:a", "32k", "-vbr", "off", "-f", "ogg", "pipe:1"],
+            input=fonte, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        raise ErroEnvio("não foi possível converter o som da figurinha", 503)
+    audio = convertido.stdout
+    if convertido.returncode or not audio.startswith(b"OggS") or audio.count(b"OggS") < 3:
+        raise ErroEnvio("o trecho escolhido não tem áudio aproveitável")
+    if len(audio) > 60 * 1024:
+        raise ErroEnvio("o áudio da figurinha ficou grande demais", 413)
+    return audio
+
+
+def _fig_audio_guardado(h, lixeira=False):
+    h = _fig_hash_ok(h)
+    with _fig_lock:
+        d = _fig_indice()
+        itens = d["lixeira" if lixeira else "itens"]
+        if not any(x["hash"] == h and x.get("com_som") for x in itens):
+            return None
+        try:
+            with open(os.path.join(FIG_DIR, h + ".ogg"), "rb") as f:
+                return f.read()
+        except FileNotFoundError:
+            return None
 
 
 def _fig_animada_ate(quadros, tempos, alvo=FIG_ALVO_ANIMADA):
@@ -7327,6 +7393,11 @@ def fig_compor(corpo):
         raise ErroEnvio("o editor só manda para cá vídeo, GIF ou WebP animado")
     if fmt != "video" and len(fonte) > FIG_MAX_ENTRADA:
         raise ErroEnvio("imagem maior que 10 MB", 413)
+    audio = None
+    if cfg.get("som_origem") and fmt == "webp":
+        audio = _fig_audio_guardado(cfg["som_origem"])
+        if not audio:
+            raise ErroEnvio("o áudio da figurinha original não está disponível", 404)
     mascara = _fig_camada(partes.get("mascara"))
     sob, sobre = _fig_camada(partes.get("sob")), _fig_camada(partes.get("sobre"))
     alfa_mascara = mascara.getchannel("A") if mascara is not None else None
@@ -7387,6 +7458,8 @@ def fig_compor(corpo):
             duracao = _fig_num(tr.get("duracao"), 0.3, FIG_VIDEO_MAX_S, 6)
             quadros = _fig_quadros_video(fonte, inicio, duracao, compor)
             tempos = [round(1000 / FIG_VIDEO_FPS)] * len(quadros)
+            if cfg.get("com_som") is True:
+                audio = _fig_audio_video(fonte, inicio, min(duracao, sum(tempos) / 1000))
         else:
             try:
                 im = Image.open(io.BytesIO(fonte))
@@ -7407,7 +7480,7 @@ def fig_compor(corpo):
         _fig_pesado.release()
     nome_orig = os.path.basename(str(cfg.get("nome") or ""))[:80]
     item, ja = _fig_guardar(b, {"jid": "", "id": "", "nome_conversa": "Criada no painel",
-                                "data": time.strftime("%Y-%m-%dT%H:%M:%S"), "arquivo_original": nome_orig})
+                                "data": time.strftime("%Y-%m-%dT%H:%M:%S"), "arquivo_original": nome_orig}, audio=audio)
     rotulo = _fig_nome(cfg.get("rotulo"))
     if rotulo and not item.get("nome"):
         item = fig_renomear({"h": item["hash"], "nome": rotulo})["item"]
@@ -7458,7 +7531,7 @@ _fig_post0 = Handler.do_POST
 def _fig_do_GET(self):
     u = urlparse(self.path)
     m_fundo = re.fullmatch(r"/fundo/([a-z0-9.\-]{1,40})", u.path)
-    if u.path not in ("/api/figurinhas", "/api/figurinhas/arquivo", "/api/figurinhas/lixeira") and not m_fundo:
+    if u.path not in ("/api/figurinhas", "/api/figurinhas/arquivo", "/api/figurinhas/lixeira", "/api/figurinhas/audio") and not m_fundo:
         return _fig_get0(self)
     if not self.portaria(post=False):
         return
@@ -7470,11 +7543,15 @@ def _fig_do_GET(self):
         if u.path == "/api/figurinhas/lixeira":
             return self.json(fig_lixeira())
         qa = parse_qs(u.query)
-        b = fig_arquivo(qa.get("h", [""])[0], lixeira=qa.get("lixeira", [""])[0] == "1")
+        h = qa.get("h", [""])[0]
+        lixeira = qa.get("lixeira", [""])[0] == "1"
+        audio = u.path == "/api/figurinhas/audio"
+        b = _fig_audio_guardado(h, lixeira) if audio else fig_arquivo(h, lixeira)
         if b is None:
             return self.enviar(404, "figurinha não encontrada", "text/plain; charset=utf-8")
         # o nome é o hash do conteúdo: o arquivo nunca muda, então pode ficar no cache para sempre
-        return self.enviar(200, b, "image/webp", {"Cache-Control": "private, max-age=31536000, immutable"})
+        return self.enviar(200, b, "audio/ogg" if audio else "image/webp",
+                           {"Cache-Control": "no-store" if audio else "private, max-age=31536000, immutable"})
     except ErroEnvio as e:
         self.json({"success": False, "erro": str(e)}, e.code)
     except Exception as e:

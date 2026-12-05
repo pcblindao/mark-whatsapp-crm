@@ -213,7 +213,8 @@ body:has(#fge) #toasts{z-index:70!important}
     if(f.size > (video ? MAX_VID : MAX_IMG)){ E.opc.toast(video ? "Vídeo maior que 64 MB" : "Imagem maior que 10 MB", "erro"); return; }
     avisar("Abrindo…");
     try {
-      const anim = !video && await temAnimacao(f);
+      const somOrigem = f === E.opc.arquivoComSom ? E.opc.somOrigem : "";
+      const anim = !video && (somOrigem || await temAnimacao(f));
       let fonte;
       if(video){
         url = URL.createObjectURL(f); const v = document.createElement("video");
@@ -227,7 +228,7 @@ body:has(#fge) #toasts{z-index:70!important}
       } else if(anim){
         url = URL.createObjectURL(f); const im = new Image();
         await new Promise((ok, erro) => { im.onload = ok; im.onerror = () => erro(new Error("imagem")); im.src = url; });
-        fonte = {tipo: "anim", el: im, url, w: im.naturalWidth, h: im.naturalHeight, arquivo: f};
+        fonte = {tipo: "anim", el: im, url, w: im.naturalWidth, h: im.naturalHeight, arquivo: f, somOrigem};
       } else {
         const bmp = await createImageBitmap(f, {imageOrientation: "from-image"});
         const k = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));   // imagem parada: até 1024 px (a figurinha é 512)
@@ -244,7 +245,7 @@ body:has(#fge) #toasts{z-index:70!important}
       E.mascara = null;
       if(fonte.tipo === "img"){ E.mascara = tela(fonte.w, fonte.h); const g = E.mascara.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, fonte.w, fonte.h); }
       E.base = {x: L / 2, y: L / 2, escala: L / Math.max(fonte.w, fonte.h), rot: 0, fh: false, fv: false, };
-      E.trecho = {ini: 0, dur: Math.min(captura ? VID_MAX : 6, Math.max(0.5, fonte.dur || 6))};
+      E.trecho = {ini: 0, dur: Math.min(captura ? VID_MAX : 6, Math.max(0.5, fonte.dur || 6)), comSom: !!captura?.som};
       if(fonte.tipo === "video"){ fonte.el.currentTime = 0; fonte.el.play().catch(() => {}); }
       $e(".fge-solte").hidden = true; $e(".fge-salvar").disabled = false;
       if(captura){ E.aba = "trecho"; E.mudou = true; }
@@ -413,7 +414,7 @@ body:has(#fge) #toasts{z-index:70!important}
     if(g.fase === "configurar"){
       conteudo = `<label><input type="checkbox" data-som-pc ${g.som ? "checked" : ""}>Gravar som do PC</label>
         <p class="fge-dica">Para incluir som, ative o áudio ao escolher a tela ou aba no navegador. O vídeo usa a imagem da webcam.</p>
-        <p class="fge-dica">A figurinha é muda. O som fica no vídeo que você pode baixar.</p>
+        <p class="fge-dica">O trecho de áudio será anexado à figurinha do WhatsApp.</p>
         ${g.erro ? `<p class="fge-grava-erro" role="alert">${escH(g.erro)}</p>` : ""}
         <div class="fge-linha"><button type="button" class="fge-bt on" data-a="gravar">Iniciar gravação</button>${cancelar}</div>`;
     } else if(g.fase === "gravando"){
@@ -421,7 +422,7 @@ body:has(#fge) #toasts{z-index:70!important}
         <div class="fge-linha"><progress class="fge-grava-tempo" max="${VID_MAX}" value="0" aria-label="Tempo de gravação"></progress><span>até ${VID_MAX} s</span></div>
         <div class="fge-linha"><button type="button" class="fge-bt on" data-a="parar-gravacao">Parar gravação</button>${cancelar}</div>`;
     } else if(g.fase === "previa"){
-      conteudo = `<p class="fge-dica" role="status">Gravação pronta. Use o vídeo para criar uma figurinha animada.</p>
+      conteudo = `<p class="fge-dica" role="status">Gravação pronta. ${g.som ? "A figurinha vai incluir o som gravado." : "Use o vídeo para criar uma figurinha animada."}</p>
         <div class="fge-linha"><button type="button" class="fge-bt on" data-a="usar-gravacao">Usar na figurinha</button>${cancelar}</div>
         <a href="${escH(g.url)}" download="${escH(g.arquivo.name)}">Baixar vídeo${g.som ? " com som" : ""}</a>`;
     } else {
@@ -698,10 +699,20 @@ body:has(#fge) #toasts{z-index:70!important}
   const cores = (alvo, atual) => `<div class="fge-cores">${CORES.map(c => `<button type="button" class="fge-cor${c.toLowerCase() === String(atual).toLowerCase() ? " on" : ""}" style="background:${c}" data-cor="${alvo}" data-v="${c}" aria-label="Cor ${c}"></button>`).join("")}<input type="color" data-cor-livre="${alvo}" value="${/^#[0-9a-f]{6}$/i.test(atual) ? atual : "#ffffff"}" aria-label="Outra cor"></div>`;
   const pct = v => Math.round(v * 100) + "%";
 
+  function rotuloSalvar(){
+    const salvar = $e(".fge-salvar");
+    const texto = E.trecho.comSom || E.fonte?.somOrigem ? "Salvar figurinha com som" : "Salvar figurinha";
+    if(salvar.textContent !== texto) salvar.innerHTML = ic(I.check, 16) + texto;
+  }
+
   function painel(soValores){
     const p = $e(".fge-painel"); if(!p || !E) return;
     const gravacao = E.gravacao;
-    $e(".fge-salvar").disabled = !E.fonte || !!gravacao;
+    const salvar = $e(".fge-salvar");
+    if(!E.ocupado){
+      salvar.disabled = !E.fonte || !!gravacao;
+      rotuloSalvar();
+    }
     $e(".fge-abas").inert = !!gravacao;
     $e(".fge-previa").inert = !!gravacao;
     $e(".fge-solte").hidden = !!E.fonte || !!gravacao;
@@ -780,6 +791,7 @@ body:has(#fge) #toasts{z-index:70!important}
       h = `<p class="fge-dica">Escolha o pedaço do vídeo (até ${VID_MAX} s). A prévia toca só esse trecho.</p>
       ${faixa("ini", "Começa em", 0, maxIni.toFixed(1), 0.1, E.trecho.ini, seg(E.trecho.ini))}
       ${faixa("dur", "Duração", 0.5, Math.max(0.5, Math.min(VID_MAX, dur - E.trecho.ini)).toFixed(1), 0.1, E.trecho.dur, seg(E.trecho.dur))}
+      <label class="fge-linha"><input type="checkbox" data-incluir-som ${E.trecho.comSom ? "checked" : ""}>Incluir o som deste trecho</label>
       <div class="fge-linha"><button type="button" class="fge-bt" data-a="tocar">${E.fonte.el.paused ? ic(I.play, 16) + "Tocar" : ic(I.pause, 16) + "Pausar"}</button><span class="fge-dica" id="fge-tempo"></span></div>`;
     }
     p.innerHTML = h;
@@ -806,6 +818,11 @@ body:has(#fge) #toasts{z-index:70!important}
   function ligarPainel(p){
     p.addEventListener("change", ev => {
       if(ev.target.matches("[data-som-pc]") && E?.gravacao?.fase === "configurar") E.gravacao.som = ev.target.checked;
+      if(ev.target.matches("[data-incluir-som]") && E?.fonte?.tipo === "video"){
+        antes("som" + Date.now());
+        E.trecho.comSom = ev.target.checked;
+        rotuloSalvar();
+      }
     });
     p.addEventListener("click", ev => {
       const b = ev.target.closest("button"); if(!b || b.disabled || !E) return;
@@ -895,6 +912,7 @@ body:has(#fge) #toasts{z-index:70!important}
         const base = camadaBase(), sob = camadaSob(base); if(sob) partes.push(["sob", await paraPng(sob)]);
         if(E.camadas.length || E.desVer){ partes.push(["sobre", await paraPng(camadaSobre())]); }
         const cfg = {w: E.fonte.w, h: E.fonte.h, base: E.base, ajustes: E.ajustes, trecho: E.fonte.tipo === "video" ? {inicio: E.trecho.ini, duracao: E.trecho.dur} : null,
+          com_som: !!E.trecho.comSom, som_origem: E.fonte.somOrigem || "",
           nome: arqNome, rotulo: nome, partes: partes.map(([n, b]) => ({nome: n, tam: b.size}))};
         const j = new TextEncoder().encode(JSON.stringify(cfg)), cab = new Uint8Array(8);
         cab.set([70, 71, 67, 49]); new DataView(cab.buffer).setUint32(4, j.length);

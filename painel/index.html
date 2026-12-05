@@ -6728,9 +6728,10 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
     return lista.slice().sort(FG.modo === "recentes" ? (a, b) => ult(b).localeCompare(ult(a))
       : (a, b) => (b.usos || 0) - (a.usos || 0) || ult(b).localeCompare(ult(a))); }
   function htmlItem(x){ const orig = x.origem && x.origem.nome_conversa ? " · de " + x.origem.nome_conversa : "";
-    return `<button type="button" class="fg-it" data-h="${x.hash}" title="Enviar figurinha${esc(orig)}${x.animada ? " (animada)" : ""}" aria-label="Enviar figurinha${x.animada ? " animada" : ""}">
+    const tipo = x.com_som ? " com som" : x.animada ? " animada" : "";
+    return `<button type="button" class="fg-it" data-h="${x.hash}" title="Enviar figurinha${tipo}${esc(orig)}" aria-label="Enviar figurinha${tipo}">
       <img src="${urlFig(x.hash)}" alt="" loading="lazy" decoding="async" width="72" height="72">
-      ${x.favorita ? `<span class="fg-selo fav">${lucCheio("star", 13)}</span>` : ""}${x.animada ? `<span class="fg-selo" title="Animada">${lucCheio("play", 9)}</span>` : ""}</button>`; }
+      ${x.favorita ? `<span class="fg-selo fav">${lucCheio("star", 13)}</span>` : ""}${x.com_som ? `<span class="fg-selo" title="Com som">${luc("volume-2", 11)}</span>` : x.animada ? `<span class="fg-selo" title="Animada">${lucCheio("play", 9)}</span>` : ""}</button>`; }
   function htmlPainel(){
     const barra = `<div class="fg-barra"><div class="fg-seg" role="group" aria-label="Ordem">
         <button type="button" data-fg-modo="usadas" class="${FG.modo === "usadas" ? "on" : ""}" aria-pressed="${FG.modo === "usadas"}">Mais usadas</button>
@@ -6797,10 +6798,19 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
 
   // ---------- 3) botão direito / toque longo na figurinha salva: Favoritar, Remover (com desfazer) ----------
   const fm = document.createElement("div"); fm.id = "fg-menu"; fm.setAttribute("role", "menu"); document.body.appendChild(fm);
+  let previaSom = null;
+  function ouvirFigurinha(h){
+    if(previaSom) previaSom.pause();
+    const audio = previaSom = new Audio("/api/figurinhas/audio?h=" + h);
+    audio.play().catch(() => {
+      if(previaSom === audio) toast("Não foi possível reproduzir o som da figurinha", "erro");
+    });
+  }
   let fmAlvo = null, fmToqueAte = 0;   // fmToqueAte: o clique "fantasma" ao soltar o dedo não fecha o menu recém-aberto
   function fecharFgMenu(){ fm.classList.remove("on"); fmAlvo = null; }
   function abrirFgMenu(h, x, y){ const it = porHash(h); if(!it) return; fmAlvo = h;
     fm.innerHTML = `<button type="button" role="menuitem" data-fm="enviar">${luc("send-horizontal", 18)}Enviar</button>
+      ${it.com_som ? `<button type="button" role="menuitem" data-fm="ouvir">${luc("volume-2", 18)}Ouvir som</button>` : ""}
       <button type="button" role="menuitem" data-fm="fav">${it.favorita ? luc("star-off", 18) + "Desfavoritar" : luc("star", 18) + "Favoritar"}</button>
       <button type="button" role="menuitem" class="perigo" data-fm="remover">${luc("trash-2", 18)}Remover</button>`;
     fm.classList.add("on");
@@ -6824,6 +6834,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
   fm.addEventListener("click", async e => { e.stopPropagation(); const b = e.target.closest("[data-fm]"); if(!b || !fmAlvo) return;
     const h = fmAlvo, it = porHash(h); fecharFgMenu(); if(!it) return;
     if(b.dataset.fm === "enviar") return enviarFig(h);
+    if(b.dataset.fm === "ouvir") return ouvirFigurinha(h);
     if(b.dataset.fm === "fav"){ const sim = !it.favorita;
       try { await post("/api/figurinhas", {acao: "favoritar", h, sim}); it.favorita = sim; redesenhar();
         toast(sim ? "Figurinha favoritada" : "Removida das favoritas", "ok"); }
@@ -6946,7 +6957,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
   function carregarEditor(){
     if(window.FGEDITOR) return Promise.resolve(window.FGEDITOR);
     if(editorProm) return editorProm;
-    editorProm = new Promise((ok, erro) => { const s = document.createElement("script"); s.src = "/fundo/editor.js?v=3";
+    editorProm = new Promise((ok, erro) => { const s = document.createElement("script"); s.src = "/fundo/editor.js?v=4";
       s.onload = () => window.FGEDITOR ? ok(window.FGEDITOR) : erro(new Error("editor não carregou"));
       s.onerror = () => { editorProm = null; erro(new Error("não foi possível abrir o editor")); }; document.head.appendChild(s); });
     return editorProm; }
@@ -6955,9 +6966,10 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
     let ed; try { ed = await carregarEditor(); } catch(err){ return abrirCriarSimples(arquivo, opc); }
     if($("#dlg2").classList.contains("on")) fecharDlg2();
     ed.abrir(arquivo || null, {toast, exigeLogin, nome: opc.nome || "", podeEnviar: !!st.jid && opc.enviar !== false, aoCancelar: opc.depois || null,
+      somOrigem: opc.somOrigem || "", arquivoComSom: opc.somOrigem ? arquivo : null,
       aoSalvar: (j, enviar) => {
         if(FG.itens && !porHash(j.item.hash)) FG.itens.unshift(j.item);
-        toast(j.ja_existia ? "Essa figurinha já estava salva" : "Figurinha criada e salva", "ok");
+        toast(j.ja_existia ? "Essa figurinha já estava salva" : j.item.com_som ? "Figurinha com som salva" : "Figurinha criada e salva", "ok");
         if(enviar && st.jid) (FG.itens ? Promise.resolve() : carregar(true)).then(() => enviarFig(j.item.hash)).catch(() => {});
         redesenhar(); if(opc.depois) setTimeout(opc.depois, 0); } });
   }
@@ -7073,6 +7085,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
     const acoes = lixo
       ? `<button type="button" data-g="restaurar" title="Restaurar">${luc("rotate-ccw", 16)}</button>`
       : `${st.jid ? `<button type="button" data-g="enviar" title="Enviar na conversa aberta">${luc("send-horizontal", 16)}</button>` : ""}
+         ${x.com_som ? `<button type="button" data-g="ouvir" title="Ouvir som" aria-label="Ouvir som">${luc("volume-2", 16)}</button>` : ""}
          <button type="button" data-g="fav" title="${x.favorita ? "Desfavoritar" : "Favoritar"}" class="${x.favorita ? "on" : ""}">${x.favorita ? lucCheio("star", 16) : luc("star", 16)}</button>
          <button type="button" data-g="renomear" title="Renomear" style="font-weight:700;font-size:13px">Aa</button>
          <button type="button" data-g="editar" title="Editar no editor (texto, emoji, fundo, cores...): salva como nova">${luc("pencil", 16)}</button>
@@ -7080,7 +7093,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
          <button type="button" data-g="remover" title="Remover" class="perigo">${luc("trash-2", 16)}</button>`;
     return `<div class="fgg-it${ger.sel.has(x.hash) ? " sel" : ""}" data-h="${x.hash}">
       ${lixo ? "" : `<label class="fgg-chk" title="Selecionar"><input type="checkbox" data-g-sel="${x.hash}" ${ger.sel.has(x.hash) ? "checked" : ""} aria-label="Selecionar"></label>`}
-      <div class="fgg-img"><img src="${src}" alt="" loading="lazy" decoding="async">${x.animada ? `<span class="fg-selo" title="Animada">${lucCheio("play", 9)}</span>` : ""}</div>
+      <div class="fgg-img"><img src="${src}" alt="" loading="lazy" decoding="async">${x.com_som ? `<span class="fg-selo" title="Com som">${luc("volume-2", 11)}</span>` : x.animada ? `<span class="fg-selo" title="Animada">${lucCheio("play", 9)}</span>` : ""}</div>
       ${titulo}<div class="fgg-acoes">${acoes}</div></div>`; }
   function desenharGer(){
     const caixa = $("#fgg"); if(!caixa) return;
@@ -7146,12 +7159,13 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
         catch(err){ toast("Não foi possível restaurar: " + err.message, "erro"); } return; }
       if(!x) return;
       if(g === "enviar"){ fecharDlg2(); return enviarFig(h); }
+      if(g === "ouvir") return ouvirFigurinha(h);
       if(g === "fav"){ const sim = !x.favorita; try { await post("/api/figurinhas", {acao: "favoritar", h, sim}); x.favorita = sim; desenharGer(); redesenhar(); }
         catch(err){ toast("Não foi possível: " + err.message, "erro"); } return; }
       if(g === "renomear"){ ger.renomeando = h; return desenharGer(); }
       if(g === "remover") return removerVarias([h]);
       if(g === "editar"){ try { const r = await fetch(urlFig(h)); if(!r.ok) throw new Error("HTTP " + r.status);
-          const blob = await r.blob(); abrirCriar(new File([blob], (nomeDe(x) || "figurinha") + ".webp", {type: "image/webp"}), {depois: abrirGerenciar, enviar: false, nome: nomeDe(x)}); }
+          const blob = await r.blob(); abrirCriar(new File([blob], (nomeDe(x) || "figurinha") + ".webp", {type: "image/webp"}), {depois: abrirGerenciar, enviar: false, nome: nomeDe(x), somOrigem: x.com_som ? h : ""}); }
         catch(err){ toast("Não foi possível abrir: " + err.message, "erro"); } return; } });
     try { await carregar(true); } catch(err){ $("#fgg-grade").innerHTML = `<div class="fg-vazio">Não foi possível carregar: ${esc(err.message)}</div>`; return; }
     desenharGer(); }

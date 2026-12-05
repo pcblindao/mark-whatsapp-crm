@@ -29,6 +29,7 @@ import (
 
 	"go.mau.fi/whatsmeow"
 	waProto "go.mau.fi/whatsmeow/binary/proto"
+	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/proto/waMmsRetry"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 	"go.mau.fi/whatsmeow/types"
@@ -417,6 +418,11 @@ func sendWhatsAppMessageEx(client *whatsmeow.Client, req SendMessageRequest) Sen
 			if webpAnimado(mediaData) { // [figurinhas] sem isso o WhatsApp mostra só o 1º quadro
 				msg.StickerMessage.IsAnimated = proto.Bool(true)
 			}
+			if strings.HasSuffix(mediaPath, sufixoFigurinhaSonora) {
+				if err := anexarSomFigurinha(client, msg.StickerMessage, mediaPath, req.Seconds); err != nil {
+					return failed("Não foi possível anexar o som da figurinha: %v", err)
+				}
+			}
 			sentMedia.kind = "sticker"
 		case mediaType == whatsmeow.MediaImage:
 			msg.ImageMessage = &waProto.ImageMessage{
@@ -557,8 +563,12 @@ func sendWhatsAppMessageEx(client *whatsmeow.Client, req SendMessageRequest) Sen
 	}
 
 	// Send message (with a messageSecret, like the official apps, so edits/replies can be authenticated)
-	withMessageSecret(msg)
-	sendResp, err := client.SendMessage(context.Background(), recipientJID, msg)
+	wireMsg := msg
+	if msg.GetStickerMessage().GetAudioMessage() != nil {
+		wireMsg = &waProto.Message{AudioStickerMessage: &waE2E.FutureProofMessage{Message: msg}}
+	}
+	withMessageSecret(wireMsg)
+	sendResp, err := client.SendMessage(context.Background(), recipientJID, wireMsg)
 
 	if err != nil {
 		return failed("Error sending message: %v", err)
