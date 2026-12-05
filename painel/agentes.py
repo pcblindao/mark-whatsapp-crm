@@ -284,15 +284,20 @@ def simular(g, cfg, canal, texto, jid):
         recentes = mensagens(g, jid)
         for i, mensagem in enumerate(recentes):
             if not mensagem[4]:
-                if humano(g, cfg, mensagem[1] or '', mensagem[2]):
-                    return 'humano', cfg['aviso']
-                return responder(g, cfg, contexto_texto(recentes[i:]), canal=canal)
-        raise ValueError('Nenhuma mensagem recebida entre as 16 mais recentes desta conversa.')
-    if not texto:
-        raise ValueError('Escreva uma mensagem de cliente para o teste.')
-    if humano(g, cfg, texto):
-        return 'humano', cfg['aviso']
-    return responder(g, cfg, [dict(origem='cliente', texto=texto)], canal=canal)
+                texto, midia = mensagem[1] or '', mensagem[2] or ''
+                contexto = contexto_texto(recentes[i:])
+                break
+        else:
+            raise ValueError('Nenhuma mensagem recebida entre as 16 mais recentes desta conversa.')
+    else:
+        if not texto:
+            raise ValueError('Escreva uma mensagem de cliente para o teste.')
+        midia = ''
+        contexto = [dict(origem='cliente', texto=texto)]
+    acao, resposta = ('humano', cfg['aviso']) if humano(g, cfg, texto, midia) else responder(
+        g, cfg, contexto, canal=canal)
+    limite = 2000 if jid else 4000
+    return dict(acao=acao, texto=resposta, entrada=dict(texto=texto[:limite], midia=midia))
 
 
 def tratar(loja, g, cfg, jid, mid, ts):
@@ -507,10 +512,10 @@ def instalar(Handler, g):
                     banco.ultimo_teste = {k: v for k, v in banco.ultimo_teste.items() if agora - v < 60}
                     banco.ultimo_teste[chave] = agora
                 try:
-                    acao_ia, resposta = simular(g, cfg, canal, texto, jid)
+                    resultado = simular(g, cfg, canal, texto, jid)
                 finally:
                     banco.teste.release()
-                return json_req(req, dict(success=True, acao=acao_ia, texto=resposta))
+                return json_req(req, dict(success=True, **resultado))
             else:
                 raise ValueError('Ação inválida.')
             return json_req(req, dict(success=True, agente=item))

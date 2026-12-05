@@ -43,13 +43,27 @@ fieldset:disabled{opacity:.78}fieldset legend{padding:0 5px;font-weight:700}
 label{display:grid;gap:4px;font-weight:620}label small,.days label{font-weight:500}.days{display:flex;flex-wrap:wrap;gap:10px}.days label{display:flex;align-items:center;gap:4px}.days input{margin:0}
 .notice{margin:12px 0;white-space:pre-wrap;color:var(--muted)}.notice:empty{display:none}.notice.error{color:var(--red)}
 .editor-actions{margin-top:16px}
-.test{margin-top:16px}.test textarea{margin:8px 0}.answer{margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--pale);padding:12px;border-radius:8px}.answer:empty{display:none}
-.test-controls{display:grid;gap:12px}.test>.test-controls{margin:14px 0}.test-search{display:flex;align-items:end;gap:8px}.test-search label{flex:1;min-width:0}
+.test{margin-top:16px}.test textarea{margin:8px 0}
+.test-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,310px);align-items:start;gap:24px;margin-top:16px}
+.test-controls{display:grid;gap:12px}.test-layout>.test-controls{margin:14px 0}.test-search{display:flex;align-items:end;gap:8px}.test-search label{flex:1;min-width:0}
+.test-phone{width:min(100%,310px);justify-self:center;border:7px solid #24343a;border-radius:29px;overflow:hidden;background:#e8efeb;box-shadow:0 8px 20px #17253022}
+.test-phone-head{background:#174b43;color:white;padding:16px 12px 12px;display:flex;align-items:center;gap:9px}
+.test-phone-avatar{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:#d3ebe2;color:#174b43;font-size:11px;font-weight:750}
+.test-phone-head div{min-width:0}.test-phone-head strong,.test-phone-head small{display:block;overflow-wrap:anywhere}.test-phone-head small{color:#d3ebe2}
+.test-phone-chat{display:flex;flex-direction:column;gap:9px;min-height:226px;height:clamp(226px,38vh,340px);padding:13px 11px;overflow-y:auto;overscroll-behavior:contain}
+.test-bubble{max-width:90%;padding:7px 10px;border-radius:12px;box-shadow:0 1px 2px #17253018;overflow-wrap:anywhere;white-space:pre-wrap}
+.test-bubble strong{display:block;color:#3b5554;font-size:11px;margin-bottom:3px}
+.test-bubble.cliente{align-self:flex-start;background:white;border-top-left-radius:3px}
+.test-bubble.agente{align-self:flex-end;background:#cef0dc;border-bottom-right-radius:3px}
+.test-chat-note{align-self:center;color:#405751;text-align:center;background:#f5f9f7;border-radius:8px;padding:4px 8px;font-size:12px;overflow-wrap:anywhere}
+.test-chat-note.error{color:var(--red)}
+.test-phone-foot{text-align:center;padding:8px;background:#f7faf8;color:#405751;font-size:11px}
 .timeline{display:grid;gap:12px;margin-top:12px}.entry{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--line);padding:0 0 10px;overflow-wrap:anywhere}
 .activity{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.activity .card{min-height:160px}
 dialog{border:1px solid var(--line);border-radius:14px;padding:20px;max-width:min(420px,90vw);color:var(--ink);background:var(--paper)}
 dialog::backdrop{background:#152a355c}dialog p{margin:10px 0 16px}dialog .actions{justify-content:flex-end}
 @media(max-width:750px){.activity{grid-template-columns:1fr}}
+@media(max-width:680px){.test-layout{grid-template-columns:1fr;gap:8px}}
 @media(max-width:530px){.fields,.filters{grid-template-columns:1fr}}
 </style>
 </head>
@@ -120,30 +134,39 @@ dialog::backdrop{background:#152a355c}dialog p{margin:10px 0 16px}dialog .action
         <section class="test" id="teste" data-pane="3" hidden>
           <h3>Testar atendimento</h3>
           <div class="review" id="resumo"></div>
-          <div class="test-controls">
-            <label id="canal-teste-wrap" hidden>Canal da simulação<select id="canal-teste"></select></label>
-            <label id="origem-teste-wrap" hidden>Como testar
-              <select id="origem-teste">
-                <option value="conversa">Usar conversa do WhatsApp</option>
-                <option value="manual">Escrever mensagem de teste</option>
-              </select>
-            </label>
-            <div id="teste-conversa" class="test-controls" hidden>
-              <div class="test-search">
-                <label>Nome ou número do contato<input id="teste-busca" type="search" maxlength="100" autocomplete="off"></label>
-                <button id="buscar-conversas" type="button">Buscar conversas</button>
+          <div class="test-layout">
+            <div class="test-controls">
+              <label id="canal-teste-wrap" hidden>Canal da simulação<select id="canal-teste"></select></label>
+              <label id="origem-teste-wrap" hidden>Como testar
+                <select id="origem-teste">
+                  <option value="conversa">Usar conversa do WhatsApp</option>
+                  <option value="manual">Escrever mensagem de teste</option>
+                </select>
+              </label>
+              <div id="teste-conversa" class="test-controls" hidden>
+                <div class="test-search">
+                  <label>Nome ou número do contato<input id="teste-busca" type="search" maxlength="100" autocomplete="off"></label>
+                  <button id="buscar-conversas" type="button">Buscar conversas</button>
+                </div>
+                <label>Conversa do WhatsApp<select id="conversa-teste"><option value="">Busque para escolher uma conversa</option></select></label>
+                <small id="busca-status" role="status"></small>
+                <small>Na simulação, o modelo usa a última mensagem do cliente e até 15 mensagens de texto anteriores. A resposta fica só aqui.</small>
               </div>
-              <label>Conversa do WhatsApp<select id="conversa-teste"><option value="">Busque para escolher uma conversa</option></select></label>
-              <small id="busca-status" role="status"></small>
-              <small>Na simulação, o modelo usa a última mensagem do cliente e até 15 mensagens de texto anteriores. A resposta fica só aqui.</small>
+              <div id="teste-manual">
+                <label for="mensagem">Mensagem do cliente</label>
+                <textarea id="mensagem" maxlength="4000" placeholder="Ex.: Oi! Quanto custa e como funciona?"></textarea>
+              </div>
+              <div><button id="testar" type="button">Testar resposta</button></div>
             </div>
-            <div id="teste-manual">
-              <label for="mensagem">Mensagem do cliente <small>A resposta fica só aqui.</small></label>
-              <textarea id="mensagem" maxlength="4000" placeholder="Ex.: Oi! Quanto custa e como funciona?"></textarea>
-            </div>
+            <section class="test-phone" aria-label="Prévia da conversa no celular">
+              <div class="test-phone-head">
+                <span class="test-phone-avatar" aria-hidden="true">IA</span>
+                <div><strong id="teste-agente">Agente de IA</strong><small id="teste-canal">WhatsApp · Simulação</small></div>
+              </div>
+              <div id="resposta" class="test-phone-chat" role="log" aria-label="Mensagens da simulação" tabindex="0"></div>
+              <div class="test-phone-foot">Nenhuma mensagem será enviada</div>
+            </section>
           </div>
-          <button id="testar" type="button">Testar resposta</button>
-          <div id="resposta" class="answer" aria-live="polite"></div>
         </section>
         <div class="actions editor-actions">
           <div class="actions"><button type="button" id="anterior">Anterior</button><button type="button" id="proximo">Continuar</button></div>
@@ -187,6 +210,7 @@ let contaId = '';
 let contaPrincipal = '';
 let modelosSociais = [];
 let nomesContas = {};
+const midiasTeste = {audio:'Áudio',image:'Imagem',video:'Vídeo',document:'Documento',sticker:'Figurinha',call:'Chamada'};
 
 function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -293,11 +317,34 @@ function usaConversa() {
   return $('#canal-teste').value === 'whatsapp' && $('#origem-teste').value === 'conversa';
 }
 
+function bolhaTeste(lado, autor, texto) {
+  const bolha = el('div', '', 'test-bubble ' + lado);
+  bolha.append(el('strong', autor), el('p', texto));
+  return bolha;
+}
+
+function conversaTeste({entrada, resposta, nota, erro} = {}) {
+  const chat = $('#resposta');
+  const partes = [];
+  if (entrada) {
+    const midia = entrada.midia && entrada.midia !== 'text' ? midiasTeste[entrada.midia] || 'Anexo' : '';
+    partes.push(bolhaTeste('cliente', 'Cliente', [midia, entrada.texto].filter(Boolean).join('\n') || 'Mensagem sem texto'));
+  }
+  if (resposta) partes.push(bolhaTeste('agente', 'Agente de IA', resposta));
+  if (nota) partes.push(el('p', nota, 'test-chat-note' + (erro ? ' error' : '')));
+  if (!partes.length) partes.push(el('p', 'A prévia aparece ao testar a resposta.', 'test-chat-note'));
+  chat.replaceChildren(...partes);
+  chat.scrollTop = chat.scrollHeight;
+}
+
 function atualizarTeste() {
   const conversa = usaConversa();
-  $('#origem-teste-wrap').hidden = $('#canal-teste').value !== 'whatsapp';
+  const canal = $('#canal-teste').value;
+  $('#origem-teste-wrap').hidden = canal !== 'whatsapp';
   $('#teste-conversa').hidden = !conversa;
   $('#teste-manual').hidden = conversa;
+  $('#teste-agente').textContent = field('nome').value.trim() || 'Agente de IA';
+  $('#teste-canal').textContent = canal ? estado.canais[canal] + ' · Simulação' : 'Simulação';
   for (const id of ['origem-teste','teste-busca','buscar-conversas','conversa-teste','mensagem']) {
     $('#' + id).disabled = ocupado;
   }
@@ -392,7 +439,7 @@ function selecionar(item, passo = 0, manterTeste = false) {
     $('#busca-status').textContent = '';
     $('#conversa-teste').replaceChildren(new Option('Busque para escolher uma conversa', ''));
     $('#mensagem').value = '';
-    $('#resposta').textContent = '';
+    conversaTeste();
   }
   aviso(item?.ativo ? 'Pause o atendimento para editar este agente.' : '');
   exibirEtapa(passo, true);
@@ -522,7 +569,7 @@ form.oninput = e => {
     atualizarModelo(modelosAtuais().some(m => modelo(m) === atual) ? atual : '');
     $('#conversa-teste').replaceChildren(new Option('Busque para escolher uma conversa', ''));
     $('#busca-status').textContent = '';
-    $('#resposta').textContent = '';
+    conversaTeste();
   }
   botoes();
 };
@@ -565,10 +612,11 @@ function ativar() {
 
 for (const id of ['canal-teste','origem-teste','conversa-teste']) {
   $('#' + id).onchange = () => {
-    $('#resposta').textContent = '';
+    conversaTeste();
     atualizarTeste();
   };
 }
+$('#mensagem').oninput = () => conversaTeste();
 $('#teste-busca').onkeydown = e => {
   if (e.key === 'Enter') {
     e.preventDefault();
@@ -579,7 +627,7 @@ $('#buscar-conversas').onclick = () => executar(async () => {
   const select = $('#conversa-teste');
   const status = $('#busca-status');
   select.replaceChildren(new Option('Selecione uma conversa', ''));
-  $('#resposta').textContent = '';
+  conversaTeste();
   status.textContent = 'Buscando conversas…';
   try {
     const busca = $('#teste-busca').value.trim();
@@ -605,15 +653,18 @@ $('#testar').onclick = () => {
   }
   aviso('');
   executar(async () => {
-    const saida = $('#resposta');
-    saida.textContent = 'Testando o agente…';
+    const entrada = conversa ? null : {texto:valor};
+    conversaTeste({entrada, nota:'Testando o agente…'});
     try {
       const config = ler();
-      const entrada = conversa ? {jid:valor} : {mensagem:valor};
-      const result = await api({acao:'testar',config,...entrada,canal_teste:$('#canal-teste').value},destino(config));
-      saida.textContent = result.acao === 'humano'
-        ? ['Encaminharia para atendimento humano.',result.texto].filter(Boolean).join('\n\n') : result.texto;
-    } catch (err) { saida.textContent = ''; throw err; }
+      const dados = conversa ? {jid:valor} : {mensagem:valor};
+      const result = await api({acao:'testar',config,...dados,canal_teste:$('#canal-teste').value},destino(config));
+      conversaTeste({entrada:result.entrada || entrada, resposta:result.texto,
+        nota:result.acao === 'humano' ? 'Encaminharia para atendimento humano.' : ''});
+    } catch (err) {
+      conversaTeste({entrada, nota:'Não foi possível concluir o teste.', erro:true});
+      throw err;
+    }
   });
 };
 

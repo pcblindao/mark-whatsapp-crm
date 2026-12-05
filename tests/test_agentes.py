@@ -209,7 +209,8 @@ class AtendimentoTest(unittest.TestCase):
         self.msg('m4', 'Resposta posterior', self.now - 5, enviado=True)
         cfg = self.criar(modo='automatico')
         self.assertEqual(agentes.simular(self.g, cfg, 'whatsapp', '', self.jid),
-                         ('responder', 'O prazo é de 3 dias.'))
+                         dict(acao='responder', texto='O prazo é de 3 dias.',
+                              entrada=dict(texto='Qual é o prazo?', midia='')))
         self.assertEqual(self.prompts[0]['mensagens'], [
             dict(origem='cliente', texto='Olá'),
             dict(origem='empresa', texto='Como posso ajudar?'),
@@ -220,9 +221,16 @@ class AtendimentoTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Escolha WhatsApp'):
             agentes.simular(self.g, cfg, 'instagram', '', self.jid)
         self.msg('m5', '', self.now, media='audio')
-        self.assertEqual(agentes.simular(self.g, cfg, 'whatsapp', '', self.jid), ('humano', ''))
+        self.assertEqual(agentes.simular(self.g, cfg, 'whatsapp', '', self.jid),
+                         dict(acao='humano', texto='', entrada=dict(texto='', midia='audio')))
         self.assertEqual(len(self.prompts), 1)
         self.assertFalse(self.respostas or self.rascunhos)
+
+    def test_simula_mensagem_digitada_e_retorna_o_par_para_a_previa(self):
+        cfg = self.criar()
+        self.assertEqual(agentes.simular(self.g, cfg, 'whatsapp', 'Qual é o prazo?', ''),
+                         dict(acao='responder', texto='O prazo é de 3 dias.',
+                              entrada=dict(texto='Qual é o prazo?', midia='')))
 
 
 if __name__ == '__main__':
