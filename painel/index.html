@@ -11785,7 +11785,7 @@ function avisarCRM(conta){
     agentesModal.id = 'agentes-modal';
     agentesModal.setAttribute('aria-label', 'Agentes');
     agentesModal.setAttribute('aria-hidden', 'true');
-    agentesModal.innerHTML = '<header><strong>Agentes</strong></header><iframe title="Agentes de atendimento"></iframe>';
+    agentesModal.innerHTML = '<header><strong>Agentes</strong></header><iframe title="Agentes de atendimento por canal"></iframe>';
     document.body.append(agentesModal);
     const agentesFrame = agentesModal.querySelector('iframe');
     const agentesBotao = document.getElementById('aba-agentes');

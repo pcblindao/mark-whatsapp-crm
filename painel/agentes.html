@@ -14,7 +14,18 @@ small,.muted{color:var(--muted)}[hidden]{display:none!important}
 .top,.head,.actions,.tabs,.inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.top,.head{justify-content:space-between}.top p{margin-top:4px}
 .account{font-weight:650;min-width:min(100%,225px)}
 .tabs{border-bottom:1px solid var(--line);margin:22px 0 18px;gap:22px}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 3px;background:none;color:var(--muted)}.tabs [aria-pressed=true]{border-color:var(--green);color:var(--green)}
-.layout{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:16px;align-items:start}
+.catalog-head{margin:0 0 16px}.catalog-head p{margin-top:3px}
+.filters{display:grid;grid-template-columns:minmax(170px,1fr) minmax(140px,230px) minmax(125px,180px);gap:12px;margin-bottom:16px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:14px}
+.item{display:flex;flex-direction:column;gap:14px;min-height:182px}
+.item h3{font-size:17px;overflow-wrap:anywhere}.item p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.item .tail{margin-top:auto}.item .head{align-items:flex-start}.item .canal{font-size:12px;font-weight:700;color:var(--green)}
+.empty{text-align:center;padding:42px 15px;grid-column:1/-1}.empty p{margin-top:6px}
+.editor{max-width:920px;margin:0 auto}.editor>.head{margin:12px 0}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.steps button{flex:1 0 auto;text-align:left;color:var(--muted)}
+.steps [aria-current=step]{background:var(--pale);border-color:var(--green);color:var(--green)}
+.editor-actions{border-top:1px solid var(--line);padding-top:16px;justify-content:space-between}
+.review{margin-top:16px;background:var(--bg);border-radius:8px;padding:12px;display:grid;gap:4px}.review strong{color:var(--green)}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px);min-width:0}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--paper);font-weight:650}
@@ -23,8 +34,6 @@ button.primary{color:white;background:var(--green);border-color:var(--green)}
 input:not([type=checkbox]),textarea,select{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--paper);min-width:0}
 input:focus,textarea:focus,button:focus-visible,select:focus{outline:2px solid var(--green);outline-offset:2px}
 textarea{resize:vertical;min-height:80px}
-.item{display:block;width:100%;margin-top:8px;text-align:left;overflow-wrap:anywhere}
-.item[aria-pressed=true]{background:var(--pale);border-color:#a6d4c7}.item small{display:block;font-weight:500}
 .badge{display:inline-block;border-radius:16px;background:var(--bg);padding:4px 10px;color:var(--muted);font-size:12px;font-weight:700}.badge.on{background:var(--pale);color:#005f50}
 fieldset{margin:16px 0 0;border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
 fieldset:disabled{opacity:.78}fieldset legend{padding:0 5px;font-weight:700}
@@ -37,64 +46,79 @@ label{display:grid;gap:4px;font-weight:620}label small,.days label{font-weight:5
 .activity{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.activity .card{min-height:160px}
 dialog{border:1px solid var(--line);border-radius:14px;padding:20px;max-width:min(420px,90vw);color:var(--ink);background:var(--paper)}
 dialog::backdrop{background:#152a355c}dialog p{margin:10px 0 16px}dialog .actions{justify-content:flex-end}
-@media(max-width:750px){.layout,.activity{grid-template-columns:1fr}.list{display:flex;gap:8px;flex-wrap:wrap}.item{width:auto;max-width:100%}}
-@media(max-width:470px){.fields{grid-template-columns:1fr}}
+@media(max-width:750px){.activity{grid-template-columns:1fr}}
+@media(max-width:530px){.fields,.filters{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <main>
   <header class="top">
     <div><h1>Agentes de atendimento</h1><p class="muted">Configure como a IA responde no WhatsApp e quando passa a conversa para sua equipe.</p></div>
-    <label class="account" id="conta-label" hidden>Número de atendimento<select id="conta"></select></label>
+    <label class="account" id="conta-label" hidden>Conta do canal WhatsApp<select id="conta"></select></label>
   </header>
   <nav class="tabs" aria-label="Agentes de atendimento">
     <button type="button" data-tab="config" aria-pressed="true">Agentes</button>
     <button type="button" data-tab="atividade" aria-pressed="false" id="atividade-tab">Atividade</button>
   </nav>
   <p class="notice" id="status" role="status">Carregando agentes…</p>
-  <section class="layout" id="config" hidden>
-    <aside class="card">
-      <div class="head"><h3>Seus agentes</h3><button id="novo" class="primary" type="button">Novo agente</button></div>
+  <section id="config" hidden>
+    <div id="catalogo">
+      <div class="head catalog-head"><div><h2>Seus agentes</h2><p class="muted" id="contagem"></p></div><button id="novo" class="primary" type="button">Novo agente</button></div>
+      <div class="filters" id="filtros">
+        <label>Buscar agente<input id="busca" type="search" placeholder="Nome do agente"></label>
+        <label>Canal<select id="filtro-canal"></select></label>
+        <label>Status<select id="filtro-estado"><option value="">Todos os status</option><option value="ativo">Ativos</option><option value="pausado">Pausados</option><option value="rascunho">Rascunhos</option></select></label>
+      </div>
       <div class="list" id="lista"></div>
-    </aside>
-    <article class="card">
+    </div>
+    <article class="card editor" id="editor" hidden>
+      <button id="voltar-lista" type="button">Voltar aos agentes</button>
       <div class="head"><h2 id="titulo">Novo agente</h2><span class="badge" id="estado">Rascunho</span></div>
-      <form id="form" hidden>
-        <fieldset id="identidade"><legend>Identidade e modelo</legend>
+      <nav class="steps" aria-label="Configuração do agente">
+        <button type="button" data-step="0">1. Perfil</button><button type="button" data-step="1">2. Conhecimento</button>
+        <button type="button" data-step="2">3. Canal e regras</button><button type="button" data-step="3">4. Testar e ativar</button>
+      </nav>
+      <form id="form" novalidate>
+        <fieldset data-pane="0"><legend>Identidade e modelo</legend>
           <div class="fields">
             <label>Nome do agente<input name="nome" required maxlength="80" placeholder="Ex.: Atendimento inicial"></label>
+            <label>Canal em que o agente atende<select name="canal"></select><small id="canal-ajuda"></small></label>
             <label>Modelo de IA<select name="modelo"></select><small id="modelo-ajuda"></small></label>
             <label class="wide">Objetivo e instruções<textarea name="objetivo" required maxlength="3000" placeholder="Ex.: Entenda a demanda, responda dúvidas e encaminhe pedidos de orçamento."></textarea></label>
             <label class="wide">Tom de voz<input name="tom" maxlength="300" placeholder="Ex.: Direto, cordial e em português do Brasil"></label>
           </div>
         </fieldset>
-        <fieldset id="conhecimento"><legend>Conhecimento e limites</legend>
+        <fieldset data-pane="1" hidden><legend>Conhecimento e limites</legend>
           <div class="fields">
             <label class="wide">Base de conhecimento<textarea name="base" rows="6" maxlength="22000" placeholder="Cole as informações sobre produtos, preços, políticas e perguntas frequentes."></textarea><small>Inclua apenas informações que o agente pode usar no atendimento.</small></label>
             <label class="wide">Limites e regras<textarea name="limites" maxlength="4000" placeholder="Ex.: Não ofereça descontos e não confirme prazos sem consultar a equipe."></textarea></label>
-            <label>Palavras ou frases para chamar a equipe<textarea name="transferencia" maxlength="1000" placeholder="Ex.: cancelamento, reembolso, falar com gerente"></textarea><small>Separe por vírgula ou quebra de linha. Pedidos para falar com uma pessoa também são encaminhados.</small></label>
-            <label>Mensagem de transferência<textarea name="aviso" maxlength="600" placeholder="Ex.: Vou passar sua conversa para a equipe."></textarea><small>Deixe em branco para encaminhar sem uma mensagem ao cliente.</small></label>
           </div>
         </fieldset>
-        <fieldset id="operacao"><legend>Atendimento</legend>
+        <fieldset data-pane="2" hidden><legend>Canal e regras de atendimento</legend>
           <div class="fields">
-            <label>Modo de resposta<select name="modo"><option value="revisao">Rascunho para aprovação em Conversas</option><option value="automatico">Enviar automaticamente no WhatsApp</option></select></label>
-            <label>Números permitidos<textarea name="numeros" maxlength="1000" placeholder="Ex.: 5511999999999"></textarea><small>Opcional. Use DDI e DDD. Em branco, atende todas as conversas individuais visíveis.</small></label>
+            <label>Modo de resposta<select name="modo"><option value="revisao">Rascunho para aprovação em Conversas</option><option value="automatico">Enviar automaticamente no canal</option></select></label>
+            <label class="wide" id="numeros-wrap">Contatos exclusivos do agente<textarea name="numeros" maxlength="1000" placeholder="Ex.: 5511999999999"></textarea><small>Use DDI e DDD, um número por linha. Em branco, este agente atende contatos sem outro agente designado.</small></label>
             <div class="wide"><strong>Dias de atendimento</strong><div class="days" id="dias"></div><small>Sem dias e horários definidos, funciona todos os dias.</small></div>
             <label>Horário inicial<input name="inicio" type="time"></label>
             <label>Horário final<input name="fim" type="time"></label>
             <small class="wide">Horário de Brasília. Mensagens com mídia vão para a equipe.</small>
+            <label>Quando chamar uma pessoa<textarea name="transferencia" maxlength="1000" placeholder="Ex.: cancelamento, reembolso, falar com gerente"></textarea><small>Separe as expressões por vírgula ou quebra de linha.</small></label>
+            <label>Mensagem de transferência<textarea name="aviso" maxlength="600" placeholder="Ex.: Vou passar sua conversa para a equipe."></textarea><small>Deixe vazio para encaminhar sem avisar o cliente.</small></label>
           </div>
         </fieldset>
-        <div class="actions editor-actions"><button type="submit" class="primary" id="salvar">Salvar agente</button><button type="button" id="ativar" hidden>Ativar</button></div>
+        <section class="test" id="teste" data-pane="3" hidden>
+          <h3>Testar atendimento</h3>
+          <div class="review" id="resumo"></div>
+          <label for="mensagem"><small>Simule uma mensagem de cliente. O teste não envia mensagens.</small></label>
+          <textarea id="mensagem" maxlength="4000" placeholder="Ex.: Oi! Quanto custa e como funciona?"></textarea>
+          <button id="testar" type="button">Testar resposta</button>
+          <div id="resposta" class="answer" aria-live="polite"></div>
+        </section>
+        <div class="actions editor-actions">
+          <div class="actions"><button type="button" id="anterior">Anterior</button><button type="button" id="proximo">Continuar</button></div>
+          <div class="actions"><button type="submit" id="salvar">Salvar agente</button><button class="primary" type="button" id="ativar" hidden>Ativar</button></div>
+        </div>
       </form>
-      <section class="test" id="teste" hidden>
-        <h3>Testar atendimento</h3>
-        <label for="mensagem"><small>Simule uma mensagem de cliente. O teste não envia mensagens pelo WhatsApp.</small></label>
-        <textarea id="mensagem" maxlength="4000" placeholder="Ex.: Oi! Quanto custa e como funciona?"></textarea>
-        <button id="testar" type="button">Testar resposta</button>
-        <div id="resposta" class="answer" aria-live="polite"></div>
-      </section>
     </article>
   </section>
   <section class="activity" id="atividade" hidden>
@@ -109,20 +133,28 @@ dialog::backdrop{background:#152a355c}dialog p{margin:10px 0 16px}dialog .action
     <div class="actions"><button value="cancelar" autofocus>Cancelar</button><button class="primary" value="ativar">Ativar envio automático</button></div>
   </form>
 </dialog>
+<dialog id="sair-edicao">
+  <form method="dialog"><h2>Sair sem salvar?</h2><p>As alterações deste agente serão descartadas.</p>
+    <div class="actions"><button value="cancelar" autofocus>Continuar editando</button><button value="sair">Sair sem salvar</button></div>
+  </form>
+</dialog>
 <script>
 'use strict';
 const $ = s => document.querySelector(s);
 const form = $('#form');
 const field = name => form.elements.namedItem(name);
 const dias = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-const campos = ['nome','objetivo','tom','base','limites','transferencia','aviso','modo','numeros','inicio','fim'];
+const campos = ['nome','canal','objetivo','tom','base','limites','transferencia','aviso','modo','numeros','inicio','fim'];
 const eventos = {humano:'Encaminhado à equipe',rascunho:'Rascunho disponível em Conversas',enviado:'Resposta enviada',erro:'Erro no atendimento'};
 let estado = null;
 let agente = null;
 let aba = 'config';
+let etapa = 0;
 let ocupado = false;
 let alterado = false;
 let contaId = '';
+let contaPrincipal = '';
+let modelosSociais = [];
 
 function el(tag, text, cls) {
   const node = document.createElement(tag);
@@ -136,9 +168,9 @@ function aviso(texto, erro = false) {
   $('#status').classList.toggle('error', erro);
 }
 
-async function api(data) {
+async function api(data, conta = contaId) {
   const headers = {'X-Painel':'1'};
-  if (contaId) headers['X-WhatsApp-Account-ID'] = contaId;
+  if (conta) headers['X-WhatsApp-Account-ID'] = conta;
   if (data) headers['Content-Type'] = 'application/json';
   const resp = await fetch('/api/agentes', {method:data?'POST':'GET', headers, cache:'no-store',
     body:data?JSON.stringify(data):undefined});
@@ -158,54 +190,132 @@ function ler() {
   return cfg;
 }
 
+function modelosAtuais() {
+  return field('canal').value === 'whatsapp' ? estado.modelos : modelosSociais;
+}
+
+function destino(cfg) {
+  return cfg.canal === 'whatsapp' ? contaId : contaPrincipal || contaId;
+}
+
+function rascunho(a) {
+  return a.canal !== 'whatsapp' || !a.provedor;
+}
+
+function modo(a) {
+  return a.modo === 'automatico' ? 'Envio automático' : 'Rascunho para revisão';
+}
+
+function publico(a) {
+  if (a.canal !== 'whatsapp') return 'Ativação no canal ainda indisponível';
+  const total = a.numeros.trim() ? a.numeros.trim().split(/[,;\n]+/).filter(n => n.trim()).length : 0;
+  return total ? total + (total === 1 ? ' contato designado' : ' contatos designados') : 'Contatos sem agente específico';
+}
+
+function statusAgente(a) {
+  return a.ativo ? 'Ativo' : rascunho(a) ? 'Rascunho' : 'Pausado';
+}
+
+function textoBusca(texto) {
+  return texto.trim().toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{M}/gu, '');
+}
+
+function atualizarModelo(valor) {
+  const select = field('modelo');
+  const modelos = modelosAtuais();
+  select.replaceChildren(new Option('Selecione um modelo', ''));
+  for (const m of modelos) select.append(new Option(m.modelo ? m.nome + ' · ' + m.modelo : m.nome, modelo(m)));
+  if (valor && !modelos.some(m => modelo(m) === valor)) select.append(new Option('Modelo salvo · desconectado', valor));
+  select.value = valor || '';
+  $('#modelo-ajuda').textContent = modelos.length ? 'Use um modelo conectado à sua conta de IA.' : 'Conecte um provedor em Configurações → IA para testar.';
+}
+
+function exibirEtapa(indice, foco = false) {
+  etapa = indice;
+  form.querySelectorAll('[data-pane]').forEach(s => { s.hidden = Number(s.dataset.pane) !== etapa; });
+  document.querySelectorAll('[data-step]').forEach(b => {
+    if (Number(b.dataset.step) === etapa) b.setAttribute('aria-current', 'step');
+    else b.removeAttribute('aria-current');
+  });
+  $('#anterior').hidden = etapa === 0;
+  $('#proximo').hidden = etapa === 3;
+  if (foco) document.querySelector('[aria-current=step]').focus();
+  botoes();
+}
+
 function botoes() {
   const edita = !agente?.ativo && !ocupado;
+  const cfg = ler();
+  const whats = cfg.canal === 'whatsapp';
+  const conectado = modelosAtuais().some(m => modelo(m) === field('modelo').value);
   form.querySelectorAll('fieldset').forEach(f => { f.disabled = !edita; });
+  field('canal').disabled = !edita || !!agente?.id;
+  $('#numeros-wrap').hidden = !whats;
+  $('#canal-ajuda').textContent = whats ? 'Usa a conta de WhatsApp selecionada no catálogo.' :
+    'Disponível para configurar e simular. O atendimento neste canal ainda precisa ser habilitado.';
+  $('#salvar').hidden = !!agente?.ativo;
   $('#salvar').disabled = !edita;
-  $('#testar').disabled = ocupado || !estado.modelos.some(m => modelo(m) === field('modelo').value);
+  $('#testar').disabled = ocupado || !conectado;
   $('#novo').disabled = ocupado;
-  $('#ativar').hidden = !agente?.id;
-  $('#ativar').disabled = ocupado || !agente || (!agente.ativo && (alterado ||
-    !estado.modelos.some(m => modelo(m) === modelo(agente))));
+  $('#voltar-lista').disabled = ocupado;
+  $('#ativar').hidden = !agente?.id || !whats || (!agente.ativo && etapa !== 3);
+  $('#ativar').disabled = ocupado || !agente || (!agente.ativo && (alterado || !conectado));
   $('#ativar').textContent = agente?.ativo ? 'Pausar atendimento' : 'Ativar atendimento';
+  const modeloEscolhido = field('modelo').selectedOptions[0]?.textContent;
+  $('#resumo').replaceChildren(el('strong', (estado.canais[cfg.canal] || 'Canal') + ' · ' + modo(cfg)),
+    el('span', publico(cfg)), el('small', conectado ? modeloEscolhido : 'Selecione um modelo conectado para testar.'),
+    el('small', cfg.dias.length ? cfg.dias.map(i => dias[i]).join(', ') + ' · ' + cfg.inicio + '–' + cfg.fim : 'Horário livre'),
+    el('small', cfg.base.trim() ? 'Base de conhecimento preenchida' : 'Base de conhecimento vazia'),
+    el('small', alterado ? 'Salve as alterações antes de ativar.' : ''));
 }
 
 function lista() {
-  const itens = estado.agentes.map(a => {
-    const b = el('button', a.nome, 'item');
-    b.type = 'button';
-    b.setAttribute('aria-pressed', String(a.id === agente?.id));
-    b.append(el('small', a.ativo ? (a.modo === 'automatico' ? 'Ativo · Envio automático' : 'Ativo · Rascunhos') : 'Pausado'));
-    b.onclick = () => { if (!ocupado) selecionar(a); };
-    return b;
+  const total = estado.agentes.length;
+  const ativos = estado.agentes.filter(a => a.ativo).length;
+  const canal = $('#filtro-canal').value;
+  const status = $('#filtro-estado').value;
+  const busca = textoBusca($('#busca').value);
+  $('#contagem').textContent = total + (total === 1 ? ' agente' : ' agentes') + ' · ' + ativos + (ativos === 1 ? ' ativo' : ' ativos');
+  $('#filtros').hidden = !total;
+  const itens = estado.agentes.filter(a => (!canal || a.canal === canal) &&
+    (!status || statusAgente(a).toLowerCase() === status) && textoBusca(a.nome).includes(busca)).map(a => {
+    const card = el('article', '', 'card item');
+    const cab = el('div', '', 'head');
+    cab.append(el('span', estado.canais[a.canal], 'canal'),
+      el('span', statusAgente(a), 'badge' + (a.ativo ? ' on' : '')));
+    const acoes = el('div', '', 'head tail');
+    const abrir = el('button', 'Configurar');
+    abrir.setAttribute('aria-label', 'Configurar ' + a.nome);
+    abrir.onclick = () => { if (!ocupado) selecionar(a); };
+    acoes.append(el('small', modo(a)), abrir);
+    card.append(cab, el('h3', a.nome), el('p', a.objetivo), el('small', publico(a)), acoes);
+    return card;
   });
   $('#lista').replaceChildren(...itens);
-  if (!itens.length) $('#lista').append(el('p', 'Nenhum agente criado.', 'notice'));
+  if (!itens.length) {
+    const vazio = el('div', '', 'card empty');
+    vazio.append(el('h3', total ? 'Nenhum agente encontrado' : 'Crie seu primeiro agente'),
+      el('p', total ? 'Ajuste a busca ou os filtros.' : 'Escolha um canal, configure como o agente atende e teste antes de ativar.', 'muted'));
+    $('#lista').append(vazio);
+  }
 }
 
-function selecionar(item) {
+function selecionar(item, passo = 0) {
   agente = item;
   alterado = false;
-  form.hidden = false;
-  $('#teste').hidden = false;
+  $('#catalogo').hidden = true;
+  $('#editor').hidden = false;
   $('#titulo').textContent = item?.nome || 'Novo agente';
-  $('#estado').textContent = item?.ativo ? 'Ativo' : item ? 'Pausado' : 'Rascunho';
+  $('#estado').textContent = item ? statusAgente(item) : 'Novo';
   $('#estado').classList.toggle('on', !!item?.ativo);
-  const select = field('modelo');
-  select.replaceChildren(new Option('Selecione um modelo', ''));
-  for (const m of estado.modelos) select.append(new Option(m.modelo ? m.nome + ' · ' + m.modelo : m.nome, modelo(m)));
-  if (item?.provedor && !estado.modelos.some(m => modelo(m) === modelo(item))) {
-    select.append(new Option('Modelo salvo · desconectado', modelo(item)));
-  }
-  $('#modelo-ajuda').textContent = estado.modelos.length ? 'Mostra os modelos conectados neste número.' : 'Conecte um provedor em Configurações → IA.';
-  select.value = item?.provedor ? modelo(item) : '';
-  for (const nome of campos) field(nome).value = item?.[nome] ?? (nome === 'modo' ? 'revisao' : '');
+  const iniciais = {modo:'revisao', canal:$('#filtro-canal').value || 'whatsapp'};
+  for (const nome of campos) field(nome).value = item?.[nome] ?? iniciais[nome] ?? '';
+  atualizarModelo(item?.provedor ? modelo(item) : '');
   $('#dias').querySelectorAll('input').forEach(c => { c.checked = item?.dias.includes(Number(c.value)) || false; });
   $('#mensagem').value = '';
   $('#resposta').textContent = '';
   aviso(item?.ativo ? 'Pause o atendimento para editar este agente.' : '');
-  lista();
-  botoes();
+  exibirEtapa(passo, true);
 }
 
 function listarAtividade() {
@@ -242,7 +352,12 @@ function listarAtividade() {
 }
 
 async function atualizar() {
-  estado = await api();
+  const local = await api();
+  const principal = contaPrincipal && contaPrincipal !== local.conta ? await api(null, contaPrincipal) : local;
+  modelosSociais = principal.modelos;
+  estado = {...local, agentes: [...local.agentes.filter(a => a.canal === 'whatsapp'),
+    ...principal.agentes.filter(a => a.canal !== 'whatsapp')]};
+  lista();
   listarAtividade();
 }
 
@@ -276,24 +391,73 @@ $('.tabs').onclick = e => {
 };
 $('#atualizar').onclick = () => executar(atualizar);
 $('#novo').onclick = () => selecionar(null);
-form.oninput = () => { alterado = true; botoes(); };
+$('#busca').oninput = lista;
+$('#filtro-canal').onchange = lista;
+$('#filtro-estado').onchange = lista;
+$('.steps').onclick = e => {
+  const b = e.target.closest('[data-step]');
+  if (b && !ocupado) exibirEtapa(Number(b.dataset.step), true);
+};
+$('#anterior').onclick = () => exibirEtapa(etapa - 1, true);
+$('#proximo').onclick = () => {
+  if (etapa !== 0 || agente?.ativo || perfilValido()) exibirEtapa(etapa + 1, true);
+};
+
+function perfilValido() {
+  const invalido = ['nome','objetivo'].find(nome => !field(nome).value.trim());
+  if (!invalido) return true;
+  exibirEtapa(0);
+  field(invalido).focus();
+  aviso(invalido === 'nome' ? 'Informe o nome do agente.' : 'Explique o objetivo do agente.', true);
+  return false;
+}
+
+function fecharEditor() {
+  agente = null;
+  alterado = false;
+  $('#editor').hidden = true;
+  $('#catalogo').hidden = false;
+  aviso('');
+  lista();
+  $('#novo').focus();
+}
+
+$('#voltar-lista').onclick = () => {
+  if (!alterado) { fecharEditor(); return; }
+  $('#sair-edicao').returnValue = '';
+  $('#sair-edicao').showModal();
+};
+$('#sair-edicao').onclose = () => { if ($('#sair-edicao').returnValue === 'sair') fecharEditor(); };
+form.oninput = e => {
+  if (!e.target.closest('fieldset')) return;
+  alterado = true;
+  if (e.target === field('canal')) {
+    const atual = field('modelo').value;
+    atualizarModelo(modelosAtuais().some(m => modelo(m) === atual) ? atual : '');
+  }
+  botoes();
+};
 form.onsubmit = e => {
   e.preventDefault();
+  if (!perfilValido()) return;
   const config = ler();
   executar(async () => {
-    const result = await api({acao:'salvar',id:agente?.id,revisao:agente?.revisao,config});
+    const result = await api({acao:'salvar',id:agente?.id,revisao:agente?.revisao,config},destino(config));
     const mensagem = $('#mensagem').value;
+    const resposta = $('#resposta').textContent;
     await atualizar();
-    selecionar(result.agente);
+    selecionar(result.agente, etapa);
     $('#mensagem').value = mensagem;
+    $('#resposta').textContent = resposta;
     aviso('Agente salvo.');
   });
 };
 
 $('#ativar').onclick = () => {
   if (!agente?.ativo && agente.modo === 'automatico') {
-    const alcance = agente.numeros ? 'os números autorizados na configuração' : 'as conversas individuais visíveis';
-    $('#confirmar-texto').textContent = 'O agente responderá pelo WhatsApp para ' + alcance + ' neste número, dentro do horário configurado.';
+    $('#confirmar-texto').textContent = agente.numeros
+      ? 'O agente responderá no WhatsApp aos contatos designados, dentro do horário configurado.'
+      : 'O agente responderá no WhatsApp aos contatos sem agente específico, dentro do horário configurado.';
     $('#confirmar').returnValue = '';
     $('#confirmar').showModal();
   } else ativar();
@@ -305,20 +469,21 @@ function ativar() {
     const acao = agente.ativo ? 'pausar' : 'ativar';
     const result = await api({acao,id:agente.id,revisao:agente.revisao});
     await atualizar();
-    selecionar(result.agente);
-    aviso(result.agente.ativo ? 'Atendimento ativo para novas mensagens deste número.' : 'Atendimento pausado.');
+    selecionar(result.agente, etapa);
+    aviso(result.agente.ativo ? 'Atendimento ativo para novas mensagens deste canal.' : 'Atendimento pausado.');
   });
 }
 
 $('#testar').onclick = () => {
-  if (!agente?.ativo && !form.reportValidity()) return;
+  if (!agente?.ativo && !perfilValido()) return;
   const mensagem = $('#mensagem').value.trim();
   if (!mensagem) { $('#mensagem').focus(); aviso('Escreva uma mensagem de cliente para o teste.', true); return; }
   executar(async () => {
     const saida = $('#resposta');
     saida.textContent = 'Testando o agente…';
     try {
-      const result = await api({acao:'testar',config:ler(),mensagem});
+      const config = ler();
+      const result = await api({acao:'testar',config,mensagem},destino(config));
       saida.textContent = result.acao === 'humano'
         ? ['Encaminharia para atendimento humano.',result.texto].filter(Boolean).join('\n\n') : result.texto;
     } catch (err) { saida.textContent = ''; throw err; }
@@ -327,11 +492,11 @@ $('#testar').onclick = () => {
 
 async function carregarContas() {
   if (parent !== window) contaId = parent.__WA_ACCOUNT_ID || '';
+  const resp = await fetch('/api/contas', {cache:'no-store'}).catch(() => null);
+  const data = resp?.ok ? await resp.json() : {};
+  contaPrincipal = data.conta_atual || '';
   await atualizar();
   contaId = estado.conta;
-  const resp = await fetch('/api/contas', {cache:'no-store'}).catch(() => null);
-  if (!resp?.ok) return;
-  const data = await resp.json();
   const contas = Object.keys(data.contas || {});
   if (!contas.includes(contaId)) return;
   const select = $('#conta');
@@ -340,7 +505,11 @@ async function carregarContas() {
   $('#conta-label').hidden = false;
   select.disabled = contas.length < 2 || parent === window;
   select.onchange = async () => {
-    if (ocupado) { select.value = contaId; return; }
+    if (ocupado || alterado) {
+      select.value = contaId;
+      if (alterado) aviso('Salve as alterações ou volte ao catálogo antes de trocar a conta de WhatsApp.', true);
+      return;
+    }
     sessionStorage.setItem('agentes-reabrir', select.value);
     if (!await parent.__waSelectAccount(select.value)) {
       sessionStorage.removeItem('agentes-reabrir');
@@ -354,8 +523,11 @@ window.addEventListener('message', e => {
 });
 executar(async () => {
   await carregarContas();
+  const canais = Object.entries(estado.canais);
+  field('canal').replaceChildren(...canais.map(([id,nome]) => new Option(nome,id)));
+  $('#filtro-canal').replaceChildren(new Option('Todos os canais',''), ...canais.map(([id,nome]) => new Option(nome,id)));
   $('#config').hidden = false;
-  selecionar(estado.agentes.find(a => a.ativo) || estado.agentes[0] || null);
+  fecharEditor();
 });
 </script>
 </body>

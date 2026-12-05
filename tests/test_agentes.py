@@ -72,7 +72,7 @@ class AtendimentoTest(unittest.TestCase):
         with patch.object(agentes.time, 'time', return_value=self.now):
             agentes.rodar(self.loja, self.g)
 
-    def test_permite_um_agente_ativo_e_impede_edicao_concorrente(self):
+    def test_impede_dois_agentes_padrao_e_edicao_concorrente(self):
         primeiro = self.ativar(self.criar())
         segundo = self.criar(nome='Segundo agente')
         with self.assertRaises(agentes.Conflito):
@@ -81,6 +81,35 @@ class AtendimentoTest(unittest.TestCase):
             self.loja.salvar(self.config, primeiro['id'], primeiro['revisao'])
         self.loja.ativar(primeiro['id'], primeiro['revisao'], False, [])
         self.assertTrue(self.ativar(segundo)['ativo'])
+
+    def test_rota_especifica_tem_prioridade_e_ausencia_de_numero_usa_padrao(self):
+        padrao = self.ativar(self.criar(nome='Recepção'))
+        especifico = self.ativar(self.criar(nome='Suporte', numeros='5511000000001'))
+        self.ativar(self.criar(nome='Vendas', numeros='5511000000003'))
+        with self.assertRaisesRegex(agentes.Conflito, 'Suporte'):
+            self.ativar(self.criar(nome='Dupla cobertura', numeros='5511000000001'))
+        self.msg('m1', 'Qual é o prazo?', self.now - 12)
+        self.msg('m2', 'Qual é o prazo?', self.now - 10, jid='5511000000002@s.whatsapp.net')
+        self.tick()
+        historico = {item['jid']: item['agente'] for item in self.loja.atividade()['historico']}
+        self.assertEqual(historico, {self.jid: especifico['id'], '5511000000002@s.whatsapp.net': padrao['id']})
+        self.assertEqual(len(self.rascunhos), 2)
+
+    def test_migracao_remove_indice_antigo_e_preserva_agentes(self):
+        agente = self.ativar(self.criar())
+        with closing(self.loja.db()) as db, db:
+            db.execute('CREATE UNIQUE INDEX agente_ativo ON agentes((1)) WHERE ativo_desde > 0')
+        self.loja = agentes.Agentes(self.loja.caminho)
+        self.assertEqual(self.loja.listar(), [agente])
+        self.assertTrue(self.ativar(self.criar(numeros='5511000000001'))['ativo'])
+
+    def test_canal_social_salva_simula_e_aguarda_integracao_para_ativar(self):
+        item = self.criar(canal='messenger', numeros='5511000000001')
+        self.assertEqual(item['canal'], 'messenger')
+        self.assertEqual(item['numeros'], '')
+        self.assertEqual(agentes.responder(self.g, item, [{'origem': 'cliente', 'texto': 'Prazo?'}])[0], 'responder')
+        with self.assertRaisesRegex(ValueError, 'integração'):
+            self.ativar(item)
 
     def test_rascunho_para_a_ultima_mensagem_nova_sem_repetir(self):
         self.ativar(self.criar(numeros='5511000000001'))
