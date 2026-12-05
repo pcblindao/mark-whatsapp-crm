@@ -39,6 +39,7 @@
     copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>', up: '<path d="m18 15-6-6-6 6"/>',
     wand: '<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>',
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>', upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+    camera: '<rect x="2" y="5" width="14" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
     play: '<polygon points="6 3 20 12 6 21 6 3"/>', pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
     restore: '<path d="M12 3v18"/><path d="M3 12h18"/><circle cx="12" cy="12" r="9"/>'
   };
@@ -50,7 +51,7 @@
       formato: "livre", contorno: {on: false, cor: "#ffffff", esp: 12}, sombra: false, camadas: [], sel: -1,
       desenho: tela(L, L), mascara: null, mascVer: 0, desVer: 0, pincel: {cor: "#ff3b30", tam: 14, ferramenta: "mover", recorte: 30},
       trecho: {ini: 0, dur: 6}, aba: "enquadrar", fundoPrevia: "xadrez", hist: [], fut: [], ultHist: {tipo: "", t: 0},
-      mudou: false, ocupado: false, opc: {}, cache: {}, rodando: false, ptrs: new Map(), gesto: null, cursor: null};
+      mudou: false, ocupado: false, opc: {}, cache: {}, rodando: false, ptrs: new Map(), gesto: null, cursor: null, gravacao: null};
   }
 
   // ---------------- estilo (CSS da página permite estilo embutido) ----------------
@@ -75,6 +76,17 @@ body:has(#fge) #toasts{z-index:70!important}
 #fge .fge-palco.xadrez{background-color:#fff;background-image:linear-gradient(45deg,#e4e4e4 25%,transparent 25%,transparent 75%,#e4e4e4 75%),linear-gradient(45deg,#e4e4e4 25%,transparent 25%,transparent 75%,#e4e4e4 75%);background-size:20px 20px;background-position:0 0,10px 10px}
 #fge .fge-palco.claro{background:#efeae2}
 #fge .fge-palco.escuro{background:#0b141a}
+#fge .fge-camera{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#0b141a}
+#fge .fge-grava{border:0;margin:0;padding:0;display:grid;gap:10px;min-width:0}
+#fge .fge-grava legend{font-weight:600;margin-bottom:8px}
+#fge .fge-grava label{display:flex;align-items:center;gap:8px;min-height:36px}
+#fge .fge-grava input{accent-color:var(--verde,#00a884)}
+#fge .fge-grava .fge-bt{min-height:44px}
+#fge .fge-grava .fge-bt.on{background:#006b56;border-color:#006b56;color:#fff}
+#fge .fge-grava .fge-bt.on:hover{background:#005645;border-color:#005645}
+#fge .fge-grava a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+#fge .fge-grava button:focus-visible,#fge .fge-grava a:focus-visible,#fge .fge-grava input:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#fge .fge-grava-erro{margin:0;border-left:3px solid var(--erro,#d33);padding-left:8px;line-height:1.4}
 #fge canvas.fge-tela{width:100%;height:100%;display:block;cursor:grab}
 #fge canvas.fge-tela.pincel{cursor:crosshair}
 #fge .fge-solte{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;color:#4a5a63;background:rgba(255,255,255,.88);cursor:pointer}
@@ -192,8 +204,10 @@ body:has(#fge) #toasts{z-index:70!important}
     return false; }
   function avisar(t){ const p = $e(".fge-prog"); if(!p) return; p.hidden = !t; p.querySelector("span").textContent = t || ""; }
 
-  async function carregar(f){
-    if(!E || E.ocupado) return;
+  async function carregar(f, captura = null){
+    if(!E || E.ocupado || (E.gravacao && E.gravacao !== captura)) return;
+    const estado = E;
+    let url;
     const video = ehVideo(f);
     if(!video && !TIPOS_IMG.includes(f.type)){ E.opc.toast("Use imagem (PNG, JPG, WebP, GIF) ou vídeo (MP4, MOV, WebM)", "erro"); return; }
     if(f.size > (video ? MAX_VID : MAX_IMG)){ E.opc.toast(video ? "Vídeo maior que 64 MB" : "Imagem maior que 10 MB", "erro"); return; }
@@ -202,16 +216,16 @@ body:has(#fge) #toasts{z-index:70!important}
       const anim = !video && await temAnimacao(f);
       let fonte;
       if(video){
-        const url = URL.createObjectURL(f), v = document.createElement("video");
+        url = URL.createObjectURL(f); const v = document.createElement("video");
         v.muted = true; v.playsInline = true; v.preload = "auto"; v.loop = false;
         await new Promise((ok, erro) => { v.onloadedmetadata = () => v.videoWidth ? ok() : erro(new Error("sem imagem")); v.onerror = () => erro(new Error("formato")); v.src = url; });
         await new Promise(ok => { if(v.readyState >= 2) return ok(); v.onloadeddata = ok; setTimeout(ok, 3000); });
         v.addEventListener("timeupdate", () => { if(!E || E.fonte?.el !== v) return; const fim = E.trecho.ini + E.trecho.dur;
           if(v.currentTime >= fim - 0.03 || v.currentTime < E.trecho.ini - 0.3){ v.currentTime = E.trecho.ini; } atualizarTempo(); });
         v.addEventListener("ended", () => { v.currentTime = E.trecho.ini; v.play().catch(() => {}); });
-        fonte = {tipo: "video", el: v, url, w: v.videoWidth, h: v.videoHeight, dur: isFinite(v.duration) ? v.duration : 0, arquivo: f};
+        fonte = {tipo: "video", el: v, url, w: v.videoWidth, h: v.videoHeight, dur: isFinite(v.duration) ? v.duration : captura?.duracao || 0, arquivo: f};
       } else if(anim){
-        const url = URL.createObjectURL(f), im = new Image();
+        url = URL.createObjectURL(f); const im = new Image();
         await new Promise((ok, erro) => { im.onload = ok; im.onerror = () => erro(new Error("imagem")); im.src = url; });
         fonte = {tipo: "anim", el: im, url, w: im.naturalWidth, h: im.naturalHeight, arquivo: f};
       } else {
@@ -221,24 +235,202 @@ body:has(#fge) #toasts{z-index:70!important}
         g.imageSmoothingQuality = "high"; g.drawImage(bmp, 0, 0, c.width, c.height); if(bmp.close) bmp.close();
         fonte = {tipo: "img", el: c, w: c.width, h: c.height, arquivo: f};
       }
+      if(E !== estado || E.gravacao !== captura) return;
+      if(captura) liberarGravacao();
       liberarFonte();
       E.fonte = fonte; E.semFundo = false; E.hist = []; E.fut = []; E.cache = {}; E.camadas = []; E.sel = -1; E.mudou = false;
+      url = null;
       E.desenho.getContext("2d").clearRect(0, 0, L, L);
       E.mascara = null;
       if(fonte.tipo === "img"){ E.mascara = tela(fonte.w, fonte.h); const g = E.mascara.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, fonte.w, fonte.h); }
       E.base = {x: L / 2, y: L / 2, escala: L / Math.max(fonte.w, fonte.h), rot: 0, fh: false, fv: false, };
-      E.trecho = {ini: 0, dur: Math.min(6, Math.max(0.5, fonte.dur || 6))};
+      E.trecho = {ini: 0, dur: Math.min(captura ? VID_MAX : 6, Math.max(0.5, fonte.dur || 6))};
       if(fonte.tipo === "video"){ fonte.el.currentTime = 0; fonte.el.play().catch(() => {}); }
       $e(".fge-solte").hidden = true; $e(".fge-salvar").disabled = false;
-      if(fonte.tipo !== "img" && (E.aba === "recorte")) E.aba = "enquadrar";
+      if(captura){ E.aba = "trecho"; E.mudou = true; }
+      else if(fonte.tipo !== "img" && E.aba === "recorte") E.aba = "enquadrar";
       if(!E.opc.nomeFixo && !$e("#fge-nome").value) $e("#fge-nome").value = "";
       abas(); painel(); botoesHist(); laco();
       if(fonte.tipo === "img" && E.opc.tirarFundo !== false && !temTransparencia(fonte.el)) setTimeout(() => { if(E && E.fonte === fonte) tirarFundo(); }, 0);
+      return true;
     } catch(err){
-      E.opc.toast(video ? "Este vídeo não abre no navegador; use MP4 (H.264) ou WebM" : "Não foi possível ler a imagem", "erro");
-    } finally { avisar(""); }
+      if(E === estado) E.opc.toast(video ? "Este vídeo não abre no navegador; use MP4 (H.264) ou WebM" : "Não foi possível ler a imagem", "erro");
+    } finally {
+      if(url) URL.revokeObjectURL(url);
+      if(E === estado) avisar("");
+    }
   }
   function liberarFonte(){ const f = E && E.fonte; if(!f) return; if(f.tipo === "video") f.el.pause(); if(f.url) URL.revokeObjectURL(f.url); }
+
+  // O compartilhamento só fornece a faixa de áudio. Os quadros sempre vêm da câmera.
+  const pararFaixas = fluxo => fluxo?.getTracks().forEach(f => f.stop());
+  const gravacaoAtual = g => E?.gravacao === g;
+
+  function liberarGravacao(){
+    const g = E?.gravacao;
+    if(!g) return;
+    E.gravacao = null;
+    if(g.gravador?.state === "recording") g.gravador.stop();
+    clearTimeout(g.limite);
+    clearInterval(g.relogio);
+    pararFaixas(g.camera);
+    pararFaixas(g.compartilhamento);
+    if(g.url) URL.revokeObjectURL(g.url);
+    const v = $e(".fge-camera");
+    v.pause(); v.srcObject = null; v.removeAttribute("src"); v.load(); v.hidden = true;
+  }
+
+  function fecharGravacao(){
+    const carregando = E.gravacao?.fase === "abrindo";
+    liberarGravacao();
+    if(carregando) avisar("");
+    painel();
+    $e('[data-a="camera"]')?.focus();
+  }
+
+  function abrirGravacao(){
+    if(E.ocupado || E.gravacao) return;
+    E.gravacao = {fase: "configurar", som: false};
+    painel();
+    $e('[data-a="gravar"]').focus();
+  }
+
+  function erroGravacao(g, mensagem){
+    if(!gravacaoAtual(g)) return;
+    liberarGravacao();
+    E.gravacao = {fase: "configurar", som: g.som, erro: mensagem};
+    painel();
+    $e('[data-a="gravar"]').focus();
+  }
+
+  async function gravar(g){
+    const midia = navigator.mediaDevices;
+    if(!midia?.getUserMedia || !window.MediaRecorder)
+      return erroGravacao(g, "Este navegador não oferece gravação pela câmera. Tente no Chrome ou Edge.");
+    if(g.som && !midia.getDisplayMedia)
+      return erroGravacao(g, "Este navegador não oferece compartilhamento de áudio. Desmarque o som do PC para gravar só com a câmera.");
+    g.fase = "permissao";
+    painel();
+    $e('[data-a="cancelar-gravacao"]').focus();
+    let origem = "som";
+    try {
+      if(g.som){
+        const compartilhamento = await midia.getDisplayMedia({video: true, audio: true, systemAudio: "include"});
+        if(!gravacaoAtual(g)){ pararFaixas(compartilhamento); return; }
+        g.compartilhamento = compartilhamento;
+        if(!compartilhamento.getAudioTracks().some(f => f.readyState === "live"))
+          return erroGravacao(g, "O navegador não compartilhou áudio. Escolha uma tela ou aba com áudio e marque a opção para compartilhar o som.");
+        compartilhamento.getTracks().forEach(f => f.addEventListener("ended", () => {
+          if(!gravacaoAtual(g)) return;
+          if(g.fase === "gravando") pararGravacao(g);
+          else if(g.fase === "permissao") erroGravacao(g, "O compartilhamento de áudio foi encerrado. Inicie a gravação novamente.");
+        }, {once: true}));
+      }
+      origem = "camera";
+      const camera = await midia.getUserMedia({video: {facingMode: "user", width: {ideal: 640}, height: {ideal: 480}}, audio: false});
+      if(!gravacaoAtual(g)){ pararFaixas(camera); return; }
+      g.camera = camera;
+      const imagem = camera.getVideoTracks()[0];
+      if(!imagem || imagem.readyState !== "live") return erroGravacao(g, "A câmera não forneceu imagem. Confira se ela está conectada.");
+      imagem.addEventListener("ended", () => {
+        if(gravacaoAtual(g)) pararGravacao(g);
+      }, {once: true});
+      origem = "gravador";
+      const fluxo = new MediaStream([imagem, ...(g.compartilhamento?.getAudioTracks() || [])]);
+      const formatos = g.som ? ["video/webm;codecs=vp8,opus", "video/mp4", "video/webm"] : ["video/webm;codecs=vp8", "video/mp4", "video/webm"];
+      const mimeType = formatos.find(tipo => MediaRecorder.isTypeSupported(tipo));
+      const gravador = g.gravador = new MediaRecorder(fluxo, mimeType ? {mimeType} : {});
+      const partes = [];
+      gravador.ondataavailable = ev => { if(ev.data.size) partes.push(ev.data); };
+      gravador.onerror = () => erroGravacao(g, "A gravação foi interrompida. Tente novamente.");
+      gravador.onstop = () => gravacaoPronta(g, partes, gravador.mimeType || mimeType);
+      const v = $e(".fge-camera");
+      v.controls = false; v.muted = true; v.hidden = false;
+      v.srcObject = camera;
+      v.play().catch(() => {});
+      gravador.start();
+      g.inicio = performance.now();
+      g.fase = "gravando";
+      g.limite = setTimeout(() => pararGravacao(g), VID_MAX * 1000);
+      g.relogio = setInterval(() => {
+        const tempo = $e(".fge-grava-tempo");
+        if(tempo && gravacaoAtual(g)) tempo.value = Math.min(VID_MAX, Math.floor((performance.now() - g.inicio) / 1000));
+      }, 200);
+      painel();
+      $e('[data-a="parar-gravacao"]').focus();
+    } catch(err){
+      const mensagem = origem === "som" ? "O compartilhamento de áudio não foi autorizado ou não está disponível. Tente novamente ou desmarque o som do PC."
+        : origem === "camera" ? (err.name === "NotFoundError" ? "Nenhuma câmera foi encontrada." : "Não foi possível abrir a câmera. Confira a permissão no navegador e se outro aplicativo está usando a câmera.")
+        : "Não foi possível iniciar a gravação neste navegador.";
+      erroGravacao(g, mensagem);
+    }
+  }
+
+  function pararGravacao(g){
+    if(!gravacaoAtual(g) || g.gravador?.state !== "recording") return;
+    g.fase = "finalizando";
+    g.duracao = (performance.now() - g.inicio) / 1000;
+    g.gravador.stop();
+    painel();
+  }
+
+  function gravacaoPronta(g, partes, formato){
+    if(!gravacaoAtual(g)) return;
+    clearTimeout(g.limite);
+    clearInterval(g.relogio);
+    pararFaixas(g.camera);
+    pararFaixas(g.compartilhamento);
+    const tipo = (formato || partes[0]?.type || "video/webm").split(";")[0];
+    const ext = tipo === "video/mp4" ? "mp4" : "webm";
+    g.duracao ||= (performance.now() - g.inicio) / 1000;
+    g.arquivo = new File(partes, "gravacao-webcam." + ext, {type: tipo});
+    if(!g.arquivo.size || g.duracao < 0.5) return erroGravacao(g, "Grave pelo menos meio segundo para usar o vídeo.");
+    g.url = URL.createObjectURL(g.arquivo);
+    g.fase = "previa";
+    const v = $e(".fge-camera");
+    v.srcObject = null; v.controls = true; v.muted = false; v.src = g.url;
+    painel();
+    $e('[data-a="usar-gravacao"]').focus();
+  }
+
+  async function usarGravacao(g){
+    if(g.fase !== "previa" || (E.mudou && !confirm("Substituir a figurinha que está em edição?"))) return;
+    g.fase = "abrindo";
+    $e(".fge-camera").pause();
+    painel();
+    if(await carregar(g.arquivo, g)){
+      $e('[data-aba="trecho"]')?.focus();
+    } else if(gravacaoAtual(g)){
+      g.fase = "previa";
+      painel();
+      $e('[data-a="usar-gravacao"]').focus();
+    }
+  }
+
+  function painelGravacao(g){
+    const cancelar = '<button type="button" class="fge-bt" data-a="cancelar-gravacao">Cancelar</button>';
+    let conteudo;
+    if(g.fase === "configurar"){
+      conteudo = `<label><input type="checkbox" data-som-pc ${g.som ? "checked" : ""}>Gravar som do PC</label>
+        <p class="fge-dica">Para incluir som, ative o áudio ao escolher a tela ou aba no navegador. O vídeo usa a imagem da webcam.</p>
+        <p class="fge-dica">A figurinha é muda. O som fica no vídeo que você pode baixar.</p>
+        ${g.erro ? `<p class="fge-grava-erro" role="alert">${escH(g.erro)}</p>` : ""}
+        <div class="fge-linha"><button type="button" class="fge-bt on" data-a="gravar">Iniciar gravação</button>${cancelar}</div>`;
+    } else if(g.fase === "gravando"){
+      conteudo = `<p class="fge-dica" role="status">Gravando${g.som ? " com som do PC" : ""}</p>
+        <div class="fge-linha"><progress class="fge-grava-tempo" max="${VID_MAX}" value="0" aria-label="Tempo de gravação"></progress><span>até ${VID_MAX} s</span></div>
+        <div class="fge-linha"><button type="button" class="fge-bt on" data-a="parar-gravacao">Parar gravação</button>${cancelar}</div>`;
+    } else if(g.fase === "previa"){
+      conteudo = `<p class="fge-dica" role="status">Gravação pronta. Use o vídeo para criar uma figurinha animada.</p>
+        <div class="fge-linha"><button type="button" class="fge-bt on" data-a="usar-gravacao">Usar na figurinha</button>${cancelar}</div>
+        <a href="${escH(g.url)}" download="${escH(g.arquivo.name)}">Baixar vídeo${g.som ? " com som" : ""}</a>`;
+    } else {
+      const texto = g.fase === "permissao" ? (g.som ? "Autorize o compartilhamento de áudio e o acesso à câmera." : "Autorize o acesso à câmera.")
+        : g.fase === "finalizando" ? "Preparando a prévia…" : "Abrindo o vídeo no editor…";
+      conteudo = `<p class="fge-dica" role="status">${texto}</p>${cancelar}`;
+    }
+    return `<fieldset class="fge-grava"><legend>Gravar com webcam</legend>${conteudo}</fieldset>`;
+  }
 
   // ---------------- contas de posição ----------------
   function paraFonte(x, y){   // ponto do quadro 512 -> ponto da imagem original (desfaz posição, giro, zoom e espelho)
@@ -418,7 +610,7 @@ body:has(#fge) #toasts{z-index:70!important}
     agendar(); }
   function ligarPonteiro(c){
     c.addEventListener("pointerdown", ev => {
-      if(!E.fonte || E.ocupado) return; ev.preventDefault(); try { c.setPointerCapture(ev.pointerId); } catch(e){}
+      if(!E.fonte || E.ocupado || E.gravacao) return; ev.preventDefault(); try { c.setPointerCapture(ev.pointerId); } catch(e){}
       const p = ponto(ev); E.ptrs.set(ev.pointerId, p);
       if(E.ptrs.size === 2){ const [a, b] = [...E.ptrs.values()], alvo = E.sel >= 0 ? E.camadas[E.sel] : E.base;
         antes(E.sel >= 0 ? "camada" : "enquadrar");
@@ -448,10 +640,10 @@ body:has(#fge) #toasts{z-index:70!important}
     const fim = ev => { E.ptrs.delete(ev.pointerId); if(E.ptrs.size < 2 && E.gesto && E.gesto.tipo === "pinca") E.gesto = null; if(!E.ptrs.size){ const t = E.gesto && E.gesto.tipo; E.gesto = null; if(t === "girar" || t === "camada" || t === "pinca") painel(true); if(t === "base") painel(true); } };
     c.addEventListener("pointerup", fim); c.addEventListener("pointercancel", fim);
     c.addEventListener("pointerleave", () => { E.cursor = null; agendar(); });
-    c.addEventListener("wheel", ev => { if(!E.fonte) return; ev.preventDefault(); const k = ev.deltaY < 0 ? 1.06 : 1 / 1.06, s = E.camadas[E.sel];
+    c.addEventListener("wheel", ev => { if(!E.fonte || E.gravacao) return; ev.preventDefault(); const k = ev.deltaY < 0 ? 1.06 : 1 / 1.06, s = E.camadas[E.sel];
       if(s){ antes("camada"); s.tam = Math.max(8, Math.min(600, s.tam * k)); } else { antes("enquadrar"); E.base.escala = Math.max(0.01, E.base.escala * k); }
       agendar(); painel(true); }, {passive: false});
-    c.addEventListener("dblclick", ev => { const i = acharCamada(ponto(ev)); if(i >= 0 && E.camadas[i].tipo === "texto"){ E.sel = i; E.aba = "texto"; abas(); painel(); const t = $e("#fge-txt"); if(t){ t.focus(); t.select(); } } });
+    c.addEventListener("dblclick", ev => { if(E.gravacao) return; const i = acharCamada(ponto(ev)); if(i >= 0 && E.camadas[i].tipo === "texto"){ E.sel = i; E.aba = "texto"; abas(); painel(); const t = $e("#fge-txt"); if(t){ t.focus(); t.select(); } } });
   }
 
   // ---------------- camadas de texto e emoji ----------------
@@ -508,6 +700,12 @@ body:has(#fge) #toasts{z-index:70!important}
 
   function painel(soValores){
     const p = $e(".fge-painel"); if(!p || !E) return;
+    const gravacao = E.gravacao;
+    $e(".fge-salvar").disabled = !E.fonte || !!gravacao;
+    $e(".fge-abas").inert = !!gravacao;
+    $e(".fge-previa").inert = !!gravacao;
+    $e(".fge-solte").hidden = !!E.fonte || !!gravacao;
+    if(gravacao){ if(!soValores) p.innerHTML = painelGravacao(gravacao); return; }
     const t = E.fonte && E.fonte.tipo, s = E.camadas[E.sel];
     if(soValores){   // durante o arrasto: só atualiza os números, sem refazer o painel (não perde foco)
       const set = (id, v, txt) => { const i = p.querySelector(`[data-f="${id}"]`); if(i && document.activeElement !== i) i.value = v; const b = p.querySelector(`[data-fv="${id}"]`); if(b) b.textContent = txt; };
@@ -516,7 +714,8 @@ body:has(#fge) #toasts{z-index:70!important}
       return; }
     let h = "";
     if(!E.fonte){ h = `<p class="fge-dica">Escolha uma imagem, GIF ou vídeo para começar. Também dá para colar (Ctrl+V) ou arrastar o arquivo para o quadro.</p>
-      <button type="button" class="fge-bt grande" data-a="escolher">${ic(I.upload)}Escolher arquivo</button>`; p.innerHTML = h; return; }
+      <button type="button" class="fge-bt grande" data-a="escolher">${ic(I.upload)}Escolher arquivo</button>
+      <button type="button" class="fge-bt grande" data-a="camera">${ic(I.camera)}Gravar com webcam</button>`; p.innerHTML = h; return; }
     if(E.aba === "enquadrar"){
       h = (t === "img" ? (E.ocupado ? `<button type="button" class="fge-bt grande" disabled>${ic(I.wand)}Tirando o fundo…</button>`
         : E.semFundo ? `<button type="button" class="fge-bt" data-a="mascara-limpa">${ic(I.rotl, 16)}Pôr o fundo de volta</button>`
@@ -527,7 +726,8 @@ body:has(#fge) #toasts{z-index:70!important}
       ${faixa("giro", "Girar", -180, 180, 1, Math.round(E.base.rot), Math.round(E.base.rot) + "°")}
       <div class="fge-linha"><button type="button" class="fge-bt" data-a="rotl">${ic(I.rotl, 16)}90°</button><button type="button" class="fge-bt" data-a="rotr">${ic(I.rotr, 16)}90°</button>
         <button type="button" class="fge-bt${E.base.fh ? " on" : ""}" data-a="fh">${ic(I.fliph, 16)}Espelhar</button><button type="button" class="fge-bt${E.base.fv ? " on" : ""}" data-a="fv">${ic(I.flipv, 16)}Virar</button></div>
-      <div class="fge-linha"><button type="button" class="fge-bt" data-a="escolher">${ic(I.upload, 16)}Trocar arquivo</button></div>`;
+      <div class="fge-linha"><button type="button" class="fge-bt" data-a="escolher">${ic(I.upload, 16)}Trocar arquivo</button>
+        <button type="button" class="fge-bt" data-a="camera">${ic(I.camera, 16)}Gravar com webcam</button></div>`;
     } else if(E.aba === "recorte"){
       const f = E.pincel.ferramenta;
       h = `<h4>Tirar o fundo</h4><button type="button" class="fge-bt grande" data-a="ia" ${E.ocupado ? "disabled" : ""}>${ic(I.wand)}Tirar fundo automático</button>
@@ -604,9 +804,20 @@ body:has(#fge) #toasts{z-index:70!important}
       g.putImageData(id, 0, 0); }); }
 
   function ligarPainel(p){
+    p.addEventListener("change", ev => {
+      if(ev.target.matches("[data-som-pc]") && E?.gravacao?.fase === "configurar") E.gravacao.som = ev.target.checked;
+    });
     p.addEventListener("click", ev => {
       const b = ev.target.closest("button"); if(!b || b.disabled || !E) return;
       const s = E.camadas[E.sel], d = b.dataset;
+      const g = E.gravacao;
+      if(g){
+        if(d.a === "cancelar-gravacao") return fecharGravacao();
+        if(d.a === "gravar" && g.fase === "configurar") return gravar(g);
+        if(d.a === "parar-gravacao") return pararGravacao(g);
+        if(d.a === "usar-gravacao") return usarGravacao(g);
+        return;
+      }
       if(d.ferr){ E.pincel.ferramenta = d.ferr; painel(); agendar(); return; }
       if(d.emoji){ novoEmoji(d.emoji); return; }
       if(d.fonte && s){ antes("camada"); s.fonte = d.fonte; painel(); agendar(); return; }
@@ -615,6 +826,7 @@ body:has(#fge) #toasts{z-index:70!important}
       if(d.formato){ antes("formato"); E.formato = d.formato; E.cache.formato = null; painel(); agendar(); return; }
       if(d.cor){ mudarCor(d.cor, d.v); return; }
       const a = d.a; if(!a) return;
+      if(a === "camera") return abrirGravacao();
       if(a === "escolher") return escolher();
       if(a === "encaixar") return encaixar(false);
       if(a === "cobrir") return encaixar(true);
@@ -665,7 +877,7 @@ body:has(#fge) #toasts{z-index:70!important}
   // ---------------- salvar ----------------
   const paraPng = c => new Promise((ok, erro) => c.toBlob(b => b ? ok(b) : erro(new Error("não foi possível gerar a imagem")), "image/png"));
   async function salvar(){
-    if(!E || !E.fonte || E.ocupado) return;
+    if(!E || !E.fonte || E.ocupado || E.gravacao) return;
     const bt = $e(".fge-salvar"), txt = bt.innerHTML; bt.disabled = true; E.ocupado = true;
     const nome = ($e("#fge-nome").value || "").trim().slice(0, 60), arqNome = (E.fonte.arquivo && E.fonte.arquivo.name || "figurinha").slice(0, 80);
     const sel = E.sel; E.sel = -1;
@@ -702,11 +914,12 @@ body:has(#fge) #toasts{z-index:70!important}
   // ---------------- abrir / fechar ----------------
   const entrada = document.createElement("input"); entrada.type = "file"; entrada.hidden = true; entrada.accept = TIPOS_IMG.concat(TIPOS_VID).join(",");
   entrada.addEventListener("change", () => { const f = entrada.files && entrada.files[0]; entrada.value = ""; if(f) carregar(f); });
-  function escolher(){ if(!entrada.isConnected) document.body.appendChild(entrada); entrada.click(); }
+  function escolher(){ if(E?.gravacao) return; if(!entrada.isConnected) document.body.appendChild(entrada); entrada.click(); }
   function teclas(ev){
     if(!E || !document.getElementById("fge")) return;
     const emCampo = /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName);
-    if(ev.key === "Escape"){ ev.preventDefault(); ev.stopPropagation(); fechar(); return; }
+    if(ev.key === "Escape"){ ev.preventDefault(); ev.stopPropagation(); E.gravacao ? fecharGravacao() : fechar(); return; }
+    if(E.gravacao) return;
     if(emCampo) return;
     const ctrl = ev.ctrlKey || ev.metaKey;
     if(ctrl && ev.key.toLowerCase() === "z"){ ev.preventDefault(); ev.shiftKey ? refazer() : desfazer(); return; }
@@ -724,9 +937,11 @@ body:has(#fge) #toasts{z-index:70!important}
   function fechar(forcado){
     if(!E) return;
     if(!forcado && E.mudou && !confirm("Sair sem salvar a figurinha?")) return;
-    liberarFonte(); const n = document.getElementById("fge"); if(n) n.remove();
-    document.removeEventListener("keydown", teclas, true); document.removeEventListener("paste", colar, true); removeEventListener("resize", tamanhoPalco);
+    liberarGravacao(); liberarFonte(); const n = document.getElementById("fge"); if(n) n.remove();
+    document.removeEventListener("keydown", teclas, true); document.removeEventListener("paste", colar, true); removeEventListener("resize", tamanhoPalco); removeEventListener("pagehide", encerrarCaptura);
     const depois = forcado ? null : E.opc.aoCancelar; E = null; if(depois) setTimeout(depois, 0); }
+
+  function encerrarCaptura(){ if(E?.gravacao) fecharGravacao(); }
 
   function abrir(arquivo, opc){
     if(E) fechar(true);
@@ -740,6 +955,7 @@ body:has(#fge) #toasts{z-index:70!important}
       <div class="fge-corpo"><div class="fge-esq">
         <div class="fge-palco xadrez"><canvas class="fge-tela" width="${L}" height="${L}" aria-label="Figurinha: arraste para posicionar"></canvas>
           <div class="fge-solte" data-a="escolher">${ic(I.upload, 30)}<span>Escolha uma imagem, GIF ou vídeo<br>cole (Ctrl+V) ou arraste para cá</span><small>Imagem até 10 MB · vídeo até 64 MB</small></div>
+          <video class="fge-camera" aria-label="Prévia da gravação" playsinline hidden></video>
           <div class="fge-prog" hidden><i></i><span></span></div></div>
         <div class="fge-previa">Ver em: <div class="fge-seg" role="group" aria-label="Fundo da prévia"><button type="button" data-prev="xadrez" class="on">Transparente</button><button type="button" data-prev="claro">Claro</button><button type="button" data-prev="escuro">Escuro</button></div></div>
       </div><div class="fge-dir"><nav class="fge-abas" aria-label="Ferramentas"></nav><div class="fge-painel"></div>
@@ -753,14 +969,16 @@ body:has(#fge) #toasts{z-index:70!important}
         n.querySelectorAll("[data-prev]").forEach(x => x.classList.toggle("on", x === b)); return; }
       if(b.dataset.aba){ if(b.disabled) return; E.aba = b.dataset.aba; if(!["desenhar", "recorte"].includes(E.aba)) E.pincel.ferramenta = "mover"; abas(); painel(); agendar(); return; }
       const a = b.dataset.a;
-      if(a === "fechar") return fechar(); if(a === "desfazer") return desfazer(); if(a === "refazer") return refazer();
+      if(a === "fechar") return fechar();
+      if(E.gravacao) return;
+      if(a === "desfazer") return desfazer(); if(a === "refazer") return refazer();
       if(a === "salvar") return salvar(); if(a === "escolher") return escolher(); });
     n.addEventListener("mousedown", ev => { if(ev.target === n) fechar(); });
     const palco = $e(".fge-palco");
     palco.addEventListener("dragover", ev => { if(ev.dataTransfer && ev.dataTransfer.types.includes("Files")) ev.preventDefault(); });
     palco.addEventListener("drop", ev => { ev.preventDefault(); const f = ev.dataTransfer.files && ev.dataTransfer.files[0]; if(f) carregar(f); });
     ligarPonteiro($e("canvas.fge-tela")); ligarPainel($e(".fge-painel"));
-    document.addEventListener("keydown", teclas, true); document.addEventListener("paste", colar, true); addEventListener("resize", tamanhoPalco);
+    document.addEventListener("keydown", teclas, true); document.addEventListener("paste", colar, true); addEventListener("resize", tamanhoPalco); addEventListener("pagehide", encerrarCaptura);
     abas(); painel(); tamanhoPalco(); requestAnimationFrame(tamanhoPalco);
     if(arquivo) carregar(arquivo);
   }

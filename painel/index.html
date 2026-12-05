@@ -6946,7 +6946,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
   function carregarEditor(){
     if(window.FGEDITOR) return Promise.resolve(window.FGEDITOR);
     if(editorProm) return editorProm;
-    editorProm = new Promise((ok, erro) => { const s = document.createElement("script"); s.src = "/fundo/editor.js?v=2";
+    editorProm = new Promise((ok, erro) => { const s = document.createElement("script"); s.src = "/fundo/editor.js?v=3";
       s.onload = () => window.FGEDITOR ? ok(window.FGEDITOR) : erro(new Error("editor não carregou"));
       s.onerror = () => { editorProm = null; erro(new Error("não foi possível abrir o editor")); }; document.head.appendChild(s); });
     return editorProm; }

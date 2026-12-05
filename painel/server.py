@@ -715,7 +715,8 @@ CSP_COMUM = (
 )
 CSP_API = "default-src 'none'; base-uri 'none'; frame-ancestors 'self'"
 # Só a própria página usa microfone (áudio de voz), câmera (foto) e GPS (enviar localização).
-# Nada de pagamento, USB, gravação de tela ou sensores, aqui nem em quadro embutido.
+# O painel também pode pedir compartilhamento para obter o áudio do PC no editor.
+# As outras páginas conservam a política padrão.
 POLITICA_PERMISSOES = (
     "accelerometer=(), camera=(self), display-capture=(), geolocation=(self), gyroscope=(), "
     "magnetometer=(), microphone=(self), midi=(), payment=(), usb=()"
@@ -6183,7 +6184,8 @@ class Handler(BaseHTTPRequestHandler):
                 corpo, gz, etag, csp = index_html()
                 csp = csp_com_fundo(csp, self)  # [figurinhas-fundo] só /fundo/ deste endereço + WebAssembly
                 extra = {"ETag": etag, "Cache-Control": "no-cache, private",
-                         "Content-Security-Policy": csp}  # revalida sempre; 304 evita baixar de novo
+                         "Content-Security-Policy": csp,
+                         "Permissions-Policy": POLITICA_PERMISSOES.replace("display-capture=()", "display-capture=(self)")}
                 if self.remoto:  # renova o cookie do aparelho (continua conectado enquanto usar)
                     extra["Set-Cookie"] = f"painel_sessao={self._token()}; HttpOnly; SameSite=Strict; Path=/; Max-Age={SESSAO_SEG}" + ("; Secure" if self.https else "")
                 if etag in (self.headers.get("If-None-Match") or ""):
