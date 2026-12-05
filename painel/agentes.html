@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agentes de atendimento</title>
+<style>
+:root{color-scheme:light;--bg:#f3f6f7;--paper:#fff;--ink:#172530;--muted:#52646c;--line:#dce4e6;--green:#007967;--pale:#e1f4ee;--red:#a32730}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+main{max-width:1320px;margin:auto;padding:clamp(14px,3vw,38px)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,4vw,34px);letter-spacing:-.04em}h2{font-size:21px;letter-spacing:-.025em}h3{font-size:15px}
+small,.muted{color:var(--muted)}[hidden]{display:none!important}
+.top,.head,.actions,.tabs,.inline{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.top,.head{justify-content:space-between}.top p{margin-top:4px}
+.account{font-weight:650;min-width:min(100%,225px)}
+.tabs{border-bottom:1px solid var(--line);margin:22px 0 18px;gap:22px}.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 3px;background:none;color:var(--muted)}.tabs [aria-pressed=true]{border-color:var(--green);color:var(--green)}
+.layout{display:grid;grid-template-columns:minmax(220px,280px) minmax(0,1fr);gap:16px;align-items:start}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px);min-width:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--paper);font-weight:650}
+button:hover:not(:disabled){border-color:var(--green)}button:disabled{cursor:default;opacity:.58}
+button.primary{color:white;background:var(--green);border-color:var(--green)}
+input:not([type=checkbox]),textarea,select{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--paper);min-width:0}
+input:focus,textarea:focus,button:focus-visible,select:focus{outline:2px solid var(--green);outline-offset:2px}
+textarea{resize:vertical;min-height:80px}
+.item{display:block;width:100%;margin-top:8px;text-align:left;overflow-wrap:anywhere}
+.item[aria-pressed=true]{background:var(--pale);border-color:#a6d4c7}.item small{display:block;font-weight:500}
+.badge{display:inline-block;border-radius:16px;background:var(--bg);padding:4px 10px;color:var(--muted);font-size:12px;font-weight:700}.badge.on{background:var(--pale);color:#005f50}
+fieldset{margin:16px 0 0;border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+fieldset:disabled{opacity:.78}fieldset legend{padding:0 5px;font-weight:700}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wide{grid-column:1/-1}
+label{display:grid;gap:4px;font-weight:620}label small,.days label{font-weight:500}.days{display:flex;flex-wrap:wrap;gap:10px}.days label{display:flex;align-items:center;gap:4px}.days input{margin:0}
+.notice{margin:12px 0;white-space:pre-wrap;color:var(--muted)}.notice:empty{display:none}.notice.error{color:var(--red)}
+.editor-actions{margin-top:16px}
+.test{margin-top:16px}.test textarea{margin:8px 0}.answer{margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--pale);padding:12px;border-radius:8px}.answer:empty{display:none}
+.timeline{display:grid;gap:12px;margin-top:12px}.entry{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--line);padding:0 0 10px;overflow-wrap:anywhere}
+.activity{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.activity .card{min-height:160px}
+dialog{border:1px solid var(--line);border-radius:14px;padding:20px;max-width:min(420px,90vw);color:var(--ink);background:var(--paper)}
+dialog::backdrop{background:#152a355c}dialog p{margin:10px 0 16px}dialog .actions{justify-content:flex-end}
+@media(max-width:750px){.layout,.activity{grid-template-columns:1fr}.list{display:flex;gap:8px;flex-wrap:wrap}.item{width:auto;max-width:100%}}
+@media(max-width:470px){.fields{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div><h1>Agentes de atendimento</h1><p class="muted">Configure como a IA responde no WhatsApp e quando passa a conversa para sua equipe.</p></div>
+    <label class="account" id="conta-label" hidden>Número de atendimento<select id="conta"></select></label>
+  </header>
+  <nav class="tabs" aria-label="Agentes de atendimento">
+    <button type="button" data-tab="config" aria-pressed="true">Agentes</button>
+    <button type="button" data-tab="atividade" aria-pressed="false" id="atividade-tab">Atividade</button>
+  </nav>
+  <p class="notice" id="status" role="status">Carregando agentes…</p>
+  <section class="layout" id="config" hidden>
+    <aside class="card">
+      <div class="head"><h3>Seus agentes</h3><button id="novo" class="primary" type="button">Novo agente</button></div>
+      <div class="list" id="lista"></div>
+    </aside>
+    <article class="card">
+      <div class="head"><h2 id="titulo">Novo agente</h2><span class="badge" id="estado">Rascunho</span></div>
+      <form id="form" hidden>
+        <fieldset id="identidade"><legend>Identidade e modelo</legend>
+          <div class="fields">
+            <label>Nome do agente<input name="nome" required maxlength="80" placeholder="Ex.: Atendimento inicial"></label>
+            <label>Modelo de IA<select name="modelo"></select><small id="modelo-ajuda"></small></label>
+            <label class="wide">Objetivo e instruções<textarea name="objetivo" required maxlength="3000" placeholder="Ex.: Entenda a demanda, responda dúvidas e encaminhe pedidos de orçamento."></textarea></label>
+            <label class="wide">Tom de voz<input name="tom" maxlength="300" placeholder="Ex.: Direto, cordial e em português do Brasil"></label>
+          </div>
+        </fieldset>
+        <fieldset id="conhecimento"><legend>Conhecimento e limites</legend>
+          <div class="fields">
+            <label class="wide">Base de conhecimento<textarea name="base" rows="6" maxlength="22000" placeholder="Cole as informações sobre produtos, preços, políticas e perguntas frequentes."></textarea><small>Inclua apenas informações que o agente pode usar no atendimento.</small></label>
+            <label class="wide">Limites e regras<textarea name="limites" maxlength="4000" placeholder="Ex.: Não ofereça descontos e não confirme prazos sem consultar a equipe."></textarea></label>
+            <label>Palavras ou frases para chamar a equipe<textarea name="transferencia" maxlength="1000" placeholder="Ex.: cancelamento, reembolso, falar com gerente"></textarea><small>Separe por vírgula ou quebra de linha. Pedidos para falar com uma pessoa também são encaminhados.</small></label>
+            <label>Mensagem de transferência<textarea name="aviso" maxlength="600" placeholder="Ex.: Vou passar sua conversa para a equipe."></textarea><small>Deixe em branco para encaminhar sem uma mensagem ao cliente.</small></label>
+          </div>
+        </fieldset>
+        <fieldset id="operacao"><legend>Atendimento</legend>
+          <div class="fields">
+            <label>Modo de resposta<select name="modo"><option value="revisao">Rascunho para aprovação em Conversas</option><option value="automatico">Enviar automaticamente no WhatsApp</option></select></label>
+            <label>Números permitidos<textarea name="numeros" maxlength="1000" placeholder="Ex.: 5511999999999"></textarea><small>Opcional. Use DDI e DDD. Em branco, atende todas as conversas individuais visíveis.</small></label>
+            <div class="wide"><strong>Dias de atendimento</strong><div class="days" id="dias"></div><small>Sem dias e horários definidos, funciona todos os dias.</small></div>
+            <label>Horário inicial<input name="inicio" type="time"></label>
+            <label>Horário final<input name="fim" type="time"></label>
+            <small class="wide">Horário de Brasília. Mensagens com mídia vão para a equipe.</small>
+          </div>
+        </fieldset>
+        <div class="actions editor-actions"><button type="submit" class="primary" id="salvar">Salvar agente</button><button type="button" id="ativar" hidden>Ativar</button></div>
+      </form>
+      <section class="test" id="teste" hidden>
+        <h3>Testar atendimento</h3>
+        <label for="mensagem"><small>Simule uma mensagem de cliente. O teste não envia mensagens pelo WhatsApp.</small></label>
+        <textarea id="mensagem" maxlength="4000" placeholder="Ex.: Oi! Quanto custa e como funciona?"></textarea>
+        <button id="testar" type="button">Testar resposta</button>
+        <div id="resposta" class="answer" aria-live="polite"></div>
+      </section>
+    </article>
+  </section>
+  <section class="activity" id="atividade" hidden>
+    <article class="card"><div class="head"><h2>Precisa de atendimento humano</h2><button type="button" id="atualizar">Atualizar</button></div><div id="fila" class="timeline"></div></article>
+    <article class="card"><h2>Atividade recente</h2><div id="historico" class="timeline"></div></article>
+  </section>
+</main>
+<dialog id="confirmar">
+  <form method="dialog">
+    <h2>Ativar envio automático?</h2>
+    <p id="confirmar-texto"></p>
+    <div class="actions"><button value="cancelar" autofocus>Cancelar</button><button class="primary" value="ativar">Ativar envio automático</button></div>
+  </form>
+</dialog>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const form = $('#form');
+const field = name => form.elements.namedItem(name);
+const dias = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+const campos = ['nome','objetivo','tom','base','limites','transferencia','aviso','modo','numeros','inicio','fim'];
+const eventos = {humano:'Encaminhado à equipe',rascunho:'Rascunho disponível em Conversas',enviado:'Resposta enviada',erro:'Erro no atendimento'};
+let estado = null;
+let agente = null;
+let aba = 'config';
+let ocupado = false;
+let alterado = false;
+let contaId = '';
+
+function el(tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+}
+
+function aviso(texto, erro = false) {
+  $('#status').textContent = texto;
+  $('#status').classList.toggle('error', erro);
+}
+
+async function api(data) {
+  const headers = {'X-Painel':'1'};
+  if (contaId) headers['X-WhatsApp-Account-ID'] = contaId;
+  if (data) headers['Content-Type'] = 'application/json';
+  const resp = await fetch('/api/agentes', {method:data?'POST':'GET', headers, cache:'no-store',
+    body:data?JSON.stringify(data):undefined});
+  const result = await resp.json();
+  if (!resp.ok || !result.success) throw new Error(result.erro || 'Não foi possível concluir a operação.');
+  return result;
+}
+
+function modelo(cfg) {
+  return JSON.stringify([cfg.provedor, cfg.modelo]);
+}
+
+function ler() {
+  const cfg = Object.fromEntries(campos.map(nome => [nome, field(nome).value]));
+  [cfg.provedor, cfg.modelo] = JSON.parse(field('modelo').value || '["",""]');
+  cfg.dias = [...$('#dias').querySelectorAll(':checked')].map(c => Number(c.value));
+  return cfg;
+}
+
+function botoes() {
+  const edita = !agente?.ativo && !ocupado;
+  form.querySelectorAll('fieldset').forEach(f => { f.disabled = !edita; });
+  $('#salvar').disabled = !edita;
+  $('#testar').disabled = ocupado || !estado.modelos.some(m => modelo(m) === field('modelo').value);
+  $('#novo').disabled = ocupado;
+  $('#ativar').hidden = !agente?.id;
+  $('#ativar').disabled = ocupado || !agente || (!agente.ativo && (alterado ||
+    !estado.modelos.some(m => modelo(m) === modelo(agente))));
+  $('#ativar').textContent = agente?.ativo ? 'Pausar atendimento' : 'Ativar atendimento';
+}
+
+function lista() {
+  const itens = estado.agentes.map(a => {
+    const b = el('button', a.nome, 'item');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(a.id === agente?.id));
+    b.append(el('small', a.ativo ? (a.modo === 'automatico' ? 'Ativo · Envio automático' : 'Ativo · Rascunhos') : 'Pausado'));
+    b.onclick = () => { if (!ocupado) selecionar(a); };
+    return b;
+  });
+  $('#lista').replaceChildren(...itens);
+  if (!itens.length) $('#lista').append(el('p', 'Nenhum agente criado.', 'notice'));
+}
+
+function selecionar(item) {
+  agente = item;
+  alterado = false;
+  form.hidden = false;
+  $('#teste').hidden = false;
+  $('#titulo').textContent = item?.nome || 'Novo agente';
+  $('#estado').textContent = item?.ativo ? 'Ativo' : item ? 'Pausado' : 'Rascunho';
+  $('#estado').classList.toggle('on', !!item?.ativo);
+  const select = field('modelo');
+  select.replaceChildren(new Option('Selecione um modelo', ''));
+  for (const m of estado.modelos) select.append(new Option(m.modelo ? m.nome + ' · ' + m.modelo : m.nome, modelo(m)));
+  if (item?.provedor && !estado.modelos.some(m => modelo(m) === modelo(item))) {
+    select.append(new Option('Modelo salvo · desconectado', modelo(item)));
+  }
+  $('#modelo-ajuda').textContent = estado.modelos.length ? 'Mostra os modelos conectados neste número.' : 'Conecte um provedor em Configurações → IA.';
+  select.value = item?.provedor ? modelo(item) : '';
+  for (const nome of campos) field(nome).value = item?.[nome] ?? (nome === 'modo' ? 'revisao' : '');
+  $('#dias').querySelectorAll('input').forEach(c => { c.checked = item?.dias.includes(Number(c.value)) || false; });
+  $('#mensagem').value = '';
+  $('#resposta').textContent = '';
+  aviso(item?.ativo ? 'Pause o atendimento para editar este agente.' : '');
+  lista();
+  botoes();
+}
+
+function listarAtividade() {
+  for (const chave of ['fila','historico']) {
+    const fila = chave === 'fila';
+    const itens = estado[chave].map(item => {
+      const container = el('div', '', 'entry');
+      const texto = el('div');
+      const nome = estado.agentes.find(a => a.id === item.agente)?.nome || 'Agente';
+      texto.append(el('strong', fila ? item.motivo : eventos[item.status]),
+        el('p', nome + ' · ' + item.jid.split('@')[0], 'muted'),
+        el('small', new Date((item.hora || item.alterado)*1000).toLocaleString('pt-BR')));
+      if (!fila && item.motivo) texto.append(el('p', item.motivo, 'muted'));
+      const acoes = el('div', '', 'actions');
+      if (parent !== window) {
+        const b = el('button', 'Abrir conversa');
+        b.onclick = () => parent.postMessage({tipo:'mark-agente-abrir-conversa',jid:item.jid,conta:estado.conta},location.origin);
+        acoes.append(b);
+      }
+      if (fila) {
+        const b = el('button', 'Retomar IA');
+        b.onclick = () => executar(async () => {
+          await api({acao:'retomar',jid:item.jid});
+          await atualizar();
+          aviso('A IA pode voltar a atender a partir da próxima mensagem.');
+        });
+        acoes.append(b);
+      }
+      container.append(texto, acoes);
+      return container;
+    });
+    $('#'+chave).replaceChildren(...(itens.length ? itens : [el('p', fila ? 'Nenhuma conversa aguardando a equipe.' : 'Nenhum atendimento registrado.', 'muted')]));
+  }
+}
+
+async function atualizar() {
+  estado = await api();
+  listarAtividade();
+}
+
+async function executar(tarefa) {
+  if (ocupado) return;
+  ocupado = true;
+  if (estado) botoes();
+  try { await tarefa(); }
+  catch (err) { aviso(err.message || 'Não foi possível concluir a operação.', true); }
+  finally { ocupado = false; if (estado) botoes(); }
+}
+
+for (const [i, dia] of dias.entries()) {
+  const label = el('label');
+  const input = el('input');
+  input.type = 'checkbox';
+  input.value = i;
+  label.append(input, dia);
+  $('#dias').append(label);
+}
+
+$('.tabs').onclick = e => {
+  const b = e.target.closest('[data-tab]');
+  if (!b || !estado) return;
+  aba = b.dataset.tab;
+  document.querySelectorAll('[data-tab]').forEach(t => t.setAttribute('aria-pressed', String(t === b)));
+  $('#config').hidden = aba !== 'config';
+  $('#atividade').hidden = aba !== 'atividade';
+  aviso('');
+  if (aba === 'atividade') executar(atualizar);
+};
+$('#atualizar').onclick = () => executar(atualizar);
+$('#novo').onclick = () => selecionar(null);
+form.oninput = () => { alterado = true; botoes(); };
+form.onsubmit = e => {
+  e.preventDefault();
+  const config = ler();
+  executar(async () => {
+    const result = await api({acao:'salvar',id:agente?.id,revisao:agente?.revisao,config});
+    const mensagem = $('#mensagem').value;
+    await atualizar();
+    selecionar(result.agente);
+    $('#mensagem').value = mensagem;
+    aviso('Agente salvo.');
+  });
+};
+
+$('#ativar').onclick = () => {
+  if (!agente?.ativo && agente.modo === 'automatico') {
+    const alcance = agente.numeros ? 'os números autorizados na configuração' : 'as conversas individuais visíveis';
+    $('#confirmar-texto').textContent = 'O agente responderá pelo WhatsApp para ' + alcance + ' neste número, dentro do horário configurado.';
+    $('#confirmar').returnValue = '';
+    $('#confirmar').showModal();
+  } else ativar();
+};
+$('#confirmar').onclose = () => { if ($('#confirmar').returnValue === 'ativar') ativar(); };
+
+function ativar() {
+  executar(async () => {
+    const acao = agente.ativo ? 'pausar' : 'ativar';
+    const result = await api({acao,id:agente.id,revisao:agente.revisao});
+    await atualizar();
+    selecionar(result.agente);
+    aviso(result.agente.ativo ? 'Atendimento ativo para novas mensagens deste número.' : 'Atendimento pausado.');
+  });
+}
+
+$('#testar').onclick = () => {
+  if (!agente?.ativo && !form.reportValidity()) return;
+  const mensagem = $('#mensagem').value.trim();
+  if (!mensagem) { $('#mensagem').focus(); aviso('Escreva uma mensagem de cliente para o teste.', true); return; }
+  executar(async () => {
+    const saida = $('#resposta');
+    saida.textContent = 'Testando o agente…';
+    try {
+      const result = await api({acao:'testar',config:ler(),mensagem});
+      saida.textContent = result.acao === 'humano'
+        ? ['Encaminharia para atendimento humano.',result.texto].filter(Boolean).join('\n\n') : result.texto;
+    } catch (err) { saida.textContent = ''; throw err; }
+  });
+};
+
+async function carregarContas() {
+  if (parent !== window) contaId = parent.__WA_ACCOUNT_ID || '';
+  await atualizar();
+  contaId = estado.conta;
+  const resp = await fetch('/api/contas', {cache:'no-store'}).catch(() => null);
+  if (!resp?.ok) return;
+  const data = await resp.json();
+  const contas = Object.keys(data.contas || {});
+  if (!contas.includes(contaId)) return;
+  const select = $('#conta');
+  select.replaceChildren(...contas.map(id => new Option(data.nomes?.[id] || id, id)));
+  select.value = contaId;
+  $('#conta-label').hidden = false;
+  select.disabled = contas.length < 2 || parent === window;
+  select.onchange = async () => {
+    if (ocupado) { select.value = contaId; return; }
+    sessionStorage.setItem('agentes-reabrir', select.value);
+    if (!await parent.__waSelectAccount(select.value)) {
+      sessionStorage.removeItem('agentes-reabrir');
+      select.value = contaId;
+    }
+  };
+}
+
+window.addEventListener('message', e => {
+  if (e.origin === location.origin && e.source === parent && e.data?.tipo === 'mark-agentes-atualizar' && aba === 'atividade') executar(atualizar);
+});
+executar(async () => {
+  await carregarContas();
+  $('#config').hidden = false;
+  selecionar(estado.agentes.find(a => a.ativo) || estado.agentes[0] || null);
+});
+</script>
+</body>
+</html>

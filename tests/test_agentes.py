@@ -1,0 +1,135 @@
+import json
+import re
+import sqlite3
+import sys
+import tempfile
+import time
+import unittest
+from contextlib import closing
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'painel'))
+import agentes
+
+
+class AtendimentoTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.loja = agentes.Agentes(Path(temp.name) / 'agentes.db')
+        self.msg_db = Path(temp.name) / 'mensagens.db'
+        with closing(sqlite3.connect(self.msg_db)) as db, db:
+            db.execute('CREATE TABLE messages (id, chat_jid, content, media_type, timestamp, is_from_me, revoked)')
+        self.zona = timezone(timedelta(hours=-3))
+        self.jid = '5511000000001@s.whatsapp.net'
+        self.now = int(time.time())
+        self.respostas, self.rascunhos, self.prompts = [], [], []
+        self.modelo = dict(provedor='openai', modelo='modelo-sintetico')
+        self.config = dict(self.modelo, nome='Atendimento', objetivo='Responder dúvidas', base='Entrega em 3 dias.',
+                           modo='revisao')
+        self.g = {
+            'MSG_DB': self.msg_db, 'CAD_TZ': self.zona, 'ro': sqlite3.connect,
+            'jids_da_conversa': lambda j: [j], 'tipo_chat': lambda j: 'grupo' if j.endswith('@g.us') else 'individual',
+            'oculto': lambda *args: False, 'aliases': lambda: ({}, {}), 'config': dict,
+            '_cad_ts': lambda s: datetime.fromisoformat(s).replace(tzinfo=self.zona).timestamp(),
+            '_norm_auto': str.lower,
+            '_tem_palavra': lambda text, terms: any(re.search(r'(?<!\w)' + re.escape(t) + r'(?!\w)', text) for t in terms),
+            'ia_chamar': self.ia, 'ia_chamar_modelo': self.provedor,
+            'rascunhos_salvar': self.rascunhos.append, 'enviar_mensagem': self.enviar,
+        }
+
+    def provedor(self, prov, mod, chamada, *, sistema):
+        self.assertEqual((prov, mod), (self.modelo['provedor'], self.modelo['modelo']))
+        self.assertIn('Entrega em 3 dias.', sistema)
+        return chamada()
+
+    def ia(self, _, contexto, _limite):
+        self.prompts.append(json.loads(contexto))
+        return '{"acao":"responder","texto":"O prazo é de 3 dias."}'
+
+    def enviar(self, dados):
+        self.respostas.append(dados)
+        id_ = f'enviado-{len(self.respostas)}'
+        self.msg(id_, dados['texto'], self.now + 1, enviado=True)
+        return {'success': True, 'id': id_}
+
+    def msg(self, id_, texto, ts, *, jid=None, media='', enviado=False):
+        quando = datetime.fromtimestamp(ts, self.zona).strftime('%Y-%m-%d %H:%M:%S')
+        with closing(sqlite3.connect(self.msg_db)) as db, db:
+            db.execute('INSERT INTO messages VALUES (?,?,?,?,?,?,0)',
+                       (id_, jid or self.jid, texto, media, quando, int(enviado)))
+
+    def criar(self, **cfg):
+        return self.loja.salvar(agentes.validar(dict(self.config, **cfg), [self.modelo]), '', 0)
+
+    def ativar(self, item):
+        with patch.object(agentes.time, 'time', return_value=self.now - 40):
+            return self.loja.ativar(item['id'], item['revisao'], True, [self.modelo])
+
+    def tick(self):
+        with patch.object(agentes.time, 'time', return_value=self.now):
+            agentes.rodar(self.loja, self.g)
+
+    def test_permite_um_agente_ativo_e_impede_edicao_concorrente(self):
+        primeiro = self.ativar(self.criar())
+        segundo = self.criar(nome='Segundo agente')
+        with self.assertRaises(agentes.Conflito):
+            self.ativar(segundo)
+        with self.assertRaises(agentes.Conflito):
+            self.loja.salvar(self.config, primeiro['id'], primeiro['revisao'])
+        self.loja.ativar(primeiro['id'], primeiro['revisao'], False, [])
+        self.assertTrue(self.ativar(segundo)['ativo'])
+
+    def test_rascunho_para_a_ultima_mensagem_nova_sem_repetir(self):
+        self.ativar(self.criar(numeros='5511000000001'))
+        self.msg('antiga', 'Antes da ativação', self.now - 60)
+        self.msg('grupo', 'Grupo', self.now - 12, jid='123@g.us')
+        self.msg('outro', 'Número externo', self.now - 12, jid='5511000000002@s.whatsapp.net')
+        self.msg('m1', 'Olá', self.now - 10)
+        self.msg('m2', 'Qual é o prazo?', self.now - 7)
+        self.tick()
+        self.tick()
+        self.assertEqual([r['chave'] for r in self.rascunhos], ['agente:m2'])
+        self.assertEqual(self.prompts[0]['mensagens'][-1]['texto'], 'Qual é o prazo?')
+        self.assertEqual(self.respostas, [])
+
+    def test_envio_continua_apos_resposta_do_bot_e_pausa_no_pedido_humano(self):
+        self.ativar(self.criar(modo='automatico', aviso='Vou chamar a equipe.'))
+        self.msg('cliente1', 'Qual é o prazo?', self.now - 8)
+        self.tick()
+        self.now += 15
+        self.msg('cliente2', 'Outra pergunta', self.now - 7)
+        self.tick()
+        self.now += 15
+        self.msg('cliente3', 'quero falar com um atendente', self.now - 7)
+        self.tick()
+        self.now += 15
+        self.msg('cliente4', 'Ainda estou aguardando', self.now - 7)
+        self.tick()
+        self.assertEqual([r['responder'] for r in self.respostas], ['cliente1', 'cliente2', 'cliente3'])
+        self.assertTrue(all(r['sem_ler'] for r in self.respostas))
+        self.assertEqual(self.loja.atividade()['fila'][0]['motivo'], 'Solicitação de atendimento humano')
+        with patch.object(agentes.time, 'time', return_value=self.now):
+            self.loja.retomar(self.jid)
+        self.now += 20
+        self.msg('cliente5', 'Qual é o prazo mesmo?', self.now - 8)
+        self.tick()
+        self.assertEqual(self.respostas[-1]['responder'], 'cliente5')
+
+    def test_nao_envia_se_atendente_responder_durante_geracao(self):
+        self.ativar(self.criar(modo='automatico'))
+        self.msg('cliente', 'Qual é o prazo?', self.now - 8)
+
+        def responde_humano(*args):
+            self.msg('manual', 'Aqui é da equipe', self.now, enviado=True)
+            return self.ia(*args)
+
+        self.g['ia_chamar'] = responde_humano
+        self.tick()
+        self.assertEqual(self.respostas, [])
+
+
+if __name__ == '__main__':
+    unittest.main()

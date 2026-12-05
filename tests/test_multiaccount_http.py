@@ -55,6 +55,9 @@ def fake_send(route, body, timeout=20):
     record("send", route, body)
     return {"success":True}
 server.chamar_ponte = fake_send
+server.ia_config_publica = lambda: {"opcoes": [{"id": "openai", "nome": "IA sintética", "conectada": True}],
+                                    "modelos": {"openai": ["modelo-sintetico"]}}
+server.ia_chamar = lambda instrucao, dados, max_tokens: '{"acao":"responder","texto":"Resposta sintética"}'
 from http.server import ThreadingHTTPServer
 ThreadingHTTPServer(("127.0.0.1",port),server.Handler).serve_forever()
 '''
@@ -132,6 +135,24 @@ class TestSinglePanelMultiAccountHTTP(unittest.TestCase):
         if not path.exists():
             return []
         return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+    def test_agentes_sao_isolados_por_numero_e_simulacao_nao_envia(self):
+        code, page = self.request("/agentes")
+        self.assertEqual(code, 200)
+        self.assertIn(b"Testar atendimento", page)
+        cfg = {"nome": "Atendimento da segunda conta", "objetivo": "Responder dúvidas",
+               "modo": "revisao", "provedor": "openai", "modelo": "modelo-sintetico"}
+        code, criado = self.request("/api/agentes", self.ids[1], {"acao": "salvar", "config": cfg})
+        self.assertEqual(code, 200, criado)
+        self.assertFalse(criado["agente"]["ativo"])
+        for i, account in enumerate(self.ids):
+            code, estado = self.request("/api/agentes", account)
+            self.assertEqual((code, estado["conta"], len(estado["agentes"])), (200, account, i))
+        code, resultado = self.request("/api/agentes", self.ids[1],
+                                       {"acao": "testar", "config": cfg, "mensagem": "Quanto custa?"})
+        self.assertEqual((code, resultado.get("acao"), resultado.get("texto")),
+                         (200, "responder", "Resposta sintética"))
+        self.assertFalse(any(log["kind"] == "send" for i in range(2) for log in self.logs(i)))
 
     def test_single_spa_context_switch_and_account_isolation(self):
         code, config = self.request("/api/contas")

@@ -1341,6 +1341,7 @@ window.__waFetchAccount = function(accountId, url, init){
     <button type="button" class="pill" id="aba-financeiro" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg><span>Financeiro</span></button>
     <button type="button" class="pill" id="aba-automacoes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Automações</span></button>
     <button type="button" class="pill" id="aba-marketing" aria-controls="marketing-modal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v4a2 2 0 0 0 2 2h4l3 4h2l-2-4 7 3V5L9 9H5a2 2 0 0 0-2 2zM9 9v8m12-7 2-1m-2 5 2 1"/></svg><span>Marketing</span></button>
+    <button type="button" class="pill" id="aba-agentes" aria-controls="agentes-modal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4m-2 0h4M2 13v3m20-3v3M8 13h1m6 0h1m-6 4h4"/></svg><span>Agentes</span></button>
     <button type="button" class="pill" id="aba-mapas" aria-controls="mapas-modal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="9" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M8 12h4m0 0V5.5h4m-4 6.5v6.5h4"/></svg><span>Mapa mental</span></button>
     <button type="button" class="pill" id="aba-pergunte-ia" title="Pergunte à IA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg><span>Pergunte à IA</span></button>
     <button type="button" class="pill" id="aba-configuracoes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>Configurações</span></button>
@@ -10571,11 +10572,11 @@ function avisarCRM(conta){
   #dlg2.cfg-full .cfg-pag>.cfg-sec{padding:14px}
 }
 /* [telas-encaixadas 03/12] Configurações e Gestão na área da direita, coluna da esquerda à vista, Voltar fixo no topo */
-#crm-modal,#agenda-modal,#mapas-modal,#social-modal,#marketing-modal{position:fixed;inset:0;z-index:45;display:none}
+#crm-modal,#agenda-modal,#mapas-modal,#social-modal,#marketing-modal,#agentes-modal{position:fixed;inset:0;z-index:45;display:none}
 #dlg2:not(.cfg-full){z-index:80!important}
-#crm-modal.on,#agenda-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on{display:flex;left:96px;top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
-#mapas-modal.on,#social-modal.on,#marketing-modal.on{flex-direction:column}
-#mapas-modal>header,#social-modal>header,#marketing-modal>header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--painel);border-bottom:1px solid var(--borda)}
+#crm-modal.on,#agenda-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#agentes-modal.on{display:flex;left:96px;top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
+#mapas-modal.on,#social-modal.on,#marketing-modal.on,#agentes-modal.on{flex-direction:column}
+#mapas-modal>header,#social-modal>header,#marketing-modal>header,#agentes-modal>header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--painel);border-bottom:1px solid var(--borda)}
 #mapas-modal>header{gap:12px;padding:6px 14px}
 #mapas-modal>header strong{margin-right:auto;font-size:13px}
 #mapas-modal>header :is(a,button){display:inline-flex;align-items:center;gap:6px;padding:5px 9px;min-height:31px;text-decoration:none}
@@ -10598,11 +10599,11 @@ function avisarCRM(conta){
 .ia-uso-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
 .ia-uso-ranks h5{margin:0 0 6px}.ia-uso-ranks ol{padding-left:22px;margin:0}
 .ia-uso-ranks li>div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--borda)}
-#mapas-modal>iframe,#social-modal>iframe,#marketing-modal>iframe{flex:1;min-height:0;width:100%;border:0;background:var(--painel)}
+#mapas-modal>iframe,#social-modal>iframe,#marketing-modal>iframe,#agentes-modal>iframe{flex:1;min-height:0;width:100%;border:0;background:var(--painel)}
 .cab-canais-sociais{display:flex}.cab-canais-sociais button{font-size:12px;padding:4px 9px;max-width:100%;white-space:normal;text-align:left}#esq.modo-agenda .cab-canais-sociais{display:none}
 #gestao-modal.on,#dlg2.cfg-full.on{left:96px;top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 @media (max-width:700px){
-  #agenda-modal.on,#crm-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}
+  #agenda-modal.on,#crm-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#agentes-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}
   #agenda-modal header{flex-wrap:wrap;padding:10px 12px!important}
   #agenda-modal #ag-seletor{padding:8px 12px 0!important}
   #agenda-modal .agc-barra{padding:8px 12px}
@@ -11780,6 +11781,43 @@ function avisarCRM(conta){
       else if(reabrindo) frame.contentWindow?.postMessage({tipo:'mark-mapas-inicio'},location.origin);
       selecionarSecaoPainel('aba-mapas');
     });
+    const agentesModal = document.createElement('section');
+    agentesModal.id = 'agentes-modal';
+    agentesModal.setAttribute('aria-label', 'Agentes');
+    agentesModal.setAttribute('aria-hidden', 'true');
+    agentesModal.innerHTML = '<header><strong>Agentes</strong></header><iframe title="Agentes de atendimento"></iframe>';
+    document.body.append(agentesModal);
+    const agentesFrame = agentesModal.querySelector('iframe');
+    const agentesBotao = document.getElementById('aba-agentes');
+    let agentesAntes;
+    const fecharAgentes = () => {
+      if(!agentesModal.classList.contains('on')) return;
+      agentesModal.classList.remove('on');
+      agentesModal.setAttribute('aria-hidden', 'true');
+      if(abaAtiva() === 'aba-agentes') selecionarSecaoPainel(agentesAntes || 'aba-conversas');
+    };
+    botaoVoltar(agentesModal.querySelector('header'), 'agentes-voltar', fecharAgentes);
+    agentesBotao.addEventListener('click', () => {
+      if(!agentesModal.classList.contains('on')) agentesAntes = abaDeRetorno();
+      agentesModal.classList.add('on');
+      agentesModal.setAttribute('aria-hidden', 'false');
+      if(!agentesFrame.getAttribute('src')) agentesFrame.src = '/agentes';
+      else agentesFrame.contentWindow?.postMessage({tipo:'mark-agentes-atualizar'},location.origin);
+      selecionarSecaoPainel('aba-agentes');
+    });
+    window.addEventListener('message', e => {
+      if(e.origin !== location.origin || e.source !== agentesFrame.contentWindow ||
+        e.data?.tipo !== 'mark-agente-abrir-conversa' || e.data.conta !== window.__WA_ACCOUNT_ID ||
+        !/^\d+@(s\.whatsapp\.net|lid)$/.test(e.data.jid)) return;
+      fecharAgentes();
+      document.getElementById('aba-conversas').click();
+      abrir(e.data.jid);
+    });
+    try {
+      const retomar = sessionStorage.getItem('agentes-reabrir');
+      sessionStorage.removeItem('agentes-reabrir');
+      if(retomar && retomar === lsGet('painel.conta_ativa','')) agentesBotao.click();
+    } catch(e) {}
     const marketing=document.createElement('section');
     marketing.id='marketing-modal';marketing.setAttribute('aria-label','Marketing');marketing.setAttribute('aria-hidden','true');
     marketing.innerHTML=`<header><strong>Marketing</strong></header>
@@ -12445,6 +12483,7 @@ function avisarCRM(conta){
         if(alvo.id !== 'aba-crm') fecharCrm();
         if(alvo.id !== 'aba-agenda') fecharAgenda();
         if(alvo.id !== 'aba-mapas') fecharMapas();
+        if(alvo.id !== 'aba-agentes') fecharAgentes();
         if(alvo.id !== 'aba-marketing') fecharMarketing();
         fecharSocial();
         if(d2.classList.contains('on') && d2.classList.contains('cfg-full')) (fecharDlg2.real || fecharDlg2)();
@@ -14423,6 +14462,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     const esconde = (sel, cond) => { if(cond) oc.push(sel); };
     esconde("#aba-mapas", !g && n.crm < 1);
     esconde("#aba-marketing", !g && n.campanhas < 1);
+    esconde("#aba-agentes", !g);
     esconde("#bt-canais-sociais", !g && n.conversas < 1);
     esconde("#aba-estoque", n.estoque < 1); esconde("#aba-financeiro", n.financeiro < 1 && n.nota_fiscal < 1); esconde("#aba-contatos", n.contatos < 1);
     esconde("#bt-pergunte-ia", !g); esconde("#aba-conversas", n.conversas < 1); esconde("#dlg2-corpo>.aprov-cfg", !g);

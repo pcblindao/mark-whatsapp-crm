@@ -1113,7 +1113,7 @@ document.getElementById("f").onsubmit = async e => { e.preventDefault(); const b
   try { const r = await fetch("/api/login", {method: "POST", headers: {"Content-Type": "application/json", "X-Painel": "1"}, body: JSON.stringify({email: document.getElementById("email").value, senha: document.getElementById("senha").value})});
     const j = await r.json(); if(j.success){
       const voltar = new URLSearchParams(location.search).get("voltar");
-      const destinos = {mapas: ["/mapas-mentais", "#partilha="], social: ["/conversas-sociais", "#retorno="], marketing: ["/marketing", null]};
+      const destinos = {mapas: ["/mapas-mentais", "#partilha="], social: ["/conversas-sociais", "#retorno="], marketing: ["/marketing", null], agentes: ["/agentes", null]};
       const destino = Object.hasOwn(destinos, voltar) ? destinos[voltar] : null;
       location.replace(destino ? destino[0] + (destino[1] && location.hash.startsWith(destino[1]) ? location.hash : "") : "/"); return;
     } document.getElementById("erro").textContent = j.erro || "Não foi possível entrar"; }
@@ -1124,7 +1124,8 @@ document.getElementById("f").onsubmit = async e => { e.preventDefault(); const b
 CSP_LOGIN = csp_com_scripts(PAGINA_LOGIN)
 
 REDIRECIONAMENTOS_LOGIN = {"/": "/login", "/index.html": "/login", "/mapas-mentais": "/login?voltar=mapas",
-                          "/conversas-sociais": "/login?voltar=social", "/marketing": "/login?voltar=marketing"}
+                          "/conversas-sociais": "/login?voltar=social", "/marketing": "/login?voltar=marketing",
+                          "/agentes": "/login?voltar=agentes"}
 
 _LEGAL_CSS = "body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.6;color:#1f2937}h1{font-size:26px}h2{font-size:18px;margin-top:28px}a{color:#0b7a5c}nav{margin-top:40px;font-size:14px}"
 def _pagina_legal(titulo, corpo):
@@ -1990,6 +1991,10 @@ def ia_salvar(dados):
     return {"success": True, **ia_config_publica()}
 
 
+def _ia_instrucao_sistema():
+    return getattr(_ia_vez, "sistema", None) or IA_SISTEMA
+
+
 def ia_chamar(instrucao, conteudo, max_tokens=2000):
     """Chama o provedor escolhido e devolve só o texto."""
     c = _ia_cfg()
@@ -2006,7 +2011,7 @@ def ia_chamar(instrucao, conteudo, max_tokens=2000):
         try:
             r = cli.beta.messages.create(
                 model=c.get("modelo_claude", IA_MODELOS["claude"][0]), max_tokens=max_tokens,
-                system=IA_SISTEMA, output_config={"effort": "low"},
+                system=_ia_instrucao_sistema(), output_config={"effort": "low"},
                 betas=["server-side-fallback-2026-07-01"], fallbacks="default",  # se um modelo recusar, outro assume
                 messages=[{"role": "user", "content": conteudo + "\n\n" + instrucao}])
         except anthropic.AuthenticationError:
@@ -2038,7 +2043,7 @@ def ia_chamar(instrucao, conteudo, max_tokens=2000):
         cli = openai.OpenAI(api_key=chave, timeout=90)
         try:
             r = cli.chat.completions.create(model=c.get("modelo_openai", IA_MODELOS["openai"][0]),
-                                            messages=[{"role": "system", "content": IA_SISTEMA},
+                                            messages=[{"role": "system", "content": _ia_instrucao_sistema()},
                                                       {"role": "user", "content": conteudo + "\n\n" + instrucao}])
         except openai.AuthenticationError:
             raise ErroEnvio("chave da OpenAI inválida", 400)
@@ -2063,7 +2068,7 @@ def ia_chamar(instrucao, conteudo, max_tokens=2000):
         cli = openai.OpenAI(api_key=chave, base_url=QWEN_BASE_URL, timeout=120)
         try:
             r = cli.chat.completions.create(model=c.get("modelo_qwen", IA_MODELOS["qwen"][0]), max_tokens=max_tokens,
-                                            messages=[{"role": "system", "content": IA_SISTEMA},
+                                            messages=[{"role": "system", "content": _ia_instrucao_sistema()},
                                                       {"role": "user", "content": conteudo + "\n\n" + instrucao}])
         except openai.AuthenticationError:
             raise ErroEnvio("chave do Qwen inválida (use uma chave do Model Studio internacional)", 400)
@@ -10520,7 +10525,7 @@ def _co_exec(instrucao, conteudo):
         raise ErroEnvio("o Codex não está instalado neste servidor")
     if not _co_logado():
         raise ErroEnvio("entre com a sua conta OpenAI em Integrações (IA)")
-    prompt = (IA_SISTEMA + "\n\n" + conteudo + "\n\n" + instrucao +
+    prompt = (_ia_instrucao_sistema() + "\n\n" + conteudo + "\n\n" + instrucao +
               "\n\nIMPORTANTE: responda apenas com o texto pedido, em português do Brasil. Não rode comandos e não leia nem crie arquivos.")
     if not _co_exec_sem.acquire(timeout=90):
         raise ErroEnvio("a IA está ocupada; tente de novo em instantes", 429)
@@ -10808,7 +10813,7 @@ def _cc_exec(instrucao, conteudo):
         raise ErroEnvio("o Claude Code não está instalado neste servidor")
     if not tok:
         raise ErroEnvio("entre com a sua conta Claude em Integrações (IA)")
-    prompt = (IA_SISTEMA + "\n\n" + conteudo + "\n\n" + instrucao +
+    prompt = (_ia_instrucao_sistema() + "\n\n" + conteudo + "\n\n" + instrucao +
               "\n\nIMPORTANTE: responda apenas com o texto pedido, em português do Brasil. Não use ferramentas e não leia nem crie arquivos.")
     if not _cc_exec_sem.acquire(timeout=90):
         raise ErroEnvio("a IA está ocupada; tente de novo em instantes", 429)
@@ -10996,13 +11001,14 @@ def ia_testar(prov=""):
         _ia_vez.provedor = None
 
 
-def ia_chamar_modelo(provedor, modelo, chamar):
-    anterior = getattr(_ia_vez, "modelo", None)
+def ia_chamar_modelo(provedor, modelo, chamar, *, sistema=None):
+    anterior = getattr(_ia_vez, "modelo", None), getattr(_ia_vez, "sistema", None)
     _ia_vez.modelo = modelo
+    _ia_vez.sistema = sistema
     try:
         return _ia_tentar([provedor], chamar)
     finally:
-        _ia_vez.modelo = anterior
+        _ia_vez.modelo, _ia_vez.sistema = anterior
 
 
 _ir_pub0 = ia_config_publica
@@ -15394,6 +15400,11 @@ _arquivos_crm_mod = _crm_import.module_from_spec(_arquivos_crm_spec)
 _arquivos_crm_spec.loader.exec_module(_arquivos_crm_mod)
 _arquivos_crm_mod.instalar(Handler, globals())
 
+_agentes_spec = _crm_import.spec_from_file_location("mark_agentes", os.path.join(AQUI, "agentes.py"))
+_agentes_mod = _crm_import.module_from_spec(_agentes_spec)
+_agentes_spec.loader.exec_module(_agentes_mod)
+_agentes_ciclo = _agentes_mod.instalar(Handler, globals())
+
 _multi_spec = _crm_import.spec_from_file_location("mark_multiconta", os.path.join(AQUI, "multiconta.py"))
 _multi_mod = _crm_import.module_from_spec(_multi_spec)
 _multi_spec.loader.exec_module(_multi_mod)
@@ -15499,6 +15510,8 @@ if __name__ == "__main__":
     threading.Thread(target=_backup, daemon=True).start()
     threading.Thread(target=_autonomia, daemon=True).start()  # [autonomia] só etiqueta; nunca envia
     threading.Thread(target=_rasc_cobranca, daemon=True).start()  # [rascunhos] só cria rascunho; nunca envia
+    if not DRYRUN and os.environ.get("PAINEL_SEM_AGENTES") != "1":
+        threading.Thread(target=_agentes_ciclo, daemon=True, name="agentes").start()
 
     def _escutar_extra(h):  # [escutaip] endereço extra; tenta de novo até a interface aparecer
         fam = socket.AF_INET6 if ":" in h else socket.AF_INET

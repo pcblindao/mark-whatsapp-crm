@@ -112,6 +112,7 @@ _r("/api/ia /api/ia/uso", "ia", 3, 3)
 _r("/api/ia/sugerir /api/ia/resumir /api/ia/resumir-audios /api/ia/resumo-geral /api/ia/briefing /api/ia/corrigir "
    "/api/ia/transcrever-audio /api/ia/escopo-cliente", "ia", 1, 1)
 _r("/api/ia/exportar-contexto /api/conhecimento /api/autonomia", "ia", 1, 2)
+_r("/agentes /api/agentes", GESTOR, 0, 0)
 _r("/api/gestao/estoque", "estoque", 1, 1)
 _r("/api/gestao/financeiro", ("financeiro", "nota_fiscal"), 1, 1)
 _r("/api/gestao/ia", ("estoque", "financeiro"), 1, 1)
