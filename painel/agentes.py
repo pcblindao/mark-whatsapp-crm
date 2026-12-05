@@ -60,10 +60,13 @@ def validar(dados, modelos, *, rascunho=False):
                ('base', 22000, False), ('limites', 4000, False), ('transferencia', 1000, False),
                ('aviso', 600, False), ('provedor', 40, False), ('modelo', 140, False),
                ('modo', 15, True), ('numeros', 1000, False), ('inicio', 5, False), ('fim', 5, False))}
-    cfg['canal'] = campo(dados, 'canal', 20) or CANAL_WHATSAPP
-    if cfg['canal'] not in CANAIS:
-        raise ValueError('Selecione um canal válido.')
-    if cfg['canal'] != CANAL_WHATSAPP:
+    canais = dados['canais'] if 'canais' in dados else [campo(dados, 'canal', 20) or CANAL_WHATSAPP]
+    if (not isinstance(canais, list) or not 1 <= len(canais) <= len(CANAIS)
+            or any(not isinstance(c, str) or c not in CANAIS for c in canais)):
+        raise ValueError('Selecione pelo menos um canal válido.')
+    cfg['canais'] = [c for c in CANAIS if c in canais]
+    cfg['canal'] = cfg['canais'][0]
+    if CANAL_WHATSAPP not in cfg['canais']:
         cfg['numeros'] = ''
     opcao = (cfg['provedor'], cfg['modelo'])
     if not (rascunho and opcao == ('', '')) and opcao not in {(m['provedor'], m['modelo']) for m in modelos}:
@@ -77,9 +80,9 @@ def validar(dados, modelos, *, rascunho=False):
     dias = dados.get('dias', [])
     if not isinstance(dias, list) or any(type(d) is not int or d not in range(7) for d in dias):
         raise ValueError('Dias de atendimento inválidos.')
-    if dias or cfg['inicio'] or cfg['fim']:
-        if not dias or not all(re.fullmatch(HORARIO, cfg[k]) for k in ('inicio', 'fim')) or cfg['inicio'] >= cfg['fim']:
-            raise ValueError('Selecione os dias e um intervalo no mesmo dia, com horário final após o inicial.')
+    if cfg['inicio'] or cfg['fim']:
+        if not all(re.fullmatch(HORARIO, cfg[k]) for k in ('inicio', 'fim')) or cfg['inicio'] >= cfg['fim']:
+            raise ValueError('Informe um intervalo no mesmo dia, com horário final após o inicial.')
     cfg['dias'] = sorted(set(dias))
     return cfg
 
@@ -118,7 +121,8 @@ class Agentes:
     @staticmethod
     def item(row):
         cfg = json.loads(row['configuracao'])
-        cfg.setdefault('canal', CANAL_WHATSAPP)
+        cfg.setdefault('canais', [cfg.get('canal', CANAL_WHATSAPP)])
+        cfg.setdefault('canal', cfg['canais'][0])
         return dict(cfg, id=row['id'], revisao=row['revisao'], ativo=bool(row['ativo_desde']),
                     ativo_desde=row['ativo_desde'])
 
@@ -160,8 +164,8 @@ class Agentes:
                 return self.item(row)
             if ativo:
                 cfg = validar(self.item(row), modelos)
-                if cfg['canal'] != CANAL_WHATSAPP:
-                    raise ValueError('Este canal já permite configurar e simular. A ativação depende da integração de atendimento.')
+                if CANAL_WHATSAPP not in cfg['canais']:
+                    raise ValueError('Os canais selecionados permitem configurar e simular. A ativação depende da integração de atendimento.')
                 numeros = set(cfg['numeros'].splitlines())
                 for outro in self.ativos(db):
                     destinos = set(outro['numeros'].splitlines())
@@ -175,7 +179,7 @@ class Agentes:
 
     def ativos(self, db):
         return [a for r in db.execute('SELECT * FROM agentes WHERE ativo_desde>0')
-                if (a := self.item(r))['canal'] == CANAL_WHATSAPP]
+                if CANAL_WHATSAPP in (a := self.item(r))['canais']]
 
     def retomar(self, jid):
         with self.lock, closing(self.db()) as db, db:
@@ -192,9 +196,9 @@ transferência, devolva {"acao":"humano","texto":""}. Caso contrário, devolva s
 {"acao":"responder","texto":"mensagem breve que pode ser enviada ao cliente"}. Sem Markdown ao redor do JSON."""
 
 
-def responder(g, cfg, conversa):
+def responder(g, cfg, conversa, *, canal=None):
     contexto = {k: cfg[k] for k in ('nome', 'objetivo', 'tom', 'base', 'limites', 'transferencia')}
-    contexto['canal'] = CANAIS[cfg.get('canal', CANAL_WHATSAPP)]
+    contexto['canal'] = CANAIS[canal or cfg.get('canal', CANAL_WHATSAPP)]
     sistema = INSTRUCAO + '\n\nConfiguração da empresa:\n' + json.dumps(contexto, ensure_ascii=False)
     dados = json.dumps(dict(mensagens=conversa), ensure_ascii=False)
     try:
@@ -226,8 +230,8 @@ def humano(g, cfg, texto, midia=''):
 
 
 def horario(cfg, quando):
-    return not cfg['dias'] or (quando.weekday() in cfg['dias']
-                               and cfg['inicio'] <= quando.strftime('%H:%M') < cfg['fim'])
+    return ((not cfg['dias'] or quando.weekday() in cfg['dias'])
+            and (not cfg['inicio'] or cfg['inicio'] <= quando.strftime('%H:%M') < cfg['fim']))
 
 
 def rotas(ativos):
@@ -443,6 +447,9 @@ def instalar(Handler, g):
             elif acao == 'testar':
                 cfg = validar(dados.get('config'), modelos)
                 texto = campo(dados, 'mensagem', 4000, True)
+                canal = campo(dados, 'canal_teste', 20) or cfg['canal']
+                if canal not in cfg['canais']:
+                    raise ValueError('Selecione um dos canais do agente para simular.')
                 quem = req._ac_quem
                 chave = 'dono' if quem['tipo'] == 'dono' else quem['pessoa']['id']
                 with banco.lock:
@@ -453,7 +460,7 @@ def instalar(Handler, g):
                     banco.ultimo_teste[chave] = agora
                 try:
                     acao_ia, resposta = ('humano', cfg['aviso']) if humano(g, cfg, texto) else responder(
-                        g, cfg, [dict(origem='cliente', texto=texto)])
+                        g, cfg, [dict(origem='cliente', texto=texto)], canal=canal)
                 finally:
                     banco.teste.release()
                 return json_req(req, dict(success=True, acao=acao_ia, texto=resposta))

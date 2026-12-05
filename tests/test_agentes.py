@@ -111,6 +111,42 @@ class AtendimentoTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'integração'):
             self.ativar(item)
 
+    def test_agente_multicanal_preserva_rota_whatsapp_e_leitura_legada(self):
+        legado = self.loja.salvar(dict(self.config, canal='messenger'), '', 0)
+        self.assertEqual(legado['canais'], ['messenger'])
+        agente = self.ativar(self.criar(canais=['instagram', 'whatsapp', 'messenger'],
+                                      numeros='5511000000001'))
+        self.assertEqual(agente['canais'], ['whatsapp', 'instagram', 'messenger'])
+        salvo = next(item for item in self.loja.listar() if item['id'] == agente['id'])
+        self.assertEqual(salvo['canais'], agente['canais'])
+        self.msg('m1', 'Qual é o prazo?', self.now - 8)
+        self.tick()
+        self.assertEqual(self.loja.atividade()['historico'][0]['agente'], agente['id'])
+        with self.assertRaisesRegex(agentes.Conflito, 'contatos'):
+            self.ativar(self.criar(canais=['whatsapp', 'tiktok'], numeros='5511000000001'))
+        for canais in ([], 'whatsapp', ['whatsapp', 'invalido'], [{}]):
+            with self.subTest(canais=canais), self.assertRaisesRegex(ValueError, 'canal válido'):
+                self.criar(canais=canais)
+
+    def test_disponibilidade_pode_usar_dias_horarios_ou_atender_sempre(self):
+        seg_antes = datetime(2026, 12, 7, 7, 59)
+        seg_dentro = seg_antes.replace(hour=8, minute=0)
+        seg_depois = seg_antes.replace(hour=18, minute=0)
+        dom_dentro = seg_dentro - timedelta(days=1)
+        momentos = [seg_antes, seg_dentro, seg_depois, dom_dentro]
+        intervalo = dict(inicio='08:00', fim='18:00')
+        for dados, esperado in (
+            ({}, [True, True, True, True]),
+            (dict(dias=[0]), [True, True, True, False]),
+            (intervalo, [False, True, False, True]),
+            (dict(intervalo, dias=[0]), [False, True, False, False]),
+        ):
+            with self.subTest(dados=dados):
+                cfg = agentes.validar(dict(self.config, **dados), [self.modelo])
+                self.assertEqual([agentes.horario(cfg, d) for d in momentos], esperado)
+        with self.assertRaisesRegex(ValueError, 'intervalo'):
+            self.criar(inicio='08:00')
+
     def test_rascunho_para_a_ultima_mensagem_nova_sem_repetir(self):
         self.ativar(self.criar(numeros='5511000000001'))
         self.msg('antiga', 'Antes da ativação', self.now - 60)
