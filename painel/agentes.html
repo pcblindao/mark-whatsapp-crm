@@ -44,6 +44,7 @@ label{display:grid;gap:4px;font-weight:620}label small,.days label{font-weight:5
 .notice{margin:12px 0;white-space:pre-wrap;color:var(--muted)}.notice:empty{display:none}.notice.error{color:var(--red)}
 .editor-actions{margin-top:16px}
 .test{margin-top:16px}.test textarea{margin:8px 0}.answer{margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--pale);padding:12px;border-radius:8px}.answer:empty{display:none}
+.test-controls{display:grid;gap:12px}.test>.test-controls{margin:14px 0}.test-search{display:flex;align-items:end;gap:8px}.test-search label{flex:1;min-width:0}
 .timeline{display:grid;gap:12px;margin-top:12px}.entry{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid var(--line);padding:0 0 10px;overflow-wrap:anywhere}
 .activity{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.activity .card{min-height:160px}
 dialog{border:1px solid var(--line);border-radius:14px;padding:20px;max-width:min(420px,90vw);color:var(--ink);background:var(--paper)}
@@ -119,9 +120,28 @@ dialog::backdrop{background:#152a355c}dialog p{margin:10px 0 16px}dialog .action
         <section class="test" id="teste" data-pane="3" hidden>
           <h3>Testar atendimento</h3>
           <div class="review" id="resumo"></div>
-          <label id="canal-teste-wrap" hidden>Canal da simulação<select id="canal-teste"></select></label>
-          <label for="mensagem"><small>Simule uma mensagem de cliente. O teste não envia mensagens.</small></label>
-          <textarea id="mensagem" maxlength="4000" placeholder="Ex.: Oi! Quanto custa e como funciona?"></textarea>
+          <div class="test-controls">
+            <label id="canal-teste-wrap" hidden>Canal da simulação<select id="canal-teste"></select></label>
+            <label id="origem-teste-wrap" hidden>Como testar
+              <select id="origem-teste">
+                <option value="conversa">Usar conversa do WhatsApp</option>
+                <option value="manual">Escrever mensagem de teste</option>
+              </select>
+            </label>
+            <div id="teste-conversa" class="test-controls" hidden>
+              <div class="test-search">
+                <label>Nome ou número do contato<input id="teste-busca" type="search" maxlength="100" autocomplete="off"></label>
+                <button id="buscar-conversas" type="button">Buscar conversas</button>
+              </div>
+              <label>Conversa do WhatsApp<select id="conversa-teste"><option value="">Busque para escolher uma conversa</option></select></label>
+              <small id="busca-status" role="status"></small>
+              <small>Na simulação, o modelo usa a última mensagem do cliente e até 15 mensagens de texto anteriores. A resposta fica só aqui.</small>
+            </div>
+            <div id="teste-manual">
+              <label for="mensagem">Mensagem do cliente <small>A resposta fica só aqui.</small></label>
+              <textarea id="mensagem" maxlength="4000" placeholder="Ex.: Oi! Quanto custa e como funciona?"></textarea>
+            </div>
+          </div>
           <button id="testar" type="button">Testar resposta</button>
           <div id="resposta" class="answer" aria-live="polite"></div>
         </section>
@@ -269,6 +289,20 @@ function exibirEtapa(indice, foco = false) {
   botoes();
 }
 
+function usaConversa() {
+  return $('#canal-teste').value === 'whatsapp' && $('#origem-teste').value === 'conversa';
+}
+
+function atualizarTeste() {
+  const conversa = usaConversa();
+  $('#origem-teste-wrap').hidden = $('#canal-teste').value !== 'whatsapp';
+  $('#teste-conversa').hidden = !conversa;
+  $('#teste-manual').hidden = conversa;
+  for (const id of ['origem-teste','teste-busca','buscar-conversas','conversa-teste','mensagem']) {
+    $('#' + id).disabled = ocupado;
+  }
+}
+
 function botoes() {
   const edita = !agente?.ativo && !ocupado;
   const cfg = ler();
@@ -287,6 +321,7 @@ function botoes() {
   if (cfg.canais.includes(simulacao)) $('#canal-teste').value = simulacao;
   $('#canal-teste-wrap').hidden = cfg.canais.length < 2;
   $('#canal-teste').disabled = ocupado;
+  atualizarTeste();
   $('#salvar').hidden = !!agente?.ativo;
   $('#salvar').disabled = !edita;
   $('#testar').disabled = ocupado || !conectado || !cfg.canais.length;
@@ -335,7 +370,7 @@ function lista() {
   }
 }
 
-function selecionar(item, passo = 0) {
+function selecionar(item, passo = 0, manterTeste = false) {
   agente = item;
   alterado = false;
   $('#catalogo').hidden = true;
@@ -350,8 +385,15 @@ function selecionar(item, passo = 0) {
   field('disponibilidade').value = item?.dias.length || item?.inicio || item?.fim ? 'personalizada' : 'sempre';
   atualizarModelo(item?.provedor ? modelo(item) : '');
   $('#dias').querySelectorAll('input').forEach(c => { c.checked = item?.dias.includes(Number(c.value)) || false; });
-  $('#mensagem').value = '';
-  $('#resposta').textContent = '';
+  if (!manterTeste) {
+    $('#canal-teste').value = 'whatsapp';
+    $('#origem-teste').value = 'conversa';
+    $('#teste-busca').value = '';
+    $('#busca-status').textContent = '';
+    $('#conversa-teste').replaceChildren(new Option('Busque para escolher uma conversa', ''));
+    $('#mensagem').value = '';
+    $('#resposta').textContent = '';
+  }
   aviso(item?.ativo ? 'Pause o atendimento para editar este agente.' : '');
   exibirEtapa(passo, true);
 }
@@ -478,6 +520,9 @@ form.oninput = e => {
   if (e.target.closest('#canais')) {
     const atual = field('modelo').value;
     atualizarModelo(modelosAtuais().some(m => modelo(m) === atual) ? atual : '');
+    $('#conversa-teste').replaceChildren(new Option('Busque para escolher uma conversa', ''));
+    $('#busca-status').textContent = '';
+    $('#resposta').textContent = '';
   }
   botoes();
 };
@@ -488,12 +533,8 @@ form.onsubmit = e => {
   executar(async () => {
     const conta = destino(config);
     const result = await api({acao:'salvar',id:agente?.id,revisao:agente?.revisao,config},conta);
-    const mensagem = $('#mensagem').value;
-    const resposta = $('#resposta').textContent;
     await atualizar();
-    selecionar({...result.agente, conta}, etapa);
-    $('#mensagem').value = mensagem;
-    $('#resposta').textContent = resposta;
+    selecionar({...result.agente, conta}, etapa, true);
     aviso('Agente salvo.');
   });
 };
@@ -522,16 +563,54 @@ function ativar() {
   });
 }
 
+for (const id of ['canal-teste','origem-teste','conversa-teste']) {
+  $('#' + id).onchange = () => {
+    $('#resposta').textContent = '';
+    atualizarTeste();
+  };
+}
+$('#teste-busca').onkeydown = e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('#buscar-conversas').click();
+  }
+};
+$('#buscar-conversas').onclick = () => executar(async () => {
+  const select = $('#conversa-teste');
+  const status = $('#busca-status');
+  select.replaceChildren(new Option('Selecione uma conversa', ''));
+  $('#resposta').textContent = '';
+  status.textContent = 'Buscando conversas…';
+  try {
+    const busca = $('#teste-busca').value.trim();
+    const {conversas} = await api({acao:'buscar_conversas', busca}, destino(ler()));
+    select.append(...conversas.map(c => new Option(c.tel && c.tel !== c.nome ? c.nome + ' · +' + c.tel : c.nome, c.jid)));
+    status.textContent = !conversas.length ? 'Nenhuma conversa encontrada.' :
+      conversas.length === 30 ? 'Mostrando até 30 conversas. Refine a busca se precisar.' : '';
+  } catch (err) {
+    status.textContent = 'Falha ao buscar conversas.';
+    throw err;
+  }
+});
+
 $('#testar').onclick = () => {
   if (!agente?.ativo && !perfilValido()) return;
-  const mensagem = $('#mensagem').value.trim();
-  if (!mensagem) { $('#mensagem').focus(); aviso('Escreva uma mensagem de cliente para o teste.', true); return; }
+  const conversa = usaConversa();
+  const campoTeste = conversa ? $('#conversa-teste') : $('#mensagem');
+  const valor = campoTeste.value.trim();
+  if (!valor) {
+    campoTeste.focus();
+    aviso(conversa ? 'Busque e escolha uma conversa do WhatsApp.' : 'Escreva uma mensagem de cliente para o teste.', true);
+    return;
+  }
+  aviso('');
   executar(async () => {
     const saida = $('#resposta');
     saida.textContent = 'Testando o agente…';
     try {
       const config = ler();
-      const result = await api({acao:'testar',config,mensagem,canal_teste:$('#canal-teste').value},destino(config));
+      const entrada = conversa ? {jid:valor} : {mensagem:valor};
+      const result = await api({acao:'testar',config,...entrada,canal_teste:$('#canal-teste').value},destino(config));
       saida.textContent = result.acao === 'humano'
         ? ['Encaminharia para atendimento humano.',result.texto].filter(Boolean).join('\n\n') : result.texto;
     } catch (err) { saida.textContent = ''; throw err; }

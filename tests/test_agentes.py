@@ -195,6 +195,35 @@ class AtendimentoTest(unittest.TestCase):
         self.tick()
         self.assertEqual(self.respostas, [])
 
+    def test_simula_conversa_sem_usar_respostas_posteriores_nem_enviar(self):
+        self.g['api_chats'] = lambda: [
+            dict(jid=self.jid, nome='José', tel='5511000000001', tipo='individual', oculto=False),
+            dict(jid='2@lid', nome='José privado', tel='', tipo='individual', oculto=True),
+            dict(jid='3@g.us', nome='Grupo José', tel='', tipo='grupo', oculto=False),
+        ]
+        for busca in ('jose', '+55 (11) 00000-0001'):
+            self.assertEqual([c['jid'] for c in agentes.buscar_conversas(self.g, busca)], [self.jid])
+        self.msg('m1', 'Olá', self.now - 20)
+        self.msg('m2', 'Como posso ajudar?', self.now - 15, enviado=True)
+        self.msg('m3', 'Qual é o prazo?', self.now - 10)
+        self.msg('m4', 'Resposta posterior', self.now - 5, enviado=True)
+        cfg = self.criar(modo='automatico')
+        self.assertEqual(agentes.simular(self.g, cfg, 'whatsapp', '', self.jid),
+                         ('responder', 'O prazo é de 3 dias.'))
+        self.assertEqual(self.prompts[0]['mensagens'], [
+            dict(origem='cliente', texto='Olá'),
+            dict(origem='empresa', texto='Como posso ajudar?'),
+            dict(origem='cliente', texto='Qual é o prazo?'),
+        ])
+        with self.assertRaisesRegex(ValueError, 'não está disponível'):
+            agentes.simular(self.g, cfg, 'whatsapp', '', '2@lid')
+        with self.assertRaisesRegex(ValueError, 'Escolha WhatsApp'):
+            agentes.simular(self.g, cfg, 'instagram', '', self.jid)
+        self.msg('m5', '', self.now, media='audio')
+        self.assertEqual(agentes.simular(self.g, cfg, 'whatsapp', '', self.jid), ('humano', ''))
+        self.assertEqual(len(self.prompts), 1)
+        self.assertFalse(self.respostas or self.rascunhos)
+
 
 if __name__ == '__main__':
     unittest.main()

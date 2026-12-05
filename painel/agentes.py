@@ -5,6 +5,7 @@ import re
 import sqlite3
 import threading
 import time
+import unicodedata
 from contextlib import closing, nullcontext
 from datetime import datetime
 from pathlib import Path
@@ -249,6 +250,51 @@ def mensagens(g, jid):
                               ORDER BY timestamp DESC,rowid DESC LIMIT 16""", jids).fetchall()
 
 
+def contexto_texto(recentes):
+    return [dict(origem='empresa' if r[4] else 'cliente', texto=(r[1] or '')[:2000])
+            for r in reversed(recentes) if r[1] and r[2] in ('', None, 'text')]
+
+
+def conversas_individuais(g):
+    return (c for c in g['api_chats']() if c['tipo'] == 'individual' and not c['oculto'])
+
+
+def buscar_conversas(g, busca):
+    def normalizar(texto):
+        return ''.join(c for c in unicodedata.normalize('NFD', texto.casefold())
+                       if not unicodedata.combining(c))
+
+    termo = normalizar(busca)
+    digitos = re.sub(r'\D', '', busca) if re.fullmatch(r'[+()\d .-]+', busca) else ''
+    resultado = []
+    for c in conversas_individuais(g):
+        if termo in normalizar(c['nome']) or (digitos and digitos in c['tel']):
+            resultado.append({k: c[k] for k in ('jid', 'nome', 'tel')})
+            if len(resultado) == 30:
+                break
+    return resultado
+
+
+def simular(g, cfg, canal, texto, jid):
+    if jid:
+        if canal != CANAL_WHATSAPP:
+            raise ValueError('Escolha WhatsApp para testar com uma conversa.')
+        if not any(c['jid'] == jid for c in conversas_individuais(g)):
+            raise ValueError('Essa conversa não está disponível nesta conta do WhatsApp.')
+        recentes = mensagens(g, jid)
+        for i, mensagem in enumerate(recentes):
+            if not mensagem[4]:
+                if humano(g, cfg, mensagem[1] or '', mensagem[2]):
+                    return 'humano', cfg['aviso']
+                return responder(g, cfg, contexto_texto(recentes[i:]), canal=canal)
+        raise ValueError('Nenhuma mensagem recebida entre as 16 mais recentes desta conversa.')
+    if not texto:
+        raise ValueError('Escreva uma mensagem de cliente para o teste.')
+    if humano(g, cfg, texto):
+        return 'humano', cfg['aviso']
+    return responder(g, cfg, [dict(origem='cliente', texto=texto)], canal=canal)
+
+
 def tratar(loja, g, cfg, jid, mid, ts):
     recentes = mensagens(g, jid)
     if not recentes or recentes[0][0] != mid or recentes[0][4]:
@@ -279,10 +325,8 @@ def tratar(loja, g, cfg, jid, mid, ts):
     motivo = 'Atendente respondeu recentemente' if atendente else humano(g, cfg, texto or '', mt)
     resposta = '' if atendente else cfg['aviso']
     if not motivo:
-        contexto = [dict(origem='empresa' if r[4] else 'cliente', texto=(r[1] or '')[:2000])
-                    for r in reversed(recentes) if r[1] and r[2] in ('', None, 'text')]
         try:
-            acao, resposta = responder(g, cfg, contexto)
+            acao, resposta = responder(g, cfg, contexto_texto(recentes))
             if acao == 'humano':
                 motivo = 'O agente solicitou atendimento humano'
         except FalhaIA:
@@ -430,6 +474,9 @@ def instalar(Handler, g):
             if not isinstance(dados, dict):
                 raise ValueError('Pedido inválido.')
             acao = dados.get('acao')
+            if acao == 'buscar_conversas':
+                busca = campo(dados, 'busca', 100)
+                return json_req(req, dict(success=True, conversas=buscar_conversas(g, busca)))
             banco = armazenar()
             if acao == 'retomar':
                 jid = campo(dados, 'jid', 100, True)
@@ -446,7 +493,8 @@ def instalar(Handler, g):
                 item = banco.ativar(id_, revisao, acao == 'ativar', modelos)
             elif acao == 'testar':
                 cfg = validar(dados.get('config'), modelos)
-                texto = campo(dados, 'mensagem', 4000, True)
+                texto = campo(dados, 'mensagem', 4000)
+                jid = campo(dados, 'jid', 100)
                 canal = campo(dados, 'canal_teste', 20) or cfg['canal']
                 if canal not in cfg['canais']:
                     raise ValueError('Selecione um dos canais do agente para simular.')
@@ -459,8 +507,7 @@ def instalar(Handler, g):
                     banco.ultimo_teste = {k: v for k, v in banco.ultimo_teste.items() if agora - v < 60}
                     banco.ultimo_teste[chave] = agora
                 try:
-                    acao_ia, resposta = ('humano', cfg['aviso']) if humano(g, cfg, texto) else responder(
-                        g, cfg, [dict(origem='cliente', texto=texto)], canal=canal)
+                    acao_ia, resposta = simular(g, cfg, canal, texto, jid)
                 finally:
                     banco.teste.release()
                 return json_req(req, dict(success=True, acao=acao_ia, texto=resposta))
