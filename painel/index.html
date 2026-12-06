@@ -12474,11 +12474,26 @@ function avisarCRM(conta){
         ((agDados?.agendas || []).length > 1 ? '<small>👤 ' + esc(r.agenda === agDados.eu ? 'Minha agenda' : r.agenda_nome) + '</small>' : '') +
         '<small>Status: <b>' + esc(agStatusTxt(r.status)) + '</b></small>' +
         agParticipantes(r) +
+        (r.pode_editar && r.status === 'agendada' ? '<form id="ag-part-form" style="display:flex;gap:6px;align-items:center"><input id="ag-part-in" type="text" autocomplete="off" placeholder="Adicionar e-mails (separe com vírgula)" aria-label="Adicionar participantes por e-mail" style="flex:1;min-width:0;padding:7px 10px;border:1px solid var(--borda);border-radius:8px;background:var(--painel);color:var(--texto);font:inherit"><button type="submit" class="pill" id="ag-part-ok">Adicionar</button></form><small id="ag-part-msg" role="status" style="color:var(--sub)"></small>' : '') +
         (linkReuniao(r) ? '<a href="' + esc(linkReuniao(r)) + '" target="_blank" rel="noopener" class="pill" style="align-self:flex-start;background:var(--verde);color:#fff;border-color:var(--verde)">Entrar na reunião</a>' : '') +
         (r.observacoes ? '<p style="margin:0;white-space:pre-wrap">' + esc(r.observacoes) + '</p>' : '') +
         '<small style="color:var(--sub)">' + (r.convite_enviado ? '✓ Convite enviado' : 'Convite não enviado') + ' · ' + (r.lembrete_min > 0 ? (r.lembrete_enviado ? '✓ Lembrete enviado' : 'Lembrete ' + r.lembrete_min + ' min antes') : 'Sem lembrete') + (r.google_event_id ? ' · ✓ No Google Agenda' : '') + '</small>' +
         agAcoes(r) + '</div>', 'Fechar', fecharDlg2);
       agLigarAcoes(document.getElementById('dlg2'), fecharDlg2);
+      const pf = document.getElementById('ag-part-form');
+      if(pf) pf.onsubmit = async ev => {
+        ev.preventDefault();
+        const inp = document.getElementById('ag-part-in'), msg = document.getElementById('ag-part-msg'), ok = document.getElementById('ag-part-ok');
+        const txt = inp.value.trim(); if(!txt || ok.disabled) return;
+        const lista = txt.split(/[,;\s]+/).filter(Boolean);
+        if(lista.some(x => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x))){ msg.style.color = 'var(--err-txt)'; msg.textContent = 'Confira os e-mails (separe com vírgula).'; inp.focus(); return; }
+        ok.disabled = true; msg.style.color = 'var(--sub)'; msg.textContent = 'Adicionando…';
+        try {
+          const res = await post('/api/agendamento', {action: 'convidados', id: r.id, adicionar: true, email_convidado: txt});
+          toast(res.google === false ? 'Participantes salvos. O Google Agenda não aceitou a atualização.' : 'Participantes adicionados e convites enviados.', res.google === false ? 'erro' : 'ok');
+          agDados = null; await carregarAgenda(); fecharDlg2();
+        } catch(ex) { ok.disabled = false; msg.style.color = 'var(--err-txt)'; msg.textContent = ex.message || 'Não foi possível adicionar.'; }
+      };
     };
     const linkReuniao = r => {
       try {

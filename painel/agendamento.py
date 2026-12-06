@@ -256,6 +256,26 @@ class Agendamento:
         except Exception:
             return "", reuniao.get("link_reuniao", "")
 
+    def _atualizar_convidados_google(self, reuniao):
+        """Troca os convidados do evento no Google Agenda e avisa os novos por e-mail. True se o Google aceitou."""
+        owner = reuniao.get("agenda") or "dono"
+        try:
+            token = self._token(owner)
+            if not token:
+                return False
+            cal_id = urllib.parse.quote(self._conta(owner).get("calendar_id") or "primary")
+            ev_id = urllib.parse.quote(reuniao["google_event_id"], safe="")
+            req = urllib.request.Request(
+                f"https://www.googleapis.com/calendar/v3/calendars/{cal_id}/events/{ev_id}?sendUpdates=all",
+                data=json.dumps({"attendees": [{"email": e} for e in lista_emails(reuniao.get("email_convidado"))]}).encode("utf-8"),
+                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+                method="PATCH",
+            )
+            with urllib.request.urlopen(req, timeout=15):
+                return True
+        except Exception:
+            return False
+
     def listar(self, quem=None):
         perm = self._permissoes(quem)
         eu = self.owner_de(quem)
@@ -391,6 +411,17 @@ class Agendamento:
             with self._lock, self._db() as c:
                 c.execute("UPDATE reunioes SET status=? WHERE id=?", (status, rid))
             return {"success": True}
+
+        if acao == "convidados":
+            rid = str(d.get("id") or "").strip()
+            r = self._reuniao_editavel(quem, rid)
+            emails = lista_emails(d.get("email_convidado"))
+            if d.get("adicionar"):
+                emails = lista_emails(", ".join([*lista_emails(r.get("email_convidado")), *emails]))
+            with self._lock, self._db() as c:
+                c.execute("UPDATE reunioes SET email_convidado=? WHERE id=?", (", ".join(emails), rid))
+            google = self._atualizar_convidados_google({**r, "email_convidado": ", ".join(emails)}) if r.get("google_event_id") else None
+            return {"success": True, "email_convidado": ", ".join(emails), "google": google}
 
         if acao == "enviar_convite":
             rid = str(d.get("id") or "").strip()
