@@ -336,28 +336,45 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 #resumo-ia-chat[data-aba=escopo] #cliente-briefing>:not(#escopo-cliente){display:none}
 #resumo-ia-chat[data-aba=escopo] #cliente-briefing,#resumo-ia-chat[data-aba=entendimento] #cliente-briefing{margin-top:0;padding-top:0;border-top:0}
 #resumo-ia-chat[data-aba=escopo] #escopo-cliente{margin-top:0;padding-top:0;border-top:0}
-#pergunta-painel{display:flex;flex-direction:column;gap:10px;font-size:13px}
-#pergunta-painel .pergunta-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px}
-#pergunta-painel .pergunta-cab .resumo-ia-nota{margin:0;font-size:12px}
-#pergunta-limpar{border:0;background:none;color:var(--sub);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:2px 4px}
-#pergunta-dialogo{display:grid;gap:8px}
+#dem:has(#resumo-ia-chat[data-aba=perguntar]:not([hidden])){display:flex;flex-direction:column;overflow:hidden;padding-bottom:10px}
+#dem:has(#resumo-ia-chat[data-aba=perguntar]:not([hidden])) #resumo-ia-chat{flex:1;min-height:0;display:flex;flex-direction:column}
+#dem:has(#resumo-ia-chat[data-aba=perguntar]:not([hidden])) #resumo-ia-estilo{margin-top:8px;font-size:12px;color:var(--sub)}
+#pergunta-painel{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;font-size:13px}
+#pergunta-painel .pergunta-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px;font-weight:650}
+#pergunta-limpar{border:0;background:none;color:var(--sub);font:inherit;font-size:12px;font-weight:400;text-decoration:underline;cursor:pointer;padding:2px 4px}
+#pergunta-fluxo{flex:1;min-height:120px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:2px 2px 6px;scroll-behavior:smooth}
+#pergunta-fluxo:focus-visible{outline:2px solid var(--verde);outline-offset:2px;border-radius:6px}
+#pergunta-vazio{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;margin:auto 0;padding:8px 2px}
+#pergunta-vazio[hidden]{display:none}
+#pergunta-vazio p{margin:0}
+#pergunta-vazio .pv-icone{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--sel);color:var(--verde);font-size:20px;margin-bottom:4px}
+#pergunta-sugestoes{display:flex;flex-direction:column;gap:6px;margin-top:10px;width:100%}
+#pergunta-sugestoes .pill{white-space:normal;text-align:left;line-height:1.3;padding:8px 12px;border-radius:12px;font-size:13px}
+#pergunta-sugestoes .pill:hover{background:var(--sel)}
+#pergunta-dialogo{display:flex;flex-direction:column;gap:12px}
 #pergunta-dialogo:empty{display:none}
-#pergunta-dialogo .pq{justify-self:end;max-width:90%;padding:7px 11px;border-radius:12px 12px 3px 12px;background:var(--sel);overflow-wrap:anywhere;white-space:pre-wrap}
-#pergunta-dialogo .pr{justify-self:start;max-width:96%;padding:8px 11px;border:1px solid var(--borda);border-radius:12px 12px 12px 3px;background:var(--painel);line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+#pergunta-dialogo .pq{align-self:flex-end;max-width:88%;padding:7px 11px;border-radius:14px 14px 3px 14px;background:var(--eu);color:var(--texto);overflow-wrap:anywhere;white-space:pre-wrap}
+#pergunta-dialogo .pg{align-self:flex-start;max-width:96%;display:flex;flex-direction:column;gap:4px}
+#pergunta-dialogo .pr{padding:9px 12px;border:1px solid var(--borda);border-radius:14px 14px 14px 3px;background:var(--painel);line-height:1.5;overflow-wrap:anywhere}
+#pergunta-dialogo .pr p{margin:0 0 6px}#pergunta-dialogo .pr p:last-child{margin:0}
+#pergunta-dialogo .pr ul,#pergunta-dialogo .pr ol{margin:4px 0 6px;padding-left:18px}
+#pergunta-dialogo .pr li{margin:2px 0}
 #pergunta-dialogo .pr.erro{border-color:var(--err-txt);color:var(--err-txt)}
-#pergunta-dialogo .pr.espera{color:var(--sub)}
-#pergunta-dialogo .pr button{display:block;margin-top:6px;font:inherit;font-size:12px;cursor:pointer}
-#pergunta-sugestoes{display:flex;flex-wrap:wrap;gap:6px}
-#pergunta-sugestoes[hidden]{display:none}
-#pergunta-sugestoes .pill{white-space:normal;text-align:left;line-height:1.3;padding:6px 12px}
-#pergunta-conversa{display:flex;align-items:flex-end;gap:6px;padding:5px 5px 5px 10px;border:1px solid var(--borda);border-radius:20px;background:var(--painel)}
-#pergunta-conversa:focus-within{border-color:var(--verde)}
-#pergunta-conversa textarea{flex:1;min-width:0;min-height:24px;box-sizing:border-box;resize:none;max-height:120px;border:0;outline:0;background:transparent;color:var(--texto);padding:6px 0;font:inherit;line-height:1.35}
+#pergunta-dialogo .pr.espera{display:flex;align-items:center;gap:8px;color:var(--sub)}
+#pergunta-dialogo .pa{display:flex;gap:2px;margin-left:4px}
+#pergunta-dialogo .pa button{border:0;background:none;color:var(--sub);font:inherit;font-size:12px;cursor:pointer;padding:3px 6px;border-radius:6px}
+#pergunta-dialogo .pa button:hover{background:var(--sel);color:var(--texto)}
+#pergunta-dialogo .pa button:focus-visible,#pergunta-limpar:focus-visible{outline:2px solid var(--verde)}
+#pergunta-dialogo .pr.erro button{display:block;margin-top:6px;font:inherit;font-size:12px;cursor:pointer}
+#pergunta-conversa{display:flex;align-items:flex-end;gap:6px;padding:5px 5px 5px 12px;border:1px solid var(--borda);border-radius:20px;background:var(--painel)}
+#pergunta-conversa:focus-within{border-color:var(--verde);box-shadow:0 0 0 1px var(--verde)}
+#pergunta-conversa textarea{flex:1;min-width:0;min-height:24px;box-sizing:border-box;resize:none;overflow-y:hidden;max-height:120px;border:0;outline:0;background:transparent;color:var(--texto);padding:6px 0;font:inherit;line-height:1.35}
 #pergunta-enviar{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:var(--verde);color:#fff;font-size:17px;line-height:1;cursor:pointer}
 #pergunta-enviar:focus-visible{outline:2px solid var(--texto);outline-offset:2px}
 #pergunta-enviar:disabled{opacity:.55;cursor:default}
-#pergunta-painel .pergunta-rodape{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding-top:10px;border-top:1px solid var(--borda)}
-#pergunta-painel .pergunta-rodape .resumo-ia-nota{margin:0;font-size:12px}
+#pergunta-painel .pergunta-rodape{display:flex;justify-content:center}
+#pergunta-painel .pergunta-rodape .pill{border-color:transparent;background:transparent;color:var(--sub);font-size:12px}
+#pergunta-painel .pergunta-rodape .pill:hover{background:var(--sel);color:var(--texto)}
 #cliente-briefing{margin:18px 0;padding-top:14px;border-top:1px solid var(--borda);font-size:13px;line-height:1.45}
 #cliente-briefing .briefing-cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 #cliente-briefing h3{font-size:14px;margin:0;font-weight:650;overflow-wrap:normal;word-break:normal}
@@ -1484,13 +1501,20 @@ window.__waFetchAccount = function(accountId, url, init){
           <button type="button" role="tab" id="aba-r-escopo" data-aba="escopo" aria-selected="false" tabindex="-1">Escopo</button>
         </div>
         <div id="pergunta-painel" role="tabpanel" aria-labelledby="aba-r-perguntar">
-          <div class="pergunta-cab"><span class="resumo-ia-nota">A IA procura a resposta nesta conversa.</span><button type="button" id="pergunta-limpar" hidden>Limpar</button></div>
-          <div id="pergunta-dialogo" aria-live="polite"></div>
-          <div id="pergunta-sugestoes" aria-label="Sugestões de pergunta">
-            <button type="button" class="pill">O que ficou combinado?</button>
-            <button type="button" class="pill">Quais prazos e valores foram citados?</button>
-            <button type="button" class="pill">Quais dados de contato o cliente passou?</button>
-            <button type="button" class="pill">O que ainda está pendente?</button>
+          <div class="pergunta-cab"><span>Pergunte sobre esta conversa</span><button type="button" id="pergunta-limpar" hidden>Limpar</button></div>
+          <div id="pergunta-fluxo" tabindex="0" aria-label="Perguntas e respostas">
+            <div id="pergunta-vazio">
+              <div class="pv-icone" aria-hidden="true">✦</div>
+              <p><strong>A IA lê esta conversa por você</strong></p>
+              <p class="resumo-ia-nota">Mensagens, áudios transcritos e ligações. Ela cita data e hora de onde tirou cada resposta.</p>
+              <div id="pergunta-sugestoes" aria-label="Sugestões de pergunta">
+                <button type="button" class="pill">O que ficou combinado?</button>
+                <button type="button" class="pill">Quais prazos e valores foram citados?</button>
+                <button type="button" class="pill">Quais dados de contato o cliente passou?</button>
+                <button type="button" class="pill">O que ainda está pendente?</button>
+              </div>
+            </div>
+            <div id="pergunta-dialogo" aria-live="polite"></div>
           </div>
           <form id="pergunta-conversa" autocomplete="off">
             <label for="pergunta-texto" class="so-leitor">Pergunte sobre esta conversa</label>
@@ -1498,8 +1522,7 @@ window.__waFetchAccount = function(accountId, url, init){
             <button type="submit" id="pergunta-enviar" aria-label="Perguntar" title="Perguntar (Enter)">↑</button>
           </form>
           <div class="pergunta-rodape">
-            <button type="button" class="pill" id="resumo-ia-sugerir">Sugerir resposta ao cliente</button>
-            <span class="resumo-ia-nota">Não envia nada: só prepara o texto.</span>
+            <button type="button" class="pill" id="resumo-ia-sugerir" title="Prepara uma resposta para o cliente. Não envia nada.">✎ Sugerir resposta ao cliente</button>
           </div>
         </div>
         <div id="cliente-briefing">
@@ -4853,17 +4876,35 @@ $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
     }catch(e){}
   }
   const dados=()=>{const k=chave();if(!conversas.has(k)){const g=lerArm()[k];conversas.set(k,{turnos:Array.isArray(g&&g.t)?g.t.filter(x=>x&&typeof x.p==="string"&&typeof x.r==="string").map(x=>({p:x.p,r:x.r})):[],rascunho:""});}return conversas.get(k);};
+  const fluxo=$("#pergunta-fluxo"), vazio=$("#pergunta-vazio");
   function balao(cls,texto){const d=document.createElement("div");d.className=cls;d.textContent=texto;return d;}
+  function negrito(el,t){t.split(/\*\*(.+?)\*\*/g).forEach((x,i)=>{if(!x)return;if(i%2){const b=document.createElement("strong");b.textContent=x;el.append(b);}else el.append(document.createTextNode(x));});}
+  function renderizar(box,texto){
+    let lista=null;
+    for(const bruta of String(texto).split("\n")){
+      const l=bruta.trim();if(!l){lista=null;continue;}
+      const m=/^(?:[-*•]|\d+[.)])\s+(.*)$/.exec(l);
+      if(m){const ord=/^\d/.test(l);if(!lista||lista.tagName!==(ord?"OL":"UL")){lista=document.createElement(ord?"ol":"ul");box.append(lista);}const li=document.createElement("li");negrito(li,m[1]);lista.append(li);}
+      else{lista=null;const p=document.createElement("p");negrito(p,l);box.append(p);}
+    }
+  }
+  async function copiar(t,b){try{await navigator.clipboard.writeText(t);}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();document.execCommand("copy");a.remove();}const o=b.textContent;b.textContent="Copiado ✓";setTimeout(()=>{b.textContent=o;},1500);}
+  function usar(t){const c=$("#texto");if(!c)return;c.value=t;c.dispatchEvent(new Event("input",{bubbles:true}));c.focus();toast("Resposta colocada na caixa de mensagem. Revise antes de enviar.","ok");}
   function desenhar(){
     const c=dados();exibida=chave();dialogo.replaceChildren();
     for(const t of c.turnos){
       dialogo.append(balao("pq",t.p));
-      if(t.espera)dialogo.append(balao("pr espera","Procurando na conversa…"));
-      else if(t.erro){const e=balao("pr erro",t.erro);const b=document.createElement("button");b.type="button";b.className="pill";b.textContent="Tentar de novo";b.onclick=()=>{c.turnos.splice(c.turnos.indexOf(t),1);enviar(t.p);};e.append(b);dialogo.append(e);}
-      else dialogo.append(balao("pr",t.r));
+      const g=document.createElement("div");g.className="pg";
+      if(t.espera){const e=document.createElement("div");e.className="pr espera";const sp=document.createElement("span");sp.className="estado-analise-espera";e.append(sp,document.createTextNode("Procurando na conversa…"));g.append(e);}
+      else if(t.erro){const e=balao("pr erro",t.erro);const b=document.createElement("button");b.type="button";b.className="pill";b.textContent="Tentar de novo";b.onclick=()=>{c.turnos.splice(c.turnos.indexOf(t),1);enviar(t.p);};e.append(b);g.append(e);}
+      else{const e=document.createElement("div");e.className="pr";renderizar(e,t.r);const ac=document.createElement("div");ac.className="pa";
+        const b1=document.createElement("button");b1.type="button";b1.textContent="Copiar";b1.onclick=()=>copiar(t.r,b1);
+        const b2=document.createElement("button");b2.type="button";b2.textContent="Usar na mensagem";b2.onclick=()=>usar(t.r);
+        ac.append(b1,b2);g.append(e,ac);}
+      dialogo.append(g);
     }
-    limpar.hidden=!c.turnos.length;sugestoes.hidden=c.turnos.length>0;campo.value=c.rascunho||"";ajustar();
-    dialogo.lastElementChild?.scrollIntoView({block:"nearest"});
+    limpar.hidden=!c.turnos.length;vazio.hidden=c.turnos.length>0;campo.value=c.rascunho||"";ajustar();
+    fluxo.scrollTop=fluxo.scrollHeight;
   }
   async function enviar(texto){
     if(ocupado)return;texto=(texto||"").trim();if(!texto||!st.jid)return;
@@ -4877,7 +4918,7 @@ $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
     ocupado=false;envia.disabled=false;salvar();
     if(exibida===(conta||"")+"|"+jid)desenhar();
   }
-  function ajustar(){campo.style.height="auto";campo.style.height=Math.min(campo.scrollHeight,120)+"px";}
+  function ajustar(){campo.style.height="auto";const h=Math.max(24,Math.min(campo.scrollHeight,120));campo.style.height=h+"px";campo.style.overflowY=campo.scrollHeight>120?"auto":"hidden";}
   campo.addEventListener("input",ajustar);
   sugestoes.addEventListener("click",e=>{const b=e.target.closest("button");if(b)enviar(b.textContent);});
   const chat=$("#resumo-ia-chat"),abas=[...chat.querySelectorAll(".resumo-abas [role=tab]")];
