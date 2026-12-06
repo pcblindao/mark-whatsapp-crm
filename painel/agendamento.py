@@ -1,6 +1,7 @@
 """Módulo próprio de Agendamento: reuniões, convites, lembretes e integração Google Agenda."""
 import json
 import os
+import re
 import sqlite3
 import threading
 import time
@@ -13,6 +14,17 @@ from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlparse
 
 TZ_BR = timezone(timedelta(hours=-3))
+_EMAIL = re.compile(r"[^\s@,;]{1,64}@[^\s@,;]{1,190}\.[^\s@,;]{2,}")
+
+
+def lista_emails(valor, limite=10):
+    """Convidados: aceita um e-mail ou vários separados por vírgula, ponto e vírgula ou espaço. Sem repetidos, só válidos."""
+    itens = re.split(r"[,;\s]+", str(valor or "").strip())
+    saida = []
+    for e in itens:
+        if e and _EMAIL.fullmatch(e) and e.casefold() not in {x.casefold() for x in saida}:
+            saida.append(e)
+    return saida[:limite]
 SCOPE_CALENDAR = "https://www.googleapis.com/auth/calendar.events"
 
 
@@ -224,7 +236,7 @@ class Agendamento:
                 "end": {"dateTime": end_dt.isoformat(), "timeZone": "America/Sao_Paulo"},
             }
             if reuniao.get("email_convidado"):
-                body["attendees"] = [{"email": reuniao["email_convidado"]}]
+                body["attendees"] = [{"email": e} for e in lista_emails(reuniao["email_convidado"])]
             if not reuniao.get("link_reuniao"):
                 body["conferenceData"] = {
                     "createRequest": {"requestId": reuniao["id"], "conferenceSolutionKey": {"type": "hangoutsMeet"}}
@@ -340,7 +352,7 @@ class Agendamento:
                 "titulo": titulo[:200],
                 "jid": jid,
                 "contato_nome": str(d.get("contato_nome") or "").strip()[:160],
-                "email_convidado": str(d.get("email_convidado") or "").strip()[:160],
+                "email_convidado": ", ".join(lista_emails(d.get("email_convidado"))),
                 "inicio_iso": inicio,
                 "duracao_min": max(5, min(480, int(d.get("duracao_min") or 30))),
                 "link_reuniao": link,

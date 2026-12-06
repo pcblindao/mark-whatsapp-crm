@@ -371,6 +371,11 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 #pergunta-dialogo .pc-l:nth-of-type(n+3){color:var(--sub);font-size:12px}
 #pergunta-dialogo .pc-ok{color:var(--ok-txt);font-size:12px}
 #pergunta-dialogo .pc-ac{display:flex;gap:6px;margin-top:6px}
+#pergunta-dialogo .pc.pc-velho{border-color:var(--borda);opacity:.7}
+#pergunta-dialogo .pc-q{font-weight:650;margin-top:6px}
+#pergunta-dialogo .pc-op{display:flex;gap:8px;align-items:flex-start;cursor:pointer;line-height:1.35}
+#pergunta-dialogo .pc-op input{margin-top:3px;accent-color:var(--verde)}
+#pergunta-dialogo .pc-op small{display:block;color:var(--sub)}
 #pergunta-dialogo .pc-ok-b{background:var(--verde);border-color:var(--verde);color:#fff;font-weight:650}
 #pergunta-dialogo .pc-ok-b:disabled{opacity:.6}
 #pergunta-dialogo .pc-err{color:var(--err-txt);font-size:12px}
@@ -4878,13 +4883,13 @@ $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
   function salvar(){
     try{
       const o=lerArm();
-      for(const [k,c] of conversas){const feitos=c.turnos.filter(x=>x.r).slice(-30).map(x=>({p:x.p,r:x.r,a:x.a||null,f:x.f||null}));if(feitos.length)o[k]={t:feitos,ts:Date.now()};else delete o[k];}
+      for(const [k,c] of conversas){const feitos=c.turnos.filter(x=>x.r).slice(-30).map(x=>({p:x.p,r:x.r,a:x.a||null,f:x.f||null,rid:x.rid||null,av:x.av===undefined?null:x.av}));if(feitos.length)o[k]={t:feitos,ts:Date.now()};else delete o[k];}
       const chaves=Object.keys(o).sort((a,b)=>(o[b].ts||0)-(o[a].ts||0));
       for(const k of chaves.slice(40))delete o[k];
       localStorage.setItem(ARM,JSON.stringify(o));
     }catch(e){}
   }
-  const dados=()=>{const k=chave();if(!conversas.has(k)){const g=lerArm()[k];conversas.set(k,{turnos:Array.isArray(g&&g.t)?g.t.filter(x=>x&&typeof x.p==="string"&&typeof x.r==="string").map(x=>({p:x.p,r:x.r,a:x.a||null,f:x.f||null})):[],rascunho:""});}return conversas.get(k);};
+  const dados=()=>{const k=chave();if(!conversas.has(k)){const g=lerArm()[k];conversas.set(k,{turnos:Array.isArray(g&&g.t)?g.t.filter(x=>x&&typeof x.p==="string"&&typeof x.r==="string").map(x=>({p:x.p,r:x.r,a:x.a||null,f:x.f||null,rid:x.rid||null,av:x.av===undefined?null:x.av})):[],rascunho:""});}return conversas.get(k);};
   const fluxo=$("#pergunta-fluxo"), vazio=$("#pergunta-vazio");
   function balao(cls,texto){const d=document.createElement("div");d.className=cls;d.textContent=texto;return d;}
   function negrito(el,t){t.split(/\*\*(.+?)\*\*/g).forEach((x,i)=>{if(!x)return;if(i%2){const b=document.createElement("strong");b.textContent=x;el.append(b);}else el.append(document.createTextNode(x));});}
@@ -4900,28 +4905,49 @@ $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
   async function copiar(t,b){try{await navigator.clipboard.writeText(t);}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();document.execCommand("copy");a.remove();}const o=b.textContent;b.textContent="Copiado ✓";setTimeout(()=>{b.textContent=o;},1500);}
   function usar(t){const c=$("#texto");if(!c)return;c.value=t;c.dispatchEvent(new Event("input",{bubbles:true}));c.focus();toast("Resposta colocada na caixa de mensagem. Revise antes de enviar.","ok");}
   const fmtQuando=a=>{const d=new Date(a.data+"T"+a.hora);const f=new Date(d.getTime()+a.duracao_min*60000);const p2=n=>String(n).padStart(2,"0");return d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})+", "+p2(d.getHours())+":"+p2(d.getMinutes())+" às "+p2(f.getHours())+":"+p2(f.getMinutes());};
+  function opcao(texto,dica){const l=document.createElement("label");l.className="pc-op";const i=document.createElement("input");i.type="checkbox";const sp=document.createElement("span");sp.textContent=texto;if(dica){const d=document.createElement("small");d.textContent=dica;sp.append(d);}l.append(i,sp);return [l,i];}
   function cartaoAgenda(t,c){
-    const a=t.a,box=document.createElement("div");box.className="pc";
+    const a=t.a,ultima=c.turnos.filter(x=>x.a).pop()===t,box=document.createElement("div");box.className="pc";
+    const emails=a.emails||(a.email?[a.email]:[]),jid=st.jid,info=chatInfo(jid)||{};
     const h=document.createElement("strong");h.textContent=t.f?"✓ Reunião agendada":"Agendar na sua agenda";
-    const l1=balao("pc-l",a.titulo),l2=balao("pc-l",fmtQuando(a)),l3=balao("pc-l",a.email?"Convidado: "+a.email:"Sem e-mail do cliente: nenhum convite será enviado.");
-    const l4=balao("pc-l","Sem mensagem de WhatsApp nem lembrete automático. Use “Editar antes” para ativar.");
-    box.append(h,l1,l2,l3);if(!t.f)box.append(l4);
-    if(t.f){box.append(balao("pc-l pc-ok",t.f));return box;}
+    box.append(h,balao("pc-l",a.titulo),balao("pc-l",fmtQuando(a)),balao("pc-l",emails.length?(emails.length>1?"Convidados: ":"Convidado: ")+emails.join(", "):"Sem e-mail do cliente: nenhum convite do Google será enviado."));
     const er=balao("pc-err","");er.setAttribute("role","alert");
+    const refazer=()=>{if(exibida===(window.__WA_ACCOUNT_ID||"")+"|"+jid)desenhar();};
+    if(t.f){
+      box.append(balao("pc-l pc-ok",t.f));
+      if(t.rid&&!t.av){
+        box.append(balao("pc-q","Avisar o cliente no WhatsApp agora, com data, horário e link da reunião?"));
+        const l=document.createElement("div");l.className="pc-ac";
+        const sim=document.createElement("button");sim.type="button";sim.className="pill pc-ok-b";sim.textContent="Avisar o cliente";
+        const nao=document.createElement("button");nao.type="button";nao.className="pill";nao.textContent="Agora não";
+        sim.onclick=async()=>{if(sim.disabled)return;sim.disabled=nao.disabled=true;sim.textContent="Enviando…";er.textContent="";
+          try{await post("/api/agendamento",{action:"enviar_convite",id:t.rid});t.av=true;salvar();toast("Cliente avisado no WhatsApp.","ok");refazer();}
+          catch(e){sim.disabled=nao.disabled=false;sim.textContent="Avisar o cliente";er.textContent=(e&&e.message)||"Não foi possível avisar. Tente de novo.";}};
+        nao.onclick=()=>{t.av="nao";salvar();refazer();};
+        l.append(sim,nao);box.append(l,er);
+      }else if(t.av===true)box.append(balao("pc-l pc-ok","✓ Cliente avisado no WhatsApp."));
+      return box;
+    }
+    if(!ultima){h.textContent="Agendamento substituído";box.classList.add("pc-velho");box.append(balao("pc-l","Há uma versão mais nova abaixo."));return box;}
+    box.append(balao("pc-q","Avisar o cliente?"));
+    const [l1,c1]=opcao("Avisar o cliente no WhatsApp agora","Envia data, horário e link da reunião.");
+    const [l2,c2]=opcao("Lembrete no WhatsApp 30 min antes","");
+    box.append(l1,l2);
     const linha=document.createElement("div");linha.className="pc-ac";
     const ok=document.createElement("button");ok.type="button";ok.className="pill pc-ok-b";ok.textContent="Agendar";
     const ed=document.createElement("button");ed.type="button";ed.className="pill";ed.textContent="Editar antes";
-    const jid=st.jid,info=chatInfo(jid)||{};
-    ed.onclick=()=>{if(window.__abrirFormReuniao)window.__abrirFormReuniao({jid,nome:info.nome||"",email:a.email||info.email||"",titulo:a.titulo,inicio:a.data+"T"+a.hora,duracao_min:a.duracao_min,obs:a.observacoes});else toast("Abra a Agenda uma vez e tente de novo.","erro");};
+    ed.onclick=()=>{if(window.__abrirFormReuniao)window.__abrirFormReuniao({jid,nome:info.nome||"",email:emails.join(", ")||info.email||"",titulo:a.titulo,inicio:a.data+"T"+a.hora,duracao_min:a.duracao_min,obs:a.observacoes});else toast("Abra a Agenda uma vez e tente de novo.","erro");};
     ok.onclick=async()=>{
-      if(ok.disabled)return;ok.disabled=true;ed.disabled=true;ok.textContent="Agendando…";er.textContent="";
+      if(ok.disabled)return;ok.disabled=ed.disabled=c1.disabled=c2.disabled=true;ok.textContent="Agendando…";er.textContent="";
       try{
-        const r=await post("/api/agendamento",{action:"criar",titulo:a.titulo,jid,contato_nome:info.nome||"",email_convidado:a.email,inicio_iso:a.data+"T"+a.hora,duracao_min:a.duracao_min,lembrete_min:0,observacoes:a.observacoes||"",enviar_convite:false});
+        const r=await post("/api/agendamento",{action:"criar",titulo:a.titulo,jid,contato_nome:info.nome||"",email_convidado:emails.join(", "),inicio_iso:a.data+"T"+a.hora,duracao_min:a.duracao_min,lembrete_min:c2.checked?30:0,observacoes:a.observacoes||"",enviar_convite:c1.checked});
         const g=r.reuniao||{};
-        t.f=g.google_event_id&&a.email?"Convite do Google enviado para "+a.email+".":"Salva na sua agenda."+(a.email?" O convite do Google não foi enviado: conecte o Google Agenda.":"");
-        salvar();toast("Reunião agendada!","ok");
-        if(exibida===(window.__WA_ACCOUNT_ID||"")+"|"+jid)desenhar();
-      }catch(e){ok.disabled=false;ed.disabled=false;ok.textContent="Agendar";er.textContent=(e&&e.message)||"Não foi possível agendar. Tente de novo.";}
+        let f=g.google_event_id&&emails.length?"Convite do Google enviado para "+emails.join(", ")+".":"Salva na sua agenda."+(emails.length?" O convite do Google não foi enviado: conecte o Google Agenda.":"");
+        if(c2.checked)f+=" Lembrete de WhatsApp 30 min antes.";
+        t.rid=g.id||"";t.av=c1.checked?(g.convite_enviado?true:null):null;
+        if(c1.checked&&!g.convite_enviado)f+=" O aviso no WhatsApp não foi enviado: use o botão abaixo.";
+        t.f=f;salvar();toast("Reunião agendada!","ok");refazer();
+      }catch(e){ok.disabled=ed.disabled=c1.disabled=c2.disabled=false;ok.textContent="Agendar";er.textContent=(e&&e.message)||"Não foi possível agendar. Tente de novo.";}
     };
     linha.append(ok,ed);box.append(linha,er);return box;
   }
@@ -4944,7 +4970,7 @@ $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
   async function enviar(texto){
     if(ocupado)return;texto=(texto||"").trim();if(!texto||!st.jid)return;
     const jid=st.jid,conta=window.__WA_ACCOUNT_ID,c=dados(),t={p:texto,espera:true};
-    const historico=c.turnos.filter(x=>x.r).slice(-4).map(x=>({p:x.p,r:x.r}));
+    const historico=c.turnos.filter(x=>x.r).slice(-4).map(x=>({p:x.p,r:x.r,a:x.a||null}));
     c.turnos.push(t);c.rascunho="";campo.value="";ocupado=true;envia.disabled=true;desenhar();
     try{
       const r=await post(window.__waApiUrl("/api/ia/perguntar-conversa",conta),{jid,pergunta:texto,historico,contato:{nome:(chatInfo(jid)||{}).nome||"",email:(chatInfo(jid)||{}).email||""}});
@@ -12227,7 +12253,7 @@ function avisarCRM(conta){
             chips('dur', [[15, '15 min'], [30, '30 min'], [45, '45 min'], [60, '1 h'], [90, '1h30'], [120, '2 h']], dur) + '<div class="agf-fim" id="agf-fim"></div></div></div>' +
           (editaveis.length > 1 ? '<div class="agf-lin"><span class="agf-ic">' + luc("users", 18) + '</span><div><label for="agf-agenda">Agenda</label><select id="agf-agenda">' + editaveis.map(a =>
             '<option value="' + esc(a.id) + '"' + (a.id === padrao ? ' selected' : '') + '>' + esc(a.minha ? 'Minha agenda' : a.nome) + (a.email ? ' · ' + esc(a.email) : (a.conectado ? '' : ' · sem Google')) + '</option>').join('') + '</select></div></div>' : '') +
-          '<div class="agf-lin"><span class="agf-ic">' + luc("mail", 18) + '</span><div><label for="agf-email">E-mail do convidado</label><input type="email" id="agf-email" placeholder="Opcional: recebe o convite do Google Agenda" value="' + esc(contato?.email || pref.email || '') + '"></div></div>' +
+          '<div class="agf-lin"><span class="agf-ic">' + luc("mail", 18) + '</span><div><label for="agf-email">E-mails dos convidados</label><input type="text" id="agf-email" placeholder="Opcional: separe com vírgula; recebem o convite do Google Agenda" value="' + esc(contato?.email || pref.email || '') + '"></div></div>' +
           '<div class="agf-lin"><span class="agf-ic">' + luc("link", 18) + '</span><div><label for="agf-link">Link da reunião</label><input id="agf-link" placeholder="" ><div class="agf-dica" id="agf-link-dica"></div></div></div>' +
           '<div class="agf-lin"><span class="agf-ic">' + luc("bell", 18) + '</span><div><label>Lembrete no WhatsApp do contato</label>' + chips('lemb', [[0, 'Sem lembrete'], [15, '15 min antes'], [30, '30 min antes'], [60, '1 h antes'], [1440, '1 dia antes']], lemb) + '</div></div>' +
           '<div class="agf-lin"><span class="agf-ic">' + luc("file-text", 18) + '</span><div><label for="agf-obs">Observações</label><textarea id="agf-obs" rows="2" placeholder="Pauta, endereço ou detalhes"></textarea></div></div>' +
@@ -12319,7 +12345,7 @@ function avisarCRM(conta){
         const titulo = $f('#agf-tit').value.trim(), data = $f('#agf-data').value, hora = $f('#agf-hora').value, email = $f('#agf-email').value.trim();
         if(!titulo){ errEl.textContent = 'Dê um título para a reunião.'; $f('#agf-tit').focus(); return; }
         if(!data || !hora){ errEl.textContent = 'Escolha a data e o horário.'; return; }
-        if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ errEl.textContent = 'Confira o e-mail do convidado.'; $f('#agf-email').focus(); return; }
+        if(email && email.split(/[,;\s]+/).filter(Boolean).some(x => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x))){ errEl.textContent = 'Confira os e-mails dos convidados (separe com vírgula).'; $f('#agf-email').focus(); return; }
         btn.disabled = true; btn.textContent = 'Agendando…';
         try {
           await post('/api/agendamento', {
@@ -12432,6 +12458,13 @@ function avisarCRM(conta){
         } catch(ex) { toast(ex.message); b.disabled = false; }
       };
     });
+    const agParticipantes = r => {
+      const emails = String(r.email_convidado || '').split(/[,;\s]+/).filter(Boolean);
+      const linhas = [];
+      if(r.contato_nome) linhas.push('<li>' + esc(r.contato_nome) + (r.jid ? ' <span style="color:var(--sub)">· WhatsApp</span>' : '') + '</li>');
+      for(const e of emails) linhas.push('<li><a href="mailto:' + esc(e) + '" style="color:inherit">' + esc(e) + '</a></li>');
+      return linhas.length ? '<div><small><b>Participantes (' + linhas.length + ')</b></small><ul style="margin:4px 0 0;padding-left:18px">' + linhas.join('') + '</ul></div>' : '';
+    };
     const agDetalhes = id => {
       const r = (agDados?.reunioes || []).find(x => x.id === id); if(!r) return;
       const ini = new Date(r.inicio_iso), fim = new Date(ini.getTime() + (r.duracao_min || 30) * 60000);
@@ -12440,8 +12473,7 @@ function avisarCRM(conta){
         '<div style="display:flex;align-items:center;gap:8px"><i style="width:12px;height:12px;border-radius:3px;background:' + agCor(r.agenda) + '"></i><span>' + esc(quando.charAt(0).toUpperCase() + quando.slice(1)) + '</span></div>' +
         ((agDados?.agendas || []).length > 1 ? '<small>👤 ' + esc(r.agenda === agDados.eu ? 'Minha agenda' : r.agenda_nome) + '</small>' : '') +
         '<small>Status: <b>' + esc(agStatusTxt(r.status)) + '</b></small>' +
-        (r.contato_nome ? '<small>Contato: ' + esc(r.contato_nome) + '</small>' : '') +
-        (r.email_convidado ? '<small>Convidado: ' + esc(r.email_convidado) + '</small>' : '') +
+        agParticipantes(r) +
         (linkReuniao(r) ? '<a href="' + esc(linkReuniao(r)) + '" target="_blank" rel="noopener" class="pill" style="align-self:flex-start;background:var(--verde);color:#fff;border-color:var(--verde)">Entrar na reunião</a>' : '') +
         (r.observacoes ? '<p style="margin:0;white-space:pre-wrap">' + esc(r.observacoes) + '</p>' : '') +
         '<small style="color:var(--sub)">' + (r.convite_enviado ? '✓ Convite enviado' : 'Convite não enviado') + ' · ' + (r.lembrete_min > 0 ? (r.lembrete_enviado ? '✓ Lembrete enviado' : 'Lembrete ' + r.lembrete_min + ' min antes') : 'Sem lembrete') + (r.google_event_id ? ' · ✓ No Google Agenda' : '') + '</small>' +

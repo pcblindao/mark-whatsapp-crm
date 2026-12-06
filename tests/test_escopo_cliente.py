@@ -99,9 +99,20 @@ class AgendarPorPerguntaTest(unittest.TestCase):
             'duracao_min': 45, 'email': 'invalido'}})
         resposta, acao = escopo.interpretar_resposta(bruto)
         self.assertEqual(resposta, 'Vou agendar segunda 10h.')
-        self.assertEqual((acao['data'], acao['hora'], acao['duracao_min'], acao['email']), ('2026-12-07', '10:00', 45, ''))
+        self.assertEqual((acao['data'], acao['hora'], acao['duracao_min'], acao['emails']), ('2026-12-07', '10:00', 45, []))
+        varios = json.dumps({'resposta': 'ok', 'acao': {'tipo': 'agendar', 'titulo': 'X', 'data': '2026-12-07', 'hora': '10:00',
+            'emails': ['a@ex.com', 'B@ex.com', 'a@ex.com', 'ruim'], 'email': 'b@ex.com'}})
+        self.assertEqual(escopo.interpretar_resposta(varios)[1]['emails'], ['a@ex.com', 'B@ex.com'])
         incompleta = json.dumps({'resposta': 'Qual horário?', 'acao': {'tipo': 'agendar', 'titulo': 'X', 'data': '2026-12-07'}})
         self.assertEqual(escopo.interpretar_resposta(incompleta), ('Qual horário?', None))
         self.assertEqual(escopo.interpretar_resposta('Texto simples'), ('Texto simples', None))
         outra = json.dumps({'resposta': 'ok', 'acao': {'tipo': 'apagar'}})
         self.assertEqual(escopo.interpretar_resposta(outra), ('ok', None))
+
+
+class ConvidadosTest(unittest.TestCase):
+    def test_lista_de_convidados_aceita_varios_sem_repetir(self):
+        from painel.agendamento import lista_emails
+        self.assertEqual(lista_emails('a@ex.com, B@ex.com; a@ex.com  ruim c@ex.org'), ['a@ex.com', 'B@ex.com', 'c@ex.org'])
+        self.assertEqual(lista_emails(''), [])
+        self.assertEqual(len(lista_emails(' '.join(f'u{i}@ex.com' for i in range(30)))), 10)

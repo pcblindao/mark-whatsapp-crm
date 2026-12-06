@@ -193,6 +193,8 @@ PARADAS = frozenset(('qual', 'quais', 'quando', 'onde', 'como', 'quem', 'porque'
 def trechos_da_busca(g, jid, pergunta, excluir):
     """Mensagens de qualquer data que citam os termos da pergunta (o contexto padrão só traz o início, o recente e o relevante)."""
     termos = _termos(pergunta)
+    if re.search(r'e-?mail|contato|convid|sócio|socio', pergunta, re.I) and '@' not in termos:
+        termos.append('@')
     if not termos:
         return ''
     jids = g['jids_da_conversa'](jid)
@@ -227,9 +229,15 @@ def _acao_valida(bruta):
     titulo = str(bruta.get('titulo') or '').strip()[:200]
     if not titulo:
         return None
-    email = str(bruta.get('email') or '').strip()
+    brutos = bruta.get('emails') if isinstance(bruta.get('emails'), list) else []
+    brutos = [*brutos, bruta.get('email')]
+    emails = []
+    for e in brutos:
+        e = str(e or '').strip()
+        if EMAIL.match(e) and e.casefold() not in {x.casefold() for x in emails}:
+            emails.append(e)
     return {'tipo': 'agendar', 'titulo': titulo, 'data': quando.strftime('%Y-%m-%d'), 'hora': quando.strftime('%H:%M'),
-            'duracao_min': duracao, 'email': email if EMAIL.match(email) else '',
+            'duracao_min': duracao, 'emails': emails[:10],
             'observacoes': str(bruta.get('observacoes') or '').strip()[:500]}
 
 
@@ -260,14 +268,18 @@ def responder_pergunta(g, jid, pergunta, historico, contato=None):
                  '(Cliente ou Marcos). Pode usar listas curtas e **negrito**. '
                  'Se o atendente pedir para agendar, marcar ou criar uma reunião/compromisso, use os dados da conversa: '
                  'data e horário combinados (resolva "segunda-feira", "amanhã" etc. a partir de hoje, informado em "hoje"), '
-                 'e-mail do próprio cliente (o do contato, ou o que ele passou para ele mesmo; nunca o de sócios ou terceiros '
-                 'a menos que o atendente peça), título curto e duração. NUNCA pergunte fuso, duração, título, e-mail nem '
-                 'confirmação: use fuso America/Sao_Paulo, duração 30 minutos, título "Reunião com <nome do contato>" e o '
-                 'e-mail do contato; o atendente confirma e edita no cartão que aparece abaixo da sua resposta. '
+                 'convidados em "emails" (lista): por padrão só o e-mail do próprio cliente (o do contato, ou o que ele passou '
+                 'para ele mesmo). Se o atendente pedir sócios, "todos os e-mails/contatos que ele mandou" ou outras pessoas, '
+                 'inclua TODOS os e-mails que o cliente enviou na conversa (inclusive o dele), sem repetir. '
+                 'Título curto e duração. NUNCA pergunte fuso, duração, título, e-mail nem '
+                 'confirmação: use fuso America/Sao_Paulo, duração 30 minutos, título "Reunião com <nome do contato>" (ou o '
+                 'nome que o atendente ditar) e o e-mail do contato; o atendente confirma e edita no cartão que aparece '
+                 'abaixo da sua resposta. Se o atendente pedir uma mudança num agendamento já proposto (veja "acao" em '
+                 '"conversa_anterior_com_a_ia"), devolva a ação COMPLETA e atualizada, mantendo o que não mudou. '
                  'Só pergunte se a data ou o horário não estiverem combinados em lugar nenhum da conversa. '
                  'Responda SEMPRE só com JSON: {"resposta": "texto para o atendente", "acao": null} ou, quando for agendar, '
                  '{"resposta": "o que você vai agendar e de onde tirou", "acao": {"tipo": "agendar", "titulo": "...", '
-                 '"data": "AAAA-MM-DD", "hora": "HH:MM", "duracao_min": 30, "email": "", "observacoes": ""}}. '
+                 '"data": "AAAA-MM-DD", "hora": "HH:MM", "duracao_min": 30, "emails": ["..."], "observacoes": ""}}. '
                  'Em "resposta", escreva uma frase curta com o que será agendado (data, horário e de onde tirou) e diga que o '
                  'atendente confirma no cartão abaixo; nunca diga que já agendou.')
     dados = {'hoje': f"{DIAS[agora.weekday()]}, {agora:%Y-%m-%d %H:%M}", 'contato': contato or {}, 'padroes': {'fuso': 'America/Sao_Paulo', 'duracao_min': 30},
@@ -278,8 +290,8 @@ def responder_pergunta(g, jid, pergunta, historico, contato=None):
     resposta, acao = interpretar_resposta(bruto)
     if not resposta:
         raise ValueError('A IA não devolveu resposta.')
-    if acao and not acao['email'] and contato and EMAIL.match(str(contato.get('email') or '')):
-        acao['email'] = contato['email']
+    if acao and not acao['emails'] and contato and EMAIL.match(str(contato.get('email') or '')):
+        acao['emails'] = [contato['email']]
     return resposta[:6000], {'mensagens': usadas, 'mensagens_total': total}, acao
 
 
@@ -334,7 +346,8 @@ def instalar(Handler, g):
             historico = []
             for t in (dados.get('historico') or [])[-6:]:
                 if isinstance(t, dict) and isinstance(t.get('p'), str) and isinstance(t.get('r'), str):
-                    historico.append({'pergunta': t['p'][:PERGUNTA_MAX], 'resposta': t['r'][:1500]})
+                    historico.append({'pergunta': t['p'][:PERGUNTA_MAX], 'resposta': t['r'][:1500],
+                                      'acao': _acao_valida(t.get('a'))})
         except (ValueError, TypeError, AttributeError):
             return req.json({'success': False, 'erro': 'Pedido inválido.'}, 400)
         try:
