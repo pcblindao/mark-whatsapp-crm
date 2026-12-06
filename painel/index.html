@@ -368,7 +368,7 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 #pergunta-dialogo .pr.erro button{display:block;margin-top:6px;font:inherit;font-size:12px;cursor:pointer}
 #pergunta-dialogo .pc{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--verde);border-radius:12px;background:var(--sel)}
 #pergunta-dialogo .pc-l{overflow-wrap:anywhere}
-#pergunta-dialogo .pc-l:nth-of-type(3){color:var(--sub);font-size:12px}
+#pergunta-dialogo .pc-l:nth-of-type(n+3){color:var(--sub);font-size:12px}
 #pergunta-dialogo .pc-ok{color:var(--ok-txt);font-size:12px}
 #pergunta-dialogo .pc-ac{display:flex;gap:6px;margin-top:6px}
 #pergunta-dialogo .pc-ok-b{background:var(--verde);border-color:var(--verde);color:#fff;font-weight:650}
@@ -4904,7 +4904,8 @@ $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
     const a=t.a,box=document.createElement("div");box.className="pc";
     const h=document.createElement("strong");h.textContent=t.f?"✓ Reunião agendada":"Agendar na sua agenda";
     const l1=balao("pc-l",a.titulo),l2=balao("pc-l",fmtQuando(a)),l3=balao("pc-l",a.email?"Convidado: "+a.email:"Sem e-mail do cliente: nenhum convite será enviado.");
-    box.append(h,l1,l2,l3);
+    const l4=balao("pc-l","Sem mensagem de WhatsApp nem lembrete automático. Use “Editar antes” para ativar.");
+    box.append(h,l1,l2,l3);if(!t.f)box.append(l4);
     if(t.f){box.append(balao("pc-l pc-ok",t.f));return box;}
     const er=balao("pc-err","");er.setAttribute("role","alert");
     const linha=document.createElement("div");linha.className="pc-ac";
@@ -4915,7 +4916,7 @@ $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
     ok.onclick=async()=>{
       if(ok.disabled)return;ok.disabled=true;ed.disabled=true;ok.textContent="Agendando…";er.textContent="";
       try{
-        const r=await post("/api/agendamento",{action:"criar",titulo:a.titulo,jid,contato_nome:info.nome||"",email_convidado:a.email,inicio_iso:a.data+"T"+a.hora,duracao_min:a.duracao_min,lembrete_min:30,observacoes:a.observacoes||"",enviar_convite:false});
+        const r=await post("/api/agendamento",{action:"criar",titulo:a.titulo,jid,contato_nome:info.nome||"",email_convidado:a.email,inicio_iso:a.data+"T"+a.hora,duracao_min:a.duracao_min,lembrete_min:0,observacoes:a.observacoes||"",enviar_convite:false});
         const g=r.reuniao||{};
         t.f=g.google_event_id&&a.email?"Convite do Google enviado para "+a.email+".":"Salva na sua agenda."+(a.email?" O convite do Google não foi enviado: conecte o Google Agenda.":"");
         salvar();toast("Reunião agendada!","ok");
