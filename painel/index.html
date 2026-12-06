@@ -15004,6 +15004,19 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   .cn-set input[type=number]{width:84px}
   .cn-lin{flex-wrap:wrap}
 }
+/* [adaptavel] coluna da conversa estreita: o compositor e o cabeçalho se reorganizam (classe posta por ResizeObserver) */
+#conv{min-width:0}
+#conv.c-ap #compositor{flex-wrap:wrap;row-gap:2px;padding:6px 8px;gap:2px}
+#conv.c-ap #compositor #texto{order:-1;flex:1 1 100%;min-width:0;margin-bottom:4px}
+#conv.c-ap #compositor .bt{width:38px;height:38px;flex:0 0 auto}
+#conv.c-ap #compositor #bt-mic,#conv.c-ap #compositor #bt-enviar{margin-left:auto}
+#conv.c-ap > .cab{gap:4px}
+#conv.c-ap > .cab .cab-tit{min-width:64px;flex:1 1 auto}
+#conv.c-ap > .cab #bt-agendadas:not([hidden]){width:40px;height:40px;min-height:0;padding:0;border-radius:50%;justify-content:center;border-color:transparent;flex:0 0 auto}
+#conv.c-ap > .cab #bt-agendadas span,#conv.c-ap > .cab #bt-lida span{display:none}
+#conv.c-ap > .cab #bt-lida:not([hidden]){padding:6px 10px;flex:0 0 auto}
+#conv.c-micro > .cab #bt-mudo{display:none}
+#conv.c-micro #compositor #bt-fig{display:none}
 </style>
 <script id="canais">
 /* [canais 03/12] Configurações > Canais. Servidor: /api/canais (só quem administra Configurações). Os canais ficam numa lista (CANAIS_UI):
@@ -15251,6 +15264,12 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   // reabre a leitura dos números quando a pessoa entra na área Canais pelo menu
   document.addEventListener("click", e => { const m = e.target.closest('[data-cfg-grupo="canais"]'); if(m) setTimeout(() => { if(C.d !== null || document.querySelector(".canais-cfg")) carregar(true); }, 50); });
 })();
+</script>
+<script>
+/* [adaptavel] marca a coluna da conversa como estreita conforme a largura real dela */
+(function(){const c=document.getElementById("conv");if(!c||!window.ResizeObserver)return;
+const f=()=>{const w=c.getBoundingClientRect().width;c.classList.toggle("c-ap",w>0&&w<640);c.classList.toggle("c-micro",w>0&&w<470);};
+new ResizeObserver(f).observe(c);f();})();
 </script>
 </body>
 </html>
