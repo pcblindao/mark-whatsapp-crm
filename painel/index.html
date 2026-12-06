@@ -366,6 +366,15 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 #pergunta-dialogo .pa button:hover{background:var(--sel);color:var(--texto)}
 #pergunta-dialogo .pa button:focus-visible,#pergunta-limpar:focus-visible{outline:2px solid var(--verde)}
 #pergunta-dialogo .pr.erro button{display:block;margin-top:6px;font:inherit;font-size:12px;cursor:pointer}
+#pergunta-dialogo .pc{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--verde);border-radius:12px;background:var(--sel)}
+#pergunta-dialogo .pc-l{overflow-wrap:anywhere}
+#pergunta-dialogo .pc-l:nth-of-type(3){color:var(--sub);font-size:12px}
+#pergunta-dialogo .pc-ok{color:var(--ok-txt);font-size:12px}
+#pergunta-dialogo .pc-ac{display:flex;gap:6px;margin-top:6px}
+#pergunta-dialogo .pc-ok-b{background:var(--verde);border-color:var(--verde);color:#fff;font-weight:650}
+#pergunta-dialogo .pc-ok-b:disabled{opacity:.6}
+#pergunta-dialogo .pc-err{color:var(--err-txt);font-size:12px}
+#pergunta-dialogo .pc-err:empty{display:none}
 #pergunta-conversa{display:flex;align-items:flex-end;gap:6px;padding:5px 5px 5px 12px;border:1px solid var(--borda);border-radius:20px;background:var(--painel)}
 #pergunta-conversa:focus-within{border-color:var(--verde);box-shadow:0 0 0 1px var(--verde)}
 #pergunta-conversa textarea{flex:1;min-width:0;min-height:24px;box-sizing:border-box;resize:none;overflow-y:hidden;max-height:120px;border:0;outline:0;background:transparent;color:var(--texto);padding:6px 0;font:inherit;line-height:1.35}
@@ -4869,13 +4878,13 @@ $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
   function salvar(){
     try{
       const o=lerArm();
-      for(const [k,c] of conversas){const feitos=c.turnos.filter(x=>x.r).slice(-30).map(x=>({p:x.p,r:x.r}));if(feitos.length)o[k]={t:feitos,ts:Date.now()};else delete o[k];}
+      for(const [k,c] of conversas){const feitos=c.turnos.filter(x=>x.r).slice(-30).map(x=>({p:x.p,r:x.r,a:x.a||null,f:x.f||null}));if(feitos.length)o[k]={t:feitos,ts:Date.now()};else delete o[k];}
       const chaves=Object.keys(o).sort((a,b)=>(o[b].ts||0)-(o[a].ts||0));
       for(const k of chaves.slice(40))delete o[k];
       localStorage.setItem(ARM,JSON.stringify(o));
     }catch(e){}
   }
-  const dados=()=>{const k=chave();if(!conversas.has(k)){const g=lerArm()[k];conversas.set(k,{turnos:Array.isArray(g&&g.t)?g.t.filter(x=>x&&typeof x.p==="string"&&typeof x.r==="string").map(x=>({p:x.p,r:x.r})):[],rascunho:""});}return conversas.get(k);};
+  const dados=()=>{const k=chave();if(!conversas.has(k)){const g=lerArm()[k];conversas.set(k,{turnos:Array.isArray(g&&g.t)?g.t.filter(x=>x&&typeof x.p==="string"&&typeof x.r==="string").map(x=>({p:x.p,r:x.r,a:x.a||null,f:x.f||null})):[],rascunho:""});}return conversas.get(k);};
   const fluxo=$("#pergunta-fluxo"), vazio=$("#pergunta-vazio");
   function balao(cls,texto){const d=document.createElement("div");d.className=cls;d.textContent=texto;return d;}
   function negrito(el,t){t.split(/\*\*(.+?)\*\*/g).forEach((x,i)=>{if(!x)return;if(i%2){const b=document.createElement("strong");b.textContent=x;el.append(b);}else el.append(document.createTextNode(x));});}
@@ -4890,6 +4899,31 @@ $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
   }
   async function copiar(t,b){try{await navigator.clipboard.writeText(t);}catch(e){const a=document.createElement("textarea");a.value=t;document.body.append(a);a.select();document.execCommand("copy");a.remove();}const o=b.textContent;b.textContent="Copiado ✓";setTimeout(()=>{b.textContent=o;},1500);}
   function usar(t){const c=$("#texto");if(!c)return;c.value=t;c.dispatchEvent(new Event("input",{bubbles:true}));c.focus();toast("Resposta colocada na caixa de mensagem. Revise antes de enviar.","ok");}
+  const fmtQuando=a=>{const d=new Date(a.data+"T"+a.hora);const f=new Date(d.getTime()+a.duracao_min*60000);const p2=n=>String(n).padStart(2,"0");return d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})+", "+p2(d.getHours())+":"+p2(d.getMinutes())+" às "+p2(f.getHours())+":"+p2(f.getMinutes());};
+  function cartaoAgenda(t,c){
+    const a=t.a,box=document.createElement("div");box.className="pc";
+    const h=document.createElement("strong");h.textContent=t.f?"✓ Reunião agendada":"Agendar na sua agenda";
+    const l1=balao("pc-l",a.titulo),l2=balao("pc-l",fmtQuando(a)),l3=balao("pc-l",a.email?"Convidado: "+a.email:"Sem e-mail do cliente: nenhum convite será enviado.");
+    box.append(h,l1,l2,l3);
+    if(t.f){box.append(balao("pc-l pc-ok",t.f));return box;}
+    const er=balao("pc-err","");er.setAttribute("role","alert");
+    const linha=document.createElement("div");linha.className="pc-ac";
+    const ok=document.createElement("button");ok.type="button";ok.className="pill pc-ok-b";ok.textContent="Agendar";
+    const ed=document.createElement("button");ed.type="button";ed.className="pill";ed.textContent="Editar antes";
+    const jid=st.jid,info=chatInfo(jid)||{};
+    ed.onclick=()=>{if(window.__abrirFormReuniao)window.__abrirFormReuniao({jid,nome:info.nome||"",email:a.email||info.email||"",titulo:a.titulo,inicio:a.data+"T"+a.hora,duracao_min:a.duracao_min,obs:a.observacoes});else toast("Abra a Agenda uma vez e tente de novo.","erro");};
+    ok.onclick=async()=>{
+      if(ok.disabled)return;ok.disabled=true;ed.disabled=true;ok.textContent="Agendando…";er.textContent="";
+      try{
+        const r=await post("/api/agendamento",{action:"criar",titulo:a.titulo,jid,contato_nome:info.nome||"",email_convidado:a.email,inicio_iso:a.data+"T"+a.hora,duracao_min:a.duracao_min,lembrete_min:30,observacoes:a.observacoes||"",enviar_convite:false});
+        const g=r.reuniao||{};
+        t.f=g.google_event_id&&a.email?"Convite do Google enviado para "+a.email+".":"Salva na sua agenda."+(a.email?" O convite do Google não foi enviado: conecte o Google Agenda.":"");
+        salvar();toast("Reunião agendada!","ok");
+        if(exibida===(window.__WA_ACCOUNT_ID||"")+"|"+jid)desenhar();
+      }catch(e){ok.disabled=false;ed.disabled=false;ok.textContent="Agendar";er.textContent=(e&&e.message)||"Não foi possível agendar. Tente de novo.";}
+    };
+    linha.append(ok,ed);box.append(linha,er);return box;
+  }
   function desenhar(){
     const c=dados();exibida=chave();dialogo.replaceChildren();
     for(const t of c.turnos){
@@ -4900,7 +4934,7 @@ $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
       else{const e=document.createElement("div");e.className="pr";renderizar(e,t.r);const ac=document.createElement("div");ac.className="pa";
         const b1=document.createElement("button");b1.type="button";b1.textContent="Copiar";b1.onclick=()=>copiar(t.r,b1);
         const b2=document.createElement("button");b2.type="button";b2.textContent="Usar na mensagem";b2.onclick=()=>usar(t.r);
-        ac.append(b1,b2);g.append(e,ac);}
+        ac.append(b1,b2);g.append(e,ac);if(t.a)g.append(cartaoAgenda(t,c));}
       dialogo.append(g);
     }
     limpar.hidden=!c.turnos.length;vazio.hidden=c.turnos.length>0;campo.value=c.rascunho||"";ajustar();
@@ -4912,8 +4946,8 @@ $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
     const historico=c.turnos.filter(x=>x.r).slice(-4).map(x=>({p:x.p,r:x.r}));
     c.turnos.push(t);c.rascunho="";campo.value="";ocupado=true;envia.disabled=true;desenhar();
     try{
-      const r=await post(window.__waApiUrl("/api/ia/perguntar-conversa",conta),{jid,pergunta:texto,historico});
-      t.espera=false;t.r=r.resposta||"";if(!t.r)t.erro="A IA não devolveu resposta.";
+      const r=await post(window.__waApiUrl("/api/ia/perguntar-conversa",conta),{jid,pergunta:texto,historico,contato:{nome:(chatInfo(jid)||{}).nome||"",email:(chatInfo(jid)||{}).email||""}});
+      t.espera=false;t.r=r.resposta||"";t.a=r.acao||null;if(!t.r)t.erro="A IA não devolveu resposta.";
     }catch(e){t.espera=false;t.erro=(e&&e.message)||"Não foi possível consultar a IA. Tente novamente.";c.rascunho=c.rascunho||"";}
     ocupado=false;envia.disabled=false;salvar();
     if(exibida===(conta||"")+"|"+jid)desenhar();
@@ -12180,7 +12214,7 @@ function avisarCRM(conta){
       const p2 = n => String(n).padStart(2, '0');
       const dataIni = ini.getFullYear() + '-' + p2(ini.getMonth() + 1) + '-' + p2(ini.getDate()), horaIni = p2(ini.getHours()) + ':' + p2(ini.getMinutes());
       let contato = pref.jid ? {jid: pref.jid, nome: pref.nome || '', tel: String(pref.jid).split('@')[0], email: pref.email || ''} : null;
-      let dur = 30, lemb = 30;
+      let dur = [15, 30, 45, 60, 90, 120].includes(+pref.duracao_min) ? +pref.duracao_min : 30, lemb = 30;
       const chips = (nome, ops, atual) => '<div class="agf-chips" data-grupo="' + nome + '">' + ops.map(([v, t]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (v === atual) + '">' + t + '</button>').join('') + '</div>';
       const fundo = document.createElement('div'); fundo.className = 'agf-fundo';
       fundo.innerHTML = '<form class="agf" role="dialog" aria-modal="true" aria-labelledby="agf-h" novalidate>' +
@@ -12273,6 +12307,7 @@ function avisarCRM(conta){
       };
       pintarContato();
       if(contato) $f('#agf-conv').checked = true;
+      if(pref.obs) $f('#agf-obs').value = pref.obs;
       atualizar();
       (contato ? $f('#agf-tit') : $f('#agf-q') || $f('#agf-tit')).focus();
       // ---- salvar ----
@@ -12301,6 +12336,7 @@ function avisarCRM(conta){
         } catch(ex) { errEl.textContent = ex.message; btn.disabled = false; btn.textContent = 'Agendar'; }
       };
     };
+    window.__abrirFormReuniao = abrirFormReuniao;
     if(abaAgendaContato){
       abaAgendaContato.addEventListener('click', () => {
         if(!st.jid){ toast('Abra uma conversa primeiro para agendar com o contato.'); return; }

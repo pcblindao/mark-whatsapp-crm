@@ -1129,6 +1129,21 @@ REDIRECIONAMENTOS_LOGIN = {"/": "/login", "/index.html": "/login", "/mapas-menta
                           "/agentes": "/login?voltar=agentes"}
 
 _LEGAL_CSS = "body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.6;color:#1f2937}h1{font-size:26px}h2{font-size:18px;margin-top:28px}a{color:#0b7a5c}nav{margin-top:40px;font-size:14px}"
+def _contato_legal():
+    """E-mail público das páginas Sobre/Privacidade/Termos: vem do servidor, não do código-fonte."""
+    valor = (os.environ.get("PAINEL_CONTATO_EMAIL") or "").strip()
+    if not valor:
+        try:
+            with open(os.path.join(AQUI, "contato_legal.txt"), encoding="utf-8") as f:
+                valor = f.readline().strip()
+        except OSError:
+            valor = ""
+    return valor if re.fullmatch(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,}", valor) else "o contato informado no painel"
+
+
+CONTATO_LEGAL = _contato_legal()
+
+
 def _pagina_legal(titulo, corpo):
     return ("<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             "<title>" + titulo + " · Painel WhatsApp CRM</title><style>" + _LEGAL_CSS + "</style></head><body><h1>" + titulo + "</h1>" + corpo +
@@ -1137,19 +1152,19 @@ PAGINAS_LEGAIS = {
  "/sobre": _pagina_legal("Painel WhatsApp CRM",
   "<p>O Painel WhatsApp CRM é uma ferramenta de atendimento e gestão comercial usada por Marcos Roberto (mktcommarcos.com.br) para organizar conversas de WhatsApp, oportunidades de venda, cobranças, automações e agendamento de reuniões.</p>"
   "<p>O recurso de Agenda permite criar reuniões, enviar convites e lembretes aos contatos e, quando o usuário autoriza, criar esses eventos no próprio Google Agenda dele.</p>"
-  "<p>Contato: mrktsma@gmail.com</p>"),
+  "<p>Contato: " + CONTATO_LEGAL + "</p>"),
  "/privacidade": _pagina_legal("Política de Privacidade",
   "<p>Última atualização: dezembro de 2026.</p>"
-  "<h2>Quem somos</h2><p>Este aplicativo é operado por Marcos Roberto (mktcommarcos.com.br), contato: mrktsma@gmail.com.</p>"
+  "<h2>Quem somos</h2><p>Este aplicativo é operado por Marcos Roberto (mktcommarcos.com.br), contato: " + CONTATO_LEGAL + ".</p>"
   "<h2>Dados que acessamos do Google</h2><p>Quando o usuário conecta o Google Agenda, o aplicativo solicita a permissão <code>calendar.events</code> para criar, atualizar e cancelar eventos de reunião na agenda do próprio usuário. Não lemos e-mails, arquivos nem outros dados da conta Google.</p>"
   "<h2>Como usamos</h2><p>Usamos esses dados exclusivamente para criar e gerenciar as reuniões agendadas pelo usuário dentro do painel, enviar o convite ao e-mail do convidado e gerar o link do Google Meet. Não vendemos, compartilhamos nem usamos esses dados para publicidade ou treinamento de modelos de inteligência artificial.</p>"
   "<h2>Armazenamento e segurança</h2><p>As credenciais de acesso (tokens) ficam armazenadas apenas no servidor do aplicativo, com acesso restrito. O uso das informações recebidas das APIs do Google segue a Política de Dados de Usuário dos Serviços de API do Google, incluindo os requisitos de Uso Limitado.</p>"
-  "<h2>Retenção e exclusão</h2><p>O usuário pode desconectar o Google Agenda a qualquer momento no painel, o que apaga os tokens salvos, e revogar o acesso em myaccount.google.com/permissions. Para pedir a exclusão de dados, escreva para mrktsma@gmail.com.</p>"
-  "<h2>Contato</h2><p>mrktsma@gmail.com</p>"),
+  "<h2>Retenção e exclusão</h2><p>O usuário pode desconectar o Google Agenda a qualquer momento no painel, o que apaga os tokens salvos, e revogar o acesso em myaccount.google.com/permissions. Para pedir a exclusão de dados, escreva para " + CONTATO_LEGAL + ".</p>"
+  "<h2>Contato</h2><p>" + CONTATO_LEGAL + "</p>"),
  "/termos": _pagina_legal("Termos de Uso",
   "<p>Última atualização: dezembro de 2026.</p>"
   "<p>O Painel WhatsApp CRM é fornecido para uso comercial e interno de seus usuários autorizados. O usuário é responsável pelo conteúdo das mensagens, convites e dados que cadastra e pelo cumprimento da legislação aplicável, incluindo a LGPD.</p>"
-  "<p>O serviço é oferecido no estado em que se encontra, sem garantia de disponibilidade ininterrupta. O acesso pode ser suspenso em caso de uso indevido. Dúvidas: mrktsma@gmail.com.</p>"),
+  "<p>O serviço é oferecido no estado em que se encontra, sem garantia de disponibilidade ininterrupta. O acesso pode ser suspenso em caso de uso indevido. Dúvidas: " + CONTATO_LEGAL + ".</p>"),
 }
 UPLOADS = os.path.join(AQUI, "uploads")
 MAX_UPLOAD = 200 * 1024 * 1024
@@ -2353,19 +2368,27 @@ def _briefing_gerar(jid, assinatura):
             if _briefing_cache.get(jid, {}).get("assinatura") != assinatura:
                 return   # pedido antigo: já existe um mais novo na fila
         audios, _ = _briefing_audios_sem_transcricao(jid)
-        for mid, chat, hora in audios[:4]:
-            try:
-                import sys
-                python = os.environ.get("PAINEL_WHISPER_PYTHON")
-                padrao = Path.home() / ".local/share/mark-whatsapp-whisper/venv/bin/python"
-                python = python or (str(padrao) if padrao.is_file() else sys.executable)
-                _executar_transcricao_audio(chat, mid, str(hora or ""), python)
-            except Exception as exc:
-                _briefing_audio_falhas[(mid, chat)] = time.time()
-                print(f"[briefing] áudio sem transcrição: {type(exc).__name__}", flush=True)
+
+        def preparar_audios():
+            for mid, chat, hora in audios[:4]:
+                try:
+                    import sys
+                    python = os.environ.get("PAINEL_WHISPER_PYTHON")
+                    padrao = Path.home() / ".local/share/mark-whatsapp-whisper/venv/bin/python"
+                    python = python or (str(padrao) if padrao.is_file() else sys.executable)
+                    _executar_transcricao_audio(chat, mid, str(hora or ""), python)
+                except Exception as exc:
+                    _briefing_audio_falhas[(mid, chat)] = time.time()
+                    print(f"[briefing] áudio sem transcrição: {type(exc).__name__}", flush=True)
+            _ac_corrigir_chat(jid, 3)   # [audio-contexto] áudios revisados pela IA com o contexto antes de entender a demanda
+
+        # O Entendimento não espera a fila de transcrição inteira: aguarda ~40 s e segue com o que já existe.
+        # O restante termina em segundo plano e a próxima atualização incorpora o que ficou pronto.
+        trabalho = threading.Thread(target=preparar_audios, name="briefing-audios", daemon=True)
+        trabalho.start()
+        trabalho.join(40)
         _, audios_pendentes = _briefing_audios_sem_transcricao(jid)
-        _ac_corrigir_chat(jid)   # [audio-contexto] áudios revisados pela IA com o contexto antes de entender a demanda
-        nova = _briefing_assinatura(jid)   # as próprias transcrições/correções mudaram a impressão digital: acompanha
+        nova =_briefing_assinatura(jid)   # as próprias transcrições/correções mudaram a impressão digital: acompanha
         with _briefing_lock:
             if _briefing_cache.get(jid, {}).get("assinatura") == assinatura:
                 _briefing_cache[jid]["assinatura"] = assinatura = nova

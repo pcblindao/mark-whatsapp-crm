@@ -72,7 +72,8 @@ class EscopoClienteTest(unittest.TestCase):
                  'jids_da_conversa': lambda _: ['titular'],
                  '_briefing_contexto': lambda _: ('[z | 2026-12-01 09:00 | Cliente] bom dia', 1, 1),
                  'ia_chamar': lambda i, d, n: enviados.append(json.loads(d)) or ' Em 02/01 10:00 o Cliente passou socio@exemplo.com '}
-            resposta, cobertura = escopo.responder_pergunta(g, 'titular', 'Qual o email do sócio?', [])
+            resposta, cobertura, acao = escopo.responder_pergunta(g, 'titular', 'Qual o email do sócio?', [])
+            self.assertIsNone(acao)
             self.assertIn('socio@exemplo.com', resposta)
             trechos = enviados[0]['trechos_que_citam_a_pergunta']
             self.assertIn('socio@exemplo.com', trechos)
@@ -89,3 +90,18 @@ class EscopoClienteTest(unittest.TestCase):
         resultado = escopo.normalizar_resultado({'objetivo': ' Projeto ', 'pendencias': [' A ', {}, ''], 'requisitos': 'texto'})
         self.assertEqual(resultado['pendencias'], ['A'])
         self.assertEqual(resultado['requisitos'], [])
+
+
+class AgendarPorPerguntaTest(unittest.TestCase):
+    def test_acao_de_agendar_so_vale_completa_e_usa_email_do_contato(self):
+        bruto = json.dumps({'resposta': 'Vou agendar segunda 10h.', 'acao': {
+            'tipo': 'agendar', 'titulo': 'Reunião com Cliente Exemplo', 'data': '2026-12-07', 'hora': '10:00',
+            'duracao_min': 45, 'email': 'invalido'}})
+        resposta, acao = escopo.interpretar_resposta(bruto)
+        self.assertEqual(resposta, 'Vou agendar segunda 10h.')
+        self.assertEqual((acao['data'], acao['hora'], acao['duracao_min'], acao['email']), ('2026-12-07', '10:00', 45, ''))
+        incompleta = json.dumps({'resposta': 'Qual horário?', 'acao': {'tipo': 'agendar', 'titulo': 'X', 'data': '2026-12-07'}})
+        self.assertEqual(escopo.interpretar_resposta(incompleta), ('Qual horário?', None))
+        self.assertEqual(escopo.interpretar_resposta('Texto simples'), ('Texto simples', None))
+        outra = json.dumps({'resposta': 'ok', 'acao': {'tipo': 'apagar'}})
+        self.assertEqual(escopo.interpretar_resposta(outra), ('ok', None))
