@@ -415,7 +415,8 @@ def instalar_crm(Handler,g):
    try:
     origem=q.get('origem',['agenda'])[0]
     if origem not in ('agenda','todos','crm'):raise ValueError('Filtro inválido')
-    return self.json(agenda.listar(q.get('q',[''])[0],origem,int(q.get('pagina',['1'])[0]),q.get('atualizar',[''])[0]=='1'))
+    filtros={k:q.get(k,[''])[0] for k in ('vinculo','whatsapp','local','email','empresa','pais','ddd','conversa','atividade','etiqueta','ordem')}
+    return self.json(agenda.listar(q.get('q',[''])[0],origem,int(q.get('pagina',['1'])[0]),q.get('atualizar',[''])[0]=='1',filtros))
    except ValueError as e:return self.json({'success':False,'erro':str(e)},400)
    except (OSError,sqlite3.Error):return self.json({'success':False,'erro':'Agenda indisponível. Tente novamente.'},503)
   if p=='/api/crm':

@@ -6,6 +6,7 @@ import sqlite3
 import threading
 import time
 import unicodedata
+from datetime import datetime, timezone
 from uuid import uuid4
 
 
@@ -20,6 +21,37 @@ def _jid(valor):
 def _normalizar(valor):
     return "".join(c for c in unicodedata.normalize("NFD", valor.casefold())
                    if not unicodedata.combining(c))
+
+
+def _epoch(valor):
+    try:
+        d = datetime.fromisoformat(str(valor or "").replace("Z", "+00:00")[:32])
+        return int((d if d.tzinfo else d.replace(tzinfo=timezone.utc)).timestamp())
+    except ValueError:
+        return 0
+
+
+FILTROS_VALIDOS = {
+    "vinculo": ("todos", "sim", "nao"), "whatsapp": ("todos", "salvo", "nao_salvo"), "local": ("todos", "sim", "nao"),
+    "email": ("todos", "com", "sem"), "empresa": ("todos", "com", "sem"), "pais": ("todos", "br", "exterior"),
+    "conversa": ("todos", "com", "sem"), "atividade": ("todos", "7", "30", "90", "mais90", "nunca"),
+    "ordem": ("nome", "nome_desc", "recentes", "antigos"),
+}
+
+
+def _filtros_limpos(bruto):
+    """Só aceita valores conhecidos; qualquer outro vira o padrão. Assim o filtro nunca depende de texto livre."""
+    bruto = bruto if isinstance(bruto, dict) else {}
+    saida = {k: (bruto.get(k) if bruto.get(k) in v else v[0]) for k, v in FILTROS_VALIDOS.items()}
+    ddd = str(bruto.get("ddd") or "")
+    saida["ddd"] = ddd if re.fullmatch(r"[0-9]{2}", ddd) else ""
+    saida["etiqueta"] = re.sub(r"\s+", " ", str(bruto.get("etiqueta") or "")).strip()[:24]
+    return saida
+
+
+def _ddd(item):
+    t = item.get("telefone") or ""
+    return t[2:4] if t.startswith("55") and len(t) >= 12 else ""
 
 
 def _texto(dados, campo, limite):
@@ -86,6 +118,7 @@ class Agenda:
                         item = pessoas.setdefault(chave, {"jid": jid, "nome_whatsapp": "", "salvo_whatsapp": False,
                                                          "chat_jid": "", "telefone": ""})
                         item["chat_jid"] = jid
+                        item["ultima"] = max(item.get("ultima", 0), _epoch(hora))
                         if not item["nome_whatsapp"] and nome and not nome.isdigit():
                             item["nome_whatsapp"] = nome
             for chave, item in pessoas.items():
@@ -125,7 +158,7 @@ class Agenda:
                 vinculados.add(cliente["id"])
             campos = {
                 "chave": chave, "local_id": local.get("id", ""), "wa_jid": wa.get("jid") or local.get("jid", ""),
-                "chat_jid": wa.get("chat_jid", ""), "telefone": tel or self.g["numero_normalizar"](cliente.get("telefone") or "") or "",
+                "chat_jid": wa.get("chat_jid", ""), "ultima": wa.get("ultima", 0), "telefone": tel or self.g["numero_normalizar"](cliente.get("telefone") or "") or "",
                 "nome_whatsapp": wa.get("nome_whatsapp", ""), "salvo_whatsapp": wa.get("salvo_whatsapp", False),
                 "crm_id": cliente.get("id", ""), "nome_crm": cliente.get("nome", ""),
                 "email": local["email"] if local else cliente.get("email") or "",
@@ -150,24 +183,81 @@ class Agenda:
                 incluir("crm:" + ident, cliente=cliente)
         return resultado
 
-    def listar(self, busca="", origem="agenda", pagina=1, atualizar=False):
+    def _etiquetas_por_contato(self):
+        try:
+            e = self.g["estado_ler_cache"]() or {}
+        except Exception:
+            return {}
+        saida = {}
+        for fonte in ("etiquetas", "etiquetas_auto"):
+            for jid, tags in (e.get(fonte) or {}).items():
+                if isinstance(tags, list):
+                    saida.setdefault(jid, [])
+                    saida[jid] += [t for t in tags if isinstance(t, str) and t not in saida[jid]]
+        return saida
+
+    def listar(self, busca="", origem="agenda", pagina=1, atualizar=False, filtros=None):
         whatsapp, aliases, disponivel, lido = self._whatsapp(atualizar)
         with self.crm.db() as c:
-            contatos = self._catalogo(c, whatsapp, aliases).values()
+            contatos = list(self._catalogo(c, whatsapp, aliases).values())
+        f = _filtros_limpos(filtros)
+        tags = self._etiquetas_por_contato()
+        for item in contatos:
+            chaves = {item.get("chat_jid"), item.get("wa_jid"), item.get("telefone") and item["telefone"] + "@s.whatsapp.net"}
+            item["etiquetas"] = list(dict.fromkeys(t for k in chaves if k for t in tags.get(k, [])))
         busca = _normalizar(busca.strip()[:150])
         numero = re.sub(r"\D", "", busca) if not any(c.isalpha() for c in busca) else ""
-        def aparece(item):
+        def na_lista(item):
             if origem == "crm" and not item["crm_id"]:
                 return False
             if origem == "agenda" and not (item["local_id"] or item["crm_id"] or item["salvo_whatsapp"]):
                 return False
-            nomes = _normalizar(" ".join(item[x] for x in ("nome", "nome_whatsapp", "nome_crm", "empresa")))
-            return not busca or busca in nomes or bool(numero and numero in item["telefone"])
-        itens = sorted((i for i in contatos if aparece(i)), key=lambda i: (_normalizar(i["nome"]), i["chave"]))
+            texto = _normalizar(" ".join(item[x] for x in ("nome", "nome_whatsapp", "nome_crm", "empresa", "email", "notas")))
+            return not busca or busca in texto or bool(numero and numero in item["telefone"])
+        agora = time.time()
+        def passa(item):
+            tel, ult = item["telefone"], item.get("ultima", 0)
+            tem = lambda v, campo: bool(item[campo]) == (v == "com")
+            return all((
+                f["vinculo"] == "todos" or bool(item["crm_id"]) == (f["vinculo"] == "sim"),
+                f["whatsapp"] == "todos" or bool(item["salvo_whatsapp"]) == (f["whatsapp"] == "salvo"),
+                f["local"] == "todos" or bool(item["local_id"]) == (f["local"] == "sim"),
+                f["email"] == "todos" or tem(f["email"], "email"),
+                f["empresa"] == "todos" or tem(f["empresa"], "empresa"),
+                f["pais"] == "todos" or (tel.startswith("55") == (f["pais"] == "br") and bool(tel)),
+                not f["ddd"] or _ddd(item) == f["ddd"],
+                f["conversa"] == "todos" or bool(item["chat_jid"]) == (f["conversa"] == "com"),
+                f["atividade"] == "todos"
+                or (f["atividade"] == "nunca" and not ult)
+                or (f["atividade"] == "mais90" and ult and agora - ult > 90 * 86400)
+                or (f["atividade"] in ("7", "30", "90") and ult and agora - ult <= int(f["atividade"]) * 86400),
+                not f["etiqueta"] or f["etiqueta"] in item["etiquetas"],
+            ))
+        base = [i for i in contatos if na_lista(i)]
+        itens = [i for i in base if passa(i)]
+        nome = lambda i: (_normalizar(i["nome"]), i["chave"])
+        if f["ordem"] == "nome_desc":
+            itens.sort(key=nome, reverse=True)
+        elif f["ordem"] in ("recentes", "antigos"):
+            com, sem = [i for i in itens if i.get("ultima")], [i for i in itens if not i.get("ultima")]
+            com.sort(key=lambda i: (i["ultima"], nome(i)), reverse=f["ordem"] == "recentes")
+            sem.sort(key=nome)
+            itens = com + sem
+        else:
+            itens.sort(key=nome)
+        ddds, etqs = {}, {}
+        for i in base:
+            if _ddd(i):
+                ddds[_ddd(i)] = ddds.get(_ddd(i), 0) + 1
+            for t in i["etiquetas"]:
+                etqs[t] = etqs.get(t, 0) + 1
         limite = 50
-        base = (max(pagina, 1) - 1) * limite
-        return {"success": True, "contatos": itens[base:base + limite], "total": len(itens),
-                "pagina": max(pagina, 1), "limite": limite, "agenda_disponivel": disponivel, "lido_em": lido}
+        ini = (max(pagina, 1) - 1) * limite
+        return {"success": True, "contatos": itens[ini:ini + limite], "total": len(itens), "total_base": len(base),
+                "pagina": max(pagina, 1), "limite": limite, "agenda_disponivel": disponivel, "lido_em": lido,
+                "filtros": f,
+                "opcoes": {"ddds": [{"ddd": d, "n": n} for d, n in sorted(ddds.items(), key=lambda x: (-x[1], x[0]))[:40]],
+                           "etiquetas": [{"nome": t, "n": n} for t, n in sorted(etqs.items(), key=lambda x: (-x[1], x[0].casefold()))[:40]]}}
 
     def salvar(self, dados):
         acao, chave = dados.get("acao"), _texto(dados, "chave", 90)

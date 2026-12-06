@@ -156,6 +156,20 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 #agenda[hidden]{display:none}
 .agenda-filtros,.agenda-pag{display:flex;align-items:center;gap:6px;padding:8px 10px;flex-wrap:wrap}
 #agenda-busca,.agenda-campo{width:100%;padding:8px;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--texto);font:inherit}
+#agenda-filtros-bt{display:inline-flex;align-items:center;gap:6px}
+#agenda-filtros-bt[aria-expanded=true]{background:var(--sel);border-color:var(--verde)}
+#agenda-filtros-n{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--verde);color:#fff;font-size:11px;font-weight:650;line-height:18px;text-align:center}
+#agenda-filtros-painel{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:10px;border-top:1px solid var(--borda);border-bottom:1px solid var(--borda);background:var(--painel);max-height:46vh;overflow-y:auto}
+#agenda-filtros-painel[hidden]{display:none}
+#agenda-filtros-painel label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--sub);min-width:0}
+#agenda-filtros-painel select{width:100%;min-width:0;font-size:13px}
+#agenda-filtros-painel .af-larga,#agenda-filtros-painel .af-rod{grid-column:1/-1}
+#agenda-filtros-painel .af-rod{display:flex;justify-content:flex-end}
+#agenda-chips{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px}
+#agenda-chips:not(:empty){padding:6px 10px}
+#agenda-chips button{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid var(--verde);border-radius:12px;background:var(--sel);color:var(--texto);font:inherit;font-size:12px;cursor:pointer}
+#agenda-chips button:hover{background:var(--painel)}
+#agenda-chips button:focus-visible,#agenda-filtros-bt:focus-visible,#agenda-filtros-painel select:focus-visible{outline:2px solid var(--verde);outline-offset:1px}
 .agenda-filtros select{padding:5px;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--texto)}
 #agenda-lista{overflow:auto;flex:1}
 .agenda-linha{display:flex;width:100%;align-items:center;gap:10px;padding:9px 12px;text-align:left;border:0;border-bottom:1px solid var(--borda);background:var(--painel);color:var(--texto);cursor:pointer}
@@ -1424,9 +1438,25 @@ window.__waFetchAccount = function(accountId, url, init){
         <select id="agenda-origem" aria-label="Origem dos contatos">
           <option value="agenda">Minha agenda</option><option value="todos">Todos os contatos</option><option value="crm">Vinculados ao CRM</option>
         </select>
+        <button type="button" class="pill" id="agenda-filtros-bt" aria-expanded="false" aria-controls="agenda-filtros-painel">Filtros<span id="agenda-filtros-n" hidden></span></button>
         <button type="button" class="pill" id="agenda-atualizar">Atualizar lista</button>
         <button type="button" class="pill prim" id="agenda-novo">Novo contato</button>
       </div>
+      <div id="agenda-filtros-painel" role="group" aria-label="Filtros de contatos" hidden>
+        <label>Vínculo com o CRM<select id="af-vinculo"><option value="todos">Todos</option><option value="sim">Vinculados ao CRM</option><option value="nao">Sem vínculo</option></select></label>
+        <label>Agenda do WhatsApp<select id="af-whatsapp"><option value="todos">Todos</option><option value="salvo">Salvos no WhatsApp</option><option value="nao_salvo">Não salvos</option></select></label>
+        <label>Cadastro local<select id="af-local"><option value="todos">Todos</option><option value="sim">Com cadastro local</option><option value="nao">Sem cadastro local</option></select></label>
+        <label>E-mail<select id="af-email"><option value="todos">Todos</option><option value="com">Com e-mail</option><option value="sem">Sem e-mail</option></select></label>
+        <label>Empresa<select id="af-empresa"><option value="todos">Todas</option><option value="com">Com empresa</option><option value="sem">Sem empresa</option></select></label>
+        <label>País<select id="af-pais"><option value="todos">Todos</option><option value="br">Brasil (+55)</option><option value="exterior">Exterior</option></select></label>
+        <label>DDD<select id="af-ddd"><option value="">Todos os DDDs</option></select></label>
+        <label>Etiqueta<select id="af-etiqueta"><option value="">Todas</option></select></label>
+        <label>Conversa<select id="af-conversa"><option value="todos">Todas</option><option value="com">Já conversei</option><option value="sem">Nunca conversei</option></select></label>
+        <label>Última mensagem<select id="af-atividade"><option value="todos">Qualquer data</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="mais90">Há mais de 90 dias</option><option value="nunca">Sem mensagens</option></select></label>
+        <label class="af-larga">Ordenar por<select id="af-ordem"><option value="nome">Nome (A–Z)</option><option value="nome_desc">Nome (Z–A)</option><option value="recentes">Conversa mais recente</option><option value="antigos">Conversa mais antiga</option></select></label>
+        <div class="af-rod"><button type="button" class="pill" id="af-limpar">Limpar filtros</button></div>
+      </div>
+      <div id="agenda-chips" aria-label="Filtros ativos"></div>
       <div id="agenda-lista"></div>
       <div class="agenda-pag"><small id="agenda-status" role="status"></small>
         <button type="button" class="pill" id="agenda-ant" aria-label="Página anterior">‹</button>
@@ -3056,6 +3086,7 @@ async function carregarAgenda(atualizar = false){
   if(!agendaAberta()) return;
   const seq = ++agendaTela.seq, lista = $("#agenda-lista"), status = $("#agenda-status");
   const q = new URLSearchParams({q:$("#agenda-busca").value, origem:$("#agenda-origem").value, pagina:agendaTela.pagina});
+  for(const [k, v] of Object.entries(filtrosContatos())) if(v) q.set(k, v);
   if(atualizar) q.set("atualizar", "1");
   try {
     const r = await get("/api/contatos?" + q);
@@ -3069,17 +3100,86 @@ async function carregarAgenda(atualizar = false){
         const jid = c.wa_jid, num = fmtTel(c.telefone), sub = [num, origemContato(c)].filter(Boolean).join(" · ");
         return `<button type="button" class="agenda-linha" data-agenda="${i}">${avHtml(jid,c.nome,false)}
           <span><b>${esc(c.nome)}</b><small>${esc(sub)}</small></span></button>`;
-      }).join("") : '<div class="vazio">Nenhum contato encontrado.</div>';
+      }).join("") : ('<div class="vazio">' + (Object.keys(filtrosAtivosContatos()).length ? 'Nenhum contato com esses filtros.<br><button type="button" class="pill" id="agenda-vazio-limpar">Limpar filtros</button>' : 'Nenhum contato encontrado.') + '</div>');
     }
+    opcoesFiltrosContatos(r.opcoes || {});
+    pintarFiltrosContatos();
     observarFotosDaLista(obsAgenda);
     $("#agenda-ant").disabled = agendaTela.pagina <= 1;
     $("#agenda-prox").disabled = agendaTela.pagina * r.limite >= r.total;
-    status.textContent = `${r.total} contato${r.total === 1 ? "" : "s"}` +
+    const filtrado = Object.keys(filtrosAtivosContatos()).length && r.total_base !== undefined && r.total !== r.total_base;
+    status.textContent = (filtrado ? `${r.total} de ${r.total_base} contatos` : `${r.total} contato${r.total === 1 ? "" : "s"}`) +
       (r.agenda_disponivel ? "" : " · Agenda WhatsApp indisponível");
   } catch(e){
     if(seq === agendaTela.seq) status.textContent = "Não foi possível atualizar a agenda.";
   }
 }
+
+// ---------- filtros de contatos ----------
+const FILTROS_CT = {vinculo:"todos", whatsapp:"todos", local:"todos", email:"todos", empresa:"todos", pais:"todos", ddd:"", etiqueta:"", conversa:"todos", atividade:"todos", ordem:"nome"};
+const ROTULOS_CT = {vinculo:{sim:"Vinculado ao CRM", nao:"Sem vínculo com o CRM"}, whatsapp:{salvo:"Salvo no WhatsApp", nao_salvo:"Não salvo no WhatsApp"},
+  local:{sim:"Com cadastro local", nao:"Sem cadastro local"}, email:{com:"Com e-mail", sem:"Sem e-mail"}, empresa:{com:"Com empresa", sem:"Sem empresa"},
+  pais:{br:"Brasil", exterior:"Exterior"}, conversa:{com:"Já conversei", sem:"Nunca conversei"},
+  atividade:{7:"Mensagem nos últimos 7 dias", 30:"Mensagem nos últimos 30 dias", 90:"Mensagem nos últimos 90 dias", mais90:"Sem mensagem há mais de 90 dias", nunca:"Sem mensagens"},
+  ordem:{nome_desc:"Nome Z–A", recentes:"Conversa mais recente", antigos:"Conversa mais antiga"}};
+const CHAVE_FILTROS_CT = "mark.contatos.filtros.v1";
+function filtrosContatos(){
+  if(!agendaTela.filtros){
+    let g = {}; try { g = JSON.parse(localStorage.getItem(CHAVE_FILTROS_CT) || "{}") || {}; } catch(e){}
+    agendaTela.filtros = {...FILTROS_CT};
+    for(const k of Object.keys(FILTROS_CT)) if(typeof g[k] === "string") agendaTela.filtros[k] = g[k];
+  }
+  return agendaTela.filtros;
+}
+function filtrosAtivosContatos(){
+  const f = filtrosContatos(), a = {};
+  for(const k of Object.keys(FILTROS_CT)) if(k !== "ordem" && f[k] !== FILTROS_CT[k]) a[k] = f[k];
+  return a;
+}
+function salvarFiltrosContatos(){ try { localStorage.setItem(CHAVE_FILTROS_CT, JSON.stringify(filtrosContatos())); } catch(e){} }
+function opcoesFiltrosContatos(op){
+  const poe = (id, itens, vazio) => {
+    const sel = $("#" + id), atual = filtrosContatos()[id.slice(3)];
+    const vistos = new Set(itens.map(i => i[0]));
+    if(atual && !vistos.has(atual)) itens = [...itens, [atual, atual + " (0)"]];
+    const assin = JSON.stringify(itens);
+    if(sel.dataset.assin !== assin){
+      sel.replaceChildren(new Option(vazio, ""), ...itens.map(([v, t]) => new Option(t, v)));
+      sel.dataset.assin = assin;
+    }
+    sel.value = atual || "";
+  };
+  poe("af-ddd", (op.ddds || []).map(d => [d.ddd, `DDD ${d.ddd} (${d.n})`]), "Todos os DDDs");
+  poe("af-etiqueta", (op.etiquetas || []).map(t => [t.nome, `${t.nome} (${t.n})`]), "Todas");
+}
+function pintarFiltrosContatos(){
+  const f = filtrosContatos(), ativos = filtrosAtivosContatos(), n = Object.keys(ativos).length;
+  for(const k of Object.keys(FILTROS_CT)) if(k !== "ddd" && k !== "etiqueta") $("#af-" + k).value = f[k];
+  const badge = $("#agenda-filtros-n"); badge.hidden = !n; badge.textContent = n;
+  $("#agenda-filtros-bt").setAttribute("aria-label", n ? `Filtros, ${n} ativo${n === 1 ? "" : "s"}` : "Filtros");
+  const chips = $("#agenda-chips");
+  chips.replaceChildren(...Object.entries(ativos).map(([k, v]) => {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.filtro = k;
+    const txt = k === "ddd" ? "DDD " + v : k === "etiqueta" ? "Etiqueta: " + v : (ROTULOS_CT[k] || {})[v] || v;
+    b.title = "Remover este filtro"; b.setAttribute("aria-label", "Remover filtro: " + txt);
+    b.append(document.createTextNode(txt + " "), Object.assign(document.createElement("span"), {textContent:"×", ariaHidden:"true"}));
+    return b;
+  }));
+}
+function mudouFiltroContatos(){ agendaTela.pagina = 1; salvarFiltrosContatos(); pintarFiltrosContatos(); carregarAgenda(); }
+for(const k of Object.keys(FILTROS_CT)){
+  $("#af-" + k).onchange = e => { filtrosContatos()[k] = e.target.value; mudouFiltroContatos(); };
+}
+$("#af-limpar").onclick = () => { const f = filtrosContatos(); for(const k of Object.keys(FILTROS_CT)) if(k !== "ordem") f[k] = FILTROS_CT[k]; mudouFiltroContatos(); };
+$("#agenda-chips").onclick = e => { const b = e.target.closest("button[data-filtro]"); if(!b) return; filtrosContatos()[b.dataset.filtro] = FILTROS_CT[b.dataset.filtro]; mudouFiltroContatos(); };
+$("#agenda-filtros-bt").onclick = () => {
+  const painel = $("#agenda-filtros-painel"), abrir = painel.hidden;
+  painel.hidden = !abrir; $("#agenda-filtros-bt").setAttribute("aria-expanded", String(abrir));
+  if(abrir) $("#af-vinculo").focus();
+};
+$("#agenda-filtros-painel").addEventListener("keydown", e => { if(e.key === "Escape"){ e.stopPropagation(); $("#agenda-filtros-painel").hidden = true; $("#agenda-filtros-bt").setAttribute("aria-expanded", "false"); $("#agenda-filtros-bt").focus(); } });
+$("#agenda-lista").addEventListener("click", e => { if(e.target.id === "agenda-vazio-limpar") $("#af-limpar").click(); });
+pintarFiltrosContatos();
 
 $("#aba-conversas").onclick = () => mostrarAgenda(false);
 $("#aba-contatos").onclick = () => mostrarAgenda(true);
