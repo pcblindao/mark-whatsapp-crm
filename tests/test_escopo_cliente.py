@@ -116,3 +116,14 @@ class ConvidadosTest(unittest.TestCase):
         self.assertEqual(lista_emails('a@ex.com, B@ex.com; a@ex.com  ruim c@ex.org'), ['a@ex.com', 'B@ex.com', 'c@ex.org'])
         self.assertEqual(lista_emails(''), [])
         self.assertEqual(len(lista_emails(' '.join(f'u{i}@ex.com' for i in range(30)))), 10)
+
+
+class AcaoMensagemTest(unittest.TestCase):
+    def test_mensagem_agendada_valida_e_invalida(self):
+        from painel import escopo_cliente as e
+        ok = e._acao_valida({'tipo': 'mensagem', 'texto': ' Oi! ', 'data': '2026-12-07', 'hora': '09:02', 'repetir': 'x'})
+        self.assertEqual(ok, {'tipo': 'mensagem', 'texto': 'Oi!', 'data': '2026-12-07', 'hora': '09:02', 'repetir': ''})
+        self.assertIsNone(e._acao_valida({'tipo': 'mensagem', 'texto': '', 'data': '2026-12-07', 'hora': '09:02'}))
+        self.assertIsNone(e._acao_valida({'tipo': 'mensagem', 'texto': 'a', 'data': 'segunda', 'hora': '9h'}))
+        r, a = e.interpretar_resposta('{"resposta":"ok","acao":{"tipo":"mensagem","texto":"Oi","data":"2026-12-07","hora":"09:02"}}')
+        self.assertEqual(a['tipo'], 'mensagem')

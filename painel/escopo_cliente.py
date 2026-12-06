@@ -219,6 +219,17 @@ EMAIL = re.compile(r'^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$')
 
 def _acao_valida(bruta):
     """Só aceita um pedido de agendamento completo e coerente; qualquer outra coisa vira texto simples."""
+    if isinstance(bruta, dict) and bruta.get('tipo') == 'mensagem':
+        try:
+            quando = datetime.strptime(f"{bruta.get('data')} {bruta.get('hora')}", '%Y-%m-%d %H:%M')
+        except (TypeError, ValueError):
+            return None
+        texto = str(bruta.get('texto') or '').strip()[:4000]
+        repetir = str(bruta.get('repetir') or '')
+        if not texto:
+            return None
+        return {'tipo': 'mensagem', 'texto': texto, 'data': quando.strftime('%Y-%m-%d'), 'hora': quando.strftime('%H:%M'),
+                'repetir': repetir if repetir in ('dia', 'semana', 'mes') else ''}
     if not isinstance(bruta, dict) or bruta.get('tipo') != 'agendar':
         return None
     try:
@@ -275,9 +286,15 @@ def responder_pergunta(g, jid, pergunta, historico, contato=None):
                  'Título curto e duração. NUNCA pergunte fuso, duração, título, e-mail nem '
                  'confirmação: use fuso America/Sao_Paulo, duração 30 minutos, título "Reunião com <nome do contato>" (ou o '
                  'nome que o atendente ditar) e o e-mail do contato; o atendente confirma e edita no cartão que aparece '
-                 'abaixo da sua resposta. Se o atendente pedir uma mudança num agendamento já proposto (veja "acao" em '
+                 'abaixo da sua resposta (o agendamento só vale depois disso). Se o atendente pedir uma mudança num agendamento já proposto (veja "acao" em '
                  '"conversa_anterior_com_a_ia"), devolva a ação COMPLETA e atualizada, mantendo o que não mudou. '
                  'Só pergunte se a data ou o horário não estiverem combinados em lugar nenhum da conversa. '
+                 'Se o atendente pedir para agendar/programar o ENVIO DE UMA MENSAGEM de WhatsApp para o cliente (e não uma '
+                 'reunião), devolva "acao": {"tipo": "mensagem", "texto": "mensagem pronta para enviar, no tom do atendente", '
+                 '"data": "AAAA-MM-DD", "hora": "HH:MM", "repetir": ""}. Escreva você mesmo o texto se o atendente só descreveu '
+                 'a intenção. Se faltar só o horário, pergunte apenas o horário. Quando o atendente responder o horário '
+                 '(ex.: "segunda 9h"), devolva a ação completa de imediato. Se o atendente perguntar se algo foi agendado, '
+                 'diga que só fica agendado depois que ele confirma no cartão; se houver ação proposta, devolva-a de novo. '
                  'Responda SEMPRE só com JSON: {"resposta": "texto para o atendente", "acao": null} ou, quando for agendar, '
                  '{"resposta": "o que você vai agendar e de onde tirou", "acao": {"tipo": "agendar", "titulo": "...", '
                  '"data": "AAAA-MM-DD", "hora": "HH:MM", "duracao_min": 30, "emails": ["..."], "observacoes": ""}}. '
@@ -291,7 +308,7 @@ def responder_pergunta(g, jid, pergunta, historico, contato=None):
     resposta, acao = interpretar_resposta(bruto)
     if not resposta:
         raise ValueError('A IA não devolveu resposta.')
-    if acao and not acao['emails'] and contato and EMAIL.match(str(contato.get('email') or '')):
+    if acao and acao['tipo'] == 'agendar' and not acao['emails'] and contato and EMAIL.match(str(contato.get('email') or '')):
         acao['emails'] = [contato['email']]
     return resposta[:6000], {'mensagens': usadas, 'mensagens_total': total}, acao
 

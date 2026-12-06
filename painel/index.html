@@ -156,20 +156,39 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 #agenda[hidden]{display:none}
 .agenda-filtros,.agenda-pag{display:flex;align-items:center;gap:6px;padding:8px 10px;flex-wrap:wrap}
 #agenda-busca,.agenda-campo{width:100%;padding:8px;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--texto);font:inherit}
-#agenda-filtros-bt{display:inline-flex;align-items:center;gap:6px}
+.agenda-filtros{flex-wrap:nowrap}
+.agenda-filtros #agenda-busca{flex:1;min-width:0;height:34px;box-sizing:border-box;border:1px solid var(--borda);border-radius:17px;padding:0 14px;background:var(--sel);color:var(--texto);font:inherit}
+.agenda-filtros #agenda-busca:focus-visible{outline:2px solid var(--verde);outline-offset:1px}
+.ic-bt{flex:none;display:inline-grid;place-items:center;width:34px;height:34px;border:1px solid var(--borda);border-radius:50%;background:var(--painel);color:var(--sub);cursor:pointer}
+.ic-bt:hover{background:var(--sel);color:var(--texto)}
+.ic-bt:focus-visible{outline:2px solid var(--verde);outline-offset:1px}
+.agenda-filtros .pill.prim{height:34px;border-radius:17px;padding:0 14px;font-weight:650}
+.agenda-rapidos{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 8px}
+.sel-pill{position:relative;display:inline-flex;min-width:0;max-width:100%}
+.sel-pill select{appearance:none;-webkit-appearance:none;width:100%;min-width:0;height:32px;box-sizing:border-box;padding:0 28px 0 12px;border:1px solid var(--borda);border-radius:16px;background:var(--painel);color:var(--texto);font:inherit;font-size:13px;cursor:pointer;text-overflow:ellipsis}
+.sel-pill::after{content:"";position:absolute;right:12px;top:50%;width:6px;height:6px;margin-top:-5px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(45deg);pointer-events:none}
+.sel-pill select:hover{background:var(--sel)}
+.sel-pill select:focus-visible{outline:2px solid var(--verde);outline-offset:1px}
+.sel-pill.ativo select{border-color:var(--verde);background:var(--sel);font-weight:650}
+.sel-pill.peq select{height:28px;font-size:12px;padding:0 24px 0 10px}
+.sel-pill.peq::after{right:10px}
+#agenda-filtros-bt{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;font-size:13px}
 #agenda-filtros-bt[aria-expanded=true]{background:var(--sel);border-color:var(--verde)}
+#agenda-filtros-bt svg{transition:transform .15s}
+#agenda-filtros-bt[aria-expanded=true] svg{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){#agenda-filtros-bt svg{transition:none}}
 #agenda-filtros-n{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--verde);color:#fff;font-size:11px;font-weight:650;line-height:18px;text-align:center}
-#agenda-filtros-painel{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;padding:10px;border-top:1px solid var(--borda);border-bottom:1px solid var(--borda);background:var(--painel);max-height:46vh;overflow-y:auto}
+#agenda-filtros-painel{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 10px 8px;padding:12px;border:1px solid var(--borda);border-radius:12px;background:var(--painel);max-height:44vh;overflow-y:auto}
 #agenda-filtros-painel[hidden]{display:none}
-#agenda-filtros-painel label{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--sub);min-width:0}
-#agenda-filtros-painel select{width:100%;min-width:0;font-size:13px}
-#agenda-filtros-painel .af-larga,#agenda-filtros-painel .af-rod{grid-column:1/-1}
-#agenda-filtros-painel .af-rod{display:flex;justify-content:flex-end}
-#agenda-chips{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px}
-#agenda-chips:not(:empty){padding:6px 10px}
-#agenda-chips button{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border:1px solid var(--verde);border-radius:12px;background:var(--sel);color:var(--texto);font:inherit;font-size:12px;cursor:pointer}
+#agenda-filtros-painel label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub);min-width:0}
+#agenda-filtros-painel .af-larga{grid-column:1/-1}
+#agenda-topo{display:flex;align-items:center;gap:8px;padding:0 10px 6px;min-height:28px}
+#agenda-chips{display:flex;flex-wrap:wrap;gap:4px;flex:1;min-width:0}
+#agenda-topo .ord{display:flex;align-items:center;gap:6px;flex:none;font-size:12px;color:var(--sub)}
+#agenda-chips button{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0 9px;border:1px solid var(--verde);border-radius:12px;background:var(--sel);color:var(--texto);font:inherit;font-size:12px;cursor:pointer}
 #agenda-chips button:hover{background:var(--painel)}
-#agenda-chips button:focus-visible,#agenda-filtros-bt:focus-visible,#agenda-filtros-painel select:focus-visible{outline:2px solid var(--verde);outline-offset:1px}
+#agenda-chips button.limpar{border-color:transparent;background:none;color:var(--sub);text-decoration:underline}
+#agenda-chips button:focus-visible{outline:2px solid var(--verde);outline-offset:1px}
 .agenda-filtros select{padding:5px;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--texto)}
 #agenda-lista{overflow:auto;flex:1}
 .agenda-linha{display:flex;width:100%;align-items:center;gap:10px;padding:9px 12px;text-align:left;border:0;border-bottom:1px solid var(--borda);background:var(--painel);color:var(--texto);cursor:pointer}
@@ -1434,29 +1453,30 @@ window.__waFetchAccount = function(accountId, url, init){
     </div>
     <section id="agenda" hidden aria-label="Contatos">
       <div class="agenda-filtros">
-        <input type="search" id="agenda-busca" placeholder="Buscar nome ou telefone" aria-label="Buscar contatos" autocomplete="off">
-        <select id="agenda-origem" aria-label="Origem dos contatos">
-          <option value="agenda">Minha agenda</option><option value="todos">Todos os contatos</option><option value="crm">Vinculados ao CRM</option>
-        </select>
-        <button type="button" class="pill" id="agenda-filtros-bt" aria-expanded="false" aria-controls="agenda-filtros-painel">Filtros<span id="agenda-filtros-n" hidden></span></button>
-        <button type="button" class="pill" id="agenda-atualizar">Atualizar lista</button>
+        <input type="search" id="agenda-busca" placeholder="Buscar nome, e-mail ou telefone" aria-label="Buscar contatos" autocomplete="off">
+        <button type="button" class="ic-bt" id="agenda-atualizar" aria-label="Atualizar lista" title="Atualizar lista"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-15.5-6.2L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.2L21 16"/><path d="M16 16h5v5"/></svg></button>
         <button type="button" class="pill prim" id="agenda-novo">Novo contato</button>
       </div>
-      <div id="agenda-filtros-painel" role="group" aria-label="Filtros de contatos" hidden>
-        <label>Vínculo com o CRM<select id="af-vinculo"><option value="todos">Todos</option><option value="sim">Vinculados ao CRM</option><option value="nao">Sem vínculo</option></select></label>
-        <label>Agenda do WhatsApp<select id="af-whatsapp"><option value="todos">Todos</option><option value="salvo">Salvos no WhatsApp</option><option value="nao_salvo">Não salvos</option></select></label>
-        <label>Cadastro local<select id="af-local"><option value="todos">Todos</option><option value="sim">Com cadastro local</option><option value="nao">Sem cadastro local</option></select></label>
-        <label>E-mail<select id="af-email"><option value="todos">Todos</option><option value="com">Com e-mail</option><option value="sem">Sem e-mail</option></select></label>
-        <label>Empresa<select id="af-empresa"><option value="todos">Todas</option><option value="com">Com empresa</option><option value="sem">Sem empresa</option></select></label>
-        <label>País<select id="af-pais"><option value="todos">Todos</option><option value="br">Brasil (+55)</option><option value="exterior">Exterior</option></select></label>
-        <label>DDD<select id="af-ddd"><option value="">Todos os DDDs</option></select></label>
-        <label>Etiqueta<select id="af-etiqueta"><option value="">Todas</option></select></label>
-        <label>Conversa<select id="af-conversa"><option value="todos">Todas</option><option value="com">Já conversei</option><option value="sem">Nunca conversei</option></select></label>
-        <label>Última mensagem<select id="af-atividade"><option value="todos">Qualquer data</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="mais90">Há mais de 90 dias</option><option value="nunca">Sem mensagens</option></select></label>
-        <label class="af-larga">Ordenar por<select id="af-ordem"><option value="nome">Nome (A–Z)</option><option value="nome_desc">Nome (Z–A)</option><option value="recentes">Conversa mais recente</option><option value="antigos">Conversa mais antiga</option></select></label>
-        <div class="af-rod"><button type="button" class="pill" id="af-limpar">Limpar filtros</button></div>
+      <div class="agenda-rapidos" role="group" aria-label="Filtros rápidos">
+        <span class="sel-pill"><select id="af-conversa" aria-label="Conversa"><option value="todos">Conversa</option><option value="com">Já conversei</option><option value="sem">Nunca conversei</option></select></span>
+        <span class="sel-pill"><select id="af-etiqueta" aria-label="Etiqueta"><option value="">Etiqueta</option></select></span>
+        <span class="sel-pill"><select id="af-atividade" aria-label="Última mensagem"><option value="todos">Última mensagem</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="mais90">Há mais de 90 dias</option><option value="nunca">Sem mensagens</option></select></span>
+        <button type="button" class="pill" id="agenda-filtros-bt" aria-expanded="false" aria-controls="agenda-filtros-painel">Filtros<span id="agenda-filtros-n" hidden></span><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       </div>
-      <div id="agenda-chips" aria-label="Filtros ativos"></div>
+      <div id="agenda-filtros-painel" role="group" aria-label="Mais filtros" hidden>
+        <label class="af-larga">Lista<span class="sel-pill"><select id="agenda-origem" aria-label="Lista de contatos"><option value="agenda">Minha agenda</option><option value="todos">Todos os contatos</option><option value="crm">Vinculados ao CRM</option></select></span></label>
+        <label>Vínculo com o CRM<span class="sel-pill"><select id="af-vinculo"><option value="todos">Todos</option><option value="sim">Vinculados ao CRM</option><option value="nao">Sem vínculo</option></select></span></label>
+        <label>Agenda do WhatsApp<span class="sel-pill"><select id="af-whatsapp"><option value="todos">Todos</option><option value="salvo">Salvos no WhatsApp</option><option value="nao_salvo">Não salvos</option></select></span></label>
+        <label>Cadastro local<span class="sel-pill"><select id="af-local"><option value="todos">Todos</option><option value="sim">Com cadastro local</option><option value="nao">Sem cadastro local</option></select></span></label>
+        <label>E-mail<span class="sel-pill"><select id="af-email"><option value="todos">Todos</option><option value="com">Com e-mail</option><option value="sem">Sem e-mail</option></select></span></label>
+        <label>Empresa<span class="sel-pill"><select id="af-empresa"><option value="todos">Todas</option><option value="com">Com empresa</option><option value="sem">Sem empresa</option></select></span></label>
+        <label>País<span class="sel-pill"><select id="af-pais"><option value="todos">Todos</option><option value="br">Brasil (+55)</option><option value="exterior">Exterior</option></select></span></label>
+        <label>DDD<span class="sel-pill"><select id="af-ddd"><option value="">Todos os DDDs</option></select></span></label>
+      </div>
+      <div id="agenda-topo">
+        <div id="agenda-chips" aria-label="Filtros ativos"></div>
+        <label class="ord">Ordenar<span class="sel-pill peq"><select id="af-ordem" aria-label="Ordenar contatos"><option value="nome">Nome (A–Z)</option><option value="nome_desc">Nome (Z–A)</option><option value="recentes">Conversa mais recente</option><option value="antigos">Conversa mais antiga</option></select></span></label>
+      </div>
       <div id="agenda-lista"></div>
       <div class="agenda-pag"><small id="agenda-status" role="status"></small>
         <button type="button" class="pill" id="agenda-ant" aria-label="Página anterior">‹</button>
@@ -3085,7 +3105,7 @@ function origemContato(c){
 async function carregarAgenda(atualizar = false){
   if(!agendaAberta()) return;
   const seq = ++agendaTela.seq, lista = $("#agenda-lista"), status = $("#agenda-status");
-  const q = new URLSearchParams({q:$("#agenda-busca").value, origem:$("#agenda-origem").value, pagina:agendaTela.pagina});
+  const q = new URLSearchParams({q:$("#agenda-busca").value, origem:filtrosContatos().origem, pagina:agendaTela.pagina});
   for(const [k, v] of Object.entries(filtrosContatos())) if(v) q.set(k, v);
   if(atualizar) q.set("atualizar", "1");
   try {
@@ -3116,18 +3136,20 @@ async function carregarAgenda(atualizar = false){
 }
 
 // ---------- filtros de contatos ----------
-const FILTROS_CT = {vinculo:"todos", whatsapp:"todos", local:"todos", email:"todos", empresa:"todos", pais:"todos", ddd:"", etiqueta:"", conversa:"todos", atividade:"todos", ordem:"nome"};
-const ROTULOS_CT = {vinculo:{sim:"Vinculado ao CRM", nao:"Sem vínculo com o CRM"}, whatsapp:{salvo:"Salvo no WhatsApp", nao_salvo:"Não salvo no WhatsApp"},
+const FILTROS_CT = {origem:"agenda", vinculo:"todos", whatsapp:"todos", local:"todos", email:"todos", empresa:"todos", pais:"todos", ddd:"", etiqueta:"", conversa:"todos", atividade:"todos", ordem:"nome"};
+const ROTULOS_CT = {origem:{todos:"Todos os contatos", crm:"Vinculados ao CRM"},
+  vinculo:{sim:"Vinculado ao CRM", nao:"Sem vínculo com o CRM"}, whatsapp:{salvo:"Salvo no WhatsApp", nao_salvo:"Não salvo no WhatsApp"},
   local:{sim:"Com cadastro local", nao:"Sem cadastro local"}, email:{com:"Com e-mail", sem:"Sem e-mail"}, empresa:{com:"Com empresa", sem:"Sem empresa"},
   pais:{br:"Brasil", exterior:"Exterior"}, conversa:{com:"Já conversei", sem:"Nunca conversei"},
-  atividade:{7:"Mensagem nos últimos 7 dias", 30:"Mensagem nos últimos 30 dias", 90:"Mensagem nos últimos 90 dias", mais90:"Sem mensagem há mais de 90 dias", nunca:"Sem mensagens"},
-  ordem:{nome_desc:"Nome Z–A", recentes:"Conversa mais recente", antigos:"Conversa mais antiga"}};
+  atividade:{7:"Mensagem nos últimos 7 dias", 30:"Mensagem nos últimos 30 dias", 90:"Mensagem nos últimos 90 dias", mais90:"Sem mensagem há mais de 90 dias", nunca:"Sem mensagens"}};
 const CHAVE_FILTROS_CT = "mark.contatos.filtros.v1";
+const elFiltroCt = k => k === "origem" ? $("#agenda-origem") : $("#af-" + k);
 function filtrosContatos(){
   if(!agendaTela.filtros){
     let g = {}; try { g = JSON.parse(localStorage.getItem(CHAVE_FILTROS_CT) || "{}") || {}; } catch(e){}
     agendaTela.filtros = {...FILTROS_CT};
     for(const k of Object.keys(FILTROS_CT)) if(typeof g[k] === "string") agendaTela.filtros[k] = g[k];
+    if(!["agenda", "todos", "crm"].includes(agendaTela.filtros.origem)) agendaTela.filtros.origem = "agenda";
   }
   return agendaTela.filtros;
 }
@@ -3140,8 +3162,7 @@ function salvarFiltrosContatos(){ try { localStorage.setItem(CHAVE_FILTROS_CT, J
 function opcoesFiltrosContatos(op){
   const poe = (id, itens, vazio) => {
     const sel = $("#" + id), atual = filtrosContatos()[id.slice(3)];
-    const vistos = new Set(itens.map(i => i[0]));
-    if(atual && !vistos.has(atual)) itens = [...itens, [atual, atual + " (0)"]];
+    if(atual && !itens.some(i => i[0] === atual)) itens = [...itens, [atual, atual + " (0)"]];
     const assin = JSON.stringify(itens);
     if(sel.dataset.assin !== assin){
       sel.replaceChildren(new Option(vazio, ""), ...itens.map(([v, t]) => new Option(t, v)));
@@ -3150,41 +3171,55 @@ function opcoesFiltrosContatos(op){
     sel.value = atual || "";
   };
   poe("af-ddd", (op.ddds || []).map(d => [d.ddd, `DDD ${d.ddd} (${d.n})`]), "Todos os DDDs");
-  poe("af-etiqueta", (op.etiquetas || []).map(t => [t.nome, `${t.nome} (${t.n})`]), "Todas");
+  poe("af-etiqueta", (op.etiquetas || []).map(t => [t.nome, `${t.nome} (${t.n})`]), "Etiqueta");
 }
 function pintarFiltrosContatos(){
   const f = filtrosContatos(), ativos = filtrosAtivosContatos(), n = Object.keys(ativos).length;
-  for(const k of Object.keys(FILTROS_CT)) if(k !== "ddd" && k !== "etiqueta") $("#af-" + k).value = f[k];
+  for(const k of Object.keys(FILTROS_CT)){
+    const el = elFiltroCt(k);
+    if(k !== "ddd" && k !== "etiqueta") el.value = f[k];
+    el.closest(".sel-pill").classList.toggle("ativo", k !== "ordem" && f[k] !== FILTROS_CT[k]);
+  }
   const badge = $("#agenda-filtros-n"); badge.hidden = !n; badge.textContent = n;
-  $("#agenda-filtros-bt").setAttribute("aria-label", n ? `Filtros, ${n} ativo${n === 1 ? "" : "s"}` : "Filtros");
+  $("#agenda-filtros-bt").setAttribute("aria-label", (n ? `Filtros, ${n} ativo${n === 1 ? "" : "s"}` : "Filtros") + ", mais opções");
   const chips = $("#agenda-chips");
-  chips.replaceChildren(...Object.entries(ativos).map(([k, v]) => {
+  const lista = Object.entries(ativos).map(([k, v]) => {
     const b = document.createElement("button"); b.type = "button"; b.dataset.filtro = k;
     const txt = k === "ddd" ? "DDD " + v : k === "etiqueta" ? "Etiqueta: " + v : (ROTULOS_CT[k] || {})[v] || v;
     b.title = "Remover este filtro"; b.setAttribute("aria-label", "Remover filtro: " + txt);
     b.append(document.createTextNode(txt + " "), Object.assign(document.createElement("span"), {textContent:"×", ariaHidden:"true"}));
     return b;
-  }));
+  });
+  if(n){
+    const l = document.createElement("button"); l.type = "button"; l.id = "af-limpar"; l.className = "limpar"; l.textContent = "Limpar filtros";
+    lista.push(l);
+  }
+  chips.replaceChildren(...lista);
 }
 function mudouFiltroContatos(){ agendaTela.pagina = 1; salvarFiltrosContatos(); pintarFiltrosContatos(); carregarAgenda(); }
 for(const k of Object.keys(FILTROS_CT)){
-  $("#af-" + k).onchange = e => { filtrosContatos()[k] = e.target.value; mudouFiltroContatos(); };
+  elFiltroCt(k).onchange = e => { filtrosContatos()[k] = e.target.value; mudouFiltroContatos(); };
 }
-$("#af-limpar").onclick = () => { const f = filtrosContatos(); for(const k of Object.keys(FILTROS_CT)) if(k !== "ordem") f[k] = FILTROS_CT[k]; mudouFiltroContatos(); };
-$("#agenda-chips").onclick = e => { const b = e.target.closest("button[data-filtro]"); if(!b) return; filtrosContatos()[b.dataset.filtro] = FILTROS_CT[b.dataset.filtro]; mudouFiltroContatos(); };
+$("#agenda-chips").onclick = e => {
+  const b = e.target.closest("button"); if(!b) return;
+  const f = filtrosContatos();
+  if(b.id === "af-limpar") for(const k of Object.keys(FILTROS_CT)) { if(k !== "ordem") f[k] = FILTROS_CT[k]; }
+  else if(b.dataset.filtro) f[b.dataset.filtro] = FILTROS_CT[b.dataset.filtro];
+  else return;
+  mudouFiltroContatos();
+};
 $("#agenda-filtros-bt").onclick = () => {
   const painel = $("#agenda-filtros-painel"), abrir = painel.hidden;
   painel.hidden = !abrir; $("#agenda-filtros-bt").setAttribute("aria-expanded", String(abrir));
-  if(abrir) $("#af-vinculo").focus();
+  if(abrir) $("#agenda-origem").focus();
 };
 $("#agenda-filtros-painel").addEventListener("keydown", e => { if(e.key === "Escape"){ e.stopPropagation(); $("#agenda-filtros-painel").hidden = true; $("#agenda-filtros-bt").setAttribute("aria-expanded", "false"); $("#agenda-filtros-bt").focus(); } });
-$("#agenda-lista").addEventListener("click", e => { if(e.target.id === "agenda-vazio-limpar") $("#af-limpar").click(); });
+$("#agenda-lista").addEventListener("click", e => { if(e.target.id === "agenda-vazio-limpar") $("#af-limpar")?.click(); });
 pintarFiltrosContatos();
 
 $("#aba-conversas").onclick = () => mostrarAgenda(false);
 $("#aba-contatos").onclick = () => mostrarAgenda(true);
 $("#agenda-busca").oninput = () => { agendaTela.pagina = 1; clearTimeout(agendaTela.timer); agendaTela.timer = setTimeout(carregarAgenda, 180); };
-$("#agenda-origem").onchange = () => { agendaTela.pagina = 1; carregarAgenda(); };
 $("#agenda-atualizar").onclick = () => carregarAgenda(true);
 $("#agenda-ant").onclick = () => { agendaTela.pagina--; carregarAgenda(); };
 $("#agenda-prox").onclick = () => { agendaTela.pagina++; carregarAgenda(); };
@@ -3244,7 +3279,7 @@ function editarCadastroContato(c = {}){
       await post("/api/contatos", {acao:"salvar", chave:c.chave || "", nome:$("#agenda-nome").value,
         telefone:$("#agenda-tel").value,email:$("#agenda-email").value,empresa:$("#agenda-empresa").value,notas:$("#agenda-notas").value});
       toast("Contato salvo na agenda", "ok");
-      $("#agenda-origem").value = "agenda";
+      filtrosContatos().origem = "agenda"; salvarFiltrosContatos(); pintarFiltrosContatos();
       $("#agenda-busca").value = "";
       agendaTela.pagina = 1; carregarAgenda();
     });
@@ -5006,7 +5041,33 @@ $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
   function usar(t){const c=$("#texto");if(!c)return;c.value=t;c.dispatchEvent(new Event("input",{bubbles:true}));c.focus();toast("Resposta colocada na caixa de mensagem. Revise antes de enviar.","ok");}
   const fmtQuando=a=>{const d=new Date(a.data+"T"+a.hora);const f=new Date(d.getTime()+a.duracao_min*60000);const p2=n=>String(n).padStart(2,"0");return d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})+", "+p2(d.getHours())+":"+p2(d.getMinutes())+" às "+p2(f.getHours())+":"+p2(f.getMinutes());};
   function opcao(texto,dica){const l=document.createElement("label");l.className="pc-op";const i=document.createElement("input");i.type="checkbox";const sp=document.createElement("span");sp.textContent=texto;if(dica){const d=document.createElement("small");d.textContent=dica;sp.append(d);}l.append(i,sp);return [l,i];}
+  function cartaoMensagem(t,c){
+    const a=t.a,ultima=c.turnos.filter(x=>x.a).pop()===t,box=document.createElement("div");box.className="pc";
+    const jid=st.jid,h=document.createElement("strong");h.textContent=t.f?"✓ Mensagem agendada":"Agendar mensagem no WhatsApp";
+    const p2=n=>String(n).padStart(2,"0"),d=new Date(a.data+"T"+a.hora);
+    const quando=d.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"})+", "+p2(d.getHours())+":"+p2(d.getMinutes());
+    box.append(h,balao("pc-l",quando));
+    if(t.f){box.append(balao("pc-l",t.texto||a.texto),balao("pc-l pc-ok",t.f));return box;}
+    if(!ultima){h.textContent="Agendamento substituído";box.classList.add("pc-velho");box.append(balao("pc-l","Há uma versão mais nova abaixo."));return box;}
+    const tx=document.createElement("textarea");tx.className="pc-tx";tx.rows=4;tx.value=a.texto;tx.setAttribute("aria-label","Mensagem que será enviada");
+    tx.style.cssText="width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--texto);resize:vertical";
+    const er=balao("pc-err","");er.setAttribute("role","alert");
+    const linha=document.createElement("div");linha.className="pc-ac";
+    const ok=document.createElement("button");ok.type="button";ok.className="pill pc-ok-b";ok.textContent="Agendar envio";
+    ok.onclick=async()=>{
+      const texto=tx.value.trim();if(ok.disabled)return;if(!texto){er.textContent="Escreva a mensagem.";return;}
+      ok.disabled=tx.disabled=true;ok.textContent="Agendando…";er.textContent="";
+      try{
+        await post("/api/agendar",{jid,texto,quando:a.data+"T"+a.hora,repetir:a.repetir||""});
+        t.texto=texto;t.f="Vai ser enviada para este contato em "+quando+"."+(a.repetir?" Repete.":"")+" Veja em Agendar mensagem.";
+        salvar();carregarAgendadas();toast("Mensagem agendada!","ok");
+        if(exibida===(window.__WA_ACCOUNT_ID||"")+"|"+jid)desenhar();
+      }catch(e){ok.disabled=tx.disabled=false;ok.textContent="Agendar envio";er.textContent=(e&&e.message)||"Não foi possível agendar. Tente de novo.";}
+    };
+    linha.append(ok);box.append(tx,linha,er);return box;
+  }
   function cartaoAgenda(t,c){
+    if(t.a&&t.a.tipo==="mensagem")return cartaoMensagem(t,c);
     const a=t.a,ultima=c.turnos.filter(x=>x.a).pop()===t,box=document.createElement("div");box.className="pc";
     const emails=a.emails||(a.email?[a.email]:[]),jid=st.jid,info=chatInfo(jid)||{};
     const h=document.createElement("strong");h.textContent=t.f?"✓ Reunião agendada":"Agendar na sua agenda";
