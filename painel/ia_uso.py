@@ -17,7 +17,7 @@ RECURSOS = {
     'ligacao': 'Resumo de ligação', 'fluxos': 'Construção de automações',
     'assistente': 'Pergunte à IA', 'assistente_imagem': 'Pergunte à IA com imagens',
     'mapas': 'Criação de mapa mental', 'teste': 'Teste de conexão', 'outros': 'Outros recursos',
-    'marketing': 'Produção de conteúdo', 'escopo_cliente': 'Escopo do cliente',
+    'marketing': 'Produção de conteúdo', 'escopo_cliente': 'Escopo do cliente', 'perguntar_conversa': 'Perguntas sobre a conversa',
     'agentes_atendimento': 'Agentes de atendimento',
     'mapas_pesquisa': 'Pesquisa web no mapa mental', 'briefing_pesquisa': 'Pesquisa web em conversas',
 }

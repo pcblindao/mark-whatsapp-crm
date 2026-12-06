@@ -325,6 +325,20 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 #resumo-ia-estilo label,#resumo-ia-estilo textarea{display:block;margin:8px 0}
 #resumo-ia-estilo textarea{box-sizing:border-box;width:100%;background:var(--painel);color:var(--texto);padding:8px}
 .resumo-ia-nota{color:var(--sub)}
+#pergunta-conversa{margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid var(--borda);font-size:13px}
+#pergunta-conversa label{display:block;font-weight:650;margin-bottom:6px}
+#pergunta-conversa .pergunta-linha{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+#pergunta-conversa textarea{box-sizing:border-box;width:100%;resize:vertical;min-height:44px;max-height:160px;background:var(--painel);color:var(--texto);border:1px solid var(--borda);border-radius:9px;padding:8px;font:inherit}
+#pergunta-conversa textarea:focus-visible,#pergunta-conversa .pill:focus-visible{outline:2px solid var(--verde);outline-offset:1px}
+#pergunta-enviar{min-height:32px;font-weight:650;color:var(--verde)}
+#pergunta-enviar:disabled{opacity:.6;cursor:default}
+#pergunta-dialogo{display:grid;gap:8px;margin-top:10px}
+#pergunta-dialogo .pq{justify-self:end;max-width:92%;padding:7px 10px;border-radius:10px;background:var(--sel);overflow-wrap:anywhere;white-space:pre-wrap}
+#pergunta-dialogo .pr{max-width:100%;padding:8px 10px;border:1px solid var(--borda);border-radius:10px;background:var(--painel);line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+#pergunta-dialogo .pr.erro{border-color:var(--err-txt);color:var(--err-txt)}
+#pergunta-dialogo .pr.espera{color:var(--sub)}
+#pergunta-dialogo .pr button{display:block;margin-top:6px}
+#pergunta-limpar{margin-top:8px}
 #cliente-briefing{margin:18px 0;padding-top:14px;border-top:1px solid var(--borda);font-size:13px;line-height:1.45}
 #cliente-briefing .briefing-cab{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #cliente-briefing h3{font-size:14px;margin:0;font-weight:650}
@@ -1445,6 +1459,15 @@ window.__waFetchAccount = function(accountId, url, init){
         <div id="resumo-ia-resultado"></div>
       </section>
       <section id="resumo-ia-chat" hidden>
+        <form id="pergunta-conversa" autocomplete="off">
+          <label for="pergunta-texto">Pergunte sobre esta conversa</label>
+          <div class="pergunta-linha">
+            <textarea id="pergunta-texto" rows="2" maxlength="600" placeholder="Ex.: qual e-mail o cliente passou? O que ficou combinado sobre o prazo?"></textarea>
+            <button type="submit" class="pill" id="pergunta-enviar">Perguntar</button>
+          </div>
+          <div id="pergunta-dialogo" aria-live="polite"></div>
+          <button type="button" class="pill" id="pergunta-limpar" hidden>Limpar perguntas</button>
+        </form>
         <p>Gere uma recomendação baseada nas mensagens deste chat.</p>
         <button type="button" class="pill" id="resumo-ia-sugerir">Sugerir resposta</button>
         <div id="cliente-briefing">
@@ -4781,6 +4804,42 @@ async function consultarEscopoCliente(iniciar = false){
   }
 }
 $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
+// [pergunta-conversa] Pergunta livre sobre a conversa aberta; a IA procura a resposta no histórico.
+{
+  const form=$("#pergunta-conversa"), campo=$("#pergunta-texto"), envia=$("#pergunta-enviar"), dialogo=$("#pergunta-dialogo"), limpar=$("#pergunta-limpar");
+  const conversas=new Map(); let exibida="", ocupado=false;
+  const chave=()=>(window.__WA_ACCOUNT_ID||"")+"|"+(st.jid||"");
+  const dados=()=>{const k=chave();if(!conversas.has(k))conversas.set(k,{turnos:[],rascunho:""});return conversas.get(k);};
+  function balao(cls,texto){const d=document.createElement("div");d.className=cls;d.textContent=texto;return d;}
+  function desenhar(){
+    const c=dados();exibida=chave();dialogo.replaceChildren();
+    for(const t of c.turnos){
+      dialogo.append(balao("pq",t.p));
+      if(t.espera)dialogo.append(balao("pr espera","Procurando na conversa…"));
+      else if(t.erro){const e=balao("pr erro",t.erro);const b=document.createElement("button");b.type="button";b.className="pill";b.textContent="Tentar de novo";b.onclick=()=>{c.turnos.splice(c.turnos.indexOf(t),1);enviar(t.p);};e.append(b);dialogo.append(e);}
+      else dialogo.append(balao("pr",t.r));
+    }
+    limpar.hidden=!c.turnos.length;campo.value=c.rascunho||"";
+    dialogo.lastElementChild?.scrollIntoView({block:"nearest"});
+  }
+  async function enviar(texto){
+    if(ocupado)return;texto=(texto||"").trim();if(!texto||!st.jid)return;
+    const jid=st.jid,conta=window.__WA_ACCOUNT_ID,c=dados(),t={p:texto,espera:true};
+    const historico=c.turnos.filter(x=>x.r).slice(-4).map(x=>({p:x.p,r:x.r}));
+    c.turnos.push(t);c.rascunho="";campo.value="";ocupado=true;envia.disabled=true;envia.textContent="Procurando…";desenhar();
+    try{
+      const r=await post(window.__waApiUrl("/api/ia/perguntar-conversa",conta),{jid,pergunta:texto,historico});
+      t.espera=false;t.r=r.resposta||"";if(!t.r)t.erro="A IA não devolveu resposta.";
+    }catch(e){t.espera=false;t.erro=(e&&e.message)||"Não foi possível consultar a IA. Tente novamente.";c.rascunho=c.rascunho||"";}
+    ocupado=false;envia.disabled=false;envia.textContent="Perguntar";
+    if(exibida===(conta||"")+"|"+jid)desenhar();
+  }
+  form.onsubmit=e=>{e.preventDefault();enviar(campo.value);};
+  campo.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();enviar(campo.value);}});
+  campo.addEventListener("input",()=>{dados().rascunho=campo.value;});
+  limpar.onclick=()=>{if(ocupado)return;dados().turnos=[];desenhar();campo.focus();};
+  setInterval(()=>{if(st.jid&&chave()!==exibida)desenhar();},400);
+}
 $("#briefing-atualizar").onclick = () => { briefingUltima = 0; atualizarBriefingCliente(true); };
 setInterval(() => { if(st.jid && !document.hidden){ briefingUltima = 0; atualizarBriefingCliente(); } }, 45000);
 {

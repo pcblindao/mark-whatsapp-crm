@@ -56,6 +56,33 @@ class EscopoClienteTest(unittest.TestCase):
             self.assertEqual(contexto[0]['videos'], [leitura])
             self.assertEqual(len(fases), 3)
 
+    def test_pergunta_busca_trechos_antigos_e_responde_so_com_a_conversa(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            banco = Path(pasta) / 'mensagens.db'
+            with sqlite3.connect(banco) as db:
+                db.execute('CREATE TABLE messages (id TEXT, chat_jid TEXT, timestamp TEXT, content TEXT, is_from_me INT, revoked INT)')
+                db.executemany('INSERT INTO messages VALUES (?,?,?,?,?,?)', [
+                    ('a', 'titular', '2026-01-02 10:00', 'Meu email do sócio é socio@exemplo.com', 0, 0),
+                    ('b', 'titular', '2026-01-03 10:00', 'email apagado socio@velho.com', 0, 1),
+                    ('c', 'outro', '2026-01-04 10:00', 'email de outra conversa', 0, 0),
+                ])
+            db.close()
+            enviados = []
+            g = {'MSG_DB': banco, 'ro': sqlite3.connect, 'colunas_novas': lambda _: True,
+                 'jids_da_conversa': lambda _: ['titular'],
+                 '_briefing_contexto': lambda _: ('[z | 2026-12-01 09:00 | Cliente] bom dia', 1, 1),
+                 'ia_chamar': lambda i, d, n: enviados.append(json.loads(d)) or ' Em 02/01 10:00 o Cliente passou socio@exemplo.com '}
+            resposta, cobertura = escopo.responder_pergunta(g, 'titular', 'Qual o email do sócio?', [])
+            self.assertIn('socio@exemplo.com', resposta)
+            trechos = enviados[0]['trechos_que_citam_a_pergunta']
+            self.assertIn('socio@exemplo.com', trechos)
+            self.assertNotIn('velho', trechos)
+            self.assertNotIn('outra conversa', trechos)
+            self.assertEqual(cobertura, {'mensagens': 1, 'mensagens_total': 1})
+            g['_briefing_contexto'] = lambda _: ('', 0, 0)
+            with self.assertRaises(ValueError):
+                escopo.responder_pergunta(g, 'titular', 'xyz?', [])
+
     def test_valida_resposta_estruturada(self):
         with self.assertRaises(ValueError):
             escopo.normalizar_resultado({'objetivo': '  '})
