@@ -204,7 +204,7 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 .agenda-linha:focus-visible,.agenda-nav button:focus-visible{outline:2px solid var(--verde);outline-offset:-2px}
 .chat{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid var(--borda);cursor:pointer;position:relative}
 .chat:hover,.chat.sel{background:var(--sel)}
-.chat.oc{opacity:.55}
+
 .chat .lida{display:none;position:absolute;right:10px;bottom:8px;border:0;border-radius:12px;background:var(--painel);color:var(--verde);font-size:11.5px;padding:2px 8px;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .chat:hover .lida{display:block}
 .av{flex:0 0 40px;height:40px;border-radius:50%;background:#dfe5e7;color:#54656f;display:flex;align-items:center;justify-content:center;font-weight:600;overflow:hidden}
@@ -1529,7 +1529,6 @@ window.__waTrocaTela = function(nome){
       <select id="f-etiq" title="Filtrar por etiqueta"><option value="">Etiquetas</option></select>
       <a id="menu-crm" href="/crm" title="Clientes, vendas e acompanhamento">CRM</a>
       
-      <label><input type="checkbox" id="ocultos"> mostrar ocultos</label>
     </div></div></div>
     <div id="res-msgs" hidden></div>
     <div id="lista"><div class="lista-esq"><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div></div></div>
@@ -1668,7 +1667,7 @@ window.__waTrocaTela = function(nome){
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const st = {chats: [], filtro: "todas", busca: "", ocultos: false, jid: null, limite: 200, assinatura: "", ids: [], ultimoDia: "", pend: [], anexos: []};
+const st = {chats: [], filtro: "todas", busca: "", jid: null, limite: 200, assinatura: "", ids: [], ultimoDia: "", pend: [], anexos: []};
 // One SPA with an explicit account context; the gateway chooses the isolated worker.
 let contasRetry=0;
 async function carregarSeletorContas(){
@@ -1908,7 +1907,7 @@ function renderLista(){
   if(st.chatsTxt === undefined && !st.chats.length) return;
   const b = st.busca.toLowerCase();
   const arquivadas = st.filtro === "arquivadas";
-  const vis0 = st.chats.filter(c => !!c.arquivado === arquivadas && (st.ocultos || !c.oculto)
+  const vis0 = st.chats.filter(c => !!c.arquivado === arquivadas
     && (st.filtro === "todas" || arquivadas || (st.filtro === "naolidas" ? naoLidasDe(c) > 0 : st.filtro === "favoritas" ? (c.favs || 0) > 0 : c.tipo === st.filtro))
     && (!b || c.nome.toLowerCase().includes(b) || c.jid.includes(b) || c.previa.toLowerCase().includes(b)));
   const vis1 = !st.etiq ? vis0 : st.etiq === "__espera"
@@ -1944,7 +1943,7 @@ function contaNaoLida(c){ return !c.mudo && !c.oculto && naoLidasDe(c) > 0; }
 // fonte única do "⏳ esperando resposta": chip na conversa, opção do filtro (e a contagem dela), card do início e alertas
 function estaEsperando(c){ return !c.oculto && !c.mudo && !c.arquivado && c.espera >= 60; }
 function htmlLinha(c){ const n = naoLidasDe(c);
-  return `<div class="chat${c.oculto?" oc":""}${n?" nl":""}" data-jid="${esc(c.jid)}">
+  return `<div class="chat${n?" nl":""}" data-jid="${esc(c.jid)}">
     ${avHtml(c.jid, c.nome, c.tipo==="grupo")}
     <div class="info"><div class="linha"><span class="nome"><span class="nm">${esc(c.nome)}</span>${chipsEtiq(c)}</span><span class="hora">${esc(horaLista(c.hora))}</span><button class="op" title="Opções">${ICO.seta}</button></div>
     <div class="linha2"><div class="prev">${c.jid !== st.jid && temRasc(c.jid) ? `<span class="rascunho">${luc("pencil", 13)}Rascunho:</span> ${esc(rascDe(c.jid).trim().slice(0, 80))}` : htmlPrevia(c)}</div>${chipEspera(c)}${st.filtro === "favoritas" && (c.favs || 0) ? `<span class="fav-n" title="${c.favs} ${c.favs > 1 ? "mensagens favoritas" : "mensagem favorita"} nesta conversa">${lucCheio("star", 13)}${c.favs}</span>` : ""}${c.fixado ? `<span class="fix" title="Fixada">${luc("pin", 15)}</span>` : ""}${c.mudo ? `<span class="mudo-ic" title="Silenciada">${luc("bell-off", 15)}</span>` : ""}${n ? `<span class="badge${c.mudo ? " mudo" : ""}">${n > 999 ? "999+" : n}</span>` : ""}</div></div>
@@ -1966,14 +1965,14 @@ function rotAba(aba, icone, t){ const s = aba.querySelector(":scope > span");
   aba.innerHTML = icone() + "<span>" + esc(t) + "</span>"; return true; }
 // ⭐ aba Favoritas: aparece quando existe favorita (ou enquanto o filtro esta nela) e mostra quantas conversas tem
 function pintarAbaFavs(){ const aba = $("#aba-favs"); if(!aba) return;
-  const n = st.chats.filter(c => (c.favs || 0) > 0 && (st.ocultos || !c.oculto) && !c.arquivado).length;
+  const n = st.chats.filter(c => (c.favs || 0) > 0 && !c.arquivado).length;
   const rot = "Favoritas" + (n ? " (" + n + ")" : "");
   rotAba(aba, () => lucCheio("star", 14), rot);
   const mostrar = n > 0 || st.filtro === "favoritas";
   if(aba.hidden !== !mostrar){ aba.hidden = !mostrar; setTimeout(fadeAbas, 0); }
 }
 function pintarAbaArquivados(){
-  const n = st.chats.filter(c => c.arquivado && (st.ocultos || !c.oculto)).length;
+  const n = st.chats.filter(c => c.arquivado).length;
   rotAba($("#aba-arquivadas"), () => luc("archive", 14), "Arquivados" + (n ? " (" + n + ")" : ""));
 }
 async function carregarChats(){
@@ -2009,7 +2008,6 @@ $("#lista").addEventListener("click", e => { if(e.target.closest("#vz-favs")){ $
   abrir(jidAbrir); });
 $("#bt-lida").onclick = () => st.jid && marcarLida(st.jid);
 $("#busca").addEventListener("input", e => { st.busca = e.target.value; renderLista(); });
-$("#ocultos").addEventListener("change", e => { st.ocultos = e.target.checked; pintarAbaFavs(); pintarAbaArquivados(); renderLista(); });
 let rafAbas = 0;
 function fadeAbas(){ const a = document.querySelector(".abas"); if(!a) return;
   const max = a.scrollWidth - a.clientWidth, rola = max > 1;
@@ -2183,7 +2181,7 @@ function pedirEncaminhar(msgs, escolhidos = new Map()){
   const seq = dlg2Seq, destinos = $("#enc-destinos"), busca = $("#dlg2-busca"), lista = $("#dlg2-lista"), chips = $("#enc-chips");
   const bt = $("#dlg2-ok"), fechar = $("#dlg2-cancelar"), status = $("#enc-status"), falhas = $("#enc-falhas");
   const aindaAberto = () => seq === dlg2Seq && $("#dlg2").classList.contains("on");
-  const destinoValido = c => !c.oculto && (c.tipo === "individual" || c.tipo === "grupo");
+  const destinoValido = c => (c.tipo === "individual" || c.tipo === "grupo");
   const limite = `Escolha até ${maxDest} ${maxDest === 1 ? "conversa" : "conversas"} para ${varias ? `estas ${msgs.length} mensagens` : "esta mensagem"}.`;
   let fila = null, cursor = 0, enviadas = 0, simuladas = 0, tentarApos = 0;
 
@@ -3439,7 +3437,7 @@ let timerBusca = 0;
 $("#busca").addEventListener("input", () => { clearTimeout(timerBusca); timerBusca = setTimeout(buscarTudo, 300); });
 async function buscarTudo(){ const q = $("#busca").value.trim(), box = $("#res-msgs");
   if(q.length < 3){ box.hidden = true; box.innerHTML = ""; return; }
-  let res = []; try { res = await get("/api/buscar?q=" + encodeURIComponent(q) + (st.ocultos ? "&ocultos=1" : "")); } catch(e){ return; }
+  let res = []; try { res = await get("/api/buscar?q=" + encodeURIComponent(q) + "&ocultos=1"); } catch(e){ return; }
   if($("#busca").value.trim() !== q) return;
   const nq = normTxt(q);
   const marcar = t => { const n = normTxt(t), i = n.indexOf(nq); if(i < 0) return esc(t.slice(0, 120));
@@ -8371,12 +8369,12 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       if(Q){ Q.nos = nos; const ja = Math.min(nos.length, Math.max(PRIMEIRAS, lista.childElementCount)); reconciliar(nos.slice(0, ja)); Q.i = ja; return; }
       if(lista.childElementCount < LIMITE){ D2.lotes++; reconciliar(nos.slice(0, PRIMEIRAS)); Q = {nos, i: PRIMEIRAS}; requestAnimationFrame(passo); return; }
       D2.reconciliacoes++; reconciliar(nos); };
-    // carregarChats chama pintarAbaFavs() e renderLista() em seguida (o clique de aba e o "ocultos" também, mas eles mudam a assinatura)
+    // carregarChats chama pintarAbaFavs() e renderLista() em seguida (o clique de aba também, mas eles mudam a assinatura)
     window.pintarAbaFavs = function(){ candidata = true; queueMicrotask(() => { candidata = false; }); return pab0.apply(this, arguments); };
     const assinatura = () => {
       const r = typeof rascunhos !== "undefined" ? [...rascunhos].filter(([k, v]) => v && v.t && v.t.trim()).map(([k, v]) => k + "" + v.t.trim().slice(0, 80)).join("") : "";
       const a = window.AUTO_PAINEL ? JSON.stringify(window.AUTO_PAINEL.auto) : "", p = window.RASC_APROVAR ? (window.RASC_APROVAR.lista || []).map(x => x.id).join(",") : "";
-      return [st.filtro, st.busca, st.etiq, st.ocultos, st.jid, st.listaModo, lista.childElementCount,
+      return [st.filtro, st.busca, st.etiq, st.jid, st.listaModo, lista.childElementCount,
         typeof telaAtiva === "function" ? telaAtiva() : "", Math.floor(Date.now() / 60000), r, a, p].join(""); };
     window.renderLista = function(){
       D2.renders++;
@@ -11343,12 +11341,11 @@ function avisarCRM(conta){
   const fechar=()=>{filtros.hidden=true;toggle.setAttribute('aria-expanded','false');};
   const pintar=()=>{const ativo=filtros.querySelector('.abas button.ativo');let nome=ativo?.textContent.trim()||'Todas';
     const etiqueta=document.getElementById('f-etiq');if(etiqueta?.value)nome+=' · '+etiqueta.selectedOptions[0]?.textContent.trim();
-    const ocultos=document.getElementById('ocultos')?.checked;if(ocultos)nome+=' · ocultos';
     let achou=false;
     rapidos.querySelectorAll('[data-filtro-rapido]').forEach(b=>{
       const ligado=b.dataset.filtroRapido===(ativo?.dataset.f||'todas');b.setAttribute('aria-pressed',String(ligado));achou||=ligado;
     });
-    rotulo.hidden=achou&&!etiqueta?.value&&!ocultos;rotulo.textContent=nome;};
+    rotulo.hidden=achou&&!etiqueta?.value;rotulo.textContent=nome;};
   rapidos.onclick=e=>{const b=e.target.closest('[data-filtro-rapido]');if(b)filtros.querySelector(`button[data-f="${b.dataset.filtroRapido}"]`)?.click();};
   toggle.onclick=()=>{const aberto=filtros.hidden;filtros.hidden=!aberto;toggle.setAttribute('aria-expanded',String(aberto));if(aberto)pintar();};
   filtros.addEventListener('click',e=>{if(e.target.closest('button[data-f]')){setTimeout(()=>{pintar();fechar();},0);}});
