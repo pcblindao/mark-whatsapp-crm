@@ -1,5 +1,6 @@
 """Configuração, simulação e atendimento de WhatsApp por número conectado."""
 
+import importlib.util
 import json
 import re
 import sqlite3
@@ -15,6 +16,9 @@ from uuid import uuid4
 
 PAGINA = '/agentes'
 API = '/api/agentes'
+API_IMPORTAR = API + '/importar'
+MAX_BASE = 60_000
+MAX_IMPORTACAO = 17 * 1024 * 1024
 VALIDADE = 300
 MODOS = ('revisao', 'automatico')
 CANAL_WHATSAPP = 'whatsapp'
@@ -58,7 +62,7 @@ def validar(dados, modelos, *, rascunho=False):
     cfg = {nome: campo(dados, nome, limite, obrigatorio)
            for nome, limite, obrigatorio in (
                ('nome', 80, True), ('objetivo', 3000, True), ('tom', 300, False),
-               ('base', 22000, False), ('limites', 4000, False), ('transferencia', 1000, False),
+               ('base', MAX_BASE, False), ('limites', 4000, False), ('transferencia', 1000, False),
                ('aviso', 600, False), ('provedor', 40, False), ('modelo', 140, False),
                ('modo', 15, True), ('numeros', 1000, False), ('inicio', 5, False), ('fim', 5, False))}
     canais = dados['canais'] if 'canais' in dados else [campo(dados, 'canal', 20) or CANAL_WHATSAPP]
@@ -405,6 +409,13 @@ def rodar(loja, g):
             tratar(loja, g, cfg, jid, mid, ts)
 
 
+def importador():
+    spec = importlib.util.spec_from_file_location('mark_agentes_importar', Path(__file__).with_name('agentes_importar.py'))
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
 def instalar(Handler, g):
     pasta = Path(g['AQUI'])
     loja = None
@@ -462,14 +473,15 @@ def instalar(Handler, g):
             return erro(req, exc)
 
     def post(req):
-        if urlsplit(req.path).path != API:
+        caminho = urlsplit(req.path).path
+        if caminho not in (API, API_IMPORTAR):
             return post0(req)
         if not req.portaria(True):
             return
         try:
             gestor(req)
             tamanho = int(req.headers.get('Content-Length', '0'))
-            if not 0 < tamanho <= 160_000:
+            if not 0 < tamanho <= (MAX_IMPORTACAO if caminho == API_IMPORTAR else 400_000):
                 raise ValueError('Pedido vazio ou muito grande.')
         except (OSError, ValueError) as exc:
             req.close_connection = True
@@ -478,6 +490,8 @@ def instalar(Handler, g):
             dados = json.loads(req.rfile.read(tamanho))
             if not isinstance(dados, dict):
                 raise ValueError('Pedido inválido.')
+            if caminho == API_IMPORTAR:
+                return json_req(req, dict(success=True, **importador().importar(g, dados)))
             acao = dados.get('acao')
             if acao == 'buscar_conversas':
                 busca = campo(dados, 'busca', 100)

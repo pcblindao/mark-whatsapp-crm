@@ -43,6 +43,9 @@ fieldset:disabled{opacity:.78}fieldset legend{padding:0 5px;font-weight:700}
 label{display:grid;gap:4px;font-weight:620}label small,.days label{font-weight:500}.days{display:flex;flex-wrap:wrap;gap:10px}.days label{display:flex;align-items:center;gap:4px}.days input{margin:0}
 .notice{margin:12px 0;white-space:pre-wrap;color:var(--muted)}.notice:empty{display:none}.notice.error{color:var(--red)}
 .editor-actions{margin-top:16px}
+.importar{display:grid;gap:6px;border:1px dashed var(--line);border-radius:10px;padding:12px}
+.importar-linha{display:flex;flex-wrap:wrap;gap:8px}.importar-linha input[type=text]{flex:1 1 220px;width:auto}
+.importar .notice{margin:0}
 .test{margin-top:16px}.test textarea{margin:8px 0}
 .test-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,310px);align-items:start;gap:24px;margin-top:16px}
 .test-controls{display:grid;gap:12px}.test-layout>.test-controls{margin:14px 0}.test-search{display:flex;align-items:end;gap:8px}.test-search label{flex:1;min-width:0}
@@ -111,7 +114,18 @@ dialog::backdrop{background:#152a355c}dialog p{margin:10px 0 16px}dialog .action
         </fieldset>
         <fieldset data-pane="1" hidden><legend>Conhecimento e limites</legend>
           <div class="fields">
-            <label class="wide">Base de conhecimento<textarea name="base" rows="6" maxlength="22000" placeholder="Cole as informações sobre produtos, preços, políticas e perguntas frequentes."></textarea><small>Inclua apenas informações que o agente pode usar no atendimento.</small></label>
+            <div class="wide importar" id="importar">
+              <strong id="importar-titulo">Importar para a base</strong>
+              <div class="importar-linha" role="group" aria-labelledby="importar-titulo">
+                <button type="button" id="importar-arquivo">Escolher arquivos</button>
+                <input type="file" id="arquivos" multiple hidden accept=".pdf,.docx,.xlsx,.xlsm,.pptx,.txt,.md,.csv,.tsv,.json,.xml,.html,.htm,.yaml,.yml,.log">
+                <input type="text" inputmode="url" id="link" maxlength="1500" autocomplete="off" aria-label="Link de uma página" placeholder="Link de uma página do site">
+                <button type="button" id="importar-link">Importar link</button>
+              </div>
+              <small>PDF, Word (.docx), Excel, PowerPoint ou texto, até 12 MB cada. No link, é lida só aquela página.</small>
+              <p class="notice" id="importar-status" role="status"></p>
+            </div>
+            <label class="wide">Base de conhecimento<textarea name="base" rows="10" maxlength="60000" placeholder="Cole as informações sobre produtos, preços, políticas e perguntas frequentes, ou importe acima."></textarea><small>Revise o que foi importado: inclua apenas o que o agente pode usar no atendimento. <span id="base-contagem"></span></small></label>
             <label class="wide">Limites e regras<textarea name="limites" maxlength="4000" placeholder="Ex.: Não ofereça descontos e não confirme prazos sem consultar a equipe."></textarea></label>
           </div>
         </fieldset>
@@ -224,13 +238,13 @@ function aviso(texto, erro = false) {
   $('#status').classList.toggle('error', erro);
 }
 
-async function api(data, conta = contaId) {
+async function api(data, conta = contaId, rota = '/api/agentes') {
   const headers = {'X-Painel':'1'};
   if (conta) headers['X-WhatsApp-Account-ID'] = conta;
   if (data) headers['Content-Type'] = 'application/json';
-  const resp = await fetch('/api/agentes', {method:data?'POST':'GET', headers, cache:'no-store',
+  const resp = await fetch(rota, {method:data?'POST':'GET', headers, cache:'no-store',
     body:data?JSON.stringify(data):undefined});
-  const result = await resp.json();
+  const result = await resp.json().catch(() => ({}));
   if (!resp.ok || !result.success) throw new Error(result.erro || 'Não foi possível concluir a operação.');
   return result;
 }
@@ -357,6 +371,7 @@ function botoes() {
   const conta = destino(cfg);
   const conectado = modelosAtuais().some(m => modelo(m) === field('modelo').value);
   form.querySelectorAll('fieldset').forEach(f => { f.disabled = !edita; });
+  $('#base-contagem').textContent = cfg.base.length.toLocaleString('pt-BR') + ' de 60.000 caracteres.';
   $('#numeros-wrap').hidden = !whats;
   $('#horarios').hidden = field('disponibilidade').value !== 'personalizada';
   $('#canal-ajuda').textContent = whats && nomesContas[conta] ? 'Conta de WhatsApp: ' + nomesContas[conta] : 'Marque um ou mais canais.';
@@ -442,6 +457,7 @@ function selecionar(item, passo = 0, manterTeste = false) {
     conversaTeste();
   }
   aviso(item?.ativo ? 'Pause o atendimento para editar este agente.' : '');
+  if (!manterTeste) { $('#link').value = ''; avisoImportar(''); }
   exibirEtapa(passo, true);
 }
 
@@ -562,7 +578,7 @@ $('#voltar-lista').onclick = () => {
 };
 $('#sair-edicao').onclose = () => { if ($('#sair-edicao').returnValue === 'sair') fecharEditor(); };
 form.oninput = e => {
-  if (!e.target.closest('fieldset')) return;
+  if (!e.target.closest('fieldset') || e.target.closest('#importar')) return;
   alterado = true;
   if (e.target.closest('#canais')) {
     const atual = field('modelo').value;
@@ -666,6 +682,81 @@ $('#testar').onclick = () => {
       throw err;
     }
   });
+};
+
+function avisoImportar(texto, erro = false) {
+  $('#importar-status').textContent = texto;
+  $('#importar-status').classList.toggle('error', erro);
+}
+
+// Acrescenta no fim da base, identificando a origem, e devolve o que dizer à pessoa.
+function juntarNaBase({nome, texto, cortado}) {
+  const campo = field('base');
+  const titulo = '### Fonte: ' + nome;
+  if (campo.value.split('\n').includes(titulo)) return {erro:true, texto:nome + ': já está na base. Apague o trecho antigo para importar de novo.'};
+  const antes = campo.value.trim() ? campo.value.trim() + '\n\n' : '';
+  const livre = 60000 - antes.length - titulo.length - 1;
+  if (livre < 200) return {erro:true, texto:nome + ': não coube, a base está cheia.'};
+  campo.value = antes + titulo + '\n' + texto.slice(0, livre);
+  alterado = true;
+  const parcial = cortado || texto.length > livre;
+  return {erro:parcial, texto:nome + (parcial ? ': entrou só o começo, o conteúdo passa do limite.' : ': adicionado.')};
+}
+
+function lerBase64(arquivo) {
+  return new Promise((ok, falha) => {
+    const leitor = new FileReader();
+    leitor.onload = () => ok(String(leitor.result).split(',')[1] || '');
+    leitor.onerror = () => falha(new Error('Não consegui ler o arquivo neste computador.'));
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+// A leitura é feita sempre pelo painel principal: não depende do número escolhido.
+function importar(itens) {
+  executar(async () => {
+    const linhas = [];
+    let falhou = false;
+    const antes = field('base').value;
+    for (const item of itens) {
+      avisoImportar([...linhas, 'Lendo ' + item.nome + '…'].join('\n'), falhou);
+      let resultado;
+      try {
+        if (item.arquivo && item.arquivo.size > 12 * 1024 * 1024) throw new Error('O arquivo passa de 12 MB.');
+        const dados = item.url ? {url:item.url} : {nome:item.nome, dados:await lerBase64(item.arquivo)};
+        resultado = juntarNaBase(await api(dados, contaPrincipal || contaId, '/api/agentes/importar'));
+        if (item.url && !resultado.erro) $('#link').value = '';
+      } catch (err) {
+        resultado = {erro:true, texto:item.nome + ': ' + (err.message || 'não foi possível importar.')};
+      }
+      linhas.push(resultado.texto);
+      falhou = falhou || resultado.erro;
+    }
+    if (field('base').value !== antes) linhas.push('Revise o texto e clique em Salvar agente.');
+    avisoImportar(linhas.join('\n'), falhou);
+  });
+}
+
+$('#importar-arquivo').onclick = () => $('#arquivos').click();
+$('#arquivos').onchange = e => {
+  const itens = [...e.target.files].map(arquivo => ({nome:arquivo.name, arquivo}));
+  e.target.value = '';
+  if (itens.length) importar(itens);
+};
+$('#importar-link').onclick = () => {
+  const url = $('#link').value.trim();
+  if (!url) {
+    avisoImportar('Cole o endereço de uma página.', true);
+    $('#link').focus();
+    return;
+  }
+  importar([{nome:url, url}]);
+};
+$('#link').onkeydown = e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('#importar-link').click();
+  }
 };
 
 async function carregarContas() {
