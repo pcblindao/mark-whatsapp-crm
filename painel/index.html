@@ -124,7 +124,7 @@ body.audio-global-on:has(#aviso-ponte:not([hidden])) #app{height:calc(100dvh - 1
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--texto);font:14px/1.4 "Segoe UI",Helvetica,Arial,sans-serif}
 button{font:inherit}
-#app{display:grid;grid-template-columns:96px clamp(300px,30vw,420px) minmax(0,1fr) 340px;height:100vh}
+#app{display:grid;grid-template-columns:var(--nav-w,96px) clamp(300px,30vw,420px) minmax(0,1fr) 340px;height:100vh}
 body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 .col{display:flex;flex-direction:column;min-height:0;background:var(--painel);border-right:1px solid var(--borda)}
 .cab{padding:10px 14px;background:var(--sel);border-bottom:1px solid var(--borda);min-height:56px;display:flex;align-items:center;gap:8px}
@@ -531,7 +531,7 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 #dialogo .acoes button{border:1px solid var(--borda);border-radius:18px;padding:7px 16px;cursor:pointer;background:var(--painel);color:var(--texto)}
 #dialogo .acoes button.perigo{background:var(--erro);border-color:var(--erro);color:#fff;font-weight:600}
 #dialogo .acoes button:disabled{opacity:.6;cursor:default}
-@media (max-width:1100px){#app{grid-template-columns:96px 320px 1fr}#lado{display:none}}
+@media (max-width:1100px){#app{grid-template-columns:var(--nav-w,96px) 320px 1fr}#lado{display:none}}
 @media (max-width:700px){#app{grid-template-columns:1fr;grid-template-rows:auto 1fr}.agenda-nav{flex-direction:row;border-right:none;border-bottom:1px solid var(--borda);padding:6px 8px;overflow-x:auto}.agenda-nav button{flex-direction:row;width:auto;padding:6px 10px;font-size:12px}#conv{display:none}#app.aberta #conv{display:flex}#app.aberta #esq{display:none}.b{max-width:88%}#msgs{padding:10px 3%}}
 /* ===================== polimento visual ===================== */
 :root{--sombra:0 1px .5px rgba(11,20,26,.13);--papel:rgba(0,0,0,.035);--onda:#b7bec2;--onda-on:#53bdeb;--doc:rgba(0,0,0,.05);--menu-sombra:0 2px 5px rgba(11,20,26,.26),0 2px 10px rgba(11,20,26,.16)}
@@ -539,9 +539,9 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 @media (prefers-color-scheme:dark){:root:not([data-tema=claro]){--papel:rgba(255,255,255,.025);--onda:#5d6f78;--doc:rgba(255,255,255,.06);color-scheme:dark}}
 :root[data-tema=claro]{color-scheme:light}
 /* layout: colunas que encolhem de verdade (sem rolagem lateral no celular) */
-#app{grid-template-columns:96px clamp(300px,30vw,420px) minmax(0,1fr) 340px}
+#app{grid-template-columns:var(--nav-w,96px) clamp(300px,30vw,420px) minmax(0,1fr) 340px}
 .col{min-width:0}
-@media (max-width:1100px){#app{grid-template-columns:96px clamp(280px,34vw,380px) minmax(0,1fr)}}
+@media (max-width:1100px){#app{grid-template-columns:var(--nav-w,96px) clamp(280px,34vw,380px) minmax(0,1fr)}}
 @media (max-width:700px){#app{grid-template-columns:minmax(0,1fr)}}
 /* cabeçalhos */
 .cab{gap:10px}
@@ -4153,7 +4153,8 @@ $("#bt-cfg").onclick = async () => { let c = {local: false, enderecos: [], apare
   const limite = lsGet("painel.alertaEspera", "120"), perm = window.Notification ? Notification.permission : "indisponível";
   abrirDlg2("Configurações", `
     <div class="cfg-sec"><h4>Aparência</h4>
-      <div class="cfg-lin"><span>Tema</span><select id="cfg-tema"><option value="auto">Automático (Windows)</option><option value="claro">Claro</option><option value="escuro">Escuro</option></select></div></div>
+      <div class="cfg-lin"><span>Tema</span><select id="cfg-tema"><option value="auto">Automático (Windows)</option><option value="claro">Claro</option><option value="escuro">Escuro</option></select></div>
+      <div class="cfg-lin"><span>Esconder o menu lateral<small>Ele some quando não está em uso e volta ao levar o mouse à borda esquerda. Só em computador.</small></span><select id="cfg-menu-auto" aria-label="Esconder o menu lateral"><option value="1">Ligado</option><option value="0">Desligado</option></select></div></div>
     <div class="cfg-sec"><h4>Avisos</h4>
       <div class="cfg-lin"><span>Som de nova mensagem</span><select id="cfg-som"><option value="1">Ligado</option><option value="0">Desligado</option></select></div>
       <div class="cfg-lin"><span>Avisos do navegador<small>${perm === "granted" ? "permitidos" : perm === "denied" ? "bloqueados — libere no cadeado da barra de endereço" : "ainda não permitidos"}</small></span>${perm === "default" ? `<button type="button" class="pill" id="cfg-avisos">Permitir</button>` : ""}</div>
@@ -4170,6 +4171,8 @@ $("#bt-cfg").onclick = async () => { let c = {local: false, enderecos: [], apare
       <div class="cfg-lin"><span>Login<small>${c.email_login ? esc(c.email_login) : "E-mail obrigatorio - configure localmente"}</small></span><button type="button" class="pill" id="cfg-acesso">Alterar e-mail ou senha</button></div></div>`, "Fechar", async () => {});
   $("#cfg-tema").value = temaAtual; $("#cfg-som").value = somLigado ? "1" : "0"; $("#cfg-espera").value = limite;
   $("#cfg-microfone").value = lsGet("painel.microfone.v2", "natural");
+  $("#cfg-menu-auto").value = lsGet("painel.menuAuto", "1");
+  $("#cfg-menu-auto").onchange = e => { lsSet("painel.menuAuto", e.target.value); aplicarMenuAuto(); };
   $("#cfg-tema").onchange = e => { temaAtual = e.target.value; lsSet("painel.tema", temaAtual); aplicarTema(temaAtual); };
   $("#cfg-som").onchange = e => { somLigado = e.target.value === "1"; lsSet("painel.som", e.target.value); botoesAviso(); if(somLigado) tocarSom(); };
   $("#cfg-espera").onchange = e => lsSet("painel.alertaEspera", e.target.value);
@@ -5539,7 +5542,7 @@ input,textarea,select{font-family:inherit}
 #bt-lado{margin-left:auto}
 #lado .lado-rot,#lado .lado-nav{display:none}
 @media (min-width:1101px){
-  #app.lado-recolhido{grid-template-columns:96px clamp(300px,30vw,420px) minmax(0,1fr) 96px}
+  #app.lado-recolhido{grid-template-columns:var(--nav-w,96px) clamp(300px,30vw,420px) minmax(0,1fr) 96px}
   #app.lado-recolhido #lado #dem,#app.lado-recolhido #lado .cab{display:none}
   #app.lado-recolhido #lado .lado-nav{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px 6px;flex:1}
   #app.lado-recolhido #lado .lado-nav button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:11px 4px;font-size:12px;line-height:1.2;text-align:center;white-space:normal;border-radius:10px;width:100%}
@@ -6636,7 +6639,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
 
 /* ---- 9. painel de dados: em tela larga empurra a conversa (vira a 3ª coluna) em vez de cobrir ---- */
 @media (min-width:1101px){
-  #app:has(#info:not([hidden])){grid-template-columns:96px clamp(300px,30vw,420px) minmax(0,1fr) min(400px,30vw)}
+  #app:has(#info:not([hidden])){grid-template-columns:var(--nav-w,96px) clamp(300px,30vw,420px) minmax(0,1fr) min(400px,30vw)}
   #app:has(#info:not([hidden])) #lado{display:none}
   #info{width:min(400px,30vw);box-shadow:none;border-left:1px solid var(--borda)}
 }
@@ -10959,7 +10962,7 @@ function avisarCRM(conta){
 /* [telas-encaixadas 03/12] Configurações e Gestão na área da direita, coluna da esquerda à vista, Voltar fixo no topo */
 #crm-modal,#agenda-modal,#mapas-modal,#social-modal,#marketing-modal,#agentes-modal{position:fixed;inset:0;z-index:45;display:none}
 #dlg2:not(.cfg-full){z-index:80!important}
-#crm-modal.on,#agenda-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#agentes-modal.on{display:flex;left:96px;top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
+#crm-modal.on,#agenda-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#agentes-modal.on{display:flex;left:var(--nav-w,96px);top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 #mapas-modal.on,#social-modal.on,#marketing-modal.on,#agentes-modal.on{flex-direction:column}
 #mapas-modal>header,#social-modal>header,#marketing-modal>header,#agentes-modal>header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--painel);border-bottom:1px solid var(--borda)}
 #mapas-modal>header{gap:12px;padding:6px 14px}
@@ -10986,7 +10989,7 @@ function avisarCRM(conta){
 .ia-uso-ranks li>div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--borda)}
 #mapas-modal>iframe,#social-modal>iframe,#marketing-modal>iframe,#agentes-modal>iframe{flex:1;min-height:0;width:100%;border:0;background:var(--painel)}
 .cab-canais-sociais{display:flex}.cab-canais-sociais button{font-size:12px;padding:4px 9px;max-width:100%;white-space:normal;text-align:left}#esq.modo-agenda .cab-canais-sociais{display:none}
-#gestao-modal.on,#dlg2.cfg-full.on{left:96px;top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
+#gestao-modal.on,#dlg2.cfg-full.on{left:var(--nav-w,96px);top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 @media (max-width:700px){
   #agenda-modal.on,#crm-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#agentes-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}
   #agenda-modal header{flex-wrap:wrap;padding:10px 12px!important}
@@ -15090,6 +15093,17 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 #conv.c-ap > .cab #bt-lida:not([hidden]){padding:6px 10px;flex:0 0 auto}
 #conv.c-micro > .cab #bt-mudo{display:none}
 #conv.c-micro #compositor #bt-fig{display:none}
+/* [menu-auto] menu lateral escondido: sobra uma faixa na borda; passar o mouse (ou focar pelo teclado) mostra por cima */
+@media (min-width:701px) and (hover:hover){
+:root.menu-auto{--nav-w:10px}
+:root.menu-auto .agenda-nav{position:relative;z-index:70;box-sizing:border-box;width:96px;margin-right:-86px;background:var(--painel);transform:translateX(-86px);transition:transform .18s ease .35s,box-shadow .18s ease .35s}
+:root.menu-auto .agenda-nav > *{opacity:0;transition:opacity .15s ease .35s}
+:root.menu-auto .agenda-nav::before{content:"";position:fixed;right:3px;top:50%;width:4px;height:56px;margin-top:-28px;border-radius:4px;background:var(--sub);opacity:.45;transition:opacity .15s ease .35s}
+:root.menu-auto .agenda-nav:is(:hover,:has(:focus-visible)){transform:none;box-shadow:4px 0 18px rgba(0,0,0,.18);transition-delay:0s}
+:root.menu-auto .agenda-nav:is(:hover,:has(:focus-visible)) > *{opacity:1;transition-delay:0s}
+:root.menu-auto .agenda-nav:is(:hover,:has(:focus-visible))::before{opacity:0;transition-delay:0s}
+}
+@media (prefers-reduced-motion:reduce){:root.menu-auto .agenda-nav,:root.menu-auto .agenda-nav *{transition-duration:0s}}
 </style>
 <script id="canais">
 /* [canais 03/12] Configurações > Canais. Servidor: /api/canais (só quem administra Configurações). Os canais ficam numa lista (CANAIS_UI):
@@ -15343,6 +15357,11 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 (function(){const c=document.getElementById("conv");if(!c||!window.ResizeObserver)return;
 const f=()=>{const w=c.getBoundingClientRect().width;c.classList.toggle("c-ap",w>0&&w<640);c.classList.toggle("c-micro",w>0&&w<470);};
 new ResizeObserver(f).observe(c);f();})();
+</script>
+<script>
+/* [menu-auto] preferência deste aparelho; ligada por padrão */
+function aplicarMenuAuto(){let v="1";try{v=lsGet("painel.menuAuto","1");}catch(e){}document.documentElement.classList.toggle("menu-auto",v==="1");}
+aplicarMenuAuto();
 </script>
 </body>
 </html>
