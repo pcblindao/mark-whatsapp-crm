@@ -5092,7 +5092,7 @@ $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
     if(!ultima){h.textContent="Agendamento substituído";box.classList.add("pc-velho");box.append(balao("pc-l","Há uma versão mais nova abaixo."));return box;}
     box.append(balao("pc-q","Avisar o cliente?"));
     const [l1,c1]=opcao("Avisar o cliente no WhatsApp agora","Envia data, horário e link da reunião.");
-    const [l2,c2]=opcao("Lembrete no WhatsApp 30 min antes","");
+    const [l2,c2]=opcao("Lembrete no WhatsApp antes da reunião","Antecedência e texto definidos em Automações.");
     box.append(l1,l2);
     const linha=document.createElement("div");linha.className="pc-ac";
     const ok=document.createElement("button");ok.type="button";ok.className="pill pc-ok-b";ok.textContent="Agendar";
@@ -5101,10 +5101,10 @@ $("#escopo-executar").onclick = () => consultarEscopoCliente(true);
     ok.onclick=async()=>{
       if(ok.disabled)return;ok.disabled=ed.disabled=c1.disabled=c2.disabled=true;ok.textContent="Agendando…";er.textContent="";
       try{
-        const r=await post("/api/agendamento",{action:"criar",titulo:a.titulo,jid,contato_nome:info.nome||"",email_convidado:emails.join(", "),inicio_iso:a.data+"T"+a.hora,duracao_min:a.duracao_min,lembrete_min:c2.checked?30:0,observacoes:a.observacoes||"",enviar_convite:c1.checked});
+        const r=await post("/api/agendamento",{action:"criar",titulo:a.titulo,jid,contato_nome:info.nome||"",email_convidado:emails.join(", "),inicio_iso:a.data+"T"+a.hora,duracao_min:a.duracao_min,lembrete_min:c2.checked?undefined:0,observacoes:a.observacoes||"",enviar_convite:c1.checked});
         const g=r.reuniao||{};
         let f=g.google_event_id&&emails.length?"Convite do Google enviado para "+emails.join(", ")+".":"Salva na sua agenda."+(emails.length?" O convite do Google não foi enviado: conecte o Google Agenda.":"");
-        if(c2.checked)f+=" Lembrete de WhatsApp 30 min antes.";
+        if(c2.checked)f+=" Lembrete de WhatsApp programado (veja em Automações).";
         t.rid=g.id||"";t.av=c1.checked?(g.convite_enviado?true:null):null;
         if(c1.checked&&!g.convite_enviado)f+=" O aviso no WhatsApp não foi enviado: use o botão abaixo.";
         t.f=f;salvar();toast("Reunião agendada!","ok");refazer();
@@ -12402,7 +12402,7 @@ function avisarCRM(conta){
       const p2 = n => String(n).padStart(2, '0');
       const dataIni = ini.getFullYear() + '-' + p2(ini.getMonth() + 1) + '-' + p2(ini.getDate()), horaIni = p2(ini.getHours()) + ':' + p2(ini.getMinutes());
       let contato = pref.jid ? {jid: pref.jid, nome: pref.nome || '', tel: String(pref.jid).split('@')[0], email: pref.email || ''} : null;
-      let dur = [15, 30, 45, 60, 90, 120].includes(+pref.duracao_min) ? +pref.duracao_min : 30, lemb = 30;
+      let dur = [15, 30, 45, 60, 90, 120].includes(+pref.duracao_min) ? +pref.duracao_min : 30, lemb = agDados?.lembretes?.padrao_min || 30;
       const chips = (nome, ops, atual) => '<div class="agf-chips" data-grupo="' + nome + '">' + ops.map(([v, t]) => '<button type="button" data-v="' + v + '" aria-pressed="' + (v === atual) + '">' + t + '</button>').join('') + '</div>';
       const fundo = document.createElement('div'); fundo.className = 'agf-fundo';
       fundo.innerHTML = '<form class="agf" role="dialog" aria-modal="true" aria-labelledby="agf-h" novalidate>' +
@@ -12947,6 +12947,24 @@ function avisarCRM(conta){
 .fx-cfg input[type=checkbox]{width:17px;height:17px;accent-color:var(--verde);margin:0}
 .fx-cfg [hidden]{display:none!important}
 /* lista de fluxos */
+/* [lembretes] Automações › Lembretes de reunião */
+.lb{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+.lb-cx{display:flex;flex-direction:column;gap:8px;min-width:0;background:var(--painel);border-radius:12px;box-shadow:var(--sombra);padding:14px}
+.lb-cx h2{margin:0 0 4px;font-size:15px}
+.lb-liga{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.lb-liga input{width:18px;height:18px;accent-color:var(--verde)}.lb-liga small{display:block;color:var(--sub);font-size:12.5px}
+.lb-rot{font-size:12.5px;font-weight:600;color:var(--sub);margin-top:6px}
+.lb .lb-ant{display:flex;flex-wrap:wrap;align-self:flex-start;border-radius:17px}
+.lb textarea,.lb select{font:inherit;font-size:13.5px;color:var(--texto);background:var(--sel);border:1px solid var(--borda);border-radius:8px;padding:8px 10px;box-sizing:border-box}
+.lb textarea{width:100%;resize:vertical}.lb select{appearance:none;height:34px;border-radius:999px;padding:0 30px 0 14px;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,var(--sub) 50%),linear-gradient(135deg,var(--sub) 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.lb-vars{display:flex;flex-wrap:wrap;gap:6px}.lb-vars button{font:inherit;font-size:12px;color:var(--texto);background:none;border:1px solid var(--borda);border-radius:999px;padding:4px 10px;cursor:pointer}
+.lb-dica,.lb-item small{color:var(--sub);font-size:12.5px}
+.lb-previa{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--eu);border-radius:10px;padding:10px 12px;font-size:13.5px}
+.lb-msg{margin:0;color:var(--err-txt);font-size:13px}.lb-msg:empty{display:none}
+.lb-acoes{display:flex;flex-wrap:wrap;gap:8px}
+.lb-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--borda)}
+.lb-item:last-child{border-bottom:0}.lb-item>div{flex:1 1 200px;min-width:0}.lb-item b{display:block;font-size:14px}.lb-item small{display:block}
+.lb button:focus-visible,.lb select:focus-visible,.lb textarea:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+.lb button:disabled,.lb select:disabled,.lb textarea:disabled{opacity:.55;cursor:default}
 .fx-lista{display:flex;flex-direction:column}
 .fx-card{display:flex;align-items:flex-start;gap:12px;padding:12px 2px;border-bottom:1px solid var(--borda)}
 .fx-card:last-child{border-bottom:0}
@@ -13636,9 +13654,63 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     if(FX.view === "agenda"){ ab.innerHTML = htmlAgenda(); ligarAgenda(); }
     else if(FX.view === "visao"){ ab.innerHTML = htmlVisao(); ligarVisao(); }
     else if(FX.view === "hist") pintarHist();
+    else if(FX.view === "lembretes") abaLembretes();
     else if(FX.view === "modelos"){ ab.innerHTML = htmlModelos(); ligarModelos(); }
     else { ab.innerHTML = htmlLista(); ligarLista(); }
     escondeAntigos(); }
+  // ---- lembretes de reunião (dados da Agenda, configurados aqui) ----
+  const LB_ANT = [[15, "15 min antes"], [30, "30 min antes"], [60, "1 h antes"], [1440, "1 dia antes"]];
+  async function abaLembretes(){ const ab = abaCorpo(); ab.innerHTML = `<div class="fx-vazio" role="status">Carregando lembretes…</div>`;
+    let d; try { d = await get("/api/agendamento"); } catch(e){ if(FX.view !== "lembretes" || !ab.isConnected) return;
+      ab.innerHTML = `<div class="fx-vazio" role="alert">Não foi possível carregar os lembretes.<br><button type="button" class="pill">Tentar de novo</button></div>`; ab.querySelector("button").onclick = abaLembretes; return; }
+    if(FX.view !== "lembretes" || !ab.isConnected) return;
+    const c = d.lembretes, adm = !!d.admin, dis = adm ? "" : " disabled"; let ant = c.padrao_min;
+    ab.innerHTML = `<div class="lb">
+      <form class="lb-cx" novalidate><h2>Mensagem do lembrete</h2>
+        <label class="lb-liga"><input type="checkbox" class="lb-ativo"${c.ativo ? " checked" : ""}${dis}><span><b>Enviar lembretes no WhatsApp</b><small>Desligado, nenhum lembrete de reunião sai.</small></span></label>
+        <span class="lb-rot" id="lb-ant-rot">Antecedência padrão das novas reuniões</span>
+        <span class="fx-seg lb-ant" role="group" aria-labelledby="lb-ant-rot">${LB_ANT.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${ant === v}"${dis}>${t}</button>`).join("")}</span>
+        <label class="lb-rot" for="lb-texto">Texto</label>
+        <textarea id="lb-texto" rows="6" maxlength="1000"${dis}></textarea>
+        <div class="lb-vars" aria-label="Inserir dado da reunião">${["nome", "titulo", "data", "hora", "duracao", "link", "observacoes"].map(v => `<button type="button" data-var="{${v}}"${dis}>{${v}}</button>`).join("")}</div>
+        <small class="lb-dica">Linha com um dado vazio (ex.: reunião sem link) não é enviada.</small>
+        <span class="lb-rot">Como o cliente recebe (exemplo)</span><div class="lb-previa"></div>
+        <p class="lb-msg" role="alert"></p>
+        ${adm ? `<div class="lb-acoes"><button type="submit" class="pill fx-prim">Salvar lembretes</button><button type="button" class="pill lb-padrao">Restaurar texto padrão</button></div>` : `<p class="fx-faixa">Só o dono ou um gestor altera a mensagem.</p>`}
+      </form>
+      <section class="lb-cx" aria-label="Próximas reuniões"><h2>Próximas reuniões</h2><div class="lb-lista"></div></section></div>`;
+    const f = ab.querySelector("form"), tx = f.querySelector("#lb-texto"), msg = f.querySelector(".lb-msg");
+    tx.value = c.texto || c.texto_padrao;
+    const previa = () => { const ex = {nome: "Cliente Exemplo", titulo: "Apresentação", data: "10/03/2027", hora: "14:00", duracao: "30", link: "https://meet.google.com/abc-defg-hij", observacoes: ""};
+      f.querySelector(".lb-previa").textContent = (tx.value.trim() || c.texto_padrao).split("\n").filter(l => !(l.match(/\{\w+\}/g) || []).some(m => ex[m.slice(1, -1)] === "")).map(l => l.replace(/\{(\w+)\}/g, (m, k) => k in ex ? ex[k] : m)).join("\n"); };
+    tx.oninput = previa; previa();
+    f.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { ant = +b.dataset.v; f.querySelectorAll("[data-v]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+    f.querySelectorAll("[data-var]").forEach(b => b.onclick = () => { tx.setRangeText(b.dataset.var, tx.selectionStart, tx.selectionEnd, "end"); tx.focus(); previa(); });
+    const pad = f.querySelector(".lb-padrao"); if(pad) pad.onclick = () => { tx.value = c.texto_padrao; previa(); };
+    f.onsubmit = async ev => { ev.preventDefault(); const bt = f.querySelector('[type="submit"]'); if(!bt || bt.disabled) return;
+      bt.disabled = true; bt.textContent = "Salvando…"; msg.textContent = "";
+      try { await post("/api/agendamento", {action: "lembrete_config", ativo: f.querySelector(".lb-ativo").checked, padrao_min: ant, texto: tx.value}); toast("Lembretes salvos", "ok"); }
+      catch(e){ msg.textContent = e.message || "Não foi possível salvar."; }
+      bt.disabled = false; bt.textContent = "Salvar lembretes"; };
+    lbLista(ab.querySelector(".lb-lista"), d); }
+  function lbLista(box, d){ const agora = Date.now();
+    const rs = (d.reunioes || []).filter(r => r.status === "agendada" && r.jid && new Date(r.inicio_iso).getTime() >= agora - 3e5).slice(0, 50);
+    if(!rs.length){ box.innerHTML = `<div class="fx-vazio">Nenhuma reunião futura com contato de WhatsApp. Marque uma na Agenda e ela aparece aqui.</div>`; return; }
+    const fmt = x => x.toLocaleString("pt-BR", {weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+    const estado = r => r.lembrete_enviado ? "✓ Lembrete enviado" : !r.lembrete_min ? "Sem lembrete" : !d.lembretes.ativo ? "Pausado: lembretes desligados" : "Sai " + fmt(new Date(new Date(r.inicio_iso).getTime() - r.lembrete_min * 60000));
+    box.innerHTML = rs.map(r => { const op = [[0, "Sem lembrete"], ...LB_ANT]; if(!op.some(o => o[0] === r.lembrete_min)) op.push([r.lembrete_min, r.lembrete_min + " min antes"]);
+      return `<div class="lb-item" data-id="${esc(r.id)}"><div><b>${esc(r.titulo)}</b><small>${esc(r.contato_nome || "Contato")} · ${esc(fmt(new Date(r.inicio_iso)))}</small><small class="lb-est">${esc(estado(r))}</small></div>
+        <select aria-label="Antecedência do lembrete de ${esc(r.titulo)}"${r.lembrete_enviado || r.pode_editar === false ? " disabled" : ""}>${op.map(([v, t]) => `<option value="${v}"${v === r.lembrete_min ? " selected" : ""}>${t}</option>`).join("")}</select></div>`; }).join("");
+    box.querySelectorAll(".lb-item").forEach(it => { const r = rs.find(x => x.id === it.dataset.id), sel = it.querySelector("select"), est = it.querySelector(".lb-est");
+      const gravar = async v => { sel.disabled = true; est.textContent = "Salvando…";
+        try { await post("/api/agendamento", {action: "lembrete_reuniao", id: r.id, lembrete_min: v}); r.lembrete_min = v; toast("Lembrete atualizado", "ok"); est.textContent = estado(r); }
+        catch(e){ sel.value = r.lembrete_min; est.textContent = e.message || "Não foi possível salvar."; }
+        sel.disabled = false; };
+      sel.onchange = () => { const v = +sel.value, falta = (new Date(r.inicio_iso).getTime() - Date.now()) / 60000;
+        if(v && d.lembretes.ativo && falta <= v){ // já está dentro da janela: salvar dispara a mensagem, então pede confirmação
+          est.innerHTML = `Essa antecedência já passou: o lembrete será enviado <b>agora</b>. <button type="button" class="pill">Enviar agora</button> <button type="button" class="pill">Cancelar</button>`;
+          const [sim, nao] = est.querySelectorAll("button"); sim.onclick = () => gravar(v); nao.onclick = () => { sel.value = r.lembrete_min; est.textContent = estado(r); }; sim.focus(); return; }
+        gravar(v); }; }); }
   async function pintarAvisos(){ const box = sec() && sec().querySelector(".fx-avisos"); if(!box) return;
     let r; try { r = await get("/api/automacoes/avisos?desde=0"); } catch(e){ box.innerHTML = `<div class="fx-vazio">Não foi possível carregar.</div>`; return; }
     const av = (r.avisos || []).slice(-10).reverse();
@@ -13648,7 +13720,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   function irConversa(jid){ fecharDlg2(); try { abrir(jid); } catch(e){ toast("Conversa não encontrada na lista", "erro"); } }
   const ENVIO0 = () => ({permitido: false, por_contato_horas: 24, por_hora: 5});
   // ---- espaço de trabalho: cabeçalho, abas e lista de fluxos ----
-  const ABAS = [["lista", "Fluxos", "list-checks"], ["visao", "Visão geral", "zap"], ["agenda", "Próximos disparos", "calendar"], ["hist", "Histórico", "history"], ["modelos", "Modelos", "sparkles"]];
+  const ABAS = [["lista", "Fluxos", "list-checks"], ["lembretes", "Lembretes de reunião", "bell"], ["visao", "Visão geral", "zap"], ["agenda", "Próximos disparos", "calendar"], ["hist", "Histórico", "history"], ["modelos", "Modelos", "sparkles"]];
   const GAT_ICO = {mensagem: "message-circle", novo_contato: "user-round", etiqueta: "tag", sem_resposta: "hourglass", horario: "clock", vencimento: "calendar",
     vencida: "triangle-alert", pagamento: "wallet", comprovante: "file-check", orcamento: "file-text", etapa_crm: "git-branch", webhook: "link"};
   const ACAO_ICO = {etiqueta_por: "tag", etiqueta_tirar: "tag", rascunho: "file-pen", enviar: "send", aviso: "bell", tarefa: "check", oportunidade: "briefcase",

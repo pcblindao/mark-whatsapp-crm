@@ -29,6 +29,26 @@ class TestAgendamento(unittest.TestCase):
         self.agenda._enviar_lembretes_pendentes(self.agora + timedelta(minutes=2))
         self.assertEqual(self.enviar.call_count, 2)
 
+    def test_lembretes_configuraveis_em_automacoes(self):
+        jid = "550000000000@s.whatsapp.net"
+        self.agenda.agir({"action": "lembrete_config", "ativo": False, "padrao_min": 60,
+                          "texto": "Oi {nome}: {titulo} às {hora}\nLink: {link}"})
+        reuniao = self.agenda.agir(dict(self.reuniao, jid=jid, contato_nome="Cliente Exemplo"))["reuniao"]
+        self.assertEqual(reuniao["lembrete_min"], 60)
+        self.agenda._enviar_lembretes_pendentes(self.agora)
+        self.enviar.assert_not_called()  # desligado
+        self.agenda.agir({"action": "lembrete_config", "ativo": True, "padrao_min": 60,
+                          "texto": "Oi {nome}: {titulo} às {hora}\nLink: {link}"})
+        self.agenda._enviar_lembretes_pendentes(self.agora)
+        self.assertEqual(self.enviar.call_args[0][0]["texto"], "Oi Cliente Exemplo: Teste às 09:10")
+        with self.assertRaises(ValueError):  # já enviado: não reprograma
+            self.agenda.agir({"action": "lembrete_reuniao", "id": reuniao["id"], "lembrete_min": 15})
+        with self.assertRaises(ValueError):
+            self.agenda.agir({"action": "lembrete_config", "ativo": True, "padrao_min": 7})
+        with self.assertRaises(ValueError):
+            self.agenda.agir({"action": "lembrete_config", "ativo": True, "padrao_min": 30},
+                             quem={"tipo": "pessoa", "pessoa": {"id": 2}})
+
     def test_reuniao_sem_contato_nao_promete_lembrete_no_whatsapp(self):
         reuniao = self.agenda.agir(self.reuniao)["reuniao"]
         self.assertEqual(reuniao["lembrete_min"], 0)

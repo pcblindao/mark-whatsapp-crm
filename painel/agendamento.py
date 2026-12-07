@@ -25,6 +25,9 @@ def lista_emails(valor, limite=10):
         if e and _EMAIL.fullmatch(e) and e.casefold() not in {x.casefold() for x in saida}:
             saida.append(e)
     return saida[:limite]
+LEMBRETE_ANTECEDENCIAS = (15, 30, 60, 1440)
+LEMBRETE_TEXTO = ("⏰ *Lembrete de reunião*: {titulo}\n🗓️ {data} às {hora} ({duracao} min)\n"
+                  "🔗 Link: {link}\n📝 {observacoes}")
 SCOPE_CALENDAR = "https://www.googleapis.com/auth/calendar.events"
 
 
@@ -76,6 +79,9 @@ class Agendamento:
                 )"""
             )
             c.execute("INSERT OR IGNORE INTO google_cfg (id) VALUES (1)")
+            c.execute("CREATE TABLE IF NOT EXISTS lembrete_cfg (id INTEGER PRIMARY KEY CHECK (id = 1), "
+                      "ativo INTEGER DEFAULT 1, padrao_min INTEGER DEFAULT 30, texto TEXT DEFAULT '')")
+            c.execute("INSERT OR IGNORE INTO lembrete_cfg (id) VALUES (1)")
             # [multiagenda] cada pessoa tem sua agenda; conta Google por dono de agenda
             cols = {r[1] for r in c.execute("PRAGMA table_info(reunioes)")}
             if "agenda" not in cols:
@@ -302,6 +308,7 @@ class Agendamento:
             "admin": admin,
             "agendas": agendas,
             "reunioes": rows,
+            "lembretes": self.lembrete_cfg(),
             "google": {  # estado da MINHA agenda
                 "connected": bool(minha.get("conectado")),
                 "has_credentials": bool(app.get("client_id") and app.get("client_secret")),
@@ -313,7 +320,30 @@ class Agendamento:
             out["compartilhamentos"] = self._compartilhamentos()
         return out
 
+    def lembrete_cfg(self):
+        with self._lock, self._db() as c:
+            r = dict(c.execute("SELECT ativo, padrao_min, texto FROM lembrete_cfg WHERE id=1").fetchone())
+        return {"ativo": bool(r["ativo"]), "padrao_min": r["padrao_min"], "texto": r["texto"] or "", "texto_padrao": LEMBRETE_TEXTO}
+
+    def _texto_lembrete(self, r, modelo):
+        dt = datetime.fromisoformat(r["inicio_iso"])
+        valores = {"titulo": r.get("titulo"), "nome": r.get("contato_nome"), "data": dt.strftime("%d/%m/%Y"),
+                   "hora": dt.strftime("%H:%M"), "duracao": r.get("duracao_min"), "link": r.get("link_reuniao"),
+                   "observacoes": r.get("observacoes")}
+        linhas = []
+        for linha in modelo.splitlines():
+            usadas = re.findall(r"\{(\w+)\}", linha)
+            # linha que depende de um dado vazio (ex.: sem link) não entra
+            if any(k in valores and not valores[k] for k in usadas):
+                continue
+            linhas.append(re.sub(r"\{(\w+)\}", lambda m: str(valores[m[1]]) if m[1] in valores else m[0], linha))
+        return "\n".join(linhas).strip()
+
     def _format_invite(self, r, is_reminder=False):
+        if is_reminder:
+            modelo = self.lembrete_cfg()["texto"]
+            if modelo:
+                return self._texto_lembrete(r, modelo)
         dt = datetime.fromisoformat(r["inicio_iso"])
         data_br = dt.strftime("%d/%m/%Y às %H:%M")
         prefixo = "⏰ *Lembrete de reunião*" if is_reminder else "📅 *Convite de reunião*"
@@ -378,7 +408,8 @@ class Agendamento:
                 "link_reuniao": link,
                 "observacoes": str(d.get("observacoes") or "").strip()[:2000],
                 "status": "agendada",
-                "lembrete_min": max(0, min(1440, int(d.get("lembrete_min") if d.get("lembrete_min") is not None else 30))) if jid else 0,
+                "lembrete_min": max(0, min(1440, int(d.get("lembrete_min") if d.get("lembrete_min") is not None
+                                                     else self.lembrete_cfg()["padrao_min"]))) if jid else 0,
                 "lembrete_enviado": 0,
                 "convite_enviado": 0,
                 "google_event_id": "",
@@ -401,6 +432,36 @@ class Agendamento:
                     r,
                 )
             return {"success": True, "reuniao": r}
+
+        if acao == "lembrete_config":
+            if not self.eh_admin(quem):
+                raise ValueError("Só o dono ou um gestor altera os lembretes.")
+            padrao = int(d.get("padrao_min") or 0)
+            if padrao not in LEMBRETE_ANTECEDENCIAS:
+                raise ValueError("Escolha uma antecedência da lista.")
+            texto = str(d.get("texto") or "").replace("\r\n", "\n").strip()
+            if len(texto) > 1000:
+                raise ValueError("A mensagem pode ter até 1000 caracteres.")
+            if texto == LEMBRETE_TEXTO:
+                texto = ""
+            with self._lock, self._db() as c:
+                c.execute("UPDATE lembrete_cfg SET ativo=?, padrao_min=?, texto=? WHERE id=1",
+                          (1 if d.get("ativo") else 0, padrao, texto))
+            return {"success": True, "lembretes": self.lembrete_cfg()}
+
+        if acao == "lembrete_reuniao":
+            rid = str(d.get("id") or "").strip()
+            r = self._reuniao_editavel(quem, rid)
+            minutos = int(d.get("lembrete_min") or 0)
+            if minutos and minutos not in LEMBRETE_ANTECEDENCIAS:
+                raise ValueError("Escolha uma antecedência da lista.")
+            if not r["jid"]:
+                raise ValueError("Esta reunião não tem contato de WhatsApp.")
+            if r["lembrete_enviado"]:
+                raise ValueError("O lembrete desta reunião já foi enviado.")
+            with self._lock, self._db() as c:
+                c.execute("UPDATE reunioes SET lembrete_min=? WHERE id=? AND lembrete_enviado=0", (minutos, rid))
+            return {"success": True}
 
         if acao == "atualizar":
             rid = str(d.get("id") or "").strip()
@@ -528,6 +589,8 @@ class Agendamento:
         self._fetch_connected_email(owner)
 
     def _enviar_lembretes_pendentes(self, agora):
+        if not self.lembrete_cfg()["ativo"]:
+            return
         with self._lock, self._db() as c:
             rows = [dict(r) for r in c.execute("SELECT * FROM reunioes WHERE status='agendada' AND lembrete_enviado=0 AND lembrete_min>0 AND jid<>''")]
         for r in rows:
