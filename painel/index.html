@@ -1426,6 +1426,33 @@ window.__waFetchAccount = function(accountId, url, init){
   XMLHttpRequest.prototype.send=function(){if(this.__waApi)this.setRequestHeader("X-WhatsApp-Account-ID",this.__waAccountId);return send.apply(this,arguments)};
 })();
 </script>
+<style id="troca-numero-css">#troca-numero{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:var(--painel);color:var(--texto);font-size:16px}#troca-numero i{width:38px;height:38px;border-radius:50%;border:4px solid var(--borda);border-top-color:var(--verde);animation:troca-gira .8s linear infinite}@keyframes troca-gira{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){#troca-numero i{animation:none}}</style>
+<script id="troca-numero-js">
+// [troca-numero] Carregamento visível da troca de número: entra antes do reload, volta logo no começo da página
+// nova e só sai quando as conversas do número escolhido chegaram (ou deram erro, ou passaram 15 s).
+window.__waTrocaTela = function(nome){
+  let el = document.getElementById("troca-numero");
+  if(!el){
+    el = document.createElement("div"); el.id = "troca-numero"; el.setAttribute("role", "status");
+    el.append(document.createElement("i"), document.createElement("span"));
+    document.body.appendChild(el);
+  }
+  el.lastChild.textContent = nome ? "Abrindo " + nome + "…" : "Trocando de número…";
+};
+(() => {
+  let troca = null;
+  try { troca = JSON.parse(sessionStorage.getItem("painel.trocando")); sessionStorage.removeItem("painel.trocando"); } catch(e){}
+  if(!troca || troca.id !== window.__WA_ACCOUNT_ID || Date.now() - troca.em > 60000) return;
+  window.__waTrocaTela(troca.nome);
+  const inicio = Date.now(), timer = setInterval(() => {
+    const status = document.getElementById("status");
+    const chegou = typeof st !== "undefined" && st.chatsTxt !== undefined;
+    const falhou = status && status.textContent.startsWith("Erro");
+    if(!chegou && !falhou && Date.now() - inicio < 15000) return;
+    clearInterval(timer); document.getElementById("troca-numero")?.remove();
+  }, 100);
+})();
+</script>
 <div id="aviso-ponte" role="status" aria-live="polite" hidden></div>
 <div id="app">
   <nav class="agenda-nav" aria-label="Seções do painel">
@@ -1655,9 +1682,10 @@ async function carregarSeletorContas(){
     if(ids.includes(saved)) window.__WA_ACCOUNT_ID=saved; else window.__WA_ACCOUNT_ID=d.conta_atual;
     const label=id=>(d.nomes&&d.nomes[id])||id;
     const statuses={};
+    let rotulos={}; try{rotulos=JSON.parse(lsGet("painel.rotulos_conta","{}"))||{}}catch(e){}
     s.replaceChildren();
     for(const id of ids){
-      const option=document.createElement("option"); option.value=id; option.textContent=label(id)+" - consultando número"; s.appendChild(option);
+      const option=document.createElement("option"); option.value=id; option.textContent=rotulos[id]||label(id)+" - consultando número"; s.appendChild(option);
     }
     s.value=window.__WA_ACCOUNT_ID; s.hidden=false;
     const refreshStatus=async id=>{
@@ -1667,13 +1695,15 @@ async function carregarSeletorContas(){
         const value=await r.json(); return value&&value.account_id===id?value:null;
       } catch(e){ return null; }
     };
-    for(const id of ids){
+    await Promise.all(ids.map(async id=>{
       const status=await refreshStatus(id); statuses[id]=status;
-      const option=[...s.options].find(x=>x.value===id); if(!option) continue;
+      const option=[...s.options].find(x=>x.value===id); if(!option) return;
       const connected=!!(status&&status.connected&&status.numero);
       option.textContent=connected?`${label(id)} - +${status.numero}`:`${label(id)} - ${status?"conectar via QR":"indisponível"}`;
+      if(connected) rotulos[id]=option.textContent; else delete rotulos[id];
       if(id===window.__WA_ACCOUNT_ID) atualizarIdentidadeConta(status);
-    }
+    }));
+    lsSet("painel.rotulos_conta",JSON.stringify(rotulos));
     const pending=ids.find(id=>id!==window.__WA_PRIMARY_ACCOUNT_ID&&statuses[id]&&!statuses[id].numero);
     if(add){ add.hidden=!pending; add.onclick=()=>pending&&window.__waSelectAccount&&window.__waSelectAccount(pending,{pair:true}); }
     s.value=window.__WA_ACCOUNT_ID;
@@ -1874,6 +1904,8 @@ function observarAvatares(){ observarFotosDaLista(obsAv); }
 
 function renderLista(){
   if(st.filtro === "pendentes") return renderPendentesLista();
+  // antes da 1a resposta do servidor a lista fica no esqueleto: "Nenhuma conversa" ali seria mentira
+  if(st.chatsTxt === undefined && !st.chats.length) return;
   const b = st.busca.toLowerCase();
   const arquivadas = st.filtro === "arquivadas";
   const vis0 = st.chats.filter(c => !!c.arquivado === arquivadas && (st.ocultos || !c.oculto)
@@ -5240,6 +5272,12 @@ window.__waSelectAccount=async function(accountId,options){
     sessionStorage.removeItem("filaModo");sessionStorage.removeItem("dp2.neg");
     if(opts.pair)sessionStorage.setItem("painel.parear_apos_troca",accountId);
   }catch(e){}
+  const opcao=[...($("#seletor-conta")?.options||[])].find(o=>o.value===accountId);
+  const nome=opcao?opcao.textContent.split(" - ")[0]:"";
+  try{sessionStorage.setItem("painel.trocando",JSON.stringify({id:accountId,nome,em:Date.now()}))}catch(e){}
+  window.__waTrocaTela(nome);
+  // espera o aviso aparecer na tela antes de recarregar
+  await new Promise(ok=>setTimeout(ok,60));
   window.location.reload();
   return true;
 };
