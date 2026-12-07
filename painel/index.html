@@ -13664,6 +13664,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     let d; try { d = await get("/api/agendamento"); } catch(e){ if(FX.view !== "lembretes" || !ab.isConnected) return;
       ab.innerHTML = `<div class="fx-vazio" role="alert">Não foi possível carregar os lembretes.<br><button type="button" class="pill">Tentar de novo</button></div>`; ab.querySelector("button").onclick = abaLembretes; return; }
     if(FX.view !== "lembretes" || !ab.isConnected) return;
+    if(!d.lembretes){ ab.innerHTML = `<div class="fx-vazio">Este número ainda não tem a configuração de lembretes. Use a Conta principal.</div>`; return; }
     const c = d.lembretes, adm = !!d.admin, dis = adm ? "" : " disabled"; let ant = c.padrao_min;
     ab.innerHTML = `<div class="lb">
       <form class="lb-cx" novalidate><h2>Mensagem do lembrete</h2>
