@@ -192,6 +192,10 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
 #vincular-crm[data-vinculado=true]{border-color:var(--marca);color:var(--marca);background:var(--hover);font-weight:650}
 @media(max-width:560px){.biblioteca-inicial #novos-mapas-acoes{justify-content:flex-start}
   .biblioteca-inicial .lista[data-vista=lista] .mapa-item{grid-template-columns:minmax(0,1fr)}}
+.orto p{margin:0 0 8px}.orto-lista{display:grid;gap:6px;max-height:min(46dvh,360px);overflow:auto}
+.orto-lista label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--borda);border-radius:8px;font-weight:400;cursor:pointer}
+.orto-lista input{width:16px;height:16px;flex:none;margin-top:2px;accent-color:var(--marca)}
+.orto-lista span{display:grid;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}.orto-lista del{color:var(--ajuda)}.orto-lista ins{text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
@@ -205,6 +209,7 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
     <div class="topo-acoes">
       <button class="edita" id="desfazer" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled>↶</button>
       <button class="edita" id="refazer" title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer" disabled>↷</button>
+      <button class="edita requer-mapa" id="corrigir-pt" title="Revisar a ortografia dos itens (os selecionados, se houver mais de um)" disabled>Corrigir português</button>
       <button class="mobile requer-mapa" id="abrir-inspetor" aria-controls="inspetor" aria-expanded="false" disabled>Detalhes</button>
       <button class="edita requer-mapa" id="salvar" disabled>Salvar</button>
       <button class="edita requer-mapa" id="vincular-crm" disabled>Vincular ao CRM</button>
@@ -681,6 +686,54 @@ function dialogo(titulo, conteudo, acao=null, rotulo='Confirmar') {
 }
 function pergunta(titulo, mensagem, acao, rotulo) {
   const p=document.createElement('p');p.textContent=mensagem;dialogo(titulo,p,acao,rotulo);
+}
+// Ortografia: a IA revisa os itens e nada muda sem o usuário aceitar; uma aplicação = um Ctrl+Z.
+let revisaoOrtografica=0;
+async function corrigirPortugues(){
+  if(!podeEditar())return;
+  finalizarTexto();fecharNotaQuadro();
+  const mapa=dados.id, vez=++revisaoOrtografica;
+  const alvo=dados.mapa.nos.filter(n=>n.forma!=='imagem'&&(n.titulo||'').trim()&&(selecionados.size<2||selecionados.has(n.id)))
+    .map(n=>({id:n.id,antes:n.titulo}));
+  const caixa=document.createElement('div');caixa.className='orto';
+  const estado=document.createElement('p');estado.setAttribute('role','status');caixa.append(estado);
+  if(!alvo.length){estado.textContent='Não há texto para revisar.';return dialogo('Corrigir português',caixa);}
+  estado.textContent=`Revisando ${alvo.length} ${alvo.length===1?'item':'itens'}…`;
+  dialogo('Corrigir português',caixa);
+  const atual=()=>vez===revisaoOrtografica&&dados.id===mapa&&$('janela').open&&caixa.isConnected;
+  try{
+    const lotes=[[]];let soma=0;
+    for(const item of alvo){
+      if(lotes.at(-1).length>=100||soma+item.antes.length>7500){lotes.push([]);soma=0;}
+      lotes.at(-1).push(item);soma+=item.antes.length;
+    }
+    for(const lote of lotes){
+      const r=await fetch('/api/ia/corrigir',{method:'POST',headers:{'X-Painel':'1','Content-Type':'application/json'},body:JSON.stringify({textos:lote.map(i=>i.antes)})});
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok||!d.success||!Array.isArray(d.textos))throw Error(r.status===403?'Seu acesso não permite usar a IA.':d.erro||'A IA não respondeu.');
+      lote.forEach((item,i)=>item.depois=d.textos[i]);
+      if(!atual())return;
+    }
+  }catch(e){
+    if(!atual())return;
+    estado.textContent='Não deu para revisar: '+e.message;caixa.append(botao('Tentar de novo',()=>corrigirPortugues()));return;
+  }
+  const mudancas=alvo.filter(i=>i.depois&&i.depois!==i.antes);
+  if(!mudancas.length){estado.textContent='Nenhum erro encontrado.';return;}
+  estado.textContent=`${mudancas.length} ${mudancas.length===1?'correção sugerida':'correções sugeridas'}. Desmarque o que não quiser.`;
+  const lista=document.createElement('div');lista.className='orto-lista';
+  for(const m of mudancas){
+    const linha=document.createElement('label'),marca=document.createElement('input'),txt=document.createElement('span');
+    const antes=document.createElement('del'),depois=document.createElement('ins');
+    marca.type='checkbox';marca.checked=true;m.marca=marca;antes.textContent=m.antes;depois.textContent=m.depois;
+    txt.append(antes,depois);linha.append(marca,txt);lista.append(linha);
+  }
+  caixa.append(lista);
+  dialogo('Corrigir português',caixa,()=>{
+    const aceitas=mudancas.filter(m=>m.marca.checked);
+    if(!aceitas.length)throw Error('Marque ao menos uma correção.');
+    mudar(()=>{for(const m of aceitas){const n=no(m.id);if(n&&n.titulo===m.antes)n.titulo=m.depois;}});
+  },'Aplicar correções');
 }
 async function api(q='', corpo) {
   const headers={'X-WhatsApp-Account-ID':painelConta()};
@@ -1516,6 +1569,7 @@ function editarTexto(n){
   bloco.dataset.editando='';bloco.tabIndex=-1;
   for(const attr of ['role','aria-pressed','aria-label'])bloco.removeAttribute(attr);
   campoTexto.textContent=n.titulo;campoTexto.contentEditable='plaintext-only';
+  campoTexto.spellcheck=true;campoTexto.lang='pt-BR';
   campoTexto.setAttribute('role','textbox');campoTexto.setAttribute('aria-label','Texto do item');campoTexto.setAttribute('aria-multiline','true');
   campoTexto.addEventListener('blur',()=>finalizarTexto(),{once:true});
   campoTexto.oninput=()=>{desenharLinhas();desenharMini();};
@@ -2333,6 +2387,7 @@ window.addEventListener('beforeunload',e=>{
 window.addEventListener('resize',()=>{if(dados.mapa)desenharLinhas();});
 
 $('janela-cancelar').onclick=()=>$('janela').close();
+$('corrigir-pt').onclick=corrigirPortugues;
 $('janela-form').onsubmit=async e=>{
   e.preventDefault();if(!janelaAcao||$('janela-ok').disabled)return;
   $('janela-ok').disabled=true;$('janela-erro').hidden=true;
