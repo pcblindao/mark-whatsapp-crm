@@ -15093,17 +15093,19 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 #conv.c-ap > .cab #bt-lida:not([hidden]){padding:6px 10px;flex:0 0 auto}
 #conv.c-micro > .cab #bt-mudo{display:none}
 #conv.c-micro #compositor #bt-fig{display:none}
-/* [menu-auto] menu lateral escondido: sobra uma faixa na borda; passar o mouse (ou focar pelo teclado) mostra por cima */
+/* [menu-auto] menu lateral escondido: sobra uma faixa na borda; passar o mouse (ou focar pelo teclado) mostra o menu
+   e a tela se ajusta ao lado dele, sem nada ficar coberto. --nav-w anima tudo junto (colunas, menu e janelas). */
+@property --nav-w{syntax:"<length>";inherits:true;initial-value:96px}
 @media (min-width:701px) and (hover:hover){
-:root.menu-auto{--nav-w:10px}
-:root.menu-auto .agenda-nav{position:relative;z-index:70;box-sizing:border-box;width:96px;margin-right:-86px;background:var(--painel);transform:translateX(-86px);transition:transform .18s ease .35s,box-shadow .18s ease .35s}
+:root.menu-auto{--nav-w:10px;transition:--nav-w .18s ease .35s}
+:root.menu-auto:has(.agenda-nav:hover),:root.menu-auto:has(.agenda-nav :focus-visible){--nav-w:96px;transition-delay:0s}
+:root.menu-auto .agenda-nav{position:relative;z-index:70;box-sizing:border-box;width:96px;margin-right:calc(var(--nav-w) - 96px);background:var(--painel);transform:translateX(calc(var(--nav-w) - 96px))}
 :root.menu-auto .agenda-nav > *{opacity:0;transition:opacity .15s ease .35s}
 :root.menu-auto .agenda-nav::before{content:"";position:fixed;right:3px;top:50%;width:4px;height:56px;margin-top:-28px;border-radius:4px;background:var(--sub);opacity:.45;transition:opacity .15s ease .35s}
-:root.menu-auto .agenda-nav:is(:hover,:has(:focus-visible)){transform:none;box-shadow:4px 0 18px rgba(0,0,0,.18);transition-delay:0s}
 :root.menu-auto .agenda-nav:is(:hover,:has(:focus-visible)) > *{opacity:1;transition-delay:0s}
 :root.menu-auto .agenda-nav:is(:hover,:has(:focus-visible))::before{opacity:0;transition-delay:0s}
 }
-@media (prefers-reduced-motion:reduce){:root.menu-auto .agenda-nav,:root.menu-auto .agenda-nav *{transition-duration:0s}}
+@media (prefers-reduced-motion:reduce){:root.menu-auto,:root.menu-auto .agenda-nav *{transition-duration:0s}}
 </style>
 <script id="canais">
 /* [canais 03/12] Configurações > Canais. Servidor: /api/canais (só quem administra Configurações). Os canais ficam numa lista (CANAIS_UI):
