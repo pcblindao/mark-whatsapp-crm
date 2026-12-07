@@ -762,7 +762,7 @@ function ortoAoDigitar(campoTexto){
   },600);
 }
 async function ortoPedir(textos){
-  const r=await fetch('/api/ia/corrigir',{method:'POST',headers:{'X-Painel':'1','Content-Type':'application/json'},body:JSON.stringify({textos})});
+  const r=await fetch('/api/ia/corrigir',{method:'POST',headers:{'X-WhatsApp-Account-ID':painelConta(),'X-Painel':'1','Content-Type':'application/json'},body:JSON.stringify({textos})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok||!d.success||!Array.isArray(d.textos))throw Error(r.status===403?'Seu acesso não permite usar a IA.':d.erro||'A IA não respondeu.');
   return d.textos;
