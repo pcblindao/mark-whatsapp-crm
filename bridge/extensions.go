@@ -541,12 +541,8 @@ func registerExtensions(client *whatsmeow.Client, store *MessageStore) {
 			fail(w, 400, "chat_jid, message_id and message are required")
 			return
 		}
-		// Edits were reported as not reaching the recipient (2026-11-19). Until verified, refuse instead of
-		// pretending: only explicit tests in the own chat / "Arquivos" group go through.
-		if !(req.Test && editTestChat(isOwnJID(client, chat), chat)) {
-			fail(w, 409, "edit is disabled until it is verified to reach the recipient; send a correction or revoke+resend instead")
-			return
-		}
+		// Edit enabled for every chat on 2026-12-01 (verified in the own chat from the phone).
+		// Delivery receipts of each edit are still logged by diag.go.
 		s, err := loadStored(store, req.ChatJID, req.MessageID)
 		if err != nil {
 			fail(w, 404, err.Error())

@@ -14,7 +14,6 @@ import (
 
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
-	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -73,11 +72,6 @@ func handleDeleteForMe(store *MessageStore, v *events.DeleteForMe) {
 			touchChat(store, chat)
 		}
 	}
-}
-
-// editTestChat: while edits are not verified, they are only allowed in the operator's own chat and the "Arquivos" group.
-func editTestChat(own bool, j types.JID) bool {
-	return own
 }
 
 // withMessageSecret adds a random messageSecret (official clients always send one; whatsmeow stores it on send).

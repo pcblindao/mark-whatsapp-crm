@@ -259,19 +259,28 @@ type SendMessageRequest struct {
 	Message   string `json:"message"`
 	MediaPath string `json:"media_path,omitempty"`
 
-	AsDocument bool          `json:"as_document,omitempty"`
-	Filename   string        `json:"filename,omitempty"`  // name shown to the recipient for documents
-	Seconds    uint32        `json:"seconds,omitempty"`   // audio/video duration
-	Waveform   []byte        `json:"waveform,omitempty"`  // voice note waveform (64 values 0-100, base64 in JSON)
-	PTT        *bool         `json:"ptt,omitempty"`       // force voice note on/off (default: .ogg/.opus = voice note)
-	Thumbnail  []byte        `json:"thumbnail,omitempty"` // small JPEG preview (base64 in JSON)
-	Width      uint32        `json:"width,omitempty"`
-	Height     uint32        `json:"height,omitempty"`
-	ReplyTo    string        `json:"reply_to,omitempty"` // id of a message in the same chat to quote
-	Mentions   []string      `json:"mentions,omitempty"` // JIDs mentioned with @ in the text
-	Forwarded  bool          `json:"forwarded,omitempty"`
-	Location   *SendLocation `json:"location,omitempty"`
-	Contact    *SendContact  `json:"contact,omitempty"`
+	AsDocument  bool             `json:"as_document,omitempty"`
+	Filename    string           `json:"filename,omitempty"`  // name shown to the recipient for documents
+	Seconds     uint32           `json:"seconds,omitempty"`   // audio/video duration
+	Waveform    []byte           `json:"waveform,omitempty"`  // voice note waveform (64 values 0-100, base64 in JSON)
+	PTT         *bool            `json:"ptt,omitempty"`       // force voice note on/off (default: .ogg/.opus = voice note)
+	Thumbnail   []byte           `json:"thumbnail,omitempty"` // small JPEG preview (base64 in JSON)
+	Width       uint32           `json:"width,omitempty"`
+	Height      uint32           `json:"height,omitempty"`
+	ReplyTo     string           `json:"reply_to,omitempty"` // id of a message in the same chat to quote
+	Mentions    []string         `json:"mentions,omitempty"` // JIDs mentioned with @ in the text
+	Forwarded   bool             `json:"forwarded,omitempty"`
+	Location    *SendLocation    `json:"location,omitempty"`
+	Contact     *SendContact     `json:"contact,omitempty"`
+	LinkPreview *SendLinkPreview `json:"link_preview,omitempty"` // preview card of the first link in a text message
+}
+
+// SendLinkPreview is the title/description/thumbnail the sender attaches to a link (WhatsApp does not fetch it on the receiving side).
+type SendLinkPreview struct {
+	URL         string `json:"url"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Thumbnail   []byte `json:"thumbnail,omitempty"` // small JPEG (base64 in JSON)
 }
 
 // Function to send a WhatsApp message (kept for compatibility)
@@ -538,7 +547,16 @@ func sendWhatsAppMessageEx(client *whatsmeow.Client, req SendMessageRequest) Sen
 	case req.Contact != nil:
 		msg.ContactMessage = &waProto.ContactMessage{DisplayName: proto.String(req.Contact.Name), Vcard: proto.String(req.Contact.VCard)}
 	default:
-		msg.Conversation = proto.String(message)
+		if lp := req.LinkPreview; lp != nil && lp.URL != "" && strings.Contains(message, lp.URL) {
+			ext := &waProto.ExtendedTextMessage{Text: proto.String(message), MatchedText: proto.String(lp.URL),
+				Title: proto.String(lp.Title), Description: proto.String(lp.Description)}
+			if len(lp.Thumbnail) > 0 {
+				ext.JPEGThumbnail = lp.Thumbnail
+			}
+			msg.ExtendedTextMessage = ext
+		} else {
+			msg.Conversation = proto.String(message)
+		}
 	}
 
 	// Reply / mentions / forwarded flag
