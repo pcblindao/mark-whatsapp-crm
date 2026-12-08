@@ -3689,7 +3689,7 @@ setInterval(() => { if(document.visibilityState === "visible") carregarAgendadas
 const fmtQuando = q => { const d = new Date(q); return isNaN(d) ? q : (hoje(d) ? "hoje" : rotuloDia(d).toLowerCase()) + " às " + hm(d); };
 function barraAgendadas(){ const b = $("#agendadas-bar"), minhas = agendadas.filter(a => a.jid === st.jid);
   if(!st.jid || !minhas.length){ b.hidden = true; return; } const erro = minhas.filter(a => a.status === "erro").length;
-  b.hidden = false; b.innerHTML = `🕒 ${minhas.length - erro ? (minhas.length - erro) + " agendada" + (minhas.length - erro > 1 ? "s" : "") + " · próxima " + esc(fmtQuando(minhas.filter(a => a.status === "agendada").map(a => a.quando).sort()[0] || "")) : ""}${erro ? ` <span style="color:var(--erro)">· ${erro} com erro</span>` : ""} <u>ver</u>`; }
+  b.hidden = false; b.innerHTML = `🕒 ${minhas.length - erro ? (minhas.length - erro) + " agendada" + (minhas.length - erro > 1 ? "s" : "") + " · próxima " + esc(fmtQuando(minhas.filter(a => a.status === "agendada").map(a => a.quando).sort()[0] || "")) : ""}${erro ? ` <span style="color:var(--erro)">· ${erro} não enviada${erro > 1 ? "s" : ""}</span>` : ""} <u>ver</u>`; }
 $("#agendadas-bar").onclick = () => verAgendadas();
 $("#bt-agendadas").innerHTML = luc("clock", 16) + "<span>Agendar mensagem</span>";
 $("#bt-agendadas").onclick = agendarMensagem;
@@ -3701,7 +3701,7 @@ function agendarMensagem(){ const jid = st.jid; if(!jid){ toast("Abra a conversa
   const d = new Date(Date.now() + 3600e3); d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0);
   const pad = n => String(n).padStart(2, "0"), padrao = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   const doTexto = $("#texto").value.trim();
-  abrirDlg2("Agendar mensagem", `<p style="color:var(--sub);margin:0 0 6px">Para <b>${esc((chatInfo(jid) || {}).nome || ($("#titulo") && st.jid === jid ? $("#titulo").textContent : "") || ("+" + jid.split("@")[0]))}</b>. O painel envia sozinho na hora (o computador precisa estar ligado).</p>
+  abrirDlg2("Agendar mensagem", `<p style="color:var(--sub);margin:0 0 6px">Para <b>${esc((chatInfo(jid) || {}).nome || ($("#titulo") && st.jid === jid ? $("#titulo").textContent : "") || ("+" + jid.split("@")[0]))}</b>. O painel envia sozinho na hora. Se a pessoa escrever antes, a IA lê a conversa e cancela quando a mensagem não fizer mais sentido.</p>
     <textarea id="ag-texto" placeholder="Mensagem"></textarea><input type="datetime-local" id="ag-quando" style="width:100%;padding:8px 10px;border:1px solid var(--borda);border-radius:8px;font:inherit;background:var(--sel);color:var(--texto);margin-bottom:8px">
     <select id="ag-repetir"><option value="">Enviar uma vez</option><option value="dia">Repetir todo dia</option><option value="semana">Repetir toda semana</option><option value="mes">Repetir todo mês (mesmo dia)</option></select>`, "Agendar", async () => {
       const texto = textoAgendado($("#ag-texto").value.trim()) /* [ficha] */, quando = $("#ag-quando").value, repetir = $("#ag-repetir").value;
