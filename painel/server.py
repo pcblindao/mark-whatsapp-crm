@@ -1253,6 +1253,27 @@ def nome(jid, nomes, lid2pn):
     return nomes.get(u) or (("+" + lid2pn[u]) if u in lid2pn else ("+" + u if u.isdigit() else u))
 
 
+# ---------- marcações: o WhatsApp grava "@número" (ou "@lid") no texto; o painel mostra o nome ----------
+_RE_MENCAO = re.compile(r"(?<![\w@])@(\d{8,20})(?!\d)")
+
+
+def nomes_mencionados(texto, nomes, lid2pn, listados=()):
+    """{número: nome} das marcações do texto. Número que não dá para identificar fica de fora (aparece como veio)."""
+    achados = set(_RE_MENCAO.findall(texto or "")) | set(listados)
+    if not achados:
+        return {}
+    eu = meus_ids()
+    return {u: "Você" if u in eu else nome(u, nomes, lid2pn)
+            for u in achados if u in eu or u in nomes or u in lid2pn or u in listados}
+
+
+def com_nomes(texto, nomes, lid2pn):
+    mapa = nomes_mencionados(texto, nomes, lid2pn)
+    if not mapa:
+        return texto or ""
+    return _RE_MENCAO.sub(lambda m: "@" + mapa[m.group(1)] if m.group(1) in mapa else m.group(0), texto)
+
+
 def nome_chat(jid, nome_db, nomes, lid2pn):
     if jid.endswith("@g.us"):
         return nome_db or jid
@@ -1638,7 +1659,7 @@ def api_buscar(q, limite=60, ocultos=False):
             continue
         vistos.add((mid, cj))
         out.append({"id": mid, "jid": canon, "chat_real": cj, "nome": titulo, "audio": aud,
-                    "quem": "Você" if me else nome(snd, nomes, lid2pn), "texto": (content or "")[:300], "hora": str(ts or "")})
+                    "quem": "Você" if me else nome(snd, nomes, lid2pn), "texto": com_nomes(content, nomes, lid2pn)[:300], "hora": str(ts or "")})
         if len(out) >= limite:
             break
     return out
@@ -3803,7 +3824,7 @@ def _api_chats():
         prev, ts = "", lmt
         if u:
             content, mt, me, sender, ts = u
-            prev = content or ""
+            prev = com_nomes(content, nomes, lid2pn)
             if mt == "call":
                 pass  # [chamadas] o texto já vem pronto da ponte ("Chamada de voz perdida")
             elif mt:
@@ -4047,11 +4068,16 @@ def _api_mensagens(jid, limite, incluir="", antes=""):
                 eu_q = bool(qsnd) and qsnd.split("@")[0].split(":")[0] in meus_ids()
                 m["citacao"] = {"id": qid, "texto": qtxt or "", "eu": eu_q,
                                 "quem": "Você" if eu_q else (nome(qsnd, nomes, lid2pn) if qsnd else "")}
-            if mencoes:
-                try:
-                    m["mencoes"] = {j.split("@")[0]: nome(j, nomes, lid2pn) for j in json.loads(mencoes)}
-                except (ValueError, TypeError, AttributeError):
-                    pass
+                marcados = nomes_mencionados(qtxt, nomes, lid2pn)
+                if marcados:
+                    m["citacao"]["mencoes"] = marcados
+            try:
+                listados = [j.split("@")[0] for j in json.loads(mencoes)] if mencoes else []
+            except (ValueError, TypeError, AttributeError):
+                listados = []
+            marcados = nomes_mencionados(content, nomes, lid2pn, listados)  # vale também sem a lista (histórico antigo)
+            if marcados:
+                m["mencoes"] = marcados
             if fwd:
                 m["encaminhada"] = True
             if edt:
@@ -4092,7 +4118,7 @@ _eu = {"ids": set(), "t": 0}
 
 def meus_ids():
     """Número e LID da própria conta (para saber quais citações/reações são minhas)."""
-    if not _eu["ids"] or time.time() - _eu["t"] > 600:
+    if time.time() - _eu["t"] > (600 if _eu["ids"] else 15):  # ponte fora: não repete a consulta a cada mensagem
         try:
             with urllib.request.urlopen(PONTE + "/api/me", timeout=3) as r:
                 d = json.load(r)

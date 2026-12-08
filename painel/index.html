@@ -2140,7 +2140,7 @@ async function transcreverAudio(m){
 }
 // responder
 let resposta = null;
-function responderA(m){ if(m && m.midia === "call") return; resposta = {id: m.id, quem: m.eu ? "Você" : (m.remetente || $("#titulo").textContent), texto: resumoMsg(m), jid: st.jid};
+function responderA(m){ if(m && m.midia === "call") return; resposta = {id: m.id, quem: m.eu ? "Você" : (m.remetente || $("#titulo").textContent), texto: resumoMsg({...m, texto: nomearMencoes(m.texto, m.mencoes)}), jid: st.jid};
   $("#resp-quem").textContent = resposta.quem; $("#resp-txt").textContent = resposta.texto; $("#resp").classList.add("on"); $("#texto").focus(); }
 function cancelarResposta(){ resposta = null; $("#resp").classList.remove("on"); }
 $("#resp-x").onclick = cancelarResposta;
@@ -2474,9 +2474,12 @@ function formatarWA(t){ // *negrito* _itálico_ ~riscado~ ```mono``` `código` (
     .replace(new RegExp(B + "_(?!\\s)([^_\\n]+?)(?<!\\s)_" + F, "g"), "$1<i>$2</i>")
     .replace(new RegExp(B + "~(?!\\s)([^~\\n]+?)(?<!\\s)~" + F, "g"), "$1<s>$2</s>")
     .replace(/`([^`\n]+)`/g, "<code>$1</code>"); }
+function realcarMencoes(t, mencoes){ // t já escapado: troca "@número" pelo nome, em destaque
+  for(const [num, nm] of Object.entries(mencoes || {})) t = t.split("@" + esc(num)).join(`<span class="mencao">@${esc(nm)}</span>`);
+  return t; }
+function nomearMencoes(t, mencoes){ for(const [num, nm] of Object.entries(mencoes || {})) t = (t || "").split("@" + num).join("@" + nm); return t; }
 function htmlTexto(m){ // escapa, destaca @menções e links e aplica a formatação do WhatsApp
-  let t = esc(m.texto);
-  if(m.mencoes) for(const [num, nm] of Object.entries(m.mencoes)) t = t.split("@" + esc(num)).join(`<span class="mencao">@${esc(nm)}</span>`);
+  let t = realcarMencoes(esc(m.texto), m.mencoes);
   const links = []; t = t.replace(/(https?:\/\/[^\s<]+)/g, u => { let fim = ""; for(let p; (p = u.match(/(?:&quot;|&#39;|&gt;|[.,!?;:)])$/)); ){ if(p[0] === ")" && (u.match(/\(/g) || []).length >= (u.match(/\)/g) || []).length) break; fim = p[0] + fim; u = u.slice(0, -p[0].length); } return "\u0001" + (links.push(u) - 1) + "\u0001" + fim; });
   t = formatarWA(t);
   return t.replace(/\u0001(\d+)\u0001/g, (_, i) => `<a href="${links[i]}" target="_blank" rel="noopener noreferrer">${links[i]}</a>`);
@@ -2675,7 +2678,7 @@ function htmlMsg(m, grupo, ant){ if(m.midia === "call") return htmlChamada(m, gr
   if(m.encaminhada) corpo += `<div class="fwd">↪ Encaminhada</div>`;
   if(m.extra && m.extra.unica) corpo += `<div class="selo-midia" title="O remetente enviou como visualização única">👁 Visualização única</div>`;
   else if(m.extra && m.extra.temporaria) corpo += `<div class="selo-midia" title="Mensagem temporária (some depois de um tempo no WhatsApp)">⏱ Temporária</div>`;
-  if(m.citacao) corpo += `<div class="cit" data-ir="${esc(m.citacao.id)}"><b>${esc(m.citacao.quem || "")}</b><div>${esc(m.citacao.texto || "Mensagem")}</div></div>`;
+  if(m.citacao) corpo += `<div class="cit" data-ir="${esc(m.citacao.id)}"><b>${esc(m.citacao.quem || "")}</b><div>${realcarMencoes(esc(m.citacao.texto || "Mensagem"), m.citacao.mencoes)}</div></div>`;
   let fim = "texto"; // onde fica a hora: junto do texto, sobre a mídia ou numa linha própria
   if(m.apagada){ corpo += `<span class="apagada">🚫 ${m.eu ? "Você apagou esta mensagem" : "Esta mensagem foi apagada"}</span>`; }
   else if(fig){ corpo += `<div class="ph fig" data-tipo="image" data-src="${src}">🏷️ Figurinha</div>`; fim = "midia"; }
