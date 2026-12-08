@@ -3415,6 +3415,8 @@ def agendar(dados):
         raise ErroEnvio("repetição inválida")
     item = {"id": secrets.token_hex(6), "jid": jid, "texto": texto[:4000], "quando": quando, "criado": time.strftime("%Y-%m-%dT%H:%M"),
             "status": "agendada", "repetir": repetir}
+    if dados.get("se_responder") == "nao_enviar":  # follow-up: se o contato escrever antes da hora, não sai
+        item["se_responder"] = "nao_enviar"
     with _estado_lock:
         e = estado_ler()
         e.setdefault("agendadas", []).append(item)
@@ -3705,6 +3707,18 @@ def autonomia_salvar(dados):
     raise ErroEnvio("ação inválida")
 
 
+def contato_escreveu_desde(jid, desde):
+    """Há mensagem recebida do contato (texto, mídia ou ligação) desde "AAAA-MM-DDTHH:MM"? Erro de leitura sobe: não envia."""
+    jids = jids_da_conversa(jid)
+    db = ro(MSG_DB)
+    try:
+        marc = ",".join("?" * len(jids))
+        return bool(db.execute(f"select 1 from messages where chat_jid in ({marc}) and is_from_me = 0 and timestamp >= ? limit 1",
+                               (*jids, desde.replace("T", " "))).fetchone())
+    finally:
+        db.close()
+
+
 def _agendador():
     """Envia as mensagens agendadas na hora certa (verifica a cada 20 s). Cada envio é marcado "enviando" ANTES de sair:
     se o painel cair no meio, a mensagem NÃO é reenviada sozinha (vira erro pedindo conferência)."""
@@ -3736,6 +3750,8 @@ def _agendador():
                 atraso = (_dt.now() - _dt.strptime(it["quando"], "%Y-%m-%dT%H:%M")).total_seconds() / 60
                 if atraso > 120:
                     raise ErroEnvio(f"não enviada: o painel estava desligado no horário ({int(atraso // 60)} h de atraso). Envie ou reagende")
+                if it.get("se_responder") == "nao_enviar" and contato_escreveu_desde(it["jid"], it["criado"]):
+                    raise ErroEnvio("não enviada: o contato escreveu antes do horário. Veja a conversa")
                 if not jid_conhecido(it["jid"]) and it["jid"].endswith("@s.whatsapp.net"):  # [agendar-numero-novo] 1ª mensagem: confere na ponte e libera
                     try:
                         _cad_consultar(it["jid"].split("@")[0])
