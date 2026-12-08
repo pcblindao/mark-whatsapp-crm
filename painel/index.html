@@ -10028,11 +10028,13 @@ function avisarCRM(conta){
     ["previsao","Previsão de fechamento","date"],["responsavel","Responsável pela oportunidade","text",120]];
   const nomesCampos = (d, entidade) => (d.config.campos || []).filter(f => f.entidade === entidade && f.ativo);
   const opcao = (id, nome, selecionado) => `<option value="${esc(id)}"${selecionado ? " selected" : ""}>${esc(nome)}</option>`;
+  let usuariosCrm = [];
   function campoPadrao(prefixo, [nome, rotulo, tipo, limite], v){
     const id = prefixo + nome, obrigatorio = nome === "nome" || nome === "titulo";
     const detalhes = (limite ? ` maxlength="${limite}"` : "") + (obrigatorio ? " required" : "") +
-      (tipo === "number" ? ' min="0" max="1000000000" step="0.01"' : "") +
-      (nome === "responsavel" ? ' list="crm-op-equipe"' : "");
+      (tipo === "number" ? ' min="0" max="1000000000" step="0.01"' : "");
+    if(nome === "responsavel"){ const us = usuariosCrm.includes(v) || !v ? usuariosCrm : [...usuariosCrm, v];
+      return `<label for="${id}">${rotulo}<select id="${id}" name="${id}"><option value="">Sem responsável</option>${us.map(u => `<option value="${esc(u)}"${u === v ? " selected" : ""}>${esc(u)}</option>`).join("")}</select></label>`; }
     return `<label for="${id}">${rotulo}${obrigatorio ? " *" : ""}<input id="${id}" name="${id}" type="${tipo}" value="${esc(v ?? "")}"${detalhes}></label>`;
   }
   function camposCustomizados(campos, prefixo, valores = {}){
@@ -10057,6 +10059,7 @@ function avisarCRM(conta){
     return registro;
   }
   function abrirOportunidade(d, jid, chat){
+    usuariosCrm = d.usuarios || [];
     const c = d.cliente, local = d.contato || {};
     const cliente = {nome:c?.nome || local.nome || chat.nome || jid, telefone:c?.telefone || local.telefone || chat.tel || "",
       email:c?.email || local.email || "", empresa:c?.empresa || local.empresa || "",
@@ -10136,7 +10139,7 @@ function avisarCRM(conta){
       const c = d.cliente, corpo = $("#dlg2-corpo");
       const url = "/crm?jid=" + encodeURIComponent(c?.jid || jid) + "&nome=" + encodeURIComponent(chat.nome || "");
       if(!Object.hasOwn(d,"cliente")){ location.assign(url); return; }
-      const acao = '<button type="button" class="pill" id="crm-btn-criar-op">Criar oportunidade</button>';
+      const acao = '<p>As oportunidades são criadas pelas automações.</p>';
       if(!c) corpo.innerHTML = '<p>Esta conversa ainda não tem oportunidade vinculada.</p>' + acao;
       else {
         const ops = d.oportunidades.map(o => {
@@ -10156,7 +10159,7 @@ function avisarCRM(conta){
           finally{ button.disabled = false; }
         };
       }
-      $("#crm-btn-criar-op").onclick = () => abrirOportunidade(d,jid,chat);
+      const criarOp = $("#crm-btn-criar-op"); if(criarOp) criarOp.onclick = () => abrirOportunidade(d,jid,chat);
     } catch(e){ if(mostrar()) $("#dlg2-corpo").textContent = "Não foi possível carregar a ficha: " + e.message; }
   });
   const original=abrir;
@@ -13574,7 +13577,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
         ficha_status: {status: ["Ativo", "Inadimplente"]}, valor: {fonte: "evento", op: "maior_igual", valor: 0},
         crm: {campo: "cliente", op: "preenchido", valor: ""}, texto: {modo: "tem", palavras: []}},
     a: {etiqueta_por: {etiqueta: "Lead"}, etiqueta_tirar: {etiqueta: ""}, rascunho: {para: "cliente", texto: "Oi {nome}, tudo bem? "}, aviso: {texto: "{nome_completo}: {mensagem}"},
-        tarefa: {titulo: "Retornar {nome_completo}", prazo_dias: 1, prioridade: "Normal"}, oportunidade: {titulo: "{nome_completo}", funil: "", etapa: "", valor: 0},
+        tarefa: {titulo: "Retornar {nome_completo}", prazo_dias: 1, prioridade: "Normal"}, oportunidade: {titulo: "{nome_completo}", funil: "", etapa: "", valor: 0, responsavel: ""},
         etapa_crm: {etapa: "", funil: ""}, comprovante_lista: {}, webhook: {url: "https://"}, enviar: {para: "cliente", texto: ""},
         retorno_orcamento: {horas: [24], textos: ["Olá! Conseguiu avaliar o orçamento que enviei? Se tiver alguma dúvida, posso ajudar por aqui."]}}};
   function formGat(g){ const t = g.tipo;
@@ -13618,7 +13621,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     if(t === "rascunho") return formPara(a) + campo("Texto do rascunho", C.area("texto", a.texto, "", 4000, 5), VARS + ". Vai para a fila de rascunhos da conversa de quem recebe: só sai quando você clicar em Enviar.", 1);
     if(t === "aviso") return campo("Texto do aviso", C.txt("texto", a.texto, "", 300), "Aparece como aviso no painel e na lista dos fluxos. " + VARS, 1);
     if(t === "tarefa") return campo("Título", C.txt("titulo", a.titulo, "", 200), "", 1) + campo("Prazo (dias)", C.num("prazo_dias", a.prazo_dias, 0, 60), "0 = hoje") + campo("Prioridade", C.sel("prioridade", a.prioridade, [["Baixa", "Baixa"], ["Normal", "Normal"], ["Alta", "Alta"]])) + `<p class="fx-nota">Se o contato não estiver no CRM, ele é cadastrado.</p>`;
-    if(t === "oportunidade") return campo("Título", C.txt("titulo", a.titulo, "", 200), "", 1) + (variosFunis() ? campo("Funil", C.funil("funil", a.funil, "Funil padrão")) : "") + campo("Etapa", C.etapa("etapa", a.etapa, "Primeira coluna aberta", a.funil)) + campo("Valor (R$)", C.num("valor", a.valor, 0, 1000000000)) + `<p class="fx-nota">Não duplica: se já houver oportunidade com o mesmo título para o contato, nada muda.</p>`;
+    if(t === "oportunidade") return campo("Título", C.txt("titulo", a.titulo, "", 200), "", 1) + (variosFunis() ? campo("Funil", C.funil("funil", a.funil, "Funil padrão")) : "") + campo("Etapa", C.etapa("etapa", a.etapa, "Primeira coluna aberta", a.funil)) + campo("Valor (R$)", C.num("valor", a.valor, 0, 1000000000)) + campo("Responsável", C.sel("responsavel", a.responsavel || "", [["", "Escolha o usuário"], ...(FX.d.usuarios || []).map(u => [u, u])]), "Usuários do painel. Cadastre mais em Usuários e acessos.", 1) + `<p class="fx-nota">Não duplica: se já houver oportunidade com o mesmo título para o contato, nada muda.</p>`;
     if(t === "etapa_crm") return (variosFunis() ? campo("Funil de destino", C.funil("funil", a.funil, "O mesmo funil da oportunidade"), "Se for outro funil, a oportunidade muda de funil.", 1) : "") + campo("Mover para", C.etapa("etapa", a.etapa, "Escolha a etapa", a.funil), "Move a oportunidade aberta mais recente do contato.", 1);
     if(t === "comprovante_lista") return `<p class="fx-nota">Mostra a conversa em “Possíveis comprovantes” no Início, com o botão “Conferido”.</p>`;
     if(t === "webhook") return campo("Endereço (https)", C.txt("url", a.url, "https://...", 500), "Envia um POST em JSON com o fluxo, o contato, a mensagem e {empresa} {valor} {vencimento}. Endereço interno ou da própria máquina é recusado." + (gestor() ? "" : " Endereço novo só o gestor põe."), 1);
@@ -13669,7 +13672,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     return cat().acoes[a.tipo] || a.tipo; }
   function detalheAcao(a){
     if(a.tipo === "rascunho" || a.tipo === "enviar" || a.tipo === "aviso") return "“" + curto(a.texto, 110) + "”";
-    if(a.tipo === "tarefa" || a.tipo === "oportunidade") return curto(a.titulo, 80);
+    if(a.tipo === "tarefa" || a.tipo === "oportunidade") return curto(a.titulo, 80) + (a.responsavel ? " · " + a.responsavel : "");
     if(a.tipo === "webhook") return curto(a.url, 60);
     if(a.tipo === "retorno_orcamento") return "após " + (a.horas || []).map(h => h + " h").join(", ");
     return ""; }

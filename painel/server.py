@@ -12723,6 +12723,9 @@ def _fx_limpar_acao(a):
         o["etapa"] = _fx_txt(a.get("etapa"), 60, "oportunidade: etapa")
         o["funil"] = _fx_funil_ok(a.get("funil"), "oportunidade: funil")
         _fx_etapa_no_funil(o["etapa"], o["funil"] or _fx_funil_padrao(), "oportunidade")
+        o["responsavel"] = _fx_txt(a.get("responsavel"), 120, "oportunidade: responsável", True)
+        if o["responsavel"] not in usuarios_do_painel():
+            raise FxErro("oportunidade: o responsável precisa ser um usuário do painel")
         try:
             v = float(str(a.get("valor") or 0).replace(",", "."))
         except ValueError:
@@ -12995,6 +12998,21 @@ def _fx_oportunidade(cli_id, funil=""):
     if funil:
         rows = [r for r in rows if (r.get("funil_id") or cfg["funil_padrao"]) == funil]
     return next((r for r in rows if crm.tipo_etapa(cfg, r.get("funil_id"), r["etapa"]) == "aberta"), rows[0] if rows else None)
+
+
+def usuarios_do_painel():
+    """[usuarios] Quem pode ser responsável: o dono (nome do perfil) e as pessoas ativas com acesso a esta conta."""
+    nomes = [str(_perfil_ler().get("nome") or "").strip() or "Dono do painel"]
+    mod = globals().get("_acessos_mod")
+    for p in (mod._ler()["pessoas"] if mod else []):
+        contas = p.get("contas") or ["*"]
+        if p.get("ativo") and ("*" in contas or CONTA_ID in contas):
+            nomes.append(str(p.get("nome") or "").strip())
+    vistos = {}
+    for n in nomes:
+        if n:
+            vistos.setdefault(n.casefold(), n)
+    return list(vistos.values())
 
 
 def _fx_funis():
@@ -13391,10 +13409,17 @@ def _fx_acao(f, a, ctx, chave):
                 if a["etapa"] not in _fx_etapas(fid):
                     raise FxErro("a etapa “%s” não existe mais nesse funil do CRM" % a["etapa"])
                 dados["etapa"] = a["etapa"]
+            responsavel = a.get("responsavel") or ""
+            if responsavel:
+                if responsavel not in usuarios_do_painel():
+                    raise FxErro("o responsável “%s” não é mais um usuário do painel" % responsavel)
+                dados["responsavel"] = responsavel
             with crm.db() as c:
                 if c.execute("select 1 from oportunidades where cliente_id=? and titulo=? and arquivado=0", (cli["id"], titulo)).fetchone():
                     return True, "já havia essa oportunidade"
             crm.salvar(dados)
+            if responsavel and not str(cli.get("responsavel") or "").strip():   # o vendedor também passa a ver o cliente
+                crm.salvar({"entidade": "clientes", "acao": "salvar", "id": cli["id"], "responsavel": responsavel})
             return True, "oportunidade criada"
         opp = _fx_oportunidade(cli["id"])
         if not opp:
@@ -14562,7 +14587,7 @@ def fx_listar(quem=None):
             "pastas": d.get("pastas") or [], "migrado": d.get("migrado") or {},
             "catalogo": {"gatilhos": FX_GATILHOS, "condicoes": FX_CONDICOES, "acoes": FX_ACOES, "acoes_enviam": list(FX_ACOES_ENVIAM),
                          "campos_crm": _fx_campos_crm(), "para": FX_PARA, "ficha_status": [s for s in FX_FICHA_ST if s]},
-            "etiquetas": etq, "etapas": _fx_etapas(), "funis": _fx_funis(), "limite_global_hora": FX_ENVIO_GLOBAL_HORA,
+            "etiquetas": etq, "etapas": _fx_etapas(), "funis": _fx_funis(), "usuarios": usuarios_do_painel(), "limite_global_hora": FX_ENVIO_GLOBAL_HORA,
             "aviso_seq": int(_fx_st.get("aviso_seq", 0)), "eu": {"gestor": gestor, "edita": edita},
             "rascunhos_fila": len(estado_ler_cache().get("rascunhos") or []),
             "limites": {"nos": FX_MAX_NOS, "gatilhos": FX_MAX_GATILHOS, "condicoes": FX_MAX_COND}}
@@ -15642,6 +15667,19 @@ _acessos_mod = _crm_import.module_from_spec(_acessos_spec)
 _acessos_spec.loader.exec_module(_acessos_mod)
 _acessos_mod.instalar(Handler, globals())   # tem de ser o último a mexer em Handler.portaria / do_GET / do_POST
 # ---------- fim [acessos 03/12] ----------
+
+# [usuarios] o CRM e a ficha na conversa recebem a lista de usuários para o campo Responsável
+def _com_usuarios(funcao):
+    def com(*args, **kw):
+        r = funcao(*args, **kw)
+        r["usuarios"] = usuarios_do_painel()
+        return r
+    return com
+
+
+if globals().get("_crm_domain"):
+    _crm_domain.listar = _com_usuarios(_crm_domain.listar)
+    _crm_domain.contexto_conversa = _com_usuarios(_crm_domain.contexto_conversa)
 
 if __name__ == "__main__":
     import socket, sys
