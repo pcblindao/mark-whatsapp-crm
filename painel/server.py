@@ -1242,7 +1242,18 @@ def carregar_nomes():
                     nomes[pn] = nomes[lid]
         except Exception:
             pass
-        _nomes_cache.update(t=time.time(), marca=marca, nomes=nomes, lid2pn=lid2pn)
+        locais = {}
+        try:
+            agenda = globals().get("_agenda_domain")
+            locais = agenda.nomes_locais() if agenda else {}
+            for lid, pn in lid2pn.items():  # o mesmo contato tem número e lid
+                escolhido = locais.get(pn) or locais.get(lid)
+                if escolhido:
+                    locais[pn] = locais[lid] = escolhido
+            nomes.update(locais)
+        except Exception as ex:
+            print("[agenda] nomes escolhidos no painel:", type(ex).__name__, flush=True)
+        _nomes_cache.update(t=time.time(), marca=marca, nomes=nomes, lid2pn=lid2pn, locais=locais)
         return nomes, lid2pn
 
 
@@ -1277,6 +1288,9 @@ def com_nomes(texto, nomes, lid2pn):
 def nome_chat(jid, nome_db, nomes, lid2pn):
     if jid.endswith("@g.us"):
         return nome_db or jid
+    escolhido = _nomes_cache.get("locais", {}).get(jid.split("@")[0].split(":")[0])
+    if escolhido:
+        return escolhido
     if nome_db and not nome_db.isdigit():
         return nome_db
     return nome(jid, nomes, lid2pn)

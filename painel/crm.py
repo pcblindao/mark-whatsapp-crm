@@ -444,7 +444,9 @@ def instalar_crm(Handler,g):
     self.close_connection=True;return self.json({'success':False,'erro':'Corpo inválido'},400)
    d=json.loads(self.rfile.read(n))
    if not isinstance(d,dict):raise ValueError('Corpo inválido')
-   if p=='/api/contatos':result=agenda.salvar(d)
+   if p=='/api/contatos':
+    result=agenda.salvar(d)
+    if g.get('_nomes_cache'):g['_nomes_cache']['t']=0   # o nome novo aparece já na lista de conversas
    elif d.get('acao')=='criar_oportunidade_conversa':result=crm.criar_oportunidade_conversa(d,jids_conversa(d.get('jid')))
    else:result=crm.salvar(d)
    if p=='/api/crm' and result.get('success') and d.get('entidade')=='produtos' and g.get('gestao_mod'):

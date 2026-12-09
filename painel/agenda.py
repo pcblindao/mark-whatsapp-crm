@@ -259,7 +259,44 @@ class Agenda:
                 "opcoes": {"ddds": [{"ddd": d, "n": n} for d, n in sorted(ddds.items(), key=lambda x: (-x[1], x[0]))[:40]],
                            "etiquetas": [{"nome": t, "n": n} for t, n in sorted(etqs.items(), key=lambda x: (-x[1], x[0].casefold()))[:40]]}}
 
+    def nomes_locais(self):
+        """{número ou lid: nome} escolhidos no painel; valem por cima do nome que vem do WhatsApp."""
+        nomes = {}
+        with self.crm.db() as c:
+            for jid, telefone, nome in c.execute("select jid,telefone,nome from agenda_contatos where nome<>''"):
+                for chave in (_jid(jid).split("@")[0], telefone):
+                    if chave:
+                        nomes[chave] = nome
+        return nomes
+
+    def renomear(self, dados):
+        """Troca só o nome que o painel mostra. Nome vazio volta ao do WhatsApp. Nada é alterado no celular."""
+        jid, nome = _jid(_texto(dados, "jid", 90)), " ".join(_texto(dados, "nome", 200).split())
+        if not jid:
+            raise ValueError("Só dá para renomear contato individual.")
+        whatsapp, aliases, _, _ = self._whatsapp()
+        alvo = aliases.get(jid, jid)
+        telefone = alvo.split("@")[0] if alvo.endswith("@s.whatsapp.net") else ""
+        with self.crm.db() as c:
+            c.execute("begin immediate")
+            atual = next((r for r in map(dict, c.execute("select * from agenda_contatos"))
+                          if (r["jid"] and aliases.get(_jid(r["jid"]), _jid(r["jid"])) == alvo)
+                          or (telefone and r["telefone"] == telefone)), None)
+            if not nome:
+                if atual and not (atual["email"] or atual["empresa"] or atual["notas"] or atual["crm_id"]):
+                    c.execute("delete from agenda_contatos where id=?", (atual["id"],))
+                elif atual:
+                    c.execute("update agenda_contatos set nome='' where id=?", (atual["id"],))
+            elif atual:
+                c.execute("update agenda_contatos set nome=? where id=?", (nome, atual["id"]))
+            else:
+                c.execute("""insert into agenda_contatos(id,jid,telefone,nome,email,empresa,notas,crm_id)
+                             values(?,?,?,?,'','','','')""", (uuid4().hex, jid, telefone, nome))
+        return {"success": True, "nome": nome}
+
     def salvar(self, dados):
+        if dados.get("acao") == "renomear":
+            return self.renomear(dados)
         acao, chave = dados.get("acao"), _texto(dados, "chave", 90)
         if acao not in ("salvar", "vincular"):
             raise ValueError("Ação desconhecida.")

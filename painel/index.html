@@ -490,6 +490,16 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 .b .cit div{color:var(--sub);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .b .apagada{color:var(--sub);font-style:italic}
 .b .mencao{color:var(--link);font-weight:600}
+button.nome-editar{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:none;border-style:solid;border-color:var(--borda);border-width:0 0 1px;cursor:pointer}
+button.nome-editar:hover,button.nome-editar:focus-visible{background:var(--sel)}
+button.nome-editar>small:first-child{grid-column:1/-1}
+button.nome-editar .nome-valor{overflow-wrap:anywhere;min-width:0}
+button.nome-editar svg{color:var(--sub)}
+button.nome-editar .nome-wa{grid-column:1/-1}
+.nome-form{display:flex;flex-direction:column;gap:8px}
+.nome-form input{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--borda);border-radius:8px;font:inherit;background:var(--sel);color:var(--texto)}
+.nome-form .nome-erro{color:var(--erro)}
+.nome-acoes{display:flex;gap:8px}.nome-acoes .pill.prim{background:var(--verde);border-color:var(--verde);color:#fff;font-weight:600}.nome-acoes .pill:disabled{opacity:.55}
 .b a{color:var(--link)}
 .b.com-reacao{margin-bottom:16px;position:relative}
 .reacoes{position:absolute;bottom:-14px;right:8px;background:var(--painel);border-radius:12px;padding:1px 6px;box-shadow:0 1px 2px rgba(0,0,0,.25);font-size:13px;white-space:nowrap;cursor:default}
@@ -3001,7 +3011,8 @@ async function abrirInfo(){
   const sub = mostrarCabecalhoInfo(jid, c.nome || $("#titulo").textContent, grupo ? "Dados do grupo" : "Dados do contato", grupo);
   let d; try { d = await carregarInfo(jid); } catch(e){ d = {success: false, erro: e.message}; }
   if(st.jid !== jid || $("#info").hidden || !sub.isConnected) return;
-  if(d.success === false){ sub.textContent = "Não foi possível carregar: " + (d.erro || d.message || "erro"); return; }
+  if(d.success === false){ sub.textContent = "Não foi possível carregar: " + (d.erro || d.message || "erro");
+    if(!grupo){ $("#info-mais").innerHTML = `<div id="nome-contato"></div>`; montarNomeContato(jid, ""); } return; }
   let h = "";
   if(grupo){
     const ps = (d.participants || []).slice().sort((a, b) => (b.me - a.me) || ((b.super_admin || b.admin) - (a.super_admin || a.admin)) || String(a.name).localeCompare(b.name));
@@ -3014,7 +3025,7 @@ async function abrirInfo(){
       ${p.super_admin ? `<span class="adm">dono</span>` : p.admin ? `<span class="adm">admin</span>` : ""}</div>`).join("") + `</div>`;
   } else {
     $("#info-sub").textContent = fmtTel(d.phone) || "";
-    h += htmlDadosContato(d);
+    h += `<div id="nome-contato"></div>` + htmlDadosContato({...d, push_name: ""});
   }
   if(!grupo){ try { const k = await get("/api/conhecimento?jid=" + encodeURIComponent(jid)); if(st.jid !== jid || $("#info").hidden || !sub.isConnected) return;
     h += linhaInfo("Relação", [k.categoria, k.subtipo].filter(Boolean).map(esc).join(" · "));
@@ -3024,6 +3035,7 @@ async function abrirInfo(){
   h += `<div class="mdl-abas"><button data-t="midia" class="on">Mídia</button><button data-t="docs">Documentos</button><button data-t="links">Links</button></div><div id="mdl-corpo"></div>`;
   h += `<div class="info-acoes"><button class="pill" id="info-mudo">${c.mudo ? "🔔 Reativar som e avisos" : "🔕 Silenciar conversa"}</button></div>`;
   $("#info-mais").innerHTML = h;
+  if(!grupo) montarNomeContato(jid, d.push_name || "");
   $("#info-mais").querySelectorAll(".part[data-jid]").forEach(el => {
     const abrirPerfil = () => abrirPerfilMembro(el.dataset.jid, el.dataset.nome, el.dataset.num);
     el.onclick = abrirPerfil;
@@ -3036,6 +3048,48 @@ async function abrirInfo(){
   verMidias(jid, "midia");
 }
 function fecharInfo(){ $("#info").hidden = true; }
+// ---------- nome do contato: clicar troca só o nome que o painel mostra ----------
+function montarNomeContato(jid, noWhatsApp, focar){
+  const caixa = $("#nome-contato"); if(!caixa) return;
+  const atual = (chatInfo(jid) || {}).nome || $("#titulo").textContent;
+  const titulo = $("#info-corpo .info-topo h3");
+  caixa.innerHTML = `<button type="button" class="info-linha nome-editar" aria-label="Mudar o nome do contato">
+    <small>Nome do contato</small><span class="nome-valor">${esc(atual)}</span>${luc("pencil", 16)}
+    ${noWhatsApp && noWhatsApp !== atual ? `<small class="nome-wa">No WhatsApp: ${esc(noWhatsApp)}</small>` : ""}</button>`;
+  const editar = () => {
+    caixa.innerHTML = `<form class="info-linha nome-form"><label for="nome-campo"><small>Nome do contato</small></label>
+      <input id="nome-campo" maxlength="200" autocomplete="off" value="${esc(atual)}">
+      <small class="nome-wa">Muda só no painel. Deixe vazio para voltar ao nome do WhatsApp.</small>
+      <small class="nome-erro" role="alert" hidden></small>
+      <div class="nome-acoes"><button type="submit" class="pill prim">Salvar</button><button type="button" class="pill" data-cancelar>Cancelar</button></div></form>`;
+    const form = caixa.querySelector("form"), campo = form.querySelector("input"), salvar = form.querySelector("[type=submit]");
+    const voltar = () => montarNomeContato(jid, noWhatsApp, true);
+    form.querySelector("[data-cancelar]").onclick = voltar;
+    campo.onkeydown = e => { if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); voltar(); } };
+    form.onsubmit = async e => {
+      e.preventDefault(); const novo = campo.value.trim();
+      if(novo === atual){ voltar(); return; }
+      salvar.disabled = true; salvar.textContent = "Salvando…";
+      try {
+        await post("/api/contatos", {acao: "renomear", jid, nome: novo});
+        await carregarChats();
+        if(st.jid !== jid) return;
+        const nome = (chatInfo(jid) || {}).nome || novo;
+        $("#titulo").textContent = nome; if(titulo) titulo.textContent = nome;
+        for(const av of [$("#info-corpo .av.grande"), $("#av-cab")]) if(av && !av.querySelector("img")) av.textContent = iniciais(nome);
+        montarNomeContato(jid, noWhatsApp, true);
+        toast(novo ? "Nome salvo no painel" : "Voltou ao nome do WhatsApp", "ok");
+      } catch(err){
+        salvar.disabled = false; salvar.textContent = "Salvar";
+        const erro = form.querySelector(".nome-erro"); erro.hidden = false; erro.textContent = "Não foi possível salvar: " + err.message;
+      }
+    };
+    campo.focus(); campo.select();
+  };
+  caixa.querySelector("button").onclick = editar;
+  if(titulo){ titulo.style.cursor = "pointer"; titulo.title = "Mudar o nome do contato"; titulo.onclick = editar; }
+  if(focar) caixa.querySelector("button").focus();
+}
 function htmlDadosContato(d){
   let h = "";
   h += linhaInfo("Recado", d.about && d.about.trim() ? esc(d.about) : "");
