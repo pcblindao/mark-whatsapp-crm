@@ -1637,6 +1637,94 @@ def api_info(jid, grupo="", mensagem=""):
         return {"success": False, "erro": str(e)}
 
 
+# ---------- grupos em comum: grupos em que você e o contato participam ----------
+# A ponte só diz os participantes de um grupo por vez (~0,3 s cada). Por isso o painel guarda um índice
+# "pessoa -> grupos", montado em segundo plano e renovado de tempos em tempos, e a consulta é instantânea.
+GRUPOS_TTL = 900
+_grupos_estado = {"t": 0.0, "idx": {}, "info": {}, "ocupado": False, "feitos": 0, "total": 0}
+_grupos_lock = threading.Lock()
+
+
+def _usuario_jid(valor):
+    return str(valor or "").split("@")[0].split(":")[0]
+
+
+def _chaves_pessoa(usuarios, lid2pn, pn2lid):
+    chaves = set()
+    for u in usuarios:
+        if not u or u == "0":
+            continue
+        chaves.add(u)
+        if u in lid2pn:
+            chaves.add(lid2pn[u])
+        for l in pn2lid.get(u, ()):
+            chaves.add(l)
+    return chaves
+
+
+def _montar_indice_grupos():
+    try:
+        nomes_lid, lid2pn = carregar_nomes()
+        pn2lid = {}
+        for l, p in lid2pn.items():
+            pn2lid.setdefault(p, []).append(l)
+        cfg = config()
+        db = ro(MSG_DB)
+        try:
+            grupos = db.execute("select jid, name from chats where jid like '%@g.us' order by last_message_time desc").fetchall()
+        finally:
+            db.close()
+        grupos = [(j, n) for j, n in grupos if not oculto(j, n or "", cfg)]
+        with _grupos_lock:
+            _grupos_estado.update(feitos=0, total=len(grupos))
+        idx, info = {}, {}
+        for pos, (gj, gn) in enumerate(grupos):
+            try:
+                d = ponte_get("/api/group?jid=" + quote(gj), timeout=20)
+            except Exception:
+                d = None
+            if d and d.get("success") is not False and d.get("participants"):
+                info[gj] = {"jid": gj, "nome": gn or d.get("name") or gj, "membros": len(d["participants"]), "ordem": pos}
+                for p in d["participants"]:
+                    if p.get("me"):
+                        continue
+                    for k in _chaves_pessoa({_usuario_jid(p.get("jid")), _usuario_jid(p.get("lid")), str(p.get("phone") or "")},
+                                            lid2pn, pn2lid):
+                        idx.setdefault(k, set()).add(gj)
+            with _grupos_lock:
+                _grupos_estado["feitos"] = pos + 1
+        with _grupos_lock:
+            _grupos_estado.update(t=time.time(), idx=idx, info=info, lid2pn=lid2pn, pn2lid=pn2lid)
+    except Exception as e:
+        print("[grupos-em-comum]", type(e).__name__, e, flush=True)
+    finally:
+        with _grupos_lock:
+            _grupos_estado["ocupado"] = False
+
+
+def grupos_em_comum(jid):
+    """Grupos em que você e este contato estão. 'pronto' é falso enquanto o índice ainda está sendo montado."""
+    jid = str(jid or "")
+    if not jid or jid.endswith(("@g.us", "@newsletter", "@broadcast")) or not (jid_conhecido(jid) or numero_liberado(jid)):
+        return {"success": True, "pronto": True, "grupos": []}
+    with _grupos_lock:
+        velho = time.time() - _grupos_estado["t"] > GRUPOS_TTL
+        if velho and not _grupos_estado["ocupado"]:
+            _grupos_estado["ocupado"] = True
+            threading.Thread(target=_montar_indice_grupos, daemon=True, name="grupos-em-comum").start()
+        pronto = _grupos_estado["t"] > 0
+        idx, info = _grupos_estado["idx"], _grupos_estado["info"]
+        lid2pn, pn2lid = _grupos_estado.get("lid2pn", {}), _grupos_estado.get("pn2lid", {})
+        feitos, total = _grupos_estado["feitos"], _grupos_estado["total"]
+    if not pronto:
+        return {"success": True, "pronto": False, "feitos": feitos, "total": total, "grupos": []}
+    achados = set()
+    for k in _chaves_pessoa({_usuario_jid(jid), _usuario_jid(aliases()[1].get(jid, jid))}, lid2pn, pn2lid):
+        achados |= idx.get(k, set())
+    grupos = sorted((info[g] for g in achados if g in info), key=lambda x: x["ordem"])
+    return {"success": True, "pronto": True, "grupos": [{"jid": g["jid"], "nome": g["nome"], "membros": g["membros"]} for g in grupos]}
+
+
 def api_buscar(q, limite=60, ocultos=False):
     q = (q or "").strip()
     if len(q) < 2:
@@ -6440,6 +6528,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(ficha_ler(q.get("jid", [""])[0]))
             if u.path == "/api/numero":  # [numeros] número digitado/clicado: conversa existente ou número no WhatsApp
                 return self.json(api_numero(q.get("n", [""])[0]))
+            if u.path == "/api/grupos-em-comum":
+                return self.json(grupos_em_comum(q.get("jid", [""])[0]))
             if u.path == "/api/info":
                 return self.json(api_info(q.get("jid", [""])[0], q.get("grupo", [""])[0], q.get("msg", [""])[0]))
             if u.path == "/api/buscar":

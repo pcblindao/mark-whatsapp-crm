@@ -759,6 +759,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .part .info small{color:var(--sub);font-size:12.5px}
 .part .adm{font-size:11px;color:var(--verde);border:1px solid var(--verde);border-radius:6px;padding:1px 6px}
 .info-acoes{padding:16px 22px;background:var(--painel);margin-top:8px}
+.gc-box{background:var(--painel);border-bottom:1px solid var(--borda);padding:12px 0 6px}
+.gc-box>small{display:block;color:var(--sub);font-size:13px;padding:0 22px 6px}
+.gc-box .gc-vazio{padding:0 22px 8px;color:var(--sub);font-size:13.5px}
+.gc-box .part{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.gc-box .part:focus-visible{outline:2px solid var(--verde);outline-offset:-2px}
+.gc-box .part .av{width:40px;height:40px;flex:none}
 /* menções */
 #mencao-pop{position:absolute;left:12px;right:12px;bottom:64px;z-index:6;max-width:420px;background:var(--painel);border-radius:10px;box-shadow:var(--menu-sombra);padding:6px 0;max-height:320px;overflow-y:auto}
 #mencao-pop[hidden]{display:none}
@@ -3031,6 +3037,7 @@ async function abrirInfo(){
     h += linhaInfo("Relação", [k.categoria, k.subtipo].filter(Boolean).map(esc).join(" · "));
     h += linhaInfo("Empresa", k.empresa ? esc(k.empresa) : ""); h += linhaInfo("Projeto", k.projeto ? esc(k.projeto) : ""); } catch(e){} }
   if(!sub.isConnected || $("#info").hidden) return;
+  if(!grupo) h += `<div class="gc-box" id="gc-box"><small>Grupos em comum</small><div class="gc-vazio">Procurando…</div></div>`;
   h += `<div class="ficha" id="ficha-box"></div>`;  // [ficha]
   h += `<div class="mdl-abas"><button data-t="midia" class="on">Mídia</button><button data-t="docs">Documentos</button><button data-t="links">Links</button></div><div id="mdl-corpo"></div>`;
   h += `<div class="info-acoes"><button class="pill" id="info-mudo">${c.mudo ? "🔔 Reativar som e avisos" : "🔕 Silenciar conversa"}</button></div>`;
@@ -3040,12 +3047,34 @@ async function abrirInfo(){
     const abrirPerfil = () => abrirPerfilMembro(el.dataset.jid, el.dataset.nome, el.dataset.num);
     el.onclick = abrirPerfil;
     el.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); abrirPerfil(); } }; });
+  if(!grupo) montarGruposEmComum(jid);
   montarFicha(jid);  // [ficha]
   $("#info-mais").querySelectorAll(".av[data-av]").forEach(el => pedirFoto(el.dataset.av));
   pedirFoto(jid); pintarFoto(jid);
   const bm = $("#info-mudo"); if(bm) bm.onclick = () => { $("#bt-mudo").click(); setTimeout(abrirInfo, 600); };
   $("#info-mais").querySelectorAll(".mdl-abas button").forEach(b => b.onclick = () => { $("#info-mais").querySelectorAll(".mdl-abas button").forEach(x => x.classList.toggle("on", x === b)); verMidias(jid, b.dataset.t); });
   verMidias(jid, "midia");
+}
+// ---------- grupos em comum: lista os grupos em que você e o contato estão; clicar abre o grupo ----------
+async function montarGruposEmComum(jid, tentativa = 0){
+  const caixa = $("#gc-box"); if(!caixa || st.jid !== jid) return;
+  const msg = t => { const v = caixa.querySelector(".gc-vazio") || caixa.appendChild(document.createElement("div")); v.className = "gc-vazio"; v.textContent = t; };
+  let d; try { d = await get("/api/grupos-em-comum?jid=" + encodeURIComponent(jid)); } catch(e){ d = {success: false}; }
+  if(!caixa.isConnected || st.jid !== jid || $("#info").hidden) return;
+  if(d.success === false){ caixa.hidden = true; return; }
+  if(!d.pronto){
+    msg(d.total ? `Procurando nos seus grupos… ${d.feitos} de ${d.total}` : "Procurando nos seus grupos…");
+    if(tentativa < 40) setTimeout(() => montarGruposEmComum(jid, tentativa + 1), 3000);
+    else msg("A busca está demorando. Feche e abra os dados do contato para tentar de novo.");
+    return;
+  }
+  const gs = d.grupos || [];
+  caixa.innerHTML = `<small>${gs.length ? `Grupos em comum (${gs.length})` : "Grupos em comum"}</small>` + (gs.length
+    ? gs.map(g => `<button type="button" class="part" data-gjid="${esc(g.jid)}" title="Abrir o grupo">
+        <div class="av" data-av="${esc(g.jid)}">${(() => { const f = fotos.get(g.jid); return ehFoto(f) ? `<img src="${f}" alt="">` : luc("users", 22); })()}</div>
+        <div class="info"><b>${esc(g.nome)}</b><small>${g.membros} participante${g.membros === 1 ? "" : "s"}</small></div></button>`).join("")
+    : `<div class="gc-vazio">Nenhum grupo em comum.</div>`);
+  caixa.querySelectorAll(".part[data-gjid]").forEach(b => { b.onclick = () => abrir(b.dataset.gjid); pedirFoto(b.dataset.gjid); });
 }
 function fecharInfo(){ $("#info").hidden = true; }
 // ---------- nome do contato: clicar troca só o nome que o painel mostra ----------
