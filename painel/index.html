@@ -1595,6 +1595,7 @@ window.__waTrocaTela = function(nome){
       <button type="button" class="pill" id="aba-crm-contato" title="Card / Oportunidade no CRM"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>CRM</span></button>
       <button type="button" class="pill" id="aba-cobranca-contato" title="Cobrança do contato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg><span>Cobrança</span></button>
       <button type="button" class="pill" id="aba-agenda-contato" title="Agendar reunião com este contato"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Agendar</span></button>
+      <button type="button" class="pill" id="aba-meta-evento" title="Informar resultado do anúncio à Meta" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span>Evento Meta</span></button>
     </nav>
     <div id="dem">
       <section id="resumo-ia-geral">
@@ -12795,6 +12796,107 @@ function avisarCRM(conta){
         const chat = chatInfo(st.jid) || {};
         abrirFormReuniao({ jid: st.jid, nome: chat.nome || '', email: chat.email || '' });
       });
+    }
+    // [meta-eventos 10/12] "Evento Meta": informa à Meta o resultado da conversa (só aparece com a Meta Ads conectada)
+    const abaMetaEvento = document.getElementById('aba-meta-evento');
+    if(abaMetaEvento){
+      if(!document.getElementById('mev-css')){
+        const s3 = document.createElement('style'); s3.id = 'mev-css';
+        s3.textContent = '#lado .lado-nav button[hidden]{display:none!important}' +
+          '.mev-sub{margin:0 20px;font-size:13px;color:var(--sub);line-height:1.4}' +
+          '.mev-valor{display:grid;grid-template-columns:1.6fr 1fr;gap:8px}' +
+          '.mev-nota{font-size:12.5px;color:var(--sub);background:rgba(0,0,0,.04);border-radius:10px;padding:8px 10px;margin:0}' +
+          '.mev-ult{font-size:12.5px;color:var(--sub);margin:0}' +
+          '.mev-ok{flex:1;color:#067647;font-size:13px;margin:0}';
+        document.head.appendChild(s3);
+      }
+      let mevChecado = 0;
+      const mevStatus = async chat => {
+        const r = await fetch('/api/meta-eventos/status' + (chat ? '?chat=' + encodeURIComponent(chat) : ''), {cache: 'no-store'});
+        if(exigeLogin(r)) throw new Error('login');
+        let j = {}; try { j = await r.json(); } catch(e) {}
+        if(!r.ok || j.success === false) throw new Error(j.erro || ('HTTP ' + r.status));
+        return j;
+      };
+      const mevVisivel = async (forcar) => {
+        if(!forcar && Date.now() - mevChecado < 5 * 60000) return;
+        mevChecado = Date.now();
+        try { const j = await mevStatus(''); abaMetaEvento.hidden = !j.conectado; } catch(e) { /* sem acesso ou sem conexão: fica escondido */ }
+      };
+      mevVisivel(true);
+      window.addEventListener('focus', () => mevVisivel(false));
+      const mevData = s => { const d = new Date((+s || 0) * 1000); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit'}); };
+      const abrirMetaEvento = async () => {
+        if(!st.jid){ toast('Abra uma conversa primeiro.'); return; }
+        if(/@g\.us$/.test(st.jid)){ toast('Grupos não têm resultado de anúncio: abra uma conversa individual.'); return; }
+        const jid = st.jid;
+        let info;
+        abaMetaEvento.disabled = true;
+        try { info = await mevStatus(jid); }
+        catch(ex) { toast(ex.message === 'login' ? 'Entre de novo no painel.' : 'Não foi possível abrir: ' + ex.message); return; }
+        finally { abaMetaEvento.disabled = false; }
+        if(!info.conectado){ abaMetaEvento.hidden = true; toast('Não há conexão com a Meta. Conecte a Meta Ads em Marketing > Conexões.'); return; }
+        const eventos = info.eventos || [], comValor = new Set(info.com_valor || []);
+        const dsLista = info.datasets || [], dsUlt = String(info.ultimo_dataset || '');
+        const dsNaLista = dsLista.some(d => d.id === dsUlt);
+        const fundo = document.createElement('div'); fundo.className = 'agf-fundo';
+        fundo.innerHTML = '<form class="agf" role="dialog" aria-modal="true" aria-labelledby="mev-h" aria-describedby="mev-sub" novalidate>' +
+          '<div class="agf-cab"><h3 id="mev-h">Informar resultado do anúncio</h3><button type="button" class="agf-x" data-sair aria-label="Fechar">' + luc("x", 18) + '</button></div>' +
+          '<p class="mev-sub" id="mev-sub">Envie à Meta o que aconteceu nesta conversa para melhorar a otimização dos anúncios de clique para o WhatsApp.</p>' +
+          '<div class="agf-corpo">' +
+            '<div><label for="mev-ev" style="display:block;font-size:12px;color:var(--sub);margin-bottom:4px">Resultado da conversa</label><select id="mev-ev">' +
+              eventos.map(e => '<option value="' + esc(e.id) + '"' + (e.id === (info.padrao || 'QualifiedLead') ? ' selected' : '') + '>' + esc(e.nome) + '</option>').join('') + '</select></div>' +
+            '<div id="mev-valor-box"><label for="mev-valor" style="display:block;font-size:12px;color:var(--sub);margin-bottom:4px">Valor</label><div class="mev-valor">' +
+              '<input id="mev-valor" inputmode="decimal" placeholder="Ex.: 150,00" autocomplete="off"><input id="mev-moeda" value="BRL" maxlength="3" aria-label="Moeda" autocomplete="off" style="text-transform:uppercase"></div></div>' +
+            '<div><label for="mev-ds" style="display:block;font-size:12px;color:var(--sub);margin-bottom:4px">Conjunto de dados (pixel)</label>' +
+              (dsLista.length ? '<select id="mev-ds">' + dsLista.map(d => '<option value="' + esc(d.id) + '"' + (d.id === dsUlt ? ' selected' : '') + '>' + esc(d.nome) + ' · ' + esc(d.id) + '</option>').join('') +
+                '<option value="__outro"' + (dsUlt && !dsNaLista ? ' selected' : '') + '>Outro (digitar o ID)</option></select>' : '') +
+              '<input id="mev-ds-id" inputmode="numeric" autocomplete="off" placeholder="ID do conjunto de dados (só números)" value="' + esc(dsLista.length && dsNaLista ? '' : dsUlt) + '"' + (dsLista.length ? ' style="margin-top:6px"' : '') + '>' +
+              (info.aviso_datasets ? '<div class="agf-dica">' + esc(info.aviso_datasets) + '</div>' : (!dsLista.length ? '<div class="agf-dica">Não encontrei conjuntos de dados nesta conexão: digite o ID (Gerenciador de Eventos da Meta).</div>' : '')) + '</div>' +
+            (info.ctwa_clid_encontrado ? '' : '<p class="mev-nota">Este contato não veio de um anúncio rastreado; o evento vai só com o telefone.</p>') +
+            (info.aviso_contato ? '<p class="mev-nota">' + esc(info.aviso_contato) + '</p>' : '') +
+            '<p class="mev-ult" id="mev-ult"></p>' +
+          '</div>' +
+          '<div class="agf-rod"><p class="agf-err" id="mev-msg" role="status" aria-live="polite"></p><button type="button" class="pill" data-sair>Fechar</button><button type="submit" class="pill" id="mev-ok" style="background:var(--verde);color:#fff;border-color:var(--verde)">Enviar para a Meta</button></div>' +
+        '</form>';
+        document.body.appendChild(fundo);
+        const $m = s => fundo.querySelector(s);
+        const fechar = () => { fundo.remove(); document.removeEventListener('keydown', tecla, true); abaMetaEvento.focus(); };
+        const tecla = e => { if(e.key === 'Escape'){ e.stopPropagation(); e.preventDefault(); fechar(); } };
+        document.addEventListener('keydown', tecla, true);
+        fundo.addEventListener('click', e => { if(e.target === fundo || e.target.closest('[data-sair]')) fechar(); });
+        const pintarUlt = u => { $m('#mev-ult').textContent = u ? 'Último enviado: ' + (u.rotulo || u.evento) + ' em ' + mevData(u.quando) : ''; };
+        pintarUlt(info.ultimo);
+        const ajustar = () => {
+          $m('#mev-valor-box').hidden = !comValor.has($m('#mev-ev').value);
+          const sel = $m('#mev-ds'); if(sel) $m('#mev-ds-id').hidden = sel.value !== '__outro';
+        };
+        $m('#mev-ev').onchange = ajustar; if($m('#mev-ds')) $m('#mev-ds').onchange = () => { ajustar(); if($m('#mev-ds').value === '__outro') $m('#mev-ds-id').focus(); };
+        ajustar();
+        $m('#mev-ev').focus();
+        const msg = $m('#mev-msg'), btn = $m('#mev-ok');
+        const aviso = (t, ok) => { msg.textContent = t; msg.className = ok ? 'mev-ok' : 'agf-err'; msg.setAttribute('role', ok ? 'status' : 'alert'); };
+        $m('form').onsubmit = async e => {
+          e.preventDefault();
+          const evento = $m('#mev-ev').value, sel = $m('#mev-ds');
+          const dataset = (sel && sel.value !== '__outro' ? sel.value : $m('#mev-ds-id').value).replace(/\s/g, '');
+          if(!/^\d{5,25}$/.test(dataset)){ aviso('Escolha o conjunto de dados (pixel) ou digite o ID dele (só números).'); ($m('#mev-ds-id').hidden ? sel : $m('#mev-ds-id')).focus(); return; }
+          const dados = {chat: jid, evento, dataset};
+          if(comValor.has(evento)){
+            dados.valor = $m('#mev-valor').value.trim(); dados.moeda = ($m('#mev-moeda').value.trim() || 'BRL').toUpperCase();
+            if(evento === 'Purchase' && !dados.valor){ aviso('Informe o valor da compra.'); $m('#mev-valor').focus(); return; }
+          }
+          btn.disabled = true; btn.textContent = 'Enviando…'; btn.setAttribute('aria-busy', 'true'); aviso('', true);
+          try {
+            const r = await post('/api/meta-eventos/enviar', dados);
+            aviso('Evento enviado! A Meta confirmou o recebimento' + (r.com_ctwa ? ' (ligado ao clique no anúncio).' : ' (só com o telefone).'), true);
+            pintarUlt(r.ultimo);
+          } catch(ex) {
+            aviso(ex.message === 'login' ? 'Sua sessão acabou: entre de novo no painel.' : ex.message);
+          } finally { btn.disabled = false; btn.textContent = 'Enviar para a Meta'; btn.removeAttribute('aria-busy'); }
+        };
+      };
+      abaMetaEvento.addEventListener('click', abrirMetaEvento);
     }
     let agendaModal = document.getElementById('agenda-modal');
     if(!agendaModal){

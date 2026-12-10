@@ -15779,6 +15779,12 @@ _wofi_mod = _crm_import.module_from_spec(_wofi_spec)
 _wofi_spec.loader.exec_module(_wofi_mod)
 _wofi_mod.instalar(Handler, globals())
 
+# [meta-eventos 10/12] Conversa > "Evento Meta": resultado da conversa para a Meta (Conversions API for Business Messaging)
+_mev_spec = _crm_import.spec_from_file_location("mark_meta_eventos", os.path.join(AQUI, "meta_eventos.py"))
+_mev_mod = _crm_import.module_from_spec(_mev_spec)
+_mev_spec.loader.exec_module(_mev_mod)
+_mev_mod.instalar(Handler, globals())
+
 _escopo_spec = _crm_import.spec_from_file_location("mark_escopo_cliente", os.path.join(AQUI, "escopo_cliente.py"))
 _escopo_mod = _crm_import.module_from_spec(_escopo_spec)
 _escopo_spec.loader.exec_module(_escopo_mod)

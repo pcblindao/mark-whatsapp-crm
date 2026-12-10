@@ -1,4 +1,9 @@
 [
+  {"id": "2026-12-10-k", "data": "2026-12-10", "titulo": "Enviar evento para a Meta pela conversa",
+   "itens": ["Na conversa, o menu da direita ganhou o botão Evento Meta, que aparece quando a Meta Ads está conectada em Marketing > Conexões.",
+             "Escolha o resultado da conversa, como Compra realizada ou Lead qualificado, o conjunto de dados e clique em Enviar para a Meta.",
+             "Se o contato veio de um anúncio de clique para o WhatsApp, o evento vai ligado ao anúncio; senão, vai só com o telefone protegido.",
+             "Isso ajuda a Meta a mostrar os anúncios para quem tem mais chance de comprar."]},
   {"id": "2026-12-10-j", "data": "2026-12-10", "titulo": "Entrar com Facebook sem cadastrar app",
    "itens": ["Instalações novas entram com Facebook, Google ou LinkedIn usando o app do painel central, sem cadastrar app próprio.",
              "O acesso é trocado entre os servidores: a chave do app e o token não passam pelo navegador.",

@@ -19,6 +19,7 @@ Criado por **Marcos Roberto**. Distribuição gratuita. A VPS, o domínio e os s
 - [Domínio próprio com HTTPS](#domínio-próprio-com-https)
 - [Configuração](#configuração)
 - [Login com Facebook/Google/LinkedIn pela ponte central](#login-com-facebookgooglelinkedin-pela-ponte-central)
+- [Evento Meta pela conversa](#evento-meta-pela-conversa)
 - [Usuários de estoque e financeiro](#usuários-de-estoque-e-financeiro)
 - [Inteligência artificial](#inteligência-artificial)
 - [API e webhooks](#api-e-webhooks)
@@ -214,6 +215,16 @@ A chave secreta dos apps nunca sai do painel central e o token nunca passa pela 
 | --- | --- | --- |
 | `MARK_PONTE_OAUTH` | `1` liga o papel de ponte (só no painel central, que tem os apps cadastrados em *Marketing > Conexões*) | vazio |
 | `MARK_PONTE_OAUTH_URL` | Endereço do painel central usado como ponte. Vazio desliga a ponte nesta instalação | `https://whatsapp.mktcommarcos.com.br` |
+
+## Evento Meta pela conversa
+
+Com a Meta Ads conectada em *Marketing > Conexões*, a conversa ganha o botão *Evento Meta* no menu da direita. Ele envia à Meta o resultado da conversa (compra, lead qualificado, pedido criado etc.) pela Conversions API para mensagens (`action_source: business_messaging`, canal `whatsapp`), para melhorar a otimização dos anúncios de clique para o WhatsApp.
+
+- Rotas: `GET /api/meta-eventos/status?chat=<id>` e `POST /api/meta-eventos/enviar` (`{chat, evento, valor, moeda, dataset}`). Permissão: área *Conversas* (ver para abrir, responder para enviar).
+- O token é o da conexão Meta salva no servidor e nunca vai ao navegador. Para enviar eventos, o acesso conectado precisa poder usar o conjunto de dados (pixel), normalmente com `ads_management` ou `business_management`.
+- O telefone vai só como resumo SHA-256 (dígitos com código do país). Quando o contato chegou por um anúncio, vai também o `ctwa_clid`: nos números por QR Code ele é lido da mensagem guardada pela ponte (`externalAdReply.ctwaClid`); na API oficial, do `referral.ctwa_clid` do webhook (a partir desta versão).
+- Os conjuntos de dados são listados das contas de anúncios (`/adspixels`) ou das empresas (`/owned_pixels`); se nada aparecer, digite o ID. O último escolhido fica salvo.
+- Cada envio fica registrado por conversa em `meta_eventos.db` (sem token). A versão da Graph API segue `MARK_META_GRAPH_VERSION`.
 
 ## Usuários de estoque e financeiro
 

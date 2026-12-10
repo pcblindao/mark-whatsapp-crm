@@ -95,7 +95,8 @@ def install(handler_class, context):
             return original[method](self)
         # The central panel owns login, the account list and the static SPA/CRM page.
         # [canais 03/12] A tela Canais fala com todos os números: é do painel central, nunca de um worker.
-        if path.startswith("/api/canais"):
+        # [meta-eventos 10/12] Evento Meta: o painel central usa a conexão Meta dele e pede o contato à instância do número.
+        if path.startswith(("/api/canais", "/api/meta-eventos/")):
             return original[method](self)
         if path in ("/api/login", "/api/contas") or not path.startswith("/api/"):
             return original[method](self)

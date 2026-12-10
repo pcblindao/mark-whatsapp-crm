@@ -143,7 +143,9 @@ class Oficial:
               tipo TEXT NOT NULL, de TEXT NOT NULL DEFAULT '', nome TEXT NOT NULL DEFAULT '', texto TEXT NOT NULL DEFAULT '',
               wamid TEXT NOT NULL DEFAULT '', situacao TEXT NOT NULL DEFAULT '', quando INTEGER NOT NULL,
               recebido INTEGER NOT NULL, UNIQUE(numero_id, wamid, tipo, situacao));
-            CREATE INDEX IF NOT EXISTS ev_num ON eventos(numero_id, id);""")
+            CREATE INDEX IF NOT EXISTS ev_num ON eventos(numero_id, id);
+            CREATE TABLE IF NOT EXISTS anuncios(numero_id TEXT NOT NULL, telefone TEXT NOT NULL, ctwa_clid TEXT NOT NULL,
+              quando INTEGER NOT NULL, PRIMARY KEY(numero_id, telefone));""")
 
     @contextmanager
     def db(self):
@@ -265,6 +267,24 @@ class Oficial:
         with self.db() as c:
             c.execute("DELETE FROM numeros WHERE id=?", (id_,))
             c.execute("DELETE FROM eventos WHERE numero_id=?", (id_,))
+            c.execute("DELETE FROM anuncios WHERE numero_id=?", (id_,))
+
+    # ---- [meta-eventos] clique em anúncio (referral.ctwa_clid) por contato, para o "Evento Meta" da conversa
+    def anuncio_de(self, telefone):
+        """Último clique em anúncio deste telefone: {ctwa_clid, waba_id, quando} ou None."""
+        tel = re.sub(r"\D", "", str(telefone or ""))[:20]
+        if not tel:
+            return None
+        with self.db() as c:
+            r = c.execute("SELECT a.ctwa_clid, a.quando, n.waba_id FROM anuncios a JOIN numeros n ON n.id=a.numero_id "
+                          "WHERE a.telefone=? ORDER BY a.quando DESC LIMIT 1", (tel,)).fetchone()
+        return {"ctwa_clid": r["ctwa_clid"], "waba_id": r["waba_id"], "quando": r["quando"]} if r else None
+
+    def waba_unica(self):
+        """ID da conta WhatsApp Business quando há só uma cadastrada (senão vazio)."""
+        with self.db() as c:
+            ids = {r[0] for r in c.execute("SELECT waba_id FROM numeros WHERE waba_id != ''")}
+        return ids.pop() if len(ids) == 1 else ""
 
     # ---- conversa com a Meta
     def testar(self, id_):
@@ -348,7 +368,7 @@ class Oficial:
             return 400, "envie JSON"
         if not isinstance(d, dict):
             return 400, "envie um objeto JSON"
-        linhas = []
+        linhas, anuncios = [], {}
         for ent in d.get("entry") or []:
             for ch in (ent or {}).get("changes") or []:
                 v = (ch or {}).get("value") or {}
@@ -363,6 +383,10 @@ class Oficial:
                     if not isinstance(m, dict):
                         continue
                     de = re.sub(r"\D", "", str(m.get("from") or ""))[:20]
+                    ref = m.get("referral") if isinstance(m.get("referral"), dict) else {}
+                    clid = str(ref.get("ctwa_clid") or "").strip()
+                    if de and re.fullmatch(r"[A-Za-z0-9_\-.=+/]{8,512}", clid):
+                        anuncios[de] = clid   # veio de anúncio de clique para o WhatsApp
                     linhas.append(("mensagem", de, nomes.get(de, ""), _resumo_mensagem(m), str(m.get("id") or "")[:200],
                                    TIPOS.get(str(m.get("type") or ""), str(m.get("type") or "")[:30]),
                                    int(m.get("timestamp") or agora) if str(m.get("timestamp") or "").isdigit() else agora))
@@ -378,6 +402,10 @@ class Oficial:
             for tipo, de, nome, texto, wamid, sit, quando in linhas[:500]:
                 c.execute("INSERT OR IGNORE INTO eventos(numero_id, tipo, de, nome, texto, wamid, situacao, quando, recebido) "
                           "VALUES(?,?,?,?,?,?,?,?,?)", (id_, tipo, de, nome, texto, wamid, sit, quando, agora))
+            for de, clid in list(anuncios.items())[:200]:
+                c.execute("INSERT INTO anuncios(numero_id, telefone, ctwa_clid, quando) VALUES(?,?,?,?) ON CONFLICT"
+                          "(numero_id, telefone) DO UPDATE SET ctwa_clid=excluded.ctwa_clid, quando=excluded.quando",
+                          (id_, de, clid, agora))
             c.execute("UPDATE numeros SET ultimo_evento=? WHERE id=?", (agora, id_))
             c.execute("DELETE FROM eventos WHERE numero_id=? AND id <= (SELECT id FROM eventos WHERE numero_id=? "
                       "ORDER BY id DESC LIMIT 1 OFFSET ?)", (id_, id_, MAX_EVENTOS))
