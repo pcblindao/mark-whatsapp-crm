@@ -1530,13 +1530,14 @@ window.__waTrocaTela = function(nome){
     <div class="filtros-wrap"><div class="filtros-barra"><button type="button" id="bt-filtros" aria-expanded="false" aria-controls="filtros-menu">Filtros</button>
       <div id="filtros-rapidos" role="group" aria-label="Filtros rápidos das conversas">
         <button type="button" data-filtro-rapido="todas" aria-pressed="true">Todas</button>
+        <button type="button" data-filtro-rapido="individual" aria-pressed="false" title="Só conversas com pessoas, sem grupos">Conversas</button>
         <button type="button" data-filtro-rapido="naolidas" aria-pressed="false">Não lidas</button>
         <button type="button" data-filtro-rapido="grupo" aria-pressed="false">Grupos</button>
         <button type="button" data-filtro-rapido="arquivadas" aria-pressed="false">Arquivados</button>
       </div><span id="filtro-atual" hidden></span></div>
     <div id="filtros-menu" hidden><div class="abas">
       <button data-f="todas" class="ativo">Todas</button>
-      <button data-f="individual">Individuais</button>
+      <button data-f="individual" title="Só conversas com pessoas, sem grupos">Conversas</button>
       <button data-f="grupo">Grupos</button>
       <button data-f="arquivadas" id="aba-arquivadas">Arquivados</button>
       <button data-f="naolidas">Não lidas</button>
