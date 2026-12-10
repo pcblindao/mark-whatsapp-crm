@@ -357,6 +357,46 @@ class TestArrumacao(Base):
         r = self.arq.salvar(DONO, [c for c in r['cards'] if c['chave'] != 'atalhos'])
         self.assertNotIn('atalhos', [c['chave'] for c in self.arq.obter(DONO)['cards']])   # salvou na versão nova
 
+    def test_layout_salvo_vira_quadro_principal(self):
+        (self.dir / 'metricas_painel.json').write_text(json.dumps({'versao': 2, 'paineis': {'dono': {
+            'cards': [{'id': 'fila', 'tipo': 'padrao', 'chave': 'fila', 'titulo': 'Fila', 'oculto': False}], 'versao': 2}}}),
+            encoding='utf-8')
+        r = self.arq.obter(DONO)
+        self.assertEqual([(q['id'], q['nome']) for q in r['quadros']], [('principal', 'Principal')])
+        self.assertEqual(r['ativo'], 'principal')
+        self.assertEqual([c['id'] for c in r['cards']], ['fila'])
+        r = self.arq.salvar(DONO, [{'id': 'esperando', 'tipo': 'padrao', 'chave': 'esperando'}])   # API antiga
+        self.assertEqual([c['id'] for c in r['quadros'][0]['cards']], ['esperando'])
+
+    def test_varios_quadros(self):
+        pad = lambda k, **x: dict({'id': k, 'tipo': 'padrao', 'chave': k}, **x)
+        qs = [{'id': 'a', 'nome': '  Atendimento  <b>', 'cards': [pad('fila', largura=3, altura='a')]},
+              {'id': 'b', 'nome': 'Vendas', 'cards': [self.metrica(largura=2, altura='c')]}]
+        r = self.arq.salvar(DONO, quadros=qs, ativo='b', ctx=None)
+        self.assertEqual(r['ativo'], 'b')
+        self.assertEqual(r['quadros'][0]['nome'], 'Atendimento b')
+        self.assertEqual(r['cards'][0]['id'], 'm1')                            # "cards" = quadro aberto
+        self.assertEqual(r['quadros'][0]['cards'][0]['largura'], 3)
+        self.assertEqual(r['quadros'][1]['cards'][0]['altura'], 'c')
+        self.assertEqual(self.arq.salvar(DONO, ativo='a')['ativo'], 'a')       # lembra o último aberto
+        self.assertEqual(self.arq.obter(DONO)['ativo'], 'a')
+        self.assertEqual(self.arq.salvar(DONO, ativo='nao-existe')['ativo'], 'a')
+        self.assertEqual(self.arq.obter(pessoa(regras={'conversas': 1}))['ativo'], 'principal')   # cada um tem o seu
+
+    def test_quadros_invalidos(self):
+        ok = {'id': 'a', 'nome': 'A', 'cards': []}
+        ruins = [[], 'x', [dict(ok, id='a!')], [ok, dict(ok)], [dict(ok, nome='   ')], [dict(ok, nome=5)],
+                 [dict(ok, cards=[{'id': 'c%d' % i, 'tipo': 'padrao', 'chave': 'fila'} for i in range(M.MAX_CARDS + 1)])],
+                 [dict(ok, id='q%d' % i) for i in range(M.MAX_QUADROS + 1)],
+                 [dict(ok, cards=[{'id': 'f', 'tipo': 'padrao', 'chave': 'fila', 'largura': 9}])],
+                 [dict(ok, cards=[{'id': 'f', 'tipo': 'padrao', 'chave': 'fila', 'altura': 'x'}])]]
+        for qs in ruins:
+            with self.subTest(qs=str(qs)[:80]), self.assertRaises(M.ErroMetrica):
+                self.arq.salvar(DONO, quadros=qs)
+        qs = [dict(ok, id='q%d' % i) for i in range(M.MAX_QUADROS)]
+        self.assertEqual(len(self.arq.salvar(DONO, quadros=qs)['quadros']), M.MAX_QUADROS)
+        self.assertEqual(len(M.nome_quadro('x' * 99)), 30)
+
     def test_catalogo_da_galeria(self):
         cat = M.catalogo(DONO)
         self.assertEqual(tuple(cat['temas']), M.TEMAS)

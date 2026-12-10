@@ -29,6 +29,8 @@ MAX_LINHAS = 200_000          # linhas lidas por cálculo; acima disso o resulta
 MAX_BALDES = 400              # pontos de um gráfico por tempo
 MAX_FILTROS = 5
 MAX_CARDS = 40
+MAX_QUADROS = 12
+ALTURAS = {'c': 'Compacto', 'n': 'Normal', 'a': 'Alto'}
 MAX_CORPO = 64 * 1024
 CACHE_SEG = 60
 MAX_DIAS_PERSONALIZADO = 366
@@ -1263,6 +1265,46 @@ def _card_ok(card, quem, ctx):
     return bool(f) and pode(quem, f, ctx)
 
 
+def _medidas(x):
+    """Largura em colunas (1 a 4) e altura (c/n/a) escolhidas ao redimensionar; ausentes = tamanho automático."""
+    r = {}
+    larg = x.get('largura')
+    if larg is not None:
+        if isinstance(larg, bool) or not isinstance(larg, int) or not 1 <= larg <= 4:
+            raise ErroMetrica('Largura do card inválida.')
+        r['largura'] = larg
+    alt = x.get('altura')
+    if alt is not None:
+        if alt not in ALTURAS:
+            raise ErroMetrica('Altura do card inválida.')
+        r['altura'] = alt
+    return r
+
+
+def nome_quadro(nome):
+    nome = re.sub(r'[\x00-\x1f\x7f<>]', '', nome if isinstance(nome, str) else '')
+    return re.sub(r'\s+', ' ', nome).strip()[:30]
+
+
+def validar_quadros(quadros):
+    """Lista de quadros {id, nome, cards}: no máximo MAX_QUADROS, cada um com no máximo MAX_CARDS cards."""
+    if not isinstance(quadros, list) or not 1 <= len(quadros) <= MAX_QUADROS:
+        raise ErroMetrica('Use de 1 a %d quadros.' % MAX_QUADROS)
+    out, ids = [], set()
+    for q in quadros:
+        if not isinstance(q, dict):
+            raise ErroMetrica('Quadro inválido.')
+        qid = q.get('id')
+        if not isinstance(qid, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,40}', qid) or qid in ids:
+            raise ErroMetrica('Identificador de quadro inválido ou repetido.')
+        ids.add(qid)
+        nome = nome_quadro(q.get('nome'))
+        if not nome:
+            raise ErroMetrica('Dê um nome para o quadro.')
+        out.append({'id': qid, 'nome': nome, 'cards': validar_cards(q.get('cards'))})
+    return out
+
+
 def validar_cards(cards):
     if not isinstance(cards, list) or len(cards) > MAX_CARDS:
         raise ErroMetrica('No máximo %d cards no Início.' % MAX_CARDS)
@@ -1281,8 +1323,10 @@ def validar_cards(cards):
         if x.get('tipo') == 'padrao':
             if x.get('chave') not in _PADRAO:
                 raise ErroMetrica('Card padrão desconhecido.')
-            out.append({'id': cid, 'tipo': 'padrao', 'chave': x['chave'], 'titulo': titulo or _PADRAO[x['chave']][0],
-                        'oculto': bool(x.get('oculto'))})
+            card = {'id': cid, 'tipo': 'padrao', 'chave': x['chave'], 'titulo': titulo or _PADRAO[x['chave']][0],
+                    'oculto': bool(x.get('oculto'))}
+            card.update(_medidas(x))
+            out.append(card)
             continue
         if x.get('tipo') != 'metrica':
             raise ErroMetrica('Tipo de card desconhecido.')
@@ -1294,8 +1338,10 @@ def validar_cards(cards):
             raise ErroMetrica('Tamanho desconhecido.')
         if not titulo:
             raise ErroMetrica('Dê um nome para a métrica.')
-        out.append({'id': cid, 'tipo': 'metrica', 'titulo': titulo, 'config': validar(x.get('config')),
-                    'visual': visual, 'tamanho': tamanho, 'oculto': bool(x.get('oculto'))})
+        card = {'id': cid, 'tipo': 'metrica', 'titulo': titulo, 'config': validar(x.get('config')),
+                'visual': visual, 'tamanho': tamanho, 'oculto': bool(x.get('oculto'))}
+        card.update(_medidas(x))
+        out.append(card)
     for i, card in enumerate(out):
         card['ordem'] = i
     return out
@@ -1322,48 +1368,88 @@ class Arrumacao:
         tmp.write_text(json.dumps(d, ensure_ascii=False), encoding='utf-8')
         os.replace(tmp, self.arquivo)
 
-    def obter(self, quem, ctx=None):
-        """Quem nunca montou o Início recebe configurado=False e nenhum card (a tela mostra a galeria para escolher).
-        Arrumações salvas antes dos blocos (versão 1) continuam iguais: os blocos que a pessoa já via entram no fim."""
-        chave = _quem_chave(quem)
-        with self._lock:
-            salvo = (self._ler().get('paineis') or {}).get(chave) if chave else None
-        configurado = isinstance(salvo, dict) and isinstance(salvo.get('cards'), list)
-        cards = [dict(c) for c in salvo['cards'] if isinstance(c, dict)] if configurado else []
-        if configurado and salvo.get('versao', 1) < VERSAO_LAYOUT:
+    @staticmethod
+    def _quadros_salvos(salvo):
+        """Quadros guardados. Arrumação antiga (só "cards", sem "quadros") vira o quadro "Principal".
+        Arrumações da versão 1 ganham no fim os blocos que a pessoa já via."""
+        if isinstance(salvo.get('quadros'), list):
+            qs = [{'id': str(q.get('id')), 'nome': nome_quadro(q.get('nome')) or 'Quadro',
+                   'cards': [dict(c) for c in (q.get('cards') or []) if isinstance(c, dict)]}
+                  for q in salvo['quadros'] if isinstance(q, dict)]
+            if qs:
+                return qs
+        cards = [dict(c) for c in (salvo.get('cards') or []) if isinstance(c, dict)]
+        if salvo.get('versao', 1) < VERSAO_LAYOUT:
             tem = {c.get('chave') for c in cards if c.get('tipo') == 'padrao'} | {c.get('id') for c in cards}
             cards += [{'id': k, 'tipo': 'padrao', 'chave': k, 'titulo': _PADRAO[k][0], 'oculto': False}
                       for k in _BLOCOS if k not in tem]
-        visiveis = []
-        for card in cards:
-            try:
-                if _card_ok(card, quem, ctx):
-                    visiveis.append(card)
-            except (KeyError, TypeError):
-                continue
-        for i, card in enumerate(visiveis):
-            card['ordem'] = i
-        return {'cards': visiveis, 'configurado': configurado, 'padrao': not configurado,
+        return [{'id': 'principal', 'nome': 'Principal', 'cards': cards}]
+
+    def obter(self, quem, ctx=None):
+        """Quem nunca montou o Início recebe configurado=False e um quadro "Principal" vazio (a tela mostra a galeria).
+        "cards" continua sendo os cards do quadro aberto (compatível com a tela antiga)."""
+        chave = _quem_chave(quem)
+        with self._lock:
+            salvo = (self._ler().get('paineis') or {}).get(chave) if chave else None
+        configurado = isinstance(salvo, dict) and isinstance(salvo.get('cards', salvo.get('quadros')), list)
+        quadros = self._quadros_salvos(salvo) if configurado else [{'id': 'principal', 'nome': 'Principal', 'cards': []}]
+        for q in quadros:
+            visiveis = []
+            for card in q['cards']:
+                try:
+                    if _card_ok(card, quem, ctx):
+                        visiveis.append(card)
+                except (KeyError, TypeError):
+                    continue
+            for i, card in enumerate(visiveis):
+                card['ordem'] = i
+            q['cards'] = visiveis
+        ativo = salvo.get('ativo') if configurado else None
+        if ativo not in {q['id'] for q in quadros}:
+            ativo = quadros[0]['id']
+        cards = next(q['cards'] for q in quadros if q['id'] == ativo)
+        return {'cards': cards, 'quadros': quadros, 'ativo': ativo, 'configurado': configurado, 'padrao': not configurado,
                 'sugestao': layout_sugerido(quem, ctx), 'atualizado': salvo.get('atualizado') if configurado else None}
 
-    def salvar(self, quem, cards, ctx=None):
+    def salvar(self, quem, cards=None, ctx=None, quadros=None, ativo=None):
+        """Com "quadros": grava todos. Só com "cards": troca os cards do quadro aberto. Só com "ativo": lembra o quadro aberto."""
         chave = _quem_chave(quem)
         if not chave:
             raise ErroMetrica('Faça login para salvar o seu Início.')
-        novos = validar_cards(cards)
-        for card in novos:
-            if not _card_ok(card, quem, ctx):
-                raise ErroMetrica('Você não tem acesso a "' + card['titulo'] + '".')
+        if quadros is None and cards is None and ativo is not None:
+            with self._lock:
+                d = self._ler()
+                salvo = (d.get('paineis') or {}).get(chave)
+                if isinstance(salvo, dict) and ativo in {q['id'] for q in self._quadros_salvos(salvo)}:
+                    salvo['ativo'] = ativo
+                    self._gravar(d)
+            return self.obter(quem, ctx)
+        if quadros is None:
+            atual = self.obter(quem, ctx)
+            qs = [dict(q) for q in atual['quadros']]
+            for q in qs:
+                if q['id'] == atual['ativo']:
+                    q['cards'] = cards
+            quadros, ativo = qs, ativo or atual['ativo']
+        novos = validar_quadros(quadros)
+        for q in novos:
+            for card in q['cards']:
+                if not _card_ok(card, quem, ctx):
+                    raise ErroMetrica('Você não tem acesso a "' + card['titulo'] + '".')
+        if ativo not in {q['id'] for q in novos}:
+            ativo = novos[0]['id']
         with self._lock:
             d = self._ler() or {'versao': 1, 'paineis': {}}
-            antigo = (d['paineis'].get(chave) or {}).get('cards') or []
-            ids = {c['id'] for c in novos}
-            # cards que a pessoa não enxerga mais (permissão mudou) ficam guardados para quando voltar
-            guardados = [c for c in antigo if isinstance(c, dict) and c.get('id') not in ids and not _seguro(_card_ok, c, quem, ctx)]
-            todos = (novos + guardados)[:MAX_CARDS + 10]
+            antigo = self._quadros_salvos(d['paineis'][chave]) if isinstance(d['paineis'].get(chave), dict) else []
+            guardados_de = {q['id']: q['cards'] for q in antigo}
+            for q in novos:
+                ids = {c['id'] for c in q['cards']}
+                # cards que a pessoa não enxerga mais (permissão mudou) ficam guardados para quando voltar
+                guardados = [c for c in guardados_de.get(q['id'], []) if c.get('id') not in ids and not _seguro(_card_ok, c, quem, ctx)]
+                q['cards'] = (q['cards'] + guardados)[:MAX_CARDS + 10]
             if len(d['paineis']) >= 500 and chave not in d['paineis']:
                 raise ErroMetrica('Limite de painéis salvos atingido.')
-            d['paineis'][chave] = {'cards': todos, 'versao': VERSAO_LAYOUT,
+            d['paineis'][chave] = {'quadros': novos, 'ativo': ativo, 'versao': VERSAO_LAYOUT,
                                    'atualizado': time.strftime('%Y-%m-%dT%H:%M:%S')}
             self._gravar(d)
         return self.obter(quem, ctx)
@@ -1438,7 +1524,7 @@ def catalogo(quem, ctx=None):
                        for k, t, a, tema, forma, desc in PADRAO if nivel(quem, a, ctx) >= 1],
             'temas': TEMAS,
             'modelos': modelos(quem, ctx),
-            'limites': {'filtros': MAX_FILTROS, 'cards': MAX_CARDS, 'dias': MAX_DIAS_PERSONALIZADO}}
+            'limites': {'filtros': MAX_FILTROS, 'cards': MAX_CARDS, 'quadros': MAX_QUADROS, 'dias': MAX_DIAS_PERSONALIZADO}}
 
 
 # ---------------------------------------------------------------- cache e limite de cálculos pesados
@@ -1667,7 +1753,7 @@ def instalar(Handler, g):
                 if acao == 'restaurar':
                     r = arrumacao.restaurar(quem, ctx)
                 elif acao == 'salvar':
-                    r = arrumacao.salvar(quem, dados.get('cards'), ctx)
+                    r = arrumacao.salvar(quem, dados.get('cards'), ctx, quadros=dados.get('quadros'), ativo=dados.get('ativo'))
                 else:
                     raise ErroMetrica('Ação desconhecida.')
                 return req.json(dict(success=True, **r), extra=sem_cache)
