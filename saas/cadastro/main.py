@@ -1,0 +1,207 @@
+import argparse
+import ipaddress
+import json
+import logging
+import os
+import re
+import socket
+import socketserver
+import sqlite3
+import threading
+import time
+from http.server import BaseHTTPRequestHandler
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from configuracao import Config
+from regras import ErroCadastro, SLUG
+from servico import Cadastro
+from verificador import atualizar_prazos, processar_fila
+
+API = "/api/cadastro"
+
+
+class Handler(BaseHTTPRequestHandler):
+    timeout = 20
+    server_version = "MarkCloud"
+    sys_version = ""
+
+    def log_message(self, *_args):
+        # A API nunca registra os parâmetros, os corpos ou as credenciais.
+        return
+
+    def responder(self, status, objeto=None, headers=None):
+        payload = b"" if objeto is None else json.dumps(objeto, ensure_ascii=False).encode()
+        self.send_response(status)
+        if status != 204:
+            self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if payload:
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
+        self.end_headers()
+        if payload:
+            self.wfile.write(payload)
+
+    def ip(self):
+        value = self.headers.get("X-Cadastro-IP")
+        try:
+            addr = ipaddress.ip_address(value)
+        except ValueError:
+            raise ErroCadastro(400, "Não foi possível identificar a conexão.") from None
+        if addr.version == 6 and addr.ipv4_mapped:
+            addr = addr.ipv4_mapped
+        chave = addr if addr.version == 4 else ipaddress.ip_network((addr, 64), strict=False)
+        return self.server.cadastro.digest("ip", str(chave))
+
+    def json_entrada(self):
+        if self.headers.get_all("Origin") != [self.server.cadastro.config.origem]:
+            raise ErroCadastro(403, "Envie os dados pelo site do Mark CRM.")
+        if self.headers.get_content_type() != "application/json":
+            raise ErroCadastro(415, "Dados do cadastro inválidos.")
+        try:
+            tamanhos = self.headers.get_all("Content-Length") or []
+            if len(tamanhos) != 1 or not re.fullmatch(r"[0-9]{1,4}", tamanhos[0]) or self.headers.get("Transfer-Encoding"):
+                raise ErroCadastro(400, "Tamanho de requisição inválido.")
+            tamanho = int(tamanhos[0])
+            if not 1 <= tamanho <= 4096:
+                raise ErroCadastro(413, "Dados do cadastro excedem o tamanho permitido.")
+            dados = json.loads(self.rfile.read(tamanho).decode("utf-8"))
+        except (ValueError, RecursionError):
+            raise ErroCadastro(400, "Dados do cadastro inválidos.") from None
+        if not isinstance(dados, dict):
+            raise ErroCadastro(400, "Dados do cadastro inválidos.")
+        return dados
+
+    def do_GET(self):
+        self.chamar(self.get)
+
+    def do_POST(self):
+        self.chamar(self.post)
+
+    def chamar(self, action):
+        try:
+            action()
+        except ErroCadastro as error:
+            result = {"erro": error.mensagem}
+            if error.campo:
+                result["campo"] = error.campo
+            self.responder(error.status, result)
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            return
+        except sqlite3.Error as error:
+            logging.error("Acesso ao banco de cadastro falhou (%s)", type(error).__name__)
+            self.responder(503, {"erro": "O cadastro está temporariamente indisponível."})
+        except OSError as error:
+            logging.error("Acesso aos arquivos de cadastro falhou (%s)", type(error).__name__)
+            self.responder(503, {"erro": "O cadastro está temporariamente indisponível."})
+
+    def get(self):
+        cadastro = self.server.cadastro
+        url = urlsplit(self.path)
+        if url.path == f"{API}/config":
+            return self.responder(200, cadastro.configuracao_publica())
+        if url.path == f"{API}/captcha":
+            return self.responder(200, cadastro.captcha(self.ip()))
+        if url.path == f"{API}/disponibilidade":
+            slug = parse_qs(url.query).get("slug", [""])[0]
+            return self.responder(200, cadastro.disponivel(slug, self.ip()))
+        if url.path == "/interno/acesso":
+            slug = self.headers.get("X-Cadastro-Conta", "")
+            if not SLUG.fullmatch(slug):
+                return self.responder(403)
+            status = cadastro.acesso(slug)
+            if status == 303:
+                planos = f"{cadastro.config.origem}/planos/?conta={slug}&teste=expirado"
+                return self.responder(status, headers={"Location": planos})
+            return self.responder(status)
+        self.responder(404, {"erro": "Página não encontrada."})
+
+    def post(self):
+        cadastro = self.server.cadastro
+        rotas = {
+            f"{API}/iniciar": (201, cadastro.iniciar),
+            f"{API}/confirmar": (200, cadastro.confirmar),
+            f"{API}/cancelar": (200, cadastro.cancelar),
+            f"{API}/status": (200, cadastro.progresso),
+            f"{API}/link-assinatura": (200, cadastro.enviar_link_checkout),
+            f"{API}/checkout": (200, cadastro.checkout),
+        }
+        rota = rotas.get(self.path)
+        if rota is None:
+            return self.responder(404, {"erro": "Página não encontrada."})
+        status, executar = rota
+        self.responder(status, executar(self.json_entrada(), self.ip()))
+
+
+class UnixHTTPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
+    daemon_threads = True
+    vagas = threading.BoundedSemaphore(48)
+
+    def process_request(self, request, client_address):
+        if not self.vagas.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self.vagas.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.vagas.release()
+
+    def handle_error(self, _request, _client_address):
+        logging.error("Falha ao responder pela API de cadastro")
+
+
+def executar_api(cadastro):
+    UnixHTTPServer.address_family = socket.AF_UNIX
+    caminho = cadastro.config.socket
+    if caminho.is_socket():
+        caminho.unlink()
+    with UnixHTTPServer(str(caminho), Handler) as server:
+        os.chmod(caminho, 0o660)
+        server.cadastro = cadastro
+        server.serve_forever()
+
+
+def main():
+    cli = argparse.ArgumentParser(description="Cadastro e teste de 24 horas do Mark CRM")
+    cli.add_argument("--config", type=Path, default=Path("/etc/markcloud/cadastro.conf"))
+    cmds = cli.add_subparsers(dest="cmd", required=True)
+    cmds.add_parser("api")
+    cmds.add_parser("fila")
+    cmds.add_parser("verificar")
+    args = cli.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    try:
+        cadastro = Cadastro(Config.carregar(args.config))
+        if args.cmd == "api":
+            executar_api(cadastro)
+        elif args.cmd == "fila":
+            while True:
+                try:
+                    if not processar_fila(cadastro):
+                        time.sleep(3)
+                except sqlite3.OperationalError:
+                    logging.warning("Fila do cadastro aguardando o banco.")
+                    time.sleep(3)
+        elif args.cmd == "verificar":
+            return int(atualizar_prazos(cadastro) != 0)
+    except ErroCadastro as error:
+        logging.error("%s", error.mensagem)
+        return 1
+    except (OSError, KeyError, ValueError, sqlite3.Error) as error:
+        logging.error("Comando de cadastro falhou (%s)", type(error).__name__)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

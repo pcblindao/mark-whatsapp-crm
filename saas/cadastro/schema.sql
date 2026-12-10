@@ -1,0 +1,50 @@
+CREATE TABLE IF NOT EXISTS cadastros (
+    id INTEGER PRIMARY KEY,
+    token_hash TEXT NOT NULL UNIQUE,
+    slug TEXT NOT NULL UNIQUE,
+    email TEXT NOT NULL UNIQUE,
+    whatsapp_hash TEXT NOT NULL UNIQUE,
+    empresa TEXT NOT NULL,
+    nome TEXT NOT NULL,
+    senha_hash TEXT,
+    codigo_hash TEXT,
+    chances INTEGER NOT NULL DEFAULT 5,
+    codigo_expira_em INTEGER NOT NULL,
+    codigo_enviado_em INTEGER,
+    criado_em INTEGER NOT NULL,
+    aceite_em INTEGER NOT NULL,
+    termos_versao TEXT NOT NULL,
+    privacidade_versao TEXT NOT NULL,
+    verificado_em INTEGER,
+    estado TEXT NOT NULL DEFAULT 'pendente',
+    trial_expira_em INTEGER,
+    avisado_em INTEGER,
+    suspenso_em INTEGER,
+    bloqueio_avisado_em INTEGER,
+    marcado_exclusao_em INTEGER,
+    link_checkout_hash TEXT,
+    link_checkout_expira_em INTEGER,
+    numeros INTEGER,
+    armazenamento_extra INTEGER,
+    pedido_preparado_em INTEGER,
+    pago_em INTEGER,
+    proxima_tentativa INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS captcha (
+    id TEXT PRIMARY KEY,
+    ip_hash TEXT NOT NULL,
+    resposta INTEGER NOT NULL,
+    expira_em INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS limites (
+    acao TEXT NOT NULL,
+    chave TEXT NOT NULL,
+    momento INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS limites_busca ON limites(acao, chave, momento);
+CREATE INDEX IF NOT EXISTS limites_limpeza ON limites(momento);
+CREATE INDEX IF NOT EXISTS cadastro_trabalhos ON cadastros(estado, proxima_tentativa);
+CREATE INDEX IF NOT EXISTS cadastro_prazos ON cadastros(estado, trial_expira_em);

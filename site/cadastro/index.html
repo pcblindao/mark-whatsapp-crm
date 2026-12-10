@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Cadastro | Mark CRM</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/cadastro.css">
+  <script src="/assets/cadastro.js" defer></script>
+</head>
+<body>
+  <main class="pagina">
+    <div class="cartao">
+      <a class="marca" href="/" aria-label="Mark CRM, página inicial">
+        <img src="/assets/logo.svg" alt="Mark CRM by MarkCloud" width="200" height="44">
+      </a>
+      <div id="dados">
+        <h1>Experimente o Mark CRM</h1>
+        <p class="introducao">Crie sua conta e use o painel grátis por 24 horas, sem cartão.</p>
+        <form id="cadastro" novalidate>
+          <div class="campo">
+            <label for="empresa">Nome da empresa</label>
+            <input id="empresa" name="empresa" autocomplete="organization" minlength="2" maxlength="100" required aria-describedby="erro-empresa">
+            <p class="erro" id="erro-empresa"></p>
+          </div>
+          <div class="campo">
+            <label for="slug">Endereço da empresa</label>
+            <div class="endereco">
+              <input id="slug" name="slug" autocapitalize="none" spellcheck="false" maxlength="31" required placeholder="minha-empresa" aria-describedby="disponibilidade erro-slug">
+              <span aria-hidden="true">.crm.markcloud.com.br</span>
+            </div>
+            <p class="erro" id="erro-slug"></p>
+            <p id="disponibilidade" class="ajuda" role="status"></p>
+          </div>
+          <div class="grupo">
+            <div class="campo">
+              <label for="nome">Seu nome</label>
+              <input id="nome" name="nome" autocomplete="name" minlength="2" maxlength="100" required aria-describedby="erro-nome">
+              <p class="erro" id="erro-nome"></p>
+            </div>
+            <div class="campo">
+              <label for="whatsapp">WhatsApp</label>
+              <input id="whatsapp" name="whatsapp" type="tel" autocomplete="tel" maxlength="23" placeholder="Com DDD" required aria-describedby="erro-whatsapp">
+              <p class="erro" id="erro-whatsapp"></p>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="email">E-mail</label>
+            <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="erro-email">
+            <p class="erro" id="erro-email"></p>
+          </div>
+          <div class="campo">
+            <label for="senha">Senha</label>
+            <input id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="ajuda-senha erro-senha">
+            <p class="ajuda" id="ajuda-senha">Pelo menos 8 caracteres.</p>
+            <p class="erro" id="erro-senha"></p>
+          </div>
+          <div class="campo">
+            <label for="captcha_resposta">Verificação de segurança</label>
+            <input id="captcha_resposta" name="captcha_resposta" inputmode="numeric" autocomplete="off" maxlength="2" required aria-describedby="pergunta erro-captcha_resposta">
+            <p id="pergunta" class="ajuda" role="status">Carregando a pergunta…</p>
+            <p class="erro" id="erro-captcha_resposta"></p>
+            <button type="button" class="texto-botao" id="outra-pergunta" hidden>Carregar outra pergunta</button>
+          </div>
+          <div class="campo">
+            <div class="aceite">
+              <input type="checkbox" id="aceite" name="aceite" required aria-describedby="erro-aceite">
+              <label for="aceite">Li e aceito os <a href="/legal/termos.md" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/legal/privacidade.md" target="_blank" rel="noopener">Política de Privacidade</a>.</label>
+            </div>
+            <p class="erro" id="erro-aceite"></p>
+          </div>
+          <p class="mensagem" id="mensagem-cadastro" role="alert"></p>
+          <button class="botao" type="submit" disabled>Enviar código por e-mail</button>
+        </form>
+        <p class="rodape">Já tem conta? <a href="/entrar/">Entrar no Mark CRM</a></p>
+      </div>
+      <div id="confirmacao" hidden>
+        <h1 id="titulo-confirmacao" tabindex="-1">Confirme seu e-mail</h1>
+        <p class="introducao">Digite o código de 6 números que enviamos ao seu e-mail. Ele vence em 15 minutos.</p>
+        <form id="confirmar" novalidate>
+          <div class="campo">
+            <label for="codigo">Código de confirmação</label>
+            <input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required aria-describedby="erro-codigo">
+            <p class="erro" id="erro-codigo"></p>
+          </div>
+          <p class="mensagem" id="mensagem-confirmar" role="alert"></p>
+          <button class="botao" type="submit">Confirmar e criar painel</button>
+          <button class="texto-botao rodape" type="button" id="voltar">Alterar dados ou pedir novo código</button>
+        </form>
+      </div>
+      <div id="progresso" hidden>
+        <h1 id="titulo-progresso" tabindex="-1">Preparando seu painel</h1>
+        <p class="introducao" id="mensagem-progresso" role="status">Seu e-mail foi confirmado. Isso pode levar alguns minutos.</p>
+        <button class="botao" type="button" id="consultar" hidden>Conferir novamente</button>
+      </div>
+      <div id="sucesso" hidden>
+        <h1 id="titulo-sucesso" tabindex="-1">Seu teste de 24h começou</h1>
+        <p class="introducao" id="fim-teste"></p>
+        <a class="botao" id="acessar">Acessar meu painel</a>
+        <p class="rodape">Use o e-mail e a senha que você cadastrou.</p>
+      </div>
+      <noscript><p class="mensagem">Ative o JavaScript no navegador para concluir o cadastro.</p></noscript>
+    </div>
+  </main>
+  <div class="suporte-faixa">
+  <a class="suporte" href="https://wa.me/5511970530923?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20no%20Mark%20CRM" target="_blank" rel="noopener noreferrer" aria-label="Falar com o suporte no WhatsApp">
+    <img src="/assets/cadastro-suporte.svg" alt="" width="25" height="25"><span>Suporte</span>
+  </a>
+</div>
+</body>
+</html>

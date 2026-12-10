@@ -1,0 +1,11 @@
+[Unit]
+Description=Avisos e bloqueio de testes do Mark CRM
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=markcloud-cadastro
+UMask=0007
+ExecStart=/usr/bin/python3 /opt/markcloud/cadastro/main.py verificar

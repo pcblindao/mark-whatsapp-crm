@@ -1,0 +1,151 @@
+import json
+import logging
+import re
+import subprocess
+
+from regras import ErroCadastro, validar_identidade, validar_slug
+from servico import DIA, HORA, MINUTO
+
+FALHAS = (OSError, subprocess.SubprocessError, ValueError, KeyError, ErroCadastro)
+
+
+def buscar(cadastro, slug):
+    with cadastro.conexao() as conn:
+        return conn.execute("SELECT * FROM cadastros WHERE slug=?", (slug,)).fetchone()
+
+
+def criar_teste(cadastro, row):
+    validar_identidade(dict(row))
+    if not re.fullmatch(r"pbkdf2_sha256\$600000\$[0-9a-f]{32}\$[0-9a-f]{64}", row["senha_hash"] or ""):
+        raise ValueError("Formato inválido de senha")
+    entrada = json.dumps({
+        "pedido": row["token_hash"], "email": row["email"], "empresa": row["empresa"],
+        "nome": row["nome"], "senha_hash": row["senha_hash"],
+    }, ensure_ascii=False)
+    cadastro.markctl.executar("novo", row["slug"], "--plano", "teste", "--cadastro-stdin", entrada=entrada)
+    with cadastro.conexao(escrita=True) as conn:
+        conn.execute(
+            "UPDATE cadastros SET estado='teste', trial_expira_em=?, senha_hash=NULL WHERE id=?",
+            (cadastro.agora() + DIA, row["id"]),
+        )
+
+
+def preparar_plano(cadastro, row):
+    if not 1 <= row["numeros"] <= 999 or not 0 <= row["armazenamento_extra"] <= 999:
+        raise ValueError("Adicionais inválidos")
+    cadastro.markctl.executar(
+        "preparar-assinatura", row["slug"], "--plano", "essencial", "--numeros", str(row["numeros"]),
+        "--armazenamento-extra", str(row["armazenamento_extra"]),
+    )
+    with cadastro.conexao(escrita=True) as conn:
+        conn.execute("UPDATE cadastros SET pedido_preparado_em=? WHERE id=?", (cadastro.agora(), row["id"]))
+
+
+def processar_fila(cadastro):
+    with cadastro.conexao() as conn:
+        candidato = conn.execute(
+            """SELECT slug FROM cadastros WHERE proxima_tentativa<=? AND (
+                estado='criando' OR (estado IN ('teste', 'bloqueado') AND numeros IS NOT NULL
+                                       AND pedido_preparado_em IS NULL))
+                ORDER BY estado='criando', verificado_em, id LIMIT 1""",
+            (cadastro.agora(),),
+        ).fetchone()
+    if not candidato:
+        return False
+    slug = candidato["slug"]
+    with cadastro.operacao():
+        row = buscar(cadastro, slug)
+        try:
+            validar_slug(slug)
+            if row["estado"] == "criando":
+                criar_teste(cadastro, row)
+            elif row["estado"] in ("teste", "bloqueado") and row["pedido_preparado_em"] is None:
+                preparar_plano(cadastro, row)
+        except FALHAS as error:
+            logging.error("Fila de cadastro: ação %s falhou para %s (%s)", row["estado"], slug, type(error).__name__)
+            with cadastro.conexao(escrita=True) as conn:
+                conn.execute("UPDATE cadastros SET proxima_tentativa=? WHERE id=?", (cadastro.agora() + MINUTO, row["id"]))
+    return True
+
+
+def atualizar_prazos(cadastro):
+    agora = cadastro.agora()
+    cadastro.limpar()
+    with cadastro.conexao() as conn:
+        slugs = [row[0] for row in conn.execute(
+            """SELECT slug FROM cadastros
+                WHERE (estado='teste' AND (pedido_preparado_em IS NOT NULL OR trial_expira_em<=?
+                    OR (avisado_em IS NULL AND trial_expira_em<=?)))
+                   OR (estado='bloqueado' AND (pedido_preparado_em IS NOT NULL OR bloqueio_avisado_em IS NULL
+                       OR (marcado_exclusao_em IS NULL AND trial_expira_em<=?)))
+                ORDER BY trial_expira_em""",
+            (agora, agora + 2 * HORA, agora - 15 * DIA),
+        )]
+    falhas = 0
+    for slug in slugs:
+        with cadastro.operacao():
+            try:
+                atualizar_conta(cadastro, slug)
+            except FALHAS as error:
+                falhas += 1
+                logging.error("Verificação de cadastro falhou para %s (%s)", slug, type(error).__name__)
+    return falhas
+
+
+def sincronizar_pagamento(cadastro, row):
+    if row["pedido_preparado_em"] is None or not cadastro.cobranca.convertido(row["slug"]):
+        return False
+    # O Asaas marca a conversão antes de o markctl concluir a reativação.
+    ativo = cadastro.config.tenants / row["slug"] / "assinatura-ativa"
+    try:
+        dados = ativo.read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        return True
+    if dados != f"essencial\t{row['numeros']}\t{row['armazenamento_extra']}":
+        raise ValueError("Recursos aplicados divergem do plano pago")
+    with cadastro.conexao(escrita=True) as conn:
+        conn.execute(
+            """UPDATE cadastros SET estado='pago', pago_em=?, trial_expira_em=NULL,
+            marcado_exclusao_em=NULL, link_checkout_hash=NULL, link_checkout_expira_em=NULL WHERE id=?""",
+            (cadastro.agora(), row["id"]),
+        )
+    return True
+
+
+def atualizar_conta(cadastro, slug):
+    validar_slug(slug)
+    row = buscar(cadastro, slug)
+    if not row or row["estado"] not in ("teste", "bloqueado") or sincronizar_pagamento(cadastro, row):
+        return
+    agora = cadastro.agora()
+    vence = row["trial_expira_em"]
+    if row["estado"] == "teste" and agora >= vence:
+        cadastro.markctl.executar("suspender", slug, "--motivo", "teste-expirado")
+        with cadastro.conexao(escrita=True) as conn:
+            conn.execute(
+                "UPDATE cadastros SET estado='bloqueado', suspenso_em=? WHERE slug=?",
+                (cadastro.agora(), slug),
+            )
+        row = buscar(cadastro, slug)
+
+    link = f"{cadastro.config.origem}/planos/?conta={slug}"
+    if row["estado"] == "teste" and vence - 2 * HORA <= agora < vence and not row["avisado_em"]:
+        cadastro.mailer.enviar(
+            row["email"], "Seu teste do Mark CRM termina em breve",
+            f"Seu teste termina em até 2 horas. Escolha um plano para continuar:\n{link}",
+        )
+        with cadastro.conexao(escrita=True) as conn:
+            conn.execute("UPDATE cadastros SET avisado_em=? WHERE slug=?", (agora, slug))
+    elif row["estado"] == "bloqueado":
+        if agora >= vence + 15 * DIA and row["marcado_exclusao_em"] is None:
+            with cadastro.conexao(escrita=True) as conn:
+                conn.execute(
+                    "UPDATE cadastros SET marcado_exclusao_em=? WHERE slug=? AND estado='bloqueado'", (agora, slug),
+                )
+        if row["bloqueio_avisado_em"] is None:
+            cadastro.mailer.enviar(
+                row["email"], "Seu teste do Mark CRM terminou",
+                f"Seu teste de 24 horas terminou e o painel foi bloqueado. Para voltar a acessar, assine um plano:\n{link}",
+            )
+            with cadastro.conexao(escrita=True) as conn:
+                conn.execute("UPDATE cadastros SET bloqueio_avisado_em=? WHERE slug=?", (agora, slug))

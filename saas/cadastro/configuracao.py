@@ -1,0 +1,106 @@
+import re
+import smtplib
+import ssl
+import subprocess
+from dataclasses import dataclass
+from email.message import EmailMessage
+from email.utils import formataddr
+from pathlib import Path
+from urllib.parse import urlsplit
+
+
+def ler_conf(path):
+    config = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            key, sep, value = line.partition("=")
+            if not sep or not re.fullmatch(r"[A-Z][A-Z0-9_]*", key.strip()):
+                raise ValueError(f"Linha de configuração inválida em {path.name}")
+            config[key.strip()] = value.strip()
+    return config
+
+
+@dataclass(frozen=True)
+class Config:
+    chave: bytes
+    dominio: str
+    dados: Path
+    socket: Path
+    tenants: Path
+    smtp: Path
+    termos_versao: str
+    privacidade_versao: str
+    cobranca_url: str = ""
+    cobranca_token: str = ""
+    trava_cobranca: Path | None = None
+    markctl: str = "/usr/local/bin/markctl"
+
+    @property
+    def origem(self):
+        return f"https://{self.dominio}"
+
+    @classmethod
+    def carregar(cls, path):
+        c = ler_conf(path)
+        key = bytes.fromhex(c["CADASTRO_CHAVE"])
+        if len(key) != 32:
+            raise ValueError("CADASTRO_CHAVE deve conter 32 bytes em hexadecimal")
+        domain = c.get("BASE_DOMAIN", "crm.markcloud.com.br")
+        label = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+        if not re.fullmatch(fr"{label}(?:\.{label})+", domain):
+            raise ValueError("BASE_DOMAIN inválido")
+        cobranca = c.get("CADASTRO_COBRANCA_URL", "").rstrip("/")
+        token = c.get("COBRANCA_CHECKOUT_TOKEN", "")
+        trava = Path(c.get("CADASTRO_TRAVA_COBRANCA", "/var/lib/markcloud-cobranca/markctl.lock"))
+        if cobranca:
+            url = urlsplit(cobranca)
+            if (url.scheme not in ("http", "https") or not url.hostname or url.username is not None
+                    or url.path or url.query or url.fragment or len(token) < 32
+                    or any(char.isspace() for char in token) or not trava.is_absolute()):
+                raise ValueError("Confira URL, token e caminho de trava da cobrança")
+        for name in ("TERMOS_VERSAO", "PRIVACIDADE_VERSAO"):
+            if not c.get(name):
+                raise ValueError(f"Preencha {name}")
+        return cls(
+            key, domain, Path("/var/lib/markcloud-cadastro"),
+            Path("/srv/markcloud/apps/markcrm/cadastro-run/cadastro.sock"),
+            Path("/srv/markcloud/apps/markcrm/tenants"), Path("/etc/markcloud/smtp.conf"),
+            c["TERMOS_VERSAO"], c["PRIVACIDADE_VERSAO"], cobranca, token, trava if cobranca else None,
+        )
+
+
+class Mailer:
+    def __init__(self, path):
+        self.path = path
+
+    def enviar(self, destino, assunto, corpo):
+        c = ler_conf(self.path)
+        port = int(c.get("SMTP_PORT") or 587)
+        msg = EmailMessage()
+        msg["From"] = formataddr((c.get("SMTP_FROM_NAME") or "MarkCloud", c["SMTP_FROM"]))
+        msg["To"] = destino
+        msg["Subject"] = assunto
+        msg.set_content(corpo)
+        tls = ssl.create_default_context()
+        if port == 465:
+            client = smtplib.SMTP_SSL(c["SMTP_HOST"], port, timeout=12, context=tls)
+        else:
+            client = smtplib.SMTP(c["SMTP_HOST"], port, timeout=12)
+        with client:
+            if port != 465:
+                client.starttls(context=tls)
+            if c.get("SMTP_USER"):
+                client.login(c["SMTP_USER"], c["SMTP_PASSWORD"])
+            client.send_message(msg)
+
+
+class Markctl:
+    def __init__(self, executavel):
+        self.executavel = executavel
+
+    def executar(self, *args, entrada=None):
+        subprocess.run(
+            [self.executavel, *args], input=entrada or "", text=True, encoding="utf-8",
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=150,
+        )

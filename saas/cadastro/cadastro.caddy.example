@@ -1,0 +1,33 @@
+# Dentro do site principal crm.markcloud.com.br, preferencialmente antes dos
+# demais handlers. O caminho /interno/acesso fica exclusivo aos forward_auth.
+@cadastro_api path /api/cadastro /api/cadastro/*
+handle @cadastro_api {
+    request_body {
+        max_size 4KB
+    }
+    reverse_proxy unix//srv/apps/markcrm/cadastro-run/cadastro.sock {
+        request_buffers 4KB
+        header_up Host {host}
+        header_up X-Cadastro-IP {remote_host}
+        header_up -X-Cadastro-Conta
+    }
+}
+
+@cadastro_legal path /legal/termos.md /legal/privacidade.md
+handle @cadastro_legal {
+    root * /srv/apps/markcrm/site
+    header Content-Type "text/plain; charset=utf-8"
+    file_server
+}
+
+# No bloco ativo de cada cliente provisionado pelo cadastro (exemplo loja-teste).
+# Este trecho deve rodar antes do reverse_proxy para o contêiner do cliente.
+# forward_auth unix//srv/apps/markcrm/cadastro-run/cadastro.sock {
+#     uri /interno/acesso
+#     header_up Host {host}
+#     header_up X-Cadastro-Conta loja-teste
+# }
+# reverse_proxy crm-loja-teste:8780 {
+#     flush_interval -1
+#     stream_timeout 5m
+# }

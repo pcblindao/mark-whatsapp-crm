@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# != 2 || ! "$2" =~ ^[a-z][a-z0-9-]{2,30}$ ]]; then
+  exit 64
+fi
+
+case "$1" in
+  suspender) exec /usr/local/bin/markctl suspender "$2" ;;
+  reativar) exec /usr/local/bin/markctl reativar "$2" --origem cobranca ;;
+  *) exit 64 ;;
+esac
