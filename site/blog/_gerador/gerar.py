@@ -9,6 +9,7 @@ import re
 import unicodedata
 from xml.etree import ElementTree as ET
 
+from capas import HEIGHT, WIDTH, cover
 from ilustracoes import PANELS, illustration
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -75,14 +76,15 @@ class Post:
     image: str
     alt: str
     video: str
+    cover_lines: tuple
     related: tuple
     introduction: str
     sections: tuple
     minutes: int
 
     @property
-    def thumbnail(self):
-        return f"https://i.ytimg.com/vi/{self.video}/hqdefault.jpg"
+    def cover_url(self):
+        return f"{BASE}capas/{self.slug}.jpg"
 
     @property
     def url(self):
@@ -106,15 +108,18 @@ def read_post(path):
     elif (len(sections) < 3 or sections[-1].title != "Dicas" or
           any(not n or int(n[1]) != i for i, n in enumerate(numbers, 1))):
         raise ValueError(f"{path.name}: numere os passos em sequência e termine com ## Dicas.")
-    elif info.get("imagem") not in PANELS or not info.get("alt"):
+    if info.get("imagem") not in PANELS or not info.get("alt"):
         raise ValueError(f"{path.name}: informe uma ilustração cadastrada e sua descrição.")
     if any(category not in CATEGORIES for category in categories):
         raise ValueError(f"{path.name}: categoria desconhecida.")
     if not chunks[0].strip() or any(not s.body for s in sections) or path.stem != slugify(path.stem):
         raise ValueError(f"{path.name}: introdução, passos ou nome do arquivo inválidos.")
+    cover_lines = tuple(line.strip() for line in info.get("capa", "").split("|"))
+    if not 2 <= len(cover_lines) <= 3 or any(not line for line in cover_lines):
+        raise ValueError(f"{path.name}: informe 2 ou 3 linhas de capa, separadas por |.")
     words = len(strip_markdown(body).split())
     return Post(path.stem, info["titulo"], info["descricao"], categories,
-                date.fromisoformat(info["data"]), info.get("imagem", ""), info.get("alt", ""), video,
+                date.fromisoformat(info["data"]), info["imagem"], info["alt"], video, cover_lines,
                 tuple(item.strip() for item in info["relacionados"].split(",")),
                 chunks[0].strip(), sections, max(1, (words + 179) // 180))
 
@@ -125,11 +130,19 @@ def write(path, value):
     target.write_text(value.rstrip() + "\n", encoding="utf-8", newline="\n")
 
 
-def image(post, prefix, decorative=False):
-    if post.video:
-        return f'<img src="{post.thumbnail}" alt="" width="480" height="360" loading="lazy">'
+def cover_image(post, prefix, *, decorative=True, eager=False):
     alt = "" if decorative else escape(post.alt)
-    return f'<img src="{prefix}ilustracoes/{post.image}.svg" alt="{alt}" width="680" height="352">'
+    loading = 'fetchpriority="high"' if eager else 'loading="lazy"'
+    stem = f"{prefix}capas/{post.slug}"
+    return (f'<picture><source srcset="{stem}.webp" type="image/webp">'
+            f'<img src="{stem}.jpg" alt="{alt}" width="{WIDTH}" height="{HEIGHT}" {loading}></picture>')
+
+
+def tutorial_illustration(post):
+    return (f'<figure class="tutorial-illustration">'
+            f'<img src="../ilustracoes/{post.image}.svg" alt="{escape(post.alt)}" '
+            'width="680" height="352" loading="lazy">'
+            '<figcaption>Ilustração com dados fictícios.</figcaption></figure>')
 
 
 def author_box():
@@ -139,18 +152,16 @@ def author_box():
 </aside>"""
 
 
-def article_media(post):
-    if post.video:
-        return f"""<figure class="article-hero article-video">
+def video_embed(post):
+    return f"""<figure class="article-video">
   <div class="video-slot">
     <button type="button" class="video-play" data-video="{post.video}" data-title="{escape(post.title)}" hidden>
-      {image(post, "")}
+      <img src="https://i.ytimg.com/vi/{post.video}/hqdefault.jpg" alt="" width="480" height="360" loading="lazy">
       <span><span aria-hidden="true">▶</span> Reproduzir vídeo</span>
     </button>
   </div>
   <figcaption><a href="https://www.youtube.com/watch?v={post.video}">Assistir no YouTube</a></figcaption>
 </figure>"""
-    return f'<figure class="article-hero">{image(post, "../")}<figcaption>Ilustração com dados fictícios.</figcaption></figure>'
 
 
 def cta():
@@ -165,11 +176,15 @@ def page(title, description, url, prefix, body, post=None):
     schema = ""
     og_image = ORIGIN + "/assets/logo.png"
     og_alt = "Logotipo do Mark CRM"
+    og_dimensions = ""
     if post:
-        if post.video:
-            og_image, og_alt = post.thumbnail, "Capa do vídeo CRM com Marcos"
-        art = post.thumbnail if post.video else BASE + f"ilustracoes/{post.image}.svg"
-        common = {"name": post.title, "description": post.description, "image": art}
+        og_image, og_alt = post.cover_url, escape(post.alt)
+        og_dimensions = (
+            f'<meta property="og:image:width" content="{WIDTH}">\n'
+            f'<meta property="og:image:height" content="{HEIGHT}">\n'
+            '<meta property="og:image:type" content="image/jpeg">'
+        )
+        common = {"name": post.title, "description": post.description, "image": post.cover_url}
         structured = {
             "@context": "https://schema.org",
             "@graph": [
@@ -208,6 +223,7 @@ def page(title, description, url, prefix, body, post=None):
 <meta property="og:url" content="{url}">
 <meta property="og:image" content="{og_image}">
 <meta property="og:image:alt" content="{og_alt}">
+{og_dimensions}
 <link rel="alternate" type="application/rss+xml" title="{TITLE}" href="{prefix}rss.xml">
 <link rel="icon" href="{site_assets}favicon.svg" type="image/svg+xml">
 <script>{THEME}</script>
@@ -242,8 +258,8 @@ def page(title, description, url, prefix, body, post=None):
 def card(post):
     categories = "|".join(post.categories)
     labels = " · ".join(post.categories)
-    return f"""<article class="card{' card-video' if post.video else ''}" data-categorias="{escape(categories)}">
-<a href="{post.slug}/">{image(post, "", decorative=True)}<div class="card-body">
+    return f"""<article class="card" data-categorias="{escape(categories)}">
+<a href="{post.slug}/">{cover_image(post, "")}<div class="card-body">
 <p class="tag">{escape(labels)}</p><h2>{escape(post.title)}</h2>
 <p>{escape(post.description)}</p><p class="meta">{post.minutes} min de leitura</p>
 </div></a></article>"""
@@ -257,7 +273,7 @@ def home(posts, featured):
 <section class="intro" aria-labelledby="titulo">
   <div><p class="tag">Blog do Mark CRM</p><h1 id="titulo">Aprenda a usar o Mark CRM</h1>
   <p>Do primeiro WhatsApp conectado ao fechamento da venda. Encontre o passo a passo para a rotina da sua empresa.</p></div>
-  <a class="feature" href="{featured.slug}/">{image(featured, "", decorative=True)}
+  <a class="feature" href="{featured.slug}/">{cover_image(featured, "", eager=True)}
   <span>Comece aqui · Conecte seu WhatsApp</span></a>
 </section>
 <form class="filters" id="filtros" role="search" aria-label="Buscar no blog" hidden>
@@ -285,8 +301,12 @@ def article(post, posts):
         title = f"<span>{number}.</span> {escape(heading)}" if dot else escape(section.title)
         style = ' class="tips"' if section.title == "Dicas" else ""
         sections.append(f'<section id="{section.id}"{style}><h2>{title}</h2>{paragraphs(section.body)}</section>')
-    related = "".join(f'<li><a href="../{slug}/">{escape(posts[slug].title)}</a></li>'
-                      for slug in post.related)
+    related = "".join(
+        f'<li><a href="../{slug}/">{cover_image(posts[slug], "../")}'
+        f'<span>{escape(posts[slug].title)}</span></a></li>'
+        for slug in post.related
+    )
+    extra = video_embed(post) if post.video else tutorial_illustration(post)
     day = post.published.strftime("%d/%m/%Y")
     body = f"""<main class="wrap" id="conteudo">
 <nav class="crumb" aria-label="Localização"><a href="../">← Todos os artigos</a></nav>
@@ -297,10 +317,10 @@ def article(post, posts):
     <p class="introline">{escape(post.description)}</p>
     <p class="meta"><time datetime="{post.published.isoformat()}">{day}</time> · {post.minutes} min de leitura · {AUTHOR}</p>
   </header>
-  {article_media(post)}
+  <div class="article-hero">{cover_image(post, "../", decorative=False, eager=True)}</div>
   <div class="article-grid">
     <nav class="toc" aria-labelledby="sumario"><h2 id="sumario">{'Neste artigo' if post.video else 'Neste tutorial'}</h2><ul>{links}</ul></nav>
-    <div class="prose">{paragraphs(post.introduction)}{''.join(sections)}</div>
+    <div class="prose">{paragraphs(post.introduction)}{extra}{''.join(sections)}</div>
   </div>
   {author_box()}
 </article>
@@ -322,7 +342,10 @@ def xml_output(path, root):
 def feeds(posts):
     sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
     add(ET.SubElement(sitemap, "url"), "loc", BASE)
-    rss = ET.Element("rss", version="2.0", attrib={"xmlns:atom": "http://www.w3.org/2005/Atom"})
+    rss = ET.Element("rss", version="2.0", attrib={
+        "xmlns:atom": "http://www.w3.org/2005/Atom",
+        "xmlns:media": "http://search.yahoo.com/mrss/",
+    })
     channel = ET.SubElement(rss, "channel")
     add(channel, "title", TITLE)
     add(channel, "link", BASE)
@@ -338,6 +361,7 @@ def feeds(posts):
         add(item, "link", post.url)
         add(item, "guid", post.url)
         add(item, "description", post.description)
+        ET.SubElement(item, "media:thumbnail", url=post.cover_url, width=str(WIDTH), height=str(HEIGHT))
         add(item, "pubDate", format_datetime(datetime.combine(post.published, time(), tzinfo=timezone.utc), usegmt=True))
         for category in post.categories:
             add(item, "category", category)
@@ -355,10 +379,13 @@ def main():
         missing = set(post.related) - by_slug.keys()
         if missing or post.slug in post.related:
             raise ValueError(f"{post.slug}: artigos relacionados inválidos: {missing or post.slug}")
+    logo_svg = (ROOT.parent / "assets" / "logo-claro.svg").read_text(encoding="utf-8").strip()
+    logo = logo_svg.split(">", 1)[1].removesuffix("</svg>")
     write("index.html", home(posts, by_slug.get(FIRST, posts[0])))
     for post in posts:
         write(f"{post.slug}/index.html", article(post, by_slug))
-        if post.image:
+        write(f"capas/{post.slug}.svg", cover(post, logo))
+        if not post.video:
             write(f"ilustracoes/{post.image}.svg", illustration(post.image))
     feeds(posts)
     print(f"{len(posts)} artigos gerados em {ROOT}")

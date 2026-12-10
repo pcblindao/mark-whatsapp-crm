@@ -6,6 +6,7 @@ categoria_extra: Financeiro
 data: 2026-12-10
 imagem: agenda
 alt: Exemplo fictício de reunião na Agenda e um lançamento a receber no Financeiro.
+capa: Agenda e | Financeiro
 relacionados: automacao-lembrete, inicio-quadros-metricas
 ---
 Imagine uma oficina fictícia que marcou a entrega de um serviço para quinta-feira. A **Agenda** guarda o horário combinado. O **Financeiro** mostra quanto ainda falta receber e quando o pagamento entrou.

@@ -5,6 +5,9 @@ categoria: CRM
 categoria_extra: IA
 data: 2026-12-10
 video: tfArXzGMQzI
+capa: Quanto custa IA | no WhatsApp?
+imagem: custo
+alt: Quadro fictício com implantação, mensalidade e tempo de revisão.
 relacionados: pergunte-a-ia, cadastrar-equipe
 ---
 O custo depende do trabalho que você quer passar para a IA e do volume de atendimento. Antes de comparar propostas, escreva o que a primeira versão precisa resolver. Responder dúvidas sobre horário é um projeto diferente de conduzir uma conversa até um agendamento.

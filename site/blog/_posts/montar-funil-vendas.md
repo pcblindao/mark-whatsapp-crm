@@ -5,6 +5,7 @@ categoria: Funil
 data: 2026-12-10
 imagem: funil
 alt: Funil fictício com as colunas Primeiro contato, Proposta enviada e Ganha.
+capa: Monte seu | funil de vendas
 relacionados: organizar-conversas, inicio-quadros-metricas
 ---
 Um funil é um quadro que mostra em que etapa está cada negociação. Comece com os passos que sua equipe já segue. Uma loja de móveis fictícia poderia usar **Primeiro contato**, **Proposta enviada**, **Ganha** e **Perdida**.

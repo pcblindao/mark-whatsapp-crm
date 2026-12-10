@@ -5,6 +5,7 @@ categoria: Conversas
 data: 2026-12-10
 imagem: conversas
 alt: Lista fictícia de conversas com etiquetas de orçamento e retorno.
+capa: Organize suas | conversas
 relacionados: cadastrar-equipe, montar-funil-vendas
 ---
 Quando a equipe divide um WhatsApp, uma etiqueta mostra o que está pendente. Se a conversa virar uma negociação, o campo **Responsável** na oportunidade do CRM registra quem vai acompanhá-la.
