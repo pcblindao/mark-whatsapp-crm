@@ -9047,8 +9047,12 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 </style>
 <style id="estilo-cadencias">
 /* [cadencias] Automações › Cadências. Bloco único e novo; não altera nenhum outro bloco de estilo. */
-#cad-tela,#cad-novo,#cad-ed{background:rgba(0,0,0,.55);padding:0}
-#cad-tela{z-index:9}#cad-novo{z-index:10}#cad-ed{z-index:11}
+#cad-novo,#cad-ed{background:rgba(0,0,0,.55);padding:0}
+#cad-novo{z-index:85}#cad-ed{z-index:86}
+/* a lista fica na aba Automações › Cadências: quem rola é a área da aba */
+#cad-tela .cd-corpo{flex:none;overflow:visible;padding:0}
+.fx-abas .cd-badge{position:static;margin-left:2px}
+#aba-automacoes{position:relative}
 .cd-caixa{background:var(--bg);color:var(--texto);width:min(1000px,100vw);height:min(94vh,100%);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 #cad-novo .cd-caixa{width:min(760px,100vw)}
 #cad-ed .cd-caixa{width:min(520px,100vw);height:auto;max-height:94vh}
@@ -9166,7 +9170,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 .cd-badge{position:absolute;top:0;right:0;min-width:16px;height:16px;border-radius:8px;background:var(--erro);color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0 4px;box-sizing:border-box;pointer-events:none}
 #menu-mais .cd-badge{position:static;margin-left:auto}
 @media (max-width:700px){
-  #cad-tela .cd-caixa,#cad-novo .cd-caixa{width:100vw;height:100%;border-radius:0}
+  #cad-novo .cd-caixa{width:100vw;height:100%;border-radius:0}
   .cd-pnovo{grid-template-columns:1fr auto}
   .cd-pnovo .cd-n{display:none}
   .cd-passo{grid-template-columns:22px 1fr}
@@ -9194,7 +9198,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
   };
   for (const k in NOVOS) if (!LUC[k]) LUC[k] = NOVOS[k];
 
-  const CD = {dados: null, txt: "", aberta: false, aba: "ativas", filtroJid: "", novo: false};
+  const CD = {dados: null, txt: "", aba: "ativas", filtroJid: "", filtroSt: "", novo: false};
   window.CADENCIAS = CD;
   const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
   const pad = n => String(n).padStart(2, "0");
@@ -9241,20 +9245,15 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       const n = new Notification(um && um.tipo === "parada_resposta" ? "Cadência parada" : "Cadências", {body: um ? textoAviso(um) + (um.tipo === "parada_resposta" ? "\n" + (um.texto || "").replace(/^.*? respondeu: /, "") : "") : msg, tag: um ? "cad-" + um.id : "cad-resumo"});
       n.onclick = () => { window.focus(); ir(); n.close(); }; } catch(e){} } }
 
-  // ---------- selo no ⋮ ----------
+  // ---------- selo de avisos: botão Automações e aba Cadências (antes ficava no ⋮) ----------
   function selo(){ const n = (CD.dados && CD.dados.resumo && CD.dados.resumo.avisos_nao_lidos) || 0;
-    const b = $("#bt-mais"); if(b){ let s = b.querySelector(".cd-badge"); if(n){ if(!s){ s = document.createElement("span"); s.className = "cd-badge"; b.appendChild(s); } s.textContent = n > 9 ? "9+" : n; s.title = n + " aviso(s) de cadências"; } else if(s) s.remove(); }
-    const m = $("#menu-mais .cd-bt-menu .cd-badge"); if(m && !n) m.remove(); else if(!m && n){ const bt = $("#menu-mais .cd-bt-menu"); if(bt) bt.insertAdjacentHTML("beforeend", `<span class="cd-badge">${n > 9 ? "9+" : n}</span>`); } }
+    for(const b of [$("#aba-automacoes"), document.querySelector('.fx-abas [data-aba="cadencias"]')]){ if(!b) continue;
+      let s = b.querySelector(".cd-badge"); if(n){ if(!s){ s = document.createElement("span"); s.className = "cd-badge"; b.appendChild(s); } s.textContent = n > 9 ? "9+" : n; s.title = n + " aviso(s) de cadências"; } else if(s) s.remove(); } }
+  CD.selo = selo;
 
-  // ---------- menu principal (⋮) ----------
+  // ---------- atalho antigo (#bt-cadencias): Cadências saiu do ⋮ e agora abre em Automações › Cadências ----------
   const btAbrir = document.createElement("button"); btAbrir.id = "bt-cadencias"; btAbrir.hidden = true; btAbrir.type = "button";
   btAbrir.addEventListener("click", () => abrirTela()); document.body.appendChild(btAbrir);
-  $("#bt-mais").addEventListener("click", () => { const m = $("#menu-mais"); if(!m.classList.contains("on") || m.querySelector('[data-alvo="#bt-cadencias"]')) return;
-    const n = (CD.dados && CD.dados.resumo && CD.dados.resumo.avisos_nao_lidos) || 0;
-    const html = `<button data-alvo="#bt-cadencias" class="cd-bt-menu">${luc("calendar-clock", 18)}Cadências${n ? `<span class="cd-badge">${n > 9 ? "9+" : n}</span>` : ""}</button>`;
-    const ref = m.querySelector('[data-alvo="#bt-campanhas"]') || m.querySelector('[data-alvo="#bt-integracoes"]') || m.querySelector('[data-alvo="#bt-cfg"]');
-    if(ref) ref.insertAdjacentHTML("afterend", html); else m.insertAdjacentHTML("beforeend", html);
-    const r = $("#bt-mais").getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + "px"; });
 
   // ---------- chip no cabeçalho da conversa ----------
   const cab = $("#conv > .cab"), chip = document.createElement("span"); chip.id = "cad-chip"; chip.hidden = true;
@@ -9270,7 +9269,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
   chip.addEventListener("click", async e => { const id = chip.dataset.id;
     if(e.target.closest(".cd-chip-x")){ const c = lista().find(x => x.id === id); if(!c || !confirm(`Parar a cadência "${c.nome}"? Os toques que faltam não serão enviados.`)) return;
       try { await post("/api/cadencias", {acao: "cancelar", id}); toast("Cadência parada", "ok"); await carregar(); } catch(err){ toast(err.message, "erro"); } return; }
-    if(e.target.closest(".cd-chip-t")){ CD.filtroJid = st.jid; abrirTela("ativas"); } });
+    if(e.target.closest(".cd-chip-t")){ CD.filtroJid = st.jid; CD.filtroSt = ""; abrirTela("ativas"); } });
   const ab0 = window.abrir; if(typeof ab0 === "function") window.abrir = function(){ const r = ab0.apply(this, arguments); try { chipConversa(); } catch(e){} return r; };
 
   // ---------- início: card + lista de avisos ----------
@@ -9291,23 +9290,23 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     box.querySelectorAll(".cd-home .av[data-av]").forEach(el => pedirFoto(el.dataset.av)); }
   const rr0 = window.renderResumo; if(typeof rr0 === "function") window.renderResumo = async function(){ const r = await rr0.apply(this, arguments); try { pintarHome(); } catch(e){} return r; };
   $("#msgs").addEventListener("click", async e => { if(st.jid) return; const t = e.target;
-    const ab = t.closest("[data-cd-abrir]"); if(ab){ CD.filtroJid = ""; abrirTela(ab.dataset.cdAbrir === "paradas" ? "historico" : "ativas"); return; }
+    const ab = t.closest("[data-cd-abrir]"); if(ab){ const par = ab.dataset.cdAbrir === "paradas"; CD.filtroJid = ""; CD.filtroSt = par ? "parada_resposta" : ""; abrirTela(par ? "historico" : "ativas"); return; }
     const cv = t.closest(".cd-home-conv"); if(cv){ abrir(cv.dataset.jid); return; }
     const di = t.closest(".cd-home-disp"); if(di){ di.disabled = true; try { await post("/api/cadencias", {acao: "dispensar_aviso", id: di.dataset.aid}); await carregar(); } catch(err){ di.disabled = false; toast(err.message, "erro"); } } });
   $("#msgs").addEventListener("keydown", e => { if(!st.jid && (e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".rs-card.cd-home")){ e.preventDefault(); e.target.click(); } });
 
-  // ---------- tela ----------
-  const tela = document.createElement("div"); tela.id = "cad-tela"; tela.className = "modal";
-  tela.setAttribute("role", "dialog"); tela.setAttribute("aria-modal", "true"); tela.setAttribute("aria-label", "Cadências");
-  tela.innerHTML = `<div class="cd-caixa"><header class="cd-cab"><button type="button" class="bt cd-x" title="Fechar (Esc)" aria-label="Fechar">${luc("x", 22)}</button>
-    <div class="cd-tit"><small>Automações ›</small><h2>Cadências</h2></div><button type="button" class="cd-btn cd-prim" id="cd-nova">${luc("plus", 16)}<span>Nova cadência</span></button></header>
-    <div class="cd-corpo" id="cd-corpo"></div></div>`;
-  document.body.appendChild(tela);
-  function abrirTela(aba){ if(aba) CD.aba = aba; CD.aberta = true; tela.classList.add("on"); desenhar(); carregar(); $("#menu-mais").classList.remove("on"); }
+  // ---------- conteúdo da aba Automações › Cadências (montado pela tela de Automações; não é mais janela própria) ----------
+  const tela = document.createElement("div"); tela.id = "cad-tela";
+  tela.innerHTML = `<div class="fx-inventario"><h2>Cadências</h2><div class="fx-inventario-acoes"><button type="button" class="pill fx-prim" id="cd-nova">${luc("plus", 16)}<span>Nova cadência</span></button></div></div>
+    <div class="cd-corpo" id="cd-corpo"></div>`;
+  const corpoEl = tela.querySelector(".cd-corpo");
+  Object.defineProperty(CD, "aberta", {get: () => tela.isConnected && tela.getClientRects().length > 0});
+  function abrirTela(aba){ if(aba) CD.aba = aba; $("#menu-mais").classList.remove("on");
+    if(typeof window.abrirAutomacoes === "function") window.abrirAutomacoes("cadencias"); else toast("Abra Automações › Cadências", "erro"); }
   CD.abrir = abrirTela;
-  function fecharTela(){ CD.aberta = false; tela.classList.remove("on"); }
-  tela.querySelector(".cd-x").addEventListener("click", fecharTela);
-  $("#cd-nova").addEventListener("click", () => abrirNovo({}));
+  CD.montar = host => { host.innerHTML = ""; host.appendChild(tela); desenhar(); selo(); carregar(); };
+  function fecharTela(){ if(CD.aberta && typeof fecharDlg2 === "function") fecharDlg2(); }
+  tela.querySelector("#cd-nova").addEventListener("click", () => abrirNovo({}));
 
   function htmlPasso(c, p, i){ const edit = p.status === "agendado" && (c.status === "ativa" || c.status === "pausada");
     return `<div class="cd-passo st-${esc(p.status)}" data-pid="${esc(p.id)}"><span class="cd-ic">${luc(ICO_PASSO[p.status] || "clock", 13)}</span>
@@ -9325,23 +9324,26 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       <div class="cd-bts">${viva ? `<button type="button" data-a="${c.status === "pausada" ? "retomar" : "pausar"}">${luc(c.status === "pausada" ? "play" : "pause", 15)}${c.status === "pausada" ? "Retomar" : "Pausar"}</button><button type="button" data-a="testar" title="Envia o 1º texto só para o seu WhatsApp">${luc("send-horizontal", 15)}Enviar teste para mim</button>` : ""}
         ${c.conversa ? `<button type="button" data-a="conversa" data-jid="${esc(c.conversa)}">${luc("message-square-text", 15)}Abrir conversa</button>` : ""}
         ${viva ? `<button type="button" class="cd-perigo" data-a="cancelar">${luc("ban", 15)}Cancelar cadência</button>` : `<button type="button" class="cd-perigo" data-a="apagar">${luc("trash-2", 15)}Apagar</button>`}</div></article>`; }
-  function desenhar(){ const corpo = $("#cd-corpo"), d = CD.dados; if(!d){ corpo.innerHTML = `<div class="cd-vazio">Carregando…</div>`; return; }
-    const r = d.resumo, topo = corpo.scrollTop, a = d.cadencias.filter(c => c.status === "ativa" || c.status === "pausada"), h = d.cadencias.filter(c => ENCERRADAS.includes(c.status));
+  function desenhar(){ const corpo = corpoEl, d = CD.dados; if(!d){ corpo.innerHTML = `<div class="cd-vazio">Carregando…</div>`; return; }
+    const rola = corpo.closest(".fx-aba") || corpo;
+    const r = d.resumo, topo = rola.scrollTop, a = d.cadencias.filter(c => c.status === "ativa" || c.status === "pausada"), h = d.cadencias.filter(c => ENCERRADAS.includes(c.status));
     let its = CD.aba === "historico" ? h : a; if(CD.filtroJid) its = its.filter(c => c.conversa === CD.filtroJid || (c.contato && c.contato.jid_resolvido === CD.filtroJid));
-    const filtro = CD.filtroJid ? `<span class="cd-filtro">${luc("search", 13)}Só desta conversa<button type="button" data-a="limpar" aria-label="Mostrar todas">${luc("x", 13)}</button></span>` : "";
+    if(CD.filtroSt) its = its.filter(c => c.status === CD.filtroSt);
+    const filtro = (CD.filtroJid ? `<span class="cd-filtro">${luc("search", 13)}Só desta conversa<button type="button" data-a="limpar" aria-label="Mostrar todas">${luc("x", 13)}</button></span>` : "")
+      + (CD.filtroSt ? `<span class="cd-filtro">${luc("message-square-reply", 13)}Só paradas por resposta<button type="button" data-a="limpar" aria-label="Mostrar todas">${luc("x", 13)}</button></span>` : "");
     corpo.innerHTML = `<div class="cd-stats"><div class="cd-stat"><b>${r.ativas}</b><span>ativas${r.pausadas ? ` (+${r.pausadas} pausadas)` : ""}</span></div>
         <div class="cd-stat${r.paradas_resposta ? " alerta" : ""}"><b>${r.paradas_resposta}</b><span>paradas por resposta</span></div><div class="cd-stat"><b>${r.concluidas}</b><span>concluídas</span></div>
         <div class="cd-stat${r.avisos_nao_lidos ? " alerta" : ""}"><b>${r.avisos_nao_lidos}</b><span>avisos não lidos</span></div></div>
       <div class="cd-barra"><nav class="cd-abas" role="tablist">${[["ativas", "Ativas (" + a.length + ")"], ["historico", "Histórico (" + h.length + ")"]].map(([k, t]) => `<button type="button" role="tab" data-aba="${k}" class="${CD.aba === k ? "on" : ""}" aria-selected="${CD.aba === k}">${t}</button>`).join("")}</nav>${filtro}</div>
       <div class="cd-lista">${its.map(htmlCard).join("") || `<div class="cd-vazio">${luc("calendar-clock", 32)}<b>${CD.aba === "historico" ? "Nada no histórico" : "Nenhuma cadência ativa"}</b><span>${CD.aba === "historico" ? "Cadências concluídas, paradas por resposta ou canceladas aparecem aqui." : "Crie uma sequência de toques para um contato: ela para sozinha se a pessoa responder."}</span>${CD.aba === "historico" ? "" : `<button type="button" class="cd-btn cd-prim" data-a="nova">${luc("plus", 16)}Nova cadência</button>`}</div>`}</div>
       <p class="cd-nota">Os envios saem deste computador (precisa estar ligado e com o painel aberto). Mínimo de ${d.limites.gap} s entre dois envios; toque com mais de ${d.limites.atraso_min} min de atraso é pulado e avisado. A cadência para sozinha quando a pessoa responde (reação e ligação não contam). Conversas não são marcadas como lidas.</p>`;
-    corpo.scrollTop = topo; corpo.querySelectorAll(".av[data-av]").forEach(el => pedirFoto(el.dataset.av)); }
-  $("#cd-corpo").addEventListener("click", async e => { const t = e.target;
-    const aba = t.closest("[data-aba]"); if(aba){ CD.aba = aba.dataset.aba; desenhar(); return; }
+    rola.scrollTop = topo; corpo.querySelectorAll(".av[data-av]").forEach(el => pedirFoto(el.dataset.av)); }
+  corpoEl.addEventListener("click", async e => { const t = e.target;
+    const aba = t.closest("[data-aba]"); if(aba){ CD.aba = aba.dataset.aba; CD.filtroSt = ""; desenhar(); return; }
     const a = t.closest("[data-a]"), card = t.closest(".cd-card"), id = card && card.dataset.id, c = id && lista().find(x => x.id === id);
     if(a){ const k = a.dataset.a;
       if(k === "nova"){ abrirNovo({}); return; }
-      if(k === "limpar"){ CD.filtroJid = ""; desenhar(); return; }
+      if(k === "limpar"){ CD.filtroJid = ""; CD.filtroSt = ""; desenhar(); return; }
       if(k === "conversa"){ fecharTela(); abrir(a.dataset.jid); return; }
       if(!c) return;
       try { a.disabled = true;
@@ -9446,9 +9448,8 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 
   // ---------- Esc: fecha o de cima primeiro ----------
   document.addEventListener("keydown", e => { if(e.key !== "Escape") return;
-    if(ed.classList.contains("on")){ e.stopPropagation(); e.preventDefault(); ed.classList.remove("on"); return; }
-    if(CD.novo){ e.stopPropagation(); e.preventDefault(); fecharNovo(); return; }
-    if(CD.aberta){ e.stopPropagation(); e.preventDefault(); fecharTela(); } }, true);
+    if(ed.classList.contains("on")){ e.stopImmediatePropagation(); e.preventDefault(); ed.classList.remove("on"); return; }
+    if(CD.novo){ e.stopImmediatePropagation(); e.preventDefault(); fecharNovo(); } }, true);
 })();
 </script>
 <script id="corrigir">
@@ -14035,9 +14036,13 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     else if(FX.view === "visao"){ ab.innerHTML = htmlVisao(); ligarVisao(); }
     else if(FX.view === "hist") pintarHist();
     else if(FX.view === "lembretes") abaLembretes();
+    else if(FX.view === "cadencias") abaModulo(window.CADENCIAS);
     else if(FX.view === "modelos"){ ab.innerHTML = htmlModelos(); ligarModelos(); }
     else { ab.innerHTML = htmlLista(); ligarLista(); }
     escondeAntigos(); }
+  // ---- abas de outros módulos (Cadências): o conteúdo vem pronto do módulo e é montado na área da aba ----
+  function abaModulo(m){ const ab = abaCorpo(); if(!m || typeof m.montar !== "function"){ ab.innerHTML = `<div class="fx-vazio" role="alert">Não foi possível abrir esta parte.</div>`; return; }
+    try { m.montar(ab); } catch(e){ console.warn("[automacoes]", e); ab.innerHTML = `<div class="fx-vazio" role="alert">Não foi possível abrir esta parte.</div>`; } }
   // ---- lembretes de reunião (dados da Agenda, configurados aqui) ----
   const LB_ANT = [[15, "15 min antes"], [30, "30 min antes"], [60, "1 h antes"], [1440, "1 dia antes"]];
   async function abaLembretes(){ const ab = abaCorpo(); ab.innerHTML = `<div class="fx-vazio" role="status">Carregando lembretes…</div>`;
@@ -14101,7 +14106,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   function irConversa(jid){ fecharDlg2(); try { abrir(jid); } catch(e){ toast("Conversa não encontrada na lista", "erro"); } }
   const ENVIO0 = () => ({permitido: false, por_contato_horas: 24, por_hora: 5});
   // ---- espaço de trabalho: cabeçalho, abas e lista de fluxos ----
-  const ABAS = [["lista", "Fluxos", "list-checks"], ["lembretes", "Lembretes de reunião", "bell"], ["visao", "Visão geral", "zap"], ["agenda", "Próximos disparos", "calendar"], ["hist", "Histórico", "history"], ["modelos", "Modelos", "sparkles"]];
+  const ABAS = [["lista", "Fluxos", "list-checks"], ...(window.CADENCIAS ? [["cadencias", "Cadências", "calendar-clock"]] : []), ["lembretes", "Lembretes de reunião", "bell"], ["visao", "Visão geral", "zap"], ["agenda", "Próximos disparos", "calendar"], ["hist", "Histórico", "history"], ["modelos", "Modelos", "sparkles"]];
   const GAT_ICO = {mensagem: "message-circle", novo_contato: "user-round", etiqueta: "tag", sem_resposta: "hourglass", horario: "clock", vencimento: "calendar",
     vencida: "triangle-alert", pagamento: "wallet", comprovante: "file-check", orcamento: "file-text", etapa_crm: "git-branch", webhook: "link"};
   const ACAO_ICO = {etiqueta_por: "tag", etiqueta_tirar: "tag", rascunho: "file-pen", enviar: "send", aviso: "bell", tarefa: "check", oportunidade: "briefcase",
@@ -14121,7 +14126,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
         <div class="fx-ws-tit"><h3>Automações</h3></div></header>
       <nav class="fx-abas" role="tablist" aria-label="Partes das automações">${ABAS.map(([k, t, ic]) => `<button type="button" role="tab" data-aba="${k}" aria-selected="${FX.view === k}"${FX.view === k ? "" : ' tabindex="-1"'}>${luc(ic, 15)}${t}${k === "lista" ? `<small>${n}</small>` : ""}</button>`).join("")}</nav>
       <div class="fx-aba" role="tabpanel"><div class="fx-vazio">Carregando…</div></div></div>`; }
-  function ligarWs(){ const s = sec(), ws = s.querySelector(".fx-ws");
+  function ligarWs(){ const s = sec(), ws = s.querySelector(".fx-ws"); try { if(window.CADENCIAS && window.CADENCIAS.selo) window.CADENCIAS.selo(); } catch(e){}
     ws.querySelector('[data-fx="sair"]').onclick = () => { FX.fora = true; pintar(); };
     const abas = [...ws.querySelectorAll("[data-aba]")];
     abas.forEach((b, i) => { b.onclick = () => irAba(b.dataset.aba);
@@ -15056,16 +15061,27 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     const ac = FX.antigoEl || corpo.querySelector(".auto-cfg"); if(ac) marcarAntigas(ac);
     const orc = corpo.querySelector("#cfg-orcamento"); if(orc && m.orcamento){ const s = orc.closest(".cfg-sec"); if(s) s.hidden = true; } }
 
+  // ---- abrir Automações direto numa aba (Cadências: Início, avisos, conversa e o antigo #bt-cadencias) ----
+  function mostrarAbaAtual(){ const b = sec() && sec().querySelector('.fx-abas [aria-selected="true"]'); if(b && b.scrollIntoView) b.scrollIntoView({block: "nearest", inline: "nearest"}); }
+  window.abrirAutomacoes = async function(aba, depois){ aba = ABAS.some(a => a[0] === aba) ? aba : "lista";
+    const d = document.getElementById("dlg2");
+    if(sec() && d && d.classList.contains("on")){
+      const m = document.querySelector('#dlg2 .cfg-menu [data-cfg-grupo="automacoes"]'); if(m) m.click();
+      if(FX.view === "editar" && !(await voltar())) return;
+      FX.fora = false; FX.view = aba; pintar(); mostrarAbaAtual(); if(depois) depois(); return; }
+    FX.pend = {aba, depois};
+    const b = document.getElementById("aba-automacoes"); if(b) b.click(); else document.getElementById("bt-cfg").click(); };
+
   // ---- Configurações: o bloco entra na área Automações ----
   const cfgFx = document.getElementById("bt-cfg").onclick;
-  document.getElementById("bt-cfg").onclick = async function(){ if(cfgFx) await cfgFx.apply(this, arguments);
+  document.getElementById("bt-cfg").onclick = async function(){ const pend = FX.pend; FX.pend = null; if(cfgFx) await cfgFx.apply(this, arguments);
     const corpo = document.getElementById("dlg2-corpo"); if(!corpo || document.getElementById("dlg2-tit").textContent !== "Configurações" || corpo.querySelector(".fx-cfg")) return;
     try { await carregar(); } catch(e){ return; }
-    FX.view = "lista"; FX.ed = null; FX.fora = false; FX.antigoEl = null; FX.proxPor = null;
+    FX.view = pend ? pend.aba : "lista"; FX.ed = null; FX.fora = false; FX.antigoEl = null; FX.proxPor = null;
     const el = document.createElement("div"); el.className = "cfg-sec fx-cfg"; el.innerHTML = `<h4>Automações</h4><div class="fx-corpo"></div>`;
     corpo.appendChild(el);   // o menu lateral leva para a área Automações
     setTimeout(() => { const p = el.closest(".cfg-pag"); if(p){ const pri = p.querySelector(":scope > .cfg-sec"); if(pri && pri !== el) p.insertBefore(el, pri); } }, 0);
-    pintar(); };
+    pintar(); if(pend){ setTimeout(mostrarAbaAtual, 0); if(pend.depois) pend.depois(); } };
   document.addEventListener("click", e => { if(!e.target.closest('[data-cfg-grupo="automacoes"]') || !sec() || !FX.fora) return; FX.fora = false; FX.view = "lista"; pintar(); });
   let tCel = 0, eraCel = celular();
   window.addEventListener("resize", () => { clearTimeout(tCel); tCel = setTimeout(() => { if(!sec()) return; posCheio(); if(FX.view !== "editar") return; const c = celular();
