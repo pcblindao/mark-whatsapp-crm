@@ -12663,6 +12663,9 @@ function avisarCRM(conta){
       // horário inicial: o escolhido no calendário, ou a próxima meia hora cheia
       let ini;
       if(pref.inicio){ ini = new Date(pref.inicio); }
+      // [10/12] sugestão com data que já passou (ex.: resumo de conversa antiga): troca pelo próximo horário livre e avisa
+      let dataPassada = '';
+      if(ini && !isNaN(ini) && ini.getTime() < Date.now() - 5 * 60000){ dataPassada = ini.toLocaleDateString('pt-BR', {day: 'numeric', month: 'long'}) + ' às ' + String(ini.getHours()).padStart(2, '0') + ':' + String(ini.getMinutes()).padStart(2, '0'); ini = null; }
       if(!ini || isNaN(ini)){ ini = new Date(); ini.setSeconds(0, 0); ini.setMinutes(ini.getMinutes() < 30 ? 30 : 60); }
       const p2 = n => String(n).padStart(2, '0');
       const dataIni = ini.getFullYear() + '-' + p2(ini.getMonth() + 1) + '-' + p2(ini.getDate()), horaIni = p2(ini.getHours()) + ':' + p2(ini.getMinutes());
@@ -12697,7 +12700,8 @@ function avisarCRM(conta){
       const atualizar = () => {
         const d0 = new Date($f('#agf-data').value + 'T' + ($f('#agf-hora').value || '00:00'));
         if(!isNaN(d0)){ const d1 = new Date(d0.getTime() + dur * 60000);
-          $f('#agf-fim').textContent = d0.toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'}) + ', das ' + p2(d0.getHours()) + ':' + p2(d0.getMinutes()) + ' às ' + p2(d1.getHours()) + ':' + p2(d1.getMinutes()); }
+          $f('#agf-fim').textContent = d0.toLocaleDateString('pt-BR', {weekday: 'long', day: 'numeric', month: 'long'}) + ', das ' + p2(d0.getHours()) + ':' + p2(d0.getMinutes()) + ' às ' + p2(d1.getHours()) + ':' + p2(d1.getMinutes())
+            + (d0.getTime() < Date.now() - 5 * 60000 ? ' · esse horário já passou' : dataPassada ? ' · a conversa citava ' + dataPassada + ', que já passou' : ''); }
         const ag = agendaDe($f('#agf-agenda')?.value || padrao);
         $f('#agf-link').placeholder = ag.conectado ? 'Deixe vazio para criar um Google Meet automático' : 'Cole o link (Meet, Zoom, Teams…)';
         $f('#agf-link-dica').textContent = ag.conectado ? '✓ Entra no Google Agenda' + (ag.email ? ' de ' + ag.email : '') + ' com link do Meet.' : 'Esta agenda não está conectada ao Google: o link não é gerado automaticamente.';
@@ -12771,6 +12775,7 @@ function avisarCRM(conta){
         const titulo = $f('#agf-tit').value.trim(), data = $f('#agf-data').value, hora = $f('#agf-hora').value, email = $f('#agf-email').value.trim();
         if(!titulo){ errEl.textContent = 'Dê um título para a reunião.'; $f('#agf-tit').focus(); return; }
         if(!data || !hora){ errEl.textContent = 'Escolha a data e o horário.'; return; }
+        if(new Date(data + 'T' + hora).getTime() < Date.now() - 5 * 60000){ errEl.textContent = 'Esse horário já passou. Escolha uma data futura.'; $f('#agf-data').focus(); return; }
         if(email && email.split(/[,;\s]+/).filter(Boolean).some(x => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x))){ errEl.textContent = 'Confira os e-mails dos convidados (separe com vírgula).'; $f('#agf-email').focus(); return; }
         btn.disabled = true; btn.textContent = 'Agendando…';
         try {

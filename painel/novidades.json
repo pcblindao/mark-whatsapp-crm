@@ -1,4 +1,5 @@
 [
+  {"id": "2026-12-10-o", "data": "2026-12-10", "titulo": "Agendar não aceita mais data que já passou", "itens": ["Quando o resumo de uma conversa antiga sugere uma reunião numa data que já passou, o formulário troca pelo próximo horário livre e avisa.", "Se alguém escolher um horário passado, o botão Agendar mostra o aviso em vez de criar a reunião."]},
   {"id": "2026-12-10-n", "data": "2026-12-10", "titulo": "Automações abrem dentro das Configurações",
    "itens": ["Em Configurações, Automações agora abre ao lado do menu, como as outras opções, sem cobrir a tela inteira.",
              "O botão de fechar (seta no canto) aparece sempre no topo das Automações."]},
