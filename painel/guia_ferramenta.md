@@ -10,6 +10,12 @@ O símbolo ">" separa cada clique.
 - Seletor "Número ativo": troca o número de WhatsApp exibido. "+ Adicionar número" leva para as instruções de conexão.
 - O botão "Instagram, Messenger e TikTok" abre as conversas desses canais.
 
+## Início (suas métricas)
+- Cada pessoa monta o próprio Início. Na primeira vez aparece uma galeria por tema (Atendimento, Tarefas do dia, Vendas/CRM, Financeiro, Automações/Cadências): marque o que quer acompanhar e clique em "Montar meu Início", ou use "Usar sugestão padrão".
+- "+ Adicionar ao Início" abre a galeria de novo, inclusive "Criar métrica personalizada" (5 passos: o que medir, como contar, filtros, período e nome).
+- Cada bloco tem "?" (explicação) e "⋯" (Editar, Ocultar, Mover antes/depois). Ao ocultar aparece "Desfazer".
+- "Organizar" muda a ordem dos blocos; "Recomeçar do zero" volta para a galeria inicial.
+
 ## Conversas
 - Busca: campo "Pesquisar conversa ou contato".
 - Filtros rápidos: Todas, Conversas, Não lidas, Grupos, Arquivados. O botão "Filtros" acrescenta Favoritas, Triagem (pendentes) e filtro por Etiquetas.
