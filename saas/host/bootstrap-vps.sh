@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Prepara uma VPS Ubuntu 24.04 para hospedar clientes do Mark CRM. Idempotente.
+# Prepara uma VPS Ubuntu 24.04 da MarkCloud (host generico + Caddy compartilhado). Idempotente.
+# Nao instala nenhum produto: use saas/host/instalar-<produto>.sh depois.
 # Uso: sudo bash saas/host/bootstrap-vps.sh
 set -euo pipefail
 
@@ -10,7 +11,8 @@ fi
 
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SAAS="$(dirname "$AQUI")"
-RAIZ=/srv/markcrm
+RAIZ=/srv/markcloud
+EDGE=/srv/markcloud/edge
 export DEBIAN_FRONTEND=noninteractive
 
 echo "==> Pacotes base"
@@ -49,35 +51,29 @@ systemctl enable --now docker
 docker compose version >/dev/null
 
 echo "==> Diretorios"
-mkdir -p "$RAIZ"/{edge/sites,tenants,site,releases,logs,templates,exports}
-chmod 755 "$RAIZ"
-chmod 700 "$RAIZ/tenants" "$RAIZ/exports"
+mkdir -p "$EDGE"/{sites,errors} "$RAIZ/apps" /etc/markcloud
+chmod 755 /srv/markcloud "$EDGE" "$RAIZ/apps"
 
-echo "==> /etc/markcrm.conf"
-if [ ! -f /etc/markcrm.conf ]; then
-  cat > /etc/markcrm.conf <<'CONF'
-BASE_DOMAIN=crm.markcloud.com.br
-ACME_EMAIL=troque-este-email@example.com
-CONF
-  chmod 640 /etc/markcrm.conf
-  echo "AVISO: edite ACME_EMAIL em /etc/markcrm.conf antes de usar em producao."
+echo "==> /etc/markcloud/edge.conf"
+if [ ! -f /etc/markcloud/edge.conf ]; then
+  echo 'ACME_EMAIL=troque-este-email@example.com' > /etc/markcloud/edge.conf
+  chmod 640 /etc/markcloud/edge.conf
+fi
+if grep -q 'example.com' /etc/markcloud/edge.conf; then
+  echo "AVISO: edite ACME_EMAIL em /etc/markcloud/edge.conf e rode: docker compose -p markcloud-edge -f $EDGE/compose.yaml up -d --force-recreate"
 fi
 
-echo "==> Arquivos do edge, modelos e markctl"
-install -m 644 "$SAAS/edge/compose.yaml"  "$RAIZ/edge/compose.yaml"
-install -m 644 "$SAAS/edge/Caddyfile"     "$RAIZ/edge/Caddyfile"
-install -m 644 "$SAAS/edge/suspenso.html" "$RAIZ/edge/suspenso.html"
-install -m 644 "$SAAS/tenant/compose.tenant.yaml"  "$RAIZ/templates/compose.tenant.yaml"
-install -m 644 "$SAAS/tenant/tenant.env.template"  "$RAIZ/templates/tenant.env.template"
-install -m 644 "$SAAS/planos.json"                 "$RAIZ/templates/planos.json"
-install -m 755 "$SAAS/bin/markctl" /usr/local/bin/markctl
+echo "==> Arquivos do edge"
+install -m 644 "$SAAS/edge/compose.yaml"  "$EDGE/compose.yaml"
+install -m 644 "$SAAS/edge/Caddyfile"     "$EDGE/Caddyfile"
+install -m 644 "$SAAS/edge/suspenso.html" "$EDGE/errors/suspenso.html"
 
 echo "==> Rede edge e Caddy"
 docker network inspect edge >/dev/null 2>&1 || docker network create edge
-if grep -q 'example.com' /etc/markcrm.conf; then
-  echo "AVISO: ACME_EMAIL ainda e o placeholder; o Caddy sobe, mas ajuste e rode 'markctl caddy-reiniciar'."
-fi
-docker compose -f "$RAIZ/edge/compose.yaml" up -d
-/usr/local/bin/markctl sincronizar-rede || true
+docker compose -f "$EDGE/compose.yaml" up -d
+# Reconecta o Caddy as redes de produtos (mk-*), se existirem.
+for n in $(docker network ls --format '{{.Name}}' | grep '^mk-' || true); do
+  docker network connect "$n" caddy 2>/dev/null || true
+done
 
-echo "Pronto. Coloque a pagina de apresentacao em $RAIZ/site e crie clientes com: markctl novo"
+echo "Pronto. Edge compartilhado em $EDGE. Instale produtos com, por exemplo: sudo bash saas/host/instalar-markcrm.sh"

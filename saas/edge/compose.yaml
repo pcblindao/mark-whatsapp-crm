@@ -1,4 +1,5 @@
-name: markcrm-edge
+# Caddy compartilhado (TLS + roteamento) de todos os produtos da MarkCloud.
+name: markcloud-edge
 services:
   caddy:
     image: caddy:2
@@ -7,17 +8,16 @@ services:
     ports:
       - "80:80"
       - "443:443"
+      - "443:443/udp"
     env_file:
-      - /etc/markcrm.conf
-    environment:
-      BASE_DOMAIN: ${BASE_DOMAIN:-crm.markcloud.com.br}
+      - /etc/markcloud/edge.conf
     networks:
       - edge
     volumes:
-      - /srv/markcrm/edge/Caddyfile:/etc/caddy/Caddyfile:ro
-      - /srv/markcrm/edge/suspenso.html:/etc/caddy/suspenso.html:ro
-      - /srv/markcrm/edge/sites:/etc/caddy/sites:ro
-      - /srv/markcrm/site:/srv/site:ro
+      - /srv/markcloud/edge/Caddyfile:/etc/caddy/Caddyfile:ro
+      - /srv/markcloud/edge/errors:/etc/caddy/errors:ro
+      - /srv/markcloud/edge/sites:/etc/caddy/sites:ro
+      - /srv/markcloud/apps:/srv/apps:ro
       - caddy_data:/data
       - caddy_config:/config
     logging:
