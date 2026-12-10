@@ -15767,6 +15767,12 @@ _mkrel_mod = _crm_import.module_from_spec(_mkrel_spec)
 _mkrel_spec.loader.exec_module(_mkrel_mod)
 _mkrel_mod.instalar(Handler, globals())
 
+# [marketing-oauth 10/12] Entrar com Facebook / Google / LinkedIn nas conexões do Marketing
+_mkoa_spec = _crm_import.spec_from_file_location("mark_marketing_oauth", os.path.join(AQUI, "marketing_oauth.py"))
+_mkoa_mod = _crm_import.module_from_spec(_mkoa_spec)
+_mkoa_spec.loader.exec_module(_mkoa_mod)
+_mkoa_mod.instalar(Handler, globals())
+
 # [usuarios-mark 10/12] Cada cópia do Mark avisa a central 1x/dia (só contagens); a central mostra "Usuários do Mark"
 _umark_spec = _crm_import.spec_from_file_location("mark_usuarios_mark", os.path.join(AQUI, "usuarios_mark.py"))
 _umark_mod = _crm_import.module_from_spec(_umark_spec)

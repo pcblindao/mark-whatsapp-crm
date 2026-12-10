@@ -38,6 +38,7 @@ Criado por **Marcos Roberto**. Distribuição gratuita. A VPS, o domínio e os s
 - Programação de mensagens em grupos, sequências de retorno e acompanhamento de orçamento. São envios automáticos: só funcionam quando você cria e liga.
 - Indicadores de tempo de resposta, clientes esperando retorno e relatório do dia.
 - **API oficial da Meta** (WhatsApp Business Platform), em *Configurações > Canais > WhatsApp*: cadastro do número, teste da conexão, webhook com assinatura conferida e registro das mensagens e status recebidos. Token e chave secreta ficam criptografados no servidor.
+- **Marketing > Conexões com login**: botões *Entrar com Facebook / Google / LinkedIn* (OAuth 2.0) no lugar de colar token. O gestor cadastra o app de cada plataforma (ID e chave secreta, criptografados e mostrados só mascarados); o painel guarda o token de longa duração (Meta) ou o refresh token (Google). Endereço de retorno: `https://SEU-DOMINIO/marketing/oauth/retorno`. Google Ads exige token de desenvolvedor aprovado e tela de consentimento publicada; Meta exige Análise do app (`ads_read`); LinkedIn exige o produto Advertising API aprovado. Colar token manualmente continua disponível em *Avançado*.
 
 ### CRM
 

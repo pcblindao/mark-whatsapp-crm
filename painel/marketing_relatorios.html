@@ -576,7 +576,7 @@ function desenharConexoes() {
       ${CX.perm.conexoes_editar ? `<div class="grupo"><button type="button" data-testar="${x.id}">Testar</button><button type="button" data-editarcx="${x.id}">Editar</button>
         <button type="button" class="perigo" data-excluir="${x.id}">Remover</button></div>` : ''}</article>`).join('');
   }
-  if (CX.perm.conexoes_editar) l.insertAdjacentHTML('beforeend', `<p class="ajuda">Google Ads e LinkedIn Ads só funcionam com acesso aprovado pelas plataformas (token de desenvolvedor no Google; programa de API de marketing no LinkedIn). No Meta, o token precisa da permissão ads_read nas contas dos clientes.</p>`);
+  if (CX.perm.conexoes_editar) l.insertAdjacentHTML('beforeend', `<p class="ajuda">O jeito mais fácil é clicar em Conectar e usar "Entrar com Facebook / Google / LinkedIn". Google Ads e LinkedIn Ads só funcionam com acesso aprovado pelas plataformas (token de desenvolvedor no Google; produto Advertising API no LinkedIn). No Meta, o acesso precisa da permissão ads_read nas contas dos clientes.</p>`);
   ajustarAltura();
 }
 $('cx-plats').addEventListener('click', e => { const b = e.target.closest('[data-plat-nova]'); if (!b) return; abrirConexao(null); $('dc-escolha').hidden = true; $('dc-campos').hidden = false; $('dc-salvar').hidden = false; camposConexao(b.dataset.platNova, null); });
@@ -601,16 +601,95 @@ function abrirConexao(x) {
   $('dlg-conexao').showModal();
 }
 $('dc-escolha').addEventListener('click', e => { const b = e.target.closest('[data-plat]'); if (!b) return; $('dc-escolha').hidden = true; $('dc-campos').hidden = false; $('dc-salvar').hidden = false; camposConexao(b.dataset.plat, null); });
-function camposConexao(plat, x, nomePadrao) {
+const OA_AJUDA = {
+  meta: { onde: 'developers.facebook.com/apps', url: 'https://developers.facebook.com/apps/',
+    passos: ['Entre em developers.facebook.com/apps e crie um app do tipo "Empresa" (ou abra o que você já tem).', 'Adicione o produto "Login do Facebook para Empresas" (ou "Login do Facebook").', 'Em "Configurações do login", cole o endereço de retorno abaixo em "URIs de redirecionamento OAuth válidos".', 'Em Configurações do app > Básico, copie o ID do app e a Chave secreta do app e cole aqui.'],
+    nota: 'Para anunciantes que não são você, o Meta exige a Análise do app (permissão ads_read) e a verificação da empresa.' },
+  google: { onde: 'console.cloud.google.com/apis/credentials', url: 'https://console.cloud.google.com/apis/credentials',
+    passos: ['No Google Cloud, ative a "Google Ads API" no seu projeto.', 'Em "Tela de permissão OAuth", preencha o app e publique-o (em modo de teste o acesso vence em 7 dias).', 'Em Credenciais, crie um "ID do cliente OAuth" do tipo "Aplicativo da Web" e cole o endereço de retorno abaixo em "URIs de redirecionamento autorizados".', 'Copie o ID do cliente e a chave secreta. O token de desenvolvedor fica em Google Ads > Ferramentas > Central de API.'],
+    nota: 'O token de desenvolvedor do Google Ads precisa ser aprovado pelo Google.' },
+  linkedin: { onde: 'linkedin.com/developers/apps', url: 'https://www.linkedin.com/developers/apps',
+    passos: ['Entre em linkedin.com/developers/apps e crie (ou abra) o seu app.', 'Na aba "Products", peça o produto "Advertising API" e aguarde a aprovação.', 'Na aba "Auth", cole o endereço de retorno abaixo em "Authorized redirect URLs".', 'Copie o Client ID e o Primary Client Secret e cole aqui.'],
+    nota: 'Sem a aprovação do produto Advertising API pelo LinkedIn, o login não libera os dados de anúncios.' },
+};
+const OA = { dados: null, erro: '' };
+async function carregarOauth() {
+  OA.erro = '';
+  try { OA.dados = await api('/api/marketing/oauth?origem=' + encodeURIComponent(location.origin)); }
+  catch (e) { OA.dados = null; OA.erro = e.message; }
+}
+function oauthHTML(plat, x) {
+  const aj = OA_AJUDA[plat], pv = OA.dados?.provedores?.[plat];
+  if (!OA.dados) return `<div class="aviso">${esc(OA.erro || 'Carregando…')} O login automático não está disponível agora; use a opção avançada abaixo.</div>`;
+  const rotulo = pv.botao;
+  const uri = OA.dados.retorno;
+  const campos = pv.campos.map(c => `<label class="campo" style="margin-top:8px">${esc(c.rotulo)}
+      <input data-app="${c.chave}" type="password" autocomplete="new-password" spellcheck="false" placeholder="${c.publico ? 'Deixe em branco para manter (' + esc(c.publico) + ')' : ''}"></label>`).join('');
+  const passos = `<ol class="ajuda" style="margin:6px 0 8px 18px">${aj.passos.map(t => `<li>${esc(t)}</li>`).join('')}</ol>
+    <p class="ajuda">Endereço de retorno (Redirect URI) para colar na plataforma:</p>
+    <div class="grupo" style="margin:4px 0 8px"><input readonly id="oa-uri" value="${esc(uri)}" style="flex:1;min-width:0" aria-label="Endereço de retorno"><button type="button" id="oa-copiar">Copiar</button></div>
+    <p class="ajuda">${esc(aj.nota)}</p>`;
+  let topo;
+  if (x?.publico?.origem === 'oauth') topo = `<div class="aviso" style="background:var(--ok-fundo,transparent)">Conectada por login${x.publico.expira ? ' · acesso vale até ' + esc(new Date(Number(x.publico.expira) * 1000).toLocaleDateString('pt-BR')) : ''}.</div>`;
+  else topo = '';
+  let btn;
+  if (!OA.dados.pode_conectar) btn = `<div class="aviso">Só quem administra Configurações pode conectar.</div>`;
+  else if (!pv.configurado) btn = `<button type="button" class="primario" disabled aria-describedby="oa-expl">${esc(rotulo)}</button>
+      <p class="ajuda" id="oa-expl" style="margin-top:6px">${OA.dados.pode_configurar ? 'Falta cadastrar o app do ' + esc(pv.nome) + ' (passo a passo abaixo).' : 'O gestor ainda precisa cadastrar o app do ' + esc(pv.nome) + ' no painel.'}</p>`;
+  else btn = `<button type="button" class="primario" id="oa-entrar">${esc(x ? rotulo.replace('Entrar', 'Entrar de novo') : rotulo)}</button>`;
+  const cad = OA.dados.pode_configurar ? `<details ${pv.configurado ? '' : 'open'} style="margin-top:10px"><summary>${pv.configurado ? 'Dados do app do ' + esc(pv.nome) + ' (já cadastrados)' : 'Cadastrar o app do ' + esc(pv.nome)}</summary>
+      ${passos}${campos}
+      <div class="grupo" style="margin-top:8px"><button type="button" id="oa-salvar-app">Salvar dados do app</button>${pv.configurado ? '<button type="button" class="perigo" id="oa-remover-app">Remover</button>' : ''}</div></details>` : '';
+  return `${topo}${btn}<div id="oa-status" class="status" role="status"></div>${cad}`;
+}
+async function camposConexao(plat, x, nomePadrao) {
   CX.plataforma = plat; const p = CX.plataformas[plat];
   $('dc-tit').textContent = (x ? 'Editar ' : 'Conectar ') + p.nome;
-  $('dc-campos').innerHTML = `<p class="ajuda" style="margin-bottom:10px">${esc(p.ajuda)}</p>
+  const oauth = !!OA_AJUDA[plat];
+  const manual = `<p class="ajuda" style="margin-bottom:10px">${esc(p.ajuda)}</p>
     <label class="campo">Nome desta conexão<input id="dc-nome" maxlength="80" value="${esc(x?.nome || nomePadrao || p.nome)}" autocomplete="off"></label>
     ${p.campos.map(c => `<label class="campo" style="margin-top:10px">${esc(c.rotulo)}${c.obrigatorio ? ' *' : ''}
       <input data-cred="${c.chave}" ${c.secreto ? 'type="password" autocomplete="new-password"' : 'autocomplete="off"'} spellcheck="false"
         value="${!c.secreto && x ? esc(x.publico[c.chave] || '') : ''}" placeholder="${c.secreto && x ? 'Deixe em branco para manter (' + esc(x.publico[c.chave] || '••••') + ')' : c.chave === 'versao' ? (plat === 'google' ? 'v27' : 'automática') : ''}"></label>`).join('')}`;
-  setTimeout(() => $('dc-nome').focus(), 0);
+  if (!oauth) { $('dc-campos').innerHTML = manual; setTimeout(() => $('dc-nome').focus(), 0); return; }
+  $('dc-salvar').hidden = true;
+  $('dc-campos').innerHTML = '<p class="ajuda">Carregando…</p>';
+  await carregarOauth();
+  if (CX.plataforma !== plat) return;
+  $('dc-campos').innerHTML = `<div id="oa-area">${oauthHTML(plat, x)}</div>
+    <details id="oa-manual" style="margin-top:14px"><summary>Avançado: colar token manualmente</summary><div style="margin-top:10px">${manual}</div></details>`;
+  $('oa-manual').addEventListener('toggle', () => { $('dc-salvar').hidden = !$('oa-manual').open; ajustarAltura(); });
+  ajustarAltura();
 }
+function oaMsg(t, erro) { const a = $('oa-status'); if (a) { a.textContent = t || ''; a.classList.toggle('erro', !!erro); } }
+$('dc-campos').addEventListener('click', async e => {
+  const plat = CX.plataforma;
+  if (e.target.closest('#oa-copiar')) {
+    const i = $('oa-uri'); i.select();
+    try { await navigator.clipboard.writeText(i.value); } catch { document.execCommand('copy'); }
+    e.target.textContent = 'Copiado'; setTimeout(() => { if (e.target.isConnected) e.target.textContent = 'Copiar'; }, 2000); return;
+  }
+  if (e.target.closest('#oa-entrar')) {
+    const b = $('oa-entrar'); b.disabled = true; oaMsg('Abrindo a página de login…');
+    try {
+      const d = await api('/api/marketing/oauth', { acao: 'iniciar', provedor: plat, id: CX.editando?.id || '', origem: location.origin });
+      (window.top || window).location.href = d.url;
+    } catch (er) { oaMsg(er.message, true); b.disabled = false; }
+    return;
+  }
+  if (e.target.closest('#oa-salvar-app')) {
+    const credenciais = {}; document.querySelectorAll('#oa-area [data-app]').forEach(i => credenciais[i.dataset.app] = i.value.trim());
+    e.target.disabled = true; oaMsg('Salvando…');
+    try { const d = await api('/api/marketing/oauth/app', { acao: 'salvar', provedor: plat, credenciais }); OA.dados.provedores = d.provedores; $('oa-area').innerHTML = oauthHTML(plat, CX.editando); oaMsg('Dados do app salvos. Agora é só entrar.'); }
+    catch (er) { oaMsg(er.message, true); e.target.disabled = false; }
+    return;
+  }
+  if (e.target.closest('#oa-remover-app')) {
+    if (!await confirmar('Remover os dados do app?', '<p>Quem já está conectado continua funcionando, mas ninguém consegue entrar de novo até você cadastrar o app outra vez.</p>', 'Remover')) return;
+    try { const d = await api('/api/marketing/oauth/app', { acao: 'remover', provedor: plat }); OA.dados.provedores = d.provedores; $('oa-area').innerHTML = oauthHTML(plat, CX.editando); }
+    catch (er) { oaMsg(er.message, true); }
+  }
+});
 $('dc-form').addEventListener('submit', async e => {
   e.preventDefault(); const credenciais = {};
   document.querySelectorAll('#dc-campos [data-cred]').forEach(i => credenciais[i.dataset.cred] = i.value.trim());

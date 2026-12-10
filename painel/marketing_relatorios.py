@@ -161,6 +161,9 @@ def _detalhe(bruto):
     return f' Detalhe: {m}' if m else ''
 
 
+EXTRAS_OAUTH = ('refresh_token', 'expira', 'origem')   # guardados junto das credenciais, vindos do login por OAuth
+
+
 def pedir(url, *, cab=None, corpo=None, formulario=False, metodo=None, nome='A plataforma', timeout=25):
     """GET/POST JSON sem seguir redirecionamentos. Erros viram ErroPlataforma com uma mensagem legível."""
     cabecalhos = {'Accept': 'application/json', 'User-Agent': 'painel-crm/1.0'}
@@ -638,8 +641,11 @@ class Marketing:
         if not isinstance(valores, dict):
             raise ValueError('Credenciais inválidas.')
         cred, publico = {}, {}
+        novo_segredo = False
         for chave, rotulo, obrig, secreto in PLATAFORMAS[plataforma]['campos']:
             v = texto(valores.get(chave), 4000, rotulo)
+            if secreto and v and v != antigas.get(chave):
+                novo_segredo = True
             if not v and secreto:
                 v = antigas.get(chave, '')   # campo secreto em branco ao editar = manter o atual
             if obrig and not v:
@@ -647,6 +653,20 @@ class Marketing:
             if v:
                 cred[chave] = v
                 publico[chave] = ('••••' + v[-4:]) if secreto and len(v) > 8 else ('••••' if secreto else v)
+        # Chaves extras do login com Facebook/Google/LinkedIn (renovação, validade, origem) ficam guardadas.
+        # As vindas no pedido valem; senão mantém as antigas, a não ser que a pessoa tenha colado um segredo novo.
+        campos = {c[0] for c in PLATAFORMAS[plataforma]['campos']}
+        for chave in EXTRAS_OAUTH:
+            if chave in campos:
+                continue
+            v = valores.get(chave)
+            v = str(v) if isinstance(v, (str, int)) and not isinstance(v, bool) else ''
+            if not v and not novo_segredo:
+                v = str(antigas.get(chave) or '')
+            if v and len(v) <= 4000:
+                cred[chave] = v
+                if chave in ('expira', 'origem'):
+                    publico[chave] = v
         bloco = self.cripto().encrypt(json.dumps(cred).encode())
         agora = int(time.time())
         with self.db() as c:
