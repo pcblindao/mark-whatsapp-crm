@@ -1,4 +1,7 @@
 [
+  {"id": "2026-12-10-w", "data": "2026-12-10", "titulo": "Preparação para atender várias empresas",
+   "itens": ["O Mark CRM agora pode ser entregue para cada empresa com o nome dela nas páginas de Sobre, Privacidade e Termos e nas respostas da IA.",
+             "Cada empresa pode definir o e-mail e a senha inicial de acesso na criação do painel, e o backup interno pode ser desligado quando o servidor já faz o seu."]},
   {"id": "2026-12-10-v", "data": "2026-12-10", "titulo": "Pergunte à IA conhece o Mark CRM",
    "itens": ["Pergunte à IA agora explica como usar o painel: diz em qual menu fica cada função e os passos para chegar lá.",
              "Quando o Mark CRM ainda não tem uma função, ela avisa em vez de inventar, e sugere a opção mais parecida que existe.",

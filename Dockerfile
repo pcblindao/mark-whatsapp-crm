@@ -9,6 +9,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY --from=bridge /bridge /usr/local/bin/whatsapp-bridge
 COPY painel/ /app/painel/
+ARG MARK_VERSION=dev
+RUN printf '{"versao": "%s", "atualizada_em": "%s"}\n' "$MARK_VERSION" "$(date -u +%Y-%m-%d)" > /app/painel/release_painel.json
 COPY deploy/ /app/deploy/
 RUN useradd --uid 10001 --create-home crm && mkdir /data && chown crm:crm /data
 USER crm
