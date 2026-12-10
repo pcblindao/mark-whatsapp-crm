@@ -1,0 +1,110 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+  <channel>
+    <title>Blog do Mark CRM</title>
+    <link>https://crm.markcloud.com.br/blog/</link>
+    <description>Aprenda a usar o Mark CRM, do primeiro acesso à rotina de atendimento, vendas e financeiro.</description>
+    <language>pt-BR</language>
+    <atom:link href="https://crm.markcloud.com.br/blog/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Como entrar no Mark CRM e conectar o WhatsApp pelo QR Code</title>
+      <link>https://crm.markcloud.com.br/blog/primeiro-acesso-whatsapp/</link>
+      <guid>https://crm.markcloud.com.br/blog/primeiro-acesso-whatsapp/</guid>
+      <description>Acesse o painel, leia o QR Code pelo celular e confira se o número certo aparece em Conversas.</description>
+      <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
+      <category>Primeiros passos</category>
+    </item>
+    <item>
+      <title>Como usar Agenda e Financeiro na rotina da empresa</title>
+      <link>https://crm.markcloud.com.br/blog/agenda-financeiro/</link>
+      <guid>https://crm.markcloud.com.br/blog/agenda-financeiro/</guid>
+      <description>Agende uma reunião, lance um valor a receber e registre a entrada quando o pagamento cair.</description>
+      <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
+      <category>Agenda</category>
+      <category>Financeiro</category>
+    </item>
+    <item>
+      <title>Como criar uma automação de lembrete de retorno</title>
+      <link>https://crm.markcloud.com.br/blog/automacao-lembrete/</link>
+      <guid>https://crm.markcloud.com.br/blog/automacao-lembrete/</guid>
+      <description>Monte um fluxo que avisa no painel quando uma conversa de orçamento fica esperando resposta.</description>
+      <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
+      <category>Automações</category>
+    </item>
+    <item>
+      <title>Como cadastrar sua equipe no Mark CRM</title>
+      <link>https://crm.markcloud.com.br/blog/cadastrar-equipe/</link>
+      <guid>https://crm.markcloud.com.br/blog/cadastrar-equipe/</guid>
+      <description>Crie um acesso por pessoa e escolha a função e os números de WhatsApp que cada uma pode ver.</description>
+      <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
+      <category>Primeiros passos</category>
+    </item>
+    <item>
+      <title>CRM com IA na prática, de 24 para 89 agendamentos em um mês</title>
+      <link>https://crm.markcloud.com.br/blog/crm-ia-agendamentos/</link>
+      <guid>https://crm.markcloud.com.br/blog/crm-ia-agendamentos/</guid>
+      <description>Veja o caso apresentado no canal e aprenda a medir seus próprios agendamentos ao testar IA no atendimento.</description>
+      <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
+      <category>CRM</category>
+      <category>IA</category>
+    </item>
+    <item>
+      <title>Como conectar CRM e tráfego pago na rotina de vendas</title>
+      <link>https://crm.markcloud.com.br/blog/crm-trafego-pago/</link>
+      <guid>https://crm.markcloud.com.br/blog/crm-trafego-pago/</guid>
+      <description>Acompanhe as conversas que vêm dos anúncios e use o funil para entender onde elas viram oportunidades e vendas.</description>
+      <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
+      <category>Marketing</category>
+      <category>CRM</category>
+    </item>
+    <item>
+      <title>Quanto custa colocar IA no WhatsApp da sua empresa?</title>
+      <link>https://crm.markcloud.com.br/blog/custo-ia-whatsapp/</link>
+      <guid>https://crm.markcloud.com.br/blog/custo-ia-whatsapp/</guid>
+      <description>Separe implantação, mensalidade, consumo de IA e revisão da equipe para comparar propostas com clareza.</description>
+      <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
+      <category>CRM</category>
+      <category>IA</category>
+    </item>
+    <item>
+      <title>Como montar seu Início com quadros e métricas</title>
+      <link>https://crm.markcloud.com.br/blog/inicio-quadros-metricas/</link>
+      <guid>https://crm.markcloud.com.br/blog/inicio-quadros-metricas/</guid>
+      <description>Crie quadros para atendimento e vendas, adicione indicadores e organize os blocos da sua tela inicial.</description>
+      <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
+      <category>Primeiros passos</category>
+    </item>
+    <item>
+      <title>Como montar seu funil de vendas no Mark CRM</title>
+      <link>https://crm.markcloud.com.br/blog/montar-funil-vendas/</link>
+      <guid>https://crm.markcloud.com.br/blog/montar-funil-vendas/</guid>
+      <description>Crie um funil, organize as etapas da negociação e acompanhe uma oportunidade do WhatsApp até o fechamento.</description>
+      <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
+      <category>Funil</category>
+    </item>
+    <item>
+      <title>Como organizar conversas com etiquetas e atendentes</title>
+      <link>https://crm.markcloud.com.br/blog/organizar-conversas/</link>
+      <guid>https://crm.markcloud.com.br/blog/organizar-conversas/</guid>
+      <description>Separe retornos por etiqueta e defina quem vai acompanhar cada negociação no CRM.</description>
+      <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
+      <category>Conversas</category>
+    </item>
+    <item>
+      <title>Como usar o Pergunte à IA no Mark CRM</title>
+      <link>https://crm.markcloud.com.br/blog/pergunte-a-ia/</link>
+      <guid>https://crm.markcloud.com.br/blog/pergunte-a-ia/</guid>
+      <description>Faça perguntas sobre o painel e consulte conversas, vendas, estoque e financeiro com exemplos práticos.</description>
+      <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
+      <category>IA</category>
+    </item>
+    <item>
+      <title>O prejuízo oculto de não ter um CRM</title>
+      <link>https://crm.markcloud.com.br/blog/prejuizo-oculto-sem-crm/</link>
+      <guid>https://crm.markcloud.com.br/blog/prejuizo-oculto-sem-crm/</guid>
+      <description>Descubra onde sua empresa perde oportunidades entre a primeira conversa, o orçamento e o retorno ao cliente.</description>
+      <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
+      <category>CRM</category>
+    </item>
+  </channel>
+</rss>

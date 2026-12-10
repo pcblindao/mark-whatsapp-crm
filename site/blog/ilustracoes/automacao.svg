@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 352">
+<title>Fluxos · exemplo fictício</title><style>
+:root{--surface:#fff;--field:#f0f2f5;--ink:#111b21;--sub:#5a6872;
+--rule:#e1e4e7;--green:#00735e;--tint:#d9fdd3;--edge:#a6dec9;--canvas:#d8e9e2}
+@media(prefers-color-scheme:dark){:root{--surface:#111b21;--field:#202c33;
+--ink:#e9edef;--sub:#adbac2;--rule:#314149;--green:#75e3be;--tint:#153f34;--edge:#286257;--canvas:#132d29}}
+text{font-family:Segoe UI,Arial,sans-serif;fill:var(--ink)}
+.canvas{fill:var(--canvas)}.surface{fill:var(--surface);stroke:var(--rule)}
+.field{fill:var(--field)}.tint{fill:var(--tint);stroke:var(--edge)}
+.green{fill:var(--green)}.sub{fill:var(--sub)}
+</style>
+<rect x="0" y="0" width="680" height="352" rx="0" class="canvas"/>
+<rect x="32" y="28" width="616" height="296" rx="20" class="surface"/>
+<path d="M33 84H647" stroke="var(--rule)"/>
+<rect x="54" y="47" width="18" height="18" rx="6" class="green"/>
+<text x="84" y="65" font-size="21" font-weight="700" class="">Fluxos</text>
+<text x="485" y="64" font-size="13" font-weight="700" class="sub">EXEMPLO FICTÍCIO</text>
+<text x="56" y="120" font-size="21" font-weight="700" class="">Retorno de orçamento</text>
+<rect x="467" y="98" width="157" height="32" rx="16" class="tint"/>
+<text x="480" y="120" font-size="15" font-weight="700" class="green">Testar</text>
+<rect x="56" y="155" width="177" height="136" rx="12" class="field"/>
+<text x="69" y="184" font-size="16" font-weight="700" class="sub">QUANDO</text>
+<rect x="66" y="203" width="157" height="42" rx="8" class="tint"/>
+<text x="76" y="230" font-size="17" font-weight="700" class="green">24 h sem resposta</text>
+<rect x="254" y="155" width="177" height="136" rx="12" class="field"/>
+<text x="267" y="184" font-size="16" font-weight="700" class="sub">SE</text>
+<rect x="264" y="203" width="157" height="42" rx="8" class="tint"/>
+<text x="274" y="230" font-size="17" font-weight="700" class="green">Orçamento enviado</text>
+<rect x="452" y="155" width="177" height="136" rx="12" class="field"/>
+<text x="465" y="184" font-size="16" font-weight="700" class="sub">AÇÃO</text>
+<rect x="462" y="203" width="157" height="42" rx="8" class="tint"/>
+<text x="472" y="230" font-size="17" font-weight="700" class="green">Avisar no painel</text>
+</svg>
