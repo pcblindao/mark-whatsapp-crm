@@ -1,4 +1,8 @@
 [
+  {"id": "2026-12-10-s", "data": "2026-12-10", "titulo": "Início organizado: você escolhe o que acompanhar",
+   "itens": ["O Início agora começa vazio: escolha o que quer acompanhar numa galeria separada por tema (Atendimento, Tarefas do dia, Vendas, Financeiro e Automações) ou use a sugestão padrão com 1 clique.",
+             "O botão Adicionar ao Início abre a galeria e a criação de métrica personalizada, que agora explica cada passo com exemplos e mostra em frases simples o que o card vai medir.",
+             "Cada bloco tem um ? com a explicação e um menu para editar, ocultar ou mover; o botão Organizar muda a ordem de tudo. Quem já tinha personalizado o Início mantém o que escolheu."]},
   {"id": "2026-12-10-l", "data": "2026-12-10", "titulo": "Início com métricas personalizadas",
    "itens": ["No Início, o botão Personalizar muda a ordem dos cards (arrastando ou pelas setas), esconde os que você não usa e volta ao padrão quando quiser.",
              "O botão Nova métrica monta um card novo passo a passo: o que medir, como contar, filtro e período, visual (número, linha, barras, pizza ou lista) e nome, com prévia ao vivo.",

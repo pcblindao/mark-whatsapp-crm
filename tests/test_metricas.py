@@ -315,21 +315,61 @@ class TestArrumacao(Base):
     def test_padrao_salvar_restaurar(self):
         r = self.arq.obter(DONO)
         self.assertTrue(r['padrao'])
-        self.assertEqual([c['id'] for c in r['cards']], [k for k, _, _ in M.PADRAO])
-        cards = [dict(c) for c in r['cards']][::-1]
+        self.assertFalse(r['configurado'])                                     # começa vazio: a pessoa escolhe
+        self.assertEqual(r['cards'], [])
+        self.assertEqual([c['chave'] for c in r['sugestao']], list(M.SUGESTAO))
+        cards = [dict(c) for c in M.layout_padrao()][::-1]
         cards[0]['oculto'] = True
         cards.append(self.metrica())
         r = self.arq.salvar(DONO, cards)
         self.assertFalse(r['padrao'])
-        self.assertEqual(r['cards'][0]['id'], 'paradas')
+        self.assertTrue(r['configurado'])
+        self.assertEqual(r['cards'][0]['id'], 'atalhos')
         self.assertTrue(r['cards'][0]['oculto'])
         self.assertEqual(r['cards'][-1]['config']['fonte'], 'crm_oportunidades')
         self.assertEqual([c['ordem'] for c in r['cards']], list(range(len(cards))))
-        self.assertEqual(self.arq.obter(DONO)['cards'][0]['id'], 'paradas')
-        self.assertTrue(self.arq.obter(pessoa(regras={'conversas': 1, 'automacoes': 1}))['padrao'])   # cada um tem o seu
+        self.assertEqual(self.arq.obter(DONO)['cards'][0]['id'], 'atalhos')
+        self.assertFalse(self.arq.obter(pessoa(regras={'conversas': 1, 'automacoes': 1}))['configurado'])   # cada um tem o seu
         r = self.arq.restaurar(DONO)
         self.assertTrue(r['padrao'])
-        self.assertEqual(r['cards'][0]['id'], 'esperando')
+        self.assertEqual(r['cards'], [])
+
+    def test_escolher_poucos_itens(self):
+        r = self.arq.salvar(DONO, [{'id': 'fila', 'tipo': 'padrao', 'chave': 'fila'},
+                                   {'id': 'esperando', 'tipo': 'padrao', 'chave': 'esperando'}])
+        self.assertEqual([c['chave'] for c in r['cards']], ['fila', 'esperando'])   # o que não foi escolhido não volta
+        self.assertEqual([c['chave'] for c in self.arq.obter(DONO)['cards']], ['fila', 'esperando'])
+        self.assertEqual(self.arq.salvar(DONO, [])['cards'], [])
+        self.assertTrue(self.arq.obter(DONO)['configurado'])                   # escolheu nada: continua configurado
+
+    def test_layout_antigo_ganha_os_blocos(self):
+        # arrumação salva antes dos blocos (sem "versao"): a pessoa continua vendo as listas que já via
+        antigos = [{'id': k, 'tipo': 'padrao', 'chave': k, 'titulo': t, 'oculto': k == 'naolidas'}
+                   for k, t in (('enviadas', 'Enviadas'), ('naolidas', 'Não lidas'))]
+        (self.dir / 'metricas_painel.json').write_text(json.dumps({'versao': 1, 'paineis': {'dono': {'cards': antigos}}}),
+                                                       encoding='utf-8')
+        r = self.arq.obter(DONO)
+        self.assertTrue(r['configurado'])
+        chaves = [c['chave'] for c in r['cards']]
+        self.assertEqual(chaves[:2], ['enviadas', 'naolidas'])
+        self.assertTrue(r['cards'][1]['oculto'])
+        self.assertEqual(chaves[2:], list(M._BLOCOS))
+        r = self.arq.salvar(DONO, [c for c in r['cards'] if c['chave'] != 'atalhos'])
+        self.assertNotIn('atalhos', [c['chave'] for c in self.arq.obter(DONO)['cards']])   # salvou na versão nova
+
+    def test_catalogo_da_galeria(self):
+        cat = M.catalogo(DONO)
+        self.assertEqual(tuple(cat['temas']), M.TEMAS)
+        for p in cat['padrao']:
+            self.assertIn(p['tema'], M.TEMAS)
+            self.assertIn(p['forma'], ('card', 'bloco'))
+            self.assertTrue(p['descricao'])
+        for m in cat['modelos']:
+            self.assertIn(m['tema'], M.TEMAS)
+        self.assertTrue(set(M.SUGESTAO) <= {p['chave'] for p in cat['padrao']})
+        vendas = pessoa(regras={'crm': 1})
+        self.assertEqual(self.arq.obter(vendas)['sugestao'], [])               # sem Conversas: nada sugerido
+        self.assertNotIn('campanhas', {p['chave'] for p in M.catalogo(pessoa(regras={'conversas': 1}))['padrao']})
 
     def test_cards_invalidos(self):
         ruins = [
@@ -350,8 +390,10 @@ class TestArrumacao(Base):
 
     def test_permissao_no_layout(self):
         atendente = pessoa(regras={'conversas': 1})
-        padrao = [c['id'] for c in self.arq.obter(atendente)['cards']]
+        padrao = [c['id'] for c in self.arq.obter(atendente)['sugestao']]
         self.assertNotIn('cadencias', padrao)
+        with self.assertRaises(M.ErroMetrica):
+            self.arq.salvar(atendente, [{'id': 'cadencias', 'tipo': 'padrao', 'chave': 'cadencias'}])
         with self.assertRaises(M.ErroMetrica):
             self.arq.salvar(atendente, [self.metrica()])                       # sem acesso ao CRM
         with self.assertRaises(M.ErroMetrica):

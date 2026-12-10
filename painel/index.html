@@ -6006,13 +6006,13 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
   async function rankingDe(dias){ const c = rankCache[dias]; if(c && Date.now() - c.t < 60000) return c.v;
     const v = (await get("/api/ranking-espera?dias=" + dias)).ranking || []; rankCache[dias] = {t: Date.now(), v}; return v; }
   function trocarRanking(lista, dias){ const box = $("#msgs .resumo"); if(!box || st.jid) return;
-    const velhos = [...box.querySelectorAll(":scope > .fu-rank")]; if(!velhos.length) return;
+    const velhos = [...box.querySelectorAll(".fu-rank")]; if(!velhos.length) return;
     velhos[0].insertAdjacentHTML("beforebegin", htmlRanking(lista, dias)); velhos.forEach(el => el.remove()); pintarRelatorio.rk = {dias, lista};
     box.querySelectorAll(".fu-rank .av[data-av]").forEach(el => pedirFoto(el.dataset.av)); }
   let seqRank = 0;
   const tpt0 = window.trocarPeriodoTempos;
   window.trocarPeriodoTempos = async function(n){ const meu = ++seqRank, box = $("#msgs .resumo");
-    const marcar = on => box && box.querySelectorAll(":scope > .fu-rank").forEach(el => { el.classList.toggle("carregando", on); on ? el.setAttribute("aria-busy", "true") : el.removeAttribute("aria-busy"); });
+    const marcar = on => box && box.querySelectorAll(".fu-rank").forEach(el => { el.classList.toggle("carregando", on); on ? el.setAttribute("aria-busy", "true") : el.removeAttribute("aria-busy"); });
     marcar(true);
     const [r, lista] = await Promise.all([tpt0.apply(this, arguments), rankingDe(n).catch(() => null)]);
     if(meu !== seqRank) return r;
@@ -15881,23 +15881,92 @@ aplicarMenuAuto();
 </script>
 <style>
 /* [metricas 10/12] Início com métricas personalizadas */
+/* [inicio-organizado 10/12] Início em grade: começa vazio, cada pessoa escolhe o que acompanhar */
 .resumo{container-type:inline-size}
-.mt-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:-6px 0 10px}
-.mt-barra .pill{display:inline-flex;align-items:center;gap:6px;min-height:34px}
-.mt-barra .mt-dica{flex:1 1 220px;color:var(--sub);font-size:13px}
-.pill.mt-pri,.mt-rodape .mt-pri{background:var(--verde);border-color:var(--verde);color:#fff}
-.pill:focus-visible,.mt-ctl button:focus-visible,.mt-dlg button:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
-.rs-cards .mt-esc{display:none}
+.resumo.ini{max-width:1360px;padding:24px 24px 48px}
+@media (max-width:700px){.resumo.ini{padding:16px 10px 40px}}
+.resumo.ini > h2{margin-bottom:10px}
+.ini-topo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}
+.ini-topo .ini-resumo{flex:1 1 240px;color:var(--sub);font-size:13px;margin:0}
+.ini-topo .pill,.ini-boas .pill,.ini-nada .pill,.ini-erro .pill{display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.pill.mt-pri,.mt-rodape .mt-pri,.ini-rodape .mt-pri{background:var(--verde);border-color:var(--verde);color:#fff}
+.pill.mt-pri:disabled,.mt-rodape .mt-pri:disabled{opacity:.55;cursor:default}
+.pill:focus-visible,.mt-ctl button:focus-visible,.mt-dlg button:focus-visible,.ini-ferr button:focus-visible,.ini-menu button:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+/* estados: carregando, erro, vazio */
+.resumo.ini-carregando > :not(h2):not(.ini-esq){display:none!important}
+.ini-esq{display:flex;flex-direction:column;gap:16px}
+.ini-esq-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.ini-esq-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@container (max-width:760px){.ini-esq-grade{grid-template-columns:minmax(0,1fr)}}
+.ini-esq i{display:block;height:86px;border-radius:12px;background:linear-gradient(90deg,var(--painel) 25%,var(--sel) 50%,var(--painel) 75%);background-size:200% 100%;animation:ini-brilho 1.4s linear infinite}
+.ini-esq-grade i{height:220px}
+@keyframes ini-brilho{to{background-position:-200% 0}}
+.ini-erro{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:10px 14px;border-radius:12px;border:1px solid var(--borda);background:var(--painel);color:var(--err-txt);font-size:13.5px}
+.ini-erro span{flex:1 1 240px}
+.ini-nada{grid-column:1/-1;text-align:center;padding:36px 16px;border:1px dashed var(--borda);border-radius:14px;color:var(--sub)}
+.ini-nada p{margin:0 0 12px}
+/* grade de blocos */
+.resumo.ini .rs-cards{margin-bottom:4px;align-items:start}
+.resumo.ini .rs-cards.ini-sem:not(.mt-edit){display:none}
+@container (max-width:420px){.resumo.ini .rs-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ini-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px;align-items:start}
+@container (max-width:760px){.ini-grade{grid-template-columns:minmax(0,1fr)}}
+.ini-guarda{display:none}
+.ini-bloco{position:relative;min-width:0;background:var(--painel);border:1px solid var(--borda);border-radius:14px;box-shadow:var(--sombra);padding:14px 16px 16px}
+.ini-bloco.ini-largo{grid-column:1/-1}
+.ini-corpo > :first-child{margin-top:0!important;padding-right:76px;min-height:32px}
+.ini-corpo > .fu-rel:first-child,.ini-corpo > .aprov-casa:first-child{padding-right:0}
+.ini-corpo > .fu-rel:first-child .fu-rel-cab,.ini-corpo > .aprov-casa:first-child > h3{padding-right:76px;margin-top:0}
+.ini-corpo h3{margin:16px 0 8px}
+.ini-corpo > h3.ini-tit{display:flex;align-items:center}
+.ini-bloco .rs-lista,.ini-bloco .tp-box{box-shadow:none;background:transparent}
+.ini-bloco .rs-lista{border:1px solid var(--borda);border-radius:10px;max-height:460px;overflow:auto}
+.ini-bloco .tp-box{padding:6px 0 0}
+.ini-corpo > .fu-rank.carregando{opacity:.5;pointer-events:none}
+.ini-vazio{margin:4px 0 0;color:var(--sub);font-size:13.5px}
+/* cabeçalho de cada bloco: "?" e "⋯" */
+.ini-ferr{position:absolute;top:10px;right:10px;display:flex;gap:2px;z-index:2}
+.ini-ferr > button{width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:var(--sub);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:14px;font-weight:700;padding:0}
+.ini-ferr > button:hover,.ini-ferr > button[aria-expanded=true]{background:var(--sel);color:var(--texto)}
+.ini-dica{position:absolute;top:38px;right:0;z-index:30;width:min(280px,72vw);background:var(--painel);color:var(--texto);border:1px solid var(--borda);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.22);padding:10px 12px;font-size:13px;font-weight:400;line-height:1.45;text-align:left;display:none}
+.ini-ajuda:hover ~ .ini-dica,.ini-ajuda:focus-visible ~ .ini-dica,.ini-dica.aberta{display:block}
+.ini-menu{position:absolute;top:38px;right:0;z-index:31;min-width:210px;background:var(--painel);border:1px solid var(--borda);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:4px;display:flex;flex-direction:column}
+.ini-menu[hidden]{display:none}
+.ini-menu button{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--texto);font:inherit;font-size:13.5px;text-align:left;cursor:pointer;white-space:nowrap}
+.ini-menu button:hover:not(:disabled),.ini-menu button:focus{background:var(--sel);outline:none}
+.ini-menu button:disabled{opacity:.4;cursor:default}
+.ini-menu button.ini-perigo{color:var(--err-txt)}
+.resumo.ini .rs-cards > .rs-card{position:relative}
+.rs-card > .ini-ferr{top:4px;right:4px;opacity:0;transition:opacity .15s}
+.rs-card:hover > .ini-ferr,.rs-card:focus-within > .ini-ferr,.rs-card > .ini-ferr:has([aria-expanded=true]){opacity:1}
+@media (hover:none){.rs-card > .ini-ferr{opacity:1}}
+.rs-card.ini-ph b{color:var(--sub)}
+/* Organizar */
+.rs-cards .mt-esc,.ini-grade .mt-esc{display:none}
 .rs-card.mt-m{grid-column:span 2}.rs-card.mt-g{grid-column:1/-1}
 @container (max-width:420px){.rs-card.mt-m{grid-column:1/-1}}
 @media (max-width:520px){.rs-card.mt-m{grid-column:1/-1}}
+.rs-cards.mt-edit .rs-card{position:relative;cursor:grab;outline:1px dashed var(--borda);padding-top:40px}
+.rs-cards.mt-edit .rs-card.mt-oculto,.ini-grade.mt-edit .ini-bloco.mt-oculto{opacity:.45}
+.rs-cards.mt-edit .rs-card.mt-arrasto{opacity:.3}
+.rs-cards.mt-edit .rs-card.mt-alvo{outline:2px solid var(--verde)}
+.ini-grade.mt-edit .ini-bloco{outline:1px dashed var(--borda);padding-top:46px}
+.ini-grade.mt-edit .ini-bloco > .ini-ferr,.rs-cards.mt-edit .rs-card > .ini-ferr{display:none}
+.mt-ctl{position:absolute;top:6px;right:6px;left:6px;display:flex;justify-content:flex-end;gap:2px;flex-wrap:wrap;z-index:2}
+.mt-ctl button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:8px;background:var(--sel);color:var(--texto);cursor:pointer;padding:0}
+.mt-ctl button:disabled{opacity:.35;cursor:default}
+.mt-ctl button:not(:disabled):hover{color:var(--verde)}
+.mt-ctl .mt-ctl-oc{margin-right:auto;align-self:center;font-size:11px;color:var(--sub);padding-left:2px}
+.mt-ctl .mt-ctl-nome{margin-right:auto;align-self:center;font-size:12px;color:var(--sub);padding-left:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+/* cards de métrica */
 .mt-card{min-width:0}
 .mt-card .mt-corpo{display:flex;flex-direction:column;gap:2px;min-width:0}
-.mt-card .mt-tit{color:var(--sub);font-size:13px}
+.mt-card .mt-tit{color:var(--sub);font-size:13px;padding-right:26px}
 .mt-card small{color:var(--sub);font-size:11.5px}
 .mt-card b.mt-sem{font-size:20px;color:var(--sub);font-weight:500}
-.mt-card .mt-carregando{color:var(--sub);font-size:13px;min-height:40px}
+.mt-card .mt-carregando{display:block;height:34px;border-radius:8px;background:linear-gradient(90deg,var(--painel) 25%,var(--sel) 50%,var(--painel) 75%);background-size:200% 100%;animation:ini-brilho 1.4s linear infinite;color:transparent;overflow:hidden}
 .mt-card .mt-erro{color:var(--err-txt);font-size:12.5px}
+.mt-card .mt-tentar{align-self:flex-start;margin-top:4px;font-size:12px;min-height:30px}
 .mt-delta{font-size:12px;color:var(--sub)}.mt-delta.bom{color:var(--ok-txt)}.mt-delta.ruim{color:var(--lar-txt)}
 .mt-svg{display:block;width:100%;height:80px;margin-top:6px;color:var(--verde);overflow:visible}
 .mt-eixo{display:flex;justify-content:space-between;gap:6px;color:var(--sub);font-size:11px}
@@ -15914,18 +15983,36 @@ aplicarMenuAuto();
 .mt-pizza ul{list-style:none;margin:0;padding:0;font-size:12px;display:flex;flex-direction:column;gap:3px;min-width:0}
 .mt-pizza li{display:flex;align-items:center;gap:6px;min-width:0}.mt-pizza li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mt-vazio{color:var(--sub);font-size:12.5px;margin-top:6px}
-.rs-cards.mt-edit .rs-card{position:relative;cursor:grab;outline:1px dashed var(--borda);padding-top:40px}
-.rs-cards.mt-edit .rs-card.mt-oculto{opacity:.45}
-.rs-cards.mt-edit .rs-card.mt-arrasto{opacity:.3}
-.rs-cards.mt-edit .rs-card.mt-alvo{outline:2px solid var(--verde)}
-.mt-ctl{position:absolute;top:6px;right:6px;left:6px;display:flex;justify-content:flex-end;gap:2px;flex-wrap:wrap}
-.mt-ctl button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:8px;background:var(--sel);color:var(--texto);cursor:pointer;padding:0}
-.mt-ctl button:disabled{opacity:.35;cursor:default}
-.mt-ctl button:not(:disabled):hover{color:var(--verde)}
-.mt-ctl .mt-ctl-oc{margin-right:auto;align-self:center;font-size:11px;color:var(--sub);padding-left:2px}
-#mt-dlg{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(0,0,0,.5);padding:16px}
-#mt-dlg[hidden]{display:none}
-.mt-dlg{background:var(--painel);color:var(--texto);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);width:min(640px,100%);max-height:min(88vh,760px);display:flex;flex-direction:column;overflow:hidden}
+/* galeria: "Monte seu Início" e "+ Adicionar ao Início" */
+.ini-boas{background:var(--painel);border:1px solid var(--borda);border-radius:16px;box-shadow:var(--sombra);padding:20px 20px 0}
+.ini-boas h3.ini-boas-tit{margin:0 0 4px;font-size:20px;font-weight:600;color:var(--texto);text-transform:none;letter-spacing:0}
+.ini-boas > p{margin:0;color:var(--sub);font-size:14px}
+.ini-guia{list-style:none;display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 4px;padding:0;color:var(--sub);font-size:13px}
+.ini-guia li{display:flex;align-items:center;gap:6px}
+.ini-guia b{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--sel);color:var(--texto);font-size:12px}
+.ini-gal{display:flex;flex-direction:column;gap:6px}
+.ini-tema h4{margin:14px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.3px;color:var(--sub);font-weight:600}
+.ini-itens{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.ini-item{border:1px solid var(--borda);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--painel);min-width:0}
+.ini-item.on{border-color:var(--verde);box-shadow:inset 0 0 0 1px var(--verde)}
+.ini-item[hidden]{display:none}
+.ini-item-txt{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.ini-item-txt b{font-weight:600;font-size:14px;color:var(--texto)}
+.ini-item-txt small{color:var(--sub);font-size:12.5px;line-height:1.4}
+.ini-forma{font-style:normal;font-size:11px;color:var(--sub);border:1px solid var(--borda);border-radius:8px;padding:0 6px;align-self:flex-start}
+.ini-prev{font-size:12.5px;color:var(--ok-txt);min-height:1em}
+.ini-prev:empty{display:none}
+.ini-item .pill{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.ini-item .pill[aria-pressed=true]{color:var(--ok-txt);border-color:var(--verde)}
+.ini-item.ini-criar{border-style:dashed}
+.ini-rodape{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end;margin:16px -20px 0;padding:12px 20px;background:var(--painel);border-top:1px solid var(--borda);border-radius:0 0 16px 16px}
+.ini-rodape .ini-aviso{flex:1 1 200px;color:var(--err-txt);font-size:13px;margin:0}
+.resumo.ini-escolher .rs-cards,.resumo.ini-escolher .ini-grade,.resumo.ini-escolher .ini-topo{display:none}
+/* diálogos */
+#mt-dlg,#ini-dlg{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(0,0,0,.5);padding:16px}
+#mt-dlg[hidden],#ini-dlg[hidden]{display:none}
+.mt-dlg{background:var(--painel);color:var(--texto);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);width:min(640px,100%);max-height:min(90vh,800px);display:flex;flex-direction:column;overflow:hidden}
+#ini-dlg .mt-dlg{width:min(920px,100%)}
 .mt-cab{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}
 .mt-cab h3{margin:0;font-size:17px;font-weight:600;flex:1}
 .mt-x{border:0;background:transparent;color:var(--sub);cursor:pointer;width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
@@ -15936,8 +16023,11 @@ aplicarMenuAuto();
 .mt-dlg-corpo{padding:4px 16px 12px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px}
 .mt-dlg-corpo h4{margin:8px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.3px;color:var(--sub)}
 .mt-dlg-corpo p{margin:0;color:var(--sub);font-size:13.5px}
+.mt-ajuda{border-left:3px solid var(--verde);background:var(--sel);border-radius:0 8px 8px 0;padding:8px 10px;font-size:13px;color:var(--texto)!important;line-height:1.45}
+.mt-ajuda i{color:var(--sub)}
 .mt-dlg-corpo label.mt-campo{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sub)}
 .mt-dlg-corpo select,.mt-dlg-corpo input[type=text],.mt-dlg-corpo input[type=date],.mt-dlg-corpo input[type=number]{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--texto);min-height:38px;min-width:0}
+.mt-explica{font-size:12.5px!important}
 .mt-op{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--borda);border-radius:10px;cursor:pointer}
 .mt-op:hover{background:var(--sel)}.mt-op:has(input:checked){border-color:var(--verde);box-shadow:inset 0 0 0 1px var(--verde)}
 .mt-op input{margin-top:3px;accent-color:var(--verde)}
@@ -15949,43 +16039,60 @@ aplicarMenuAuto();
 .mt-mais{align-self:flex-start}
 .mt-check{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--texto)}
 .mt-check input{accent-color:var(--verde);width:18px;height:18px}
-.mt-modelos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
-.mt-modelo{border:1px solid var(--borda);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
-.mt-modelo b{font-weight:600;font-size:14px}.mt-modelo small{color:var(--sub);font-size:12.5px;flex:1}
-.mt-modelo .mt-mod-est{font-size:12px;color:var(--sub)}
-.mt-modelo[hidden],.mt-rodape[hidden]{display:none}
-.mt-modelo .pill{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:34px}
-.mt-modelo button:disabled{opacity:.5;cursor:default}
-.mt-previa-box{border-top:1px solid var(--borda);padding-top:10px}
-.mt-previa-box .rs-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mt-vivo{border-top:1px solid var(--borda);padding:10px 16px;display:flex;flex-direction:column;gap:6px;background:var(--painel)}
+.mt-vivo[hidden]{display:none}
+.mt-vivo h4{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.3px;color:var(--sub)}
+.mt-frase{margin:0;font-size:13.5px;color:var(--texto)}
+.mt-vivo .rs-cards{grid-template-columns:minmax(0,1fr)}
+.mt-vivo .rs-card{max-height:190px;overflow:hidden}
 .mt-aviso{color:var(--err-txt);font-size:13px;min-height:1em}
-.mt-rodape{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--borda)}
-.mt-rodape button{min-height:38px;padding:0 16px;border-radius:19px;border:1px solid var(--borda);background:var(--painel);color:var(--texto);cursor:pointer;font:inherit;font-size:14px}
+.mt-rodape{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 16px;border-top:1px solid var(--borda);flex-wrap:wrap}
+.mt-rodape .ini-esq-bt{margin-right:auto}
+.mt-rodape button{min-height:38px;padding:0 16px;border-radius:19px;border:1px solid var(--borda);background:var(--painel);color:var(--texto);cursor:pointer;font:inherit;font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .mt-rodape button[hidden]{display:none}
-@media (max-width:520px){#mt-dlg{padding:0;place-items:end stretch}.mt-dlg{width:100%;max-height:92vh;border-radius:14px 14px 0 0}}
-@media (prefers-reduced-motion:reduce){.rs-cards.mt-edit .rs-card{transition:none}}
+@media (max-width:520px){#mt-dlg,#ini-dlg{padding:0;place-items:end stretch}.mt-dlg,#ini-dlg .mt-dlg{width:100%;max-height:94vh;border-radius:14px 14px 0 0}.mt-vivo .rs-card{max-height:130px}}
+@media (prefers-reduced-motion:reduce){.rs-cards.mt-edit .rs-card,.rs-card > .ini-ferr{transition:none}.ini-esq i,.mt-card .mt-carregando{animation:none}}
 </style>
 <script>
-/* [metricas 10/12] Início com métricas personalizadas: arrumar os cards (ordem, ocultar), "+ Nova métrica" passo a passo
-   com modelos prontos. O navegador só escolhe opções do catálogo; o servidor (metricas.py) confere e calcula. */
+/* [metricas 10/12] Início com métricas personalizadas.
+   [inicio-organizado 10/12] O Início começa vazio: cada pessoa escolhe numa galeria (por tema) o que acompanhar.
+   As seções que os outros módulos pintam no Início (lista de espera, rascunhos, Pago?, tempo de resposta...) viram
+   blocos: este código só os recolhe em cards de uma grade, mostra os escolhidos e guarda o resto escondido.
+   O navegador só escolhe opções do catálogo; o servidor (metricas.py) confere e calcula. */
 (function(){
   if(typeof LUC !== "object" || typeof renderResumo !== "function") return;
   const ICS = {"plus": '<path d="M5 12h14"/><path d="M12 5v14"/>',
     "eye-off": '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
     "rotate-ccw": '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
-    "layout-dashboard": '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>'};
+    "layout-dashboard": '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+    "ellipsis": '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'};
   for(const k in ICS) if(!LUC[k]) LUC[k] = ICS[k];
 
-  const MT = {cat: null, layout: null, ok: null, falhou: 0, carregando: null, editando: false, rascunho: null, res: {}, obs: null, arrasto: ""};
+  const MT = {cat: null, pad: {}, layout: null, configurado: true, sugestao: [], ok: null, falhou: 0, carregando: null,
+    editando: false, rascunho: null, res: {}, arrasto: "", gw: {p: new Set(), m: new Set(), u: new Set()}, foco: null, passes: 0, lento: 0};
   const CORES = ["#00a884", "#53bdeb", "#ffb02e", "#b3a6ff", "#ff7a7a", "#8696a0"];
   const fmtN = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 2}), fmtP = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 1});
   const fmtR = new Intl.NumberFormat("pt-BR", {style: "currency", currency: "BRL"});
   const conta = () => String(window.__WA_ACCOUNT_ID || "");
   const chaveCard = c => c.tipo === "padrao" ? c.chave : c.id;
-  const novoId = () => "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const rnd = () => Math.random().toString(36).slice(2, 6);
+  const novoId = () => "m" + Date.now().toString(36) + rnd();
+  const idModelo = (mid, j) => ("mo-" + mid + "-" + j + "-" + rnd()).slice(0, 40);
+  const modeloDe = c => { const m = c && c.tipo === "metrica" && /^mo-(.+)-\d+-[a-z0-9]+$/.exec(c.id || ""); return m ? m[1] : ""; };
   const fonteDe = id => ((MT.cat && MT.cat.fontes) || []).find(f => f.id === id);
   const NUM = ["numero", "dinheiro", "duracao"];
   const ehTempo = cfg => !!(MT.cat && cfg && MT.cat.agrupar_tempo[cfg.agrupar_por]);
+  const formaDe = k => (MT.pad[k] || {}).forma || "";
+  const zona = c => c.tipo === "metrica" || formaDe(c.chave) === "card" ? "c" : "b";
+  const tituloDe = c => c.tipo === "padrao" ? ((MT.pad[c.chave] || {}).titulo || c.titulo || c.chave) : c.titulo;
+  // título que aparece no bloco quando a seção não tem cabeçalho próprio (lista vazia, carregando)
+  const TIT = {fila: "Esperando sua resposta há +1 h"};
+  const VAZIO = {fila: "Nenhum cliente esperando resposta.", tempos: "Ainda sem respostas para medir.", ranking: "Sem respostas suficientes no período.",
+    relatorio: "O relatório do dia aparece aqui. Fica pronto às 18h.", rascunhos: "Nenhum rascunho esperando aprovação.",
+    comprovantes: "Nenhum possível comprovante para conferir agora.", semresposta: "Nenhuma mensagem sua passou do prazo sem resposta.",
+    agendadas: "Nada agendado para hoje.", campanhas: "Nenhum envio programado (ou as campanhas ainda estão carregando).",
+    cadencias_avisos: "Nenhum aviso das cadências.", atalhos: ""};
+  const LARGO = new Set(["relatorio"]);
 
   function fmtV(v, tipo){ if(v === null || v === undefined) return "—";
     if(tipo === "dinheiro") return fmtR.format(v);
@@ -15995,6 +16102,7 @@ aplicarMenuAuto();
     return fmtN.format(v); }
 
   // ---------- dados ----------
+  function guardarPainel(l){ MT.layout = l.cards || []; MT.configurado = l.configurado !== false; if(l.sugestao) MT.sugestao = l.sugestao; }
   async function carregarBase(forcar){
     if(!forcar && MT.cat && MT.layout) return true;
     if(!forcar && MT.ok === false && Date.now() - MT.falhou < 60000) return false;
@@ -16002,7 +16110,7 @@ aplicarMenuAuto();
     MT.carregando = (async () => { try {
         const [c, l] = await Promise.all([get("/api/metricas/catalogo"), get("/api/metricas/painel")]);
         if(!c || !c.success || !l || !l.success) throw new Error("metricas");
-        MT.cat = c; MT.layout = l.cards || []; MT.ok = true; return true;
+        MT.cat = c; MT.pad = {}; (c.padrao || []).forEach(p => { MT.pad[p.chave] = p; }); guardarPainel(l); MT.ok = true; return true;
       } catch(e){ if(!MT.cat){ MT.ok = false; MT.falhou = Date.now(); } return !!MT.cat; }
       finally { MT.carregando = null; } })();
     return MT.carregando; }
@@ -16013,7 +16121,7 @@ aplicarMenuAuto();
     p.catch(() => { if(MT.res[k] && MT.res[k].p === p) delete MT.res[k]; });
     return p; }
 
-  // ---------- desenho dos cards ----------
+  // ---------- desenho dos cards de métrica ----------
   function delta(r){ const a = r.anterior, v = r.valor; if(a === null || a === undefined || v === null) return "";
     if(!a) return `<small class="mt-delta">antes: ${esc(fmtV(a, r.tipo_valor))}</small>`;
     const d = (v - a) / Math.abs(a) * 100; if(Math.abs(d) < 0.05) return `<small class="mt-delta">igual ao período anterior</small>`;
@@ -16051,15 +16159,100 @@ aplicarMenuAuto();
     if(c.visual === "barras") return cab + barras(s, r.tipo_valor, tempo, c.titulo) + per;
     if(c.visual === "pizza") return cab + pizza(s, r.tipo_valor, c.titulo) + per;
     return cab + lista(tempo ? s.slice().reverse() : s, r.tipo_valor, c.titulo) + per; }
-  function desenhoErro(c, e){ return `<span class="mt-tit">${esc(c.titulo)}</span><span class="mt-erro" role="status">${esc((e && e.message && !/^\d+$/.test(e.message)) ? e.message : "Não foi possível calcular agora.")}</span>`; }
+  function desenhoErro(c, e, tentar){ return `<span class="mt-tit">${esc(c.titulo)}</span><span class="mt-erro" role="status">${esc((e && e.message && !/^\d+$/.test(e.message)) ? e.message : "Não foi possível calcular agora.")}</span>`
+    + (tentar && !(e && e.status === 400) ? `<button type="button" class="pill mt-tentar" data-ini="recalcular">${luc("refresh-cw", 13)}Tentar de novo</button>` : ""); }
   const sigCard = c => JSON.stringify([c.titulo, c.visual, c.tamanho, c.config, conta()]);
-  function pintarCard(el, c){ const sig = sigCard(c); el.dataset.sig = sig; el.setAttribute("role", "group"); el.setAttribute("aria-label", c.titulo);
-    let corpo = el.querySelector(":scope > .mt-corpo"); if(!corpo){ corpo = document.createElement("div"); corpo.className = "mt-corpo"; corpo.setAttribute("aria-live", "polite"); el.appendChild(corpo); }
+  function pintarCard(el, c, previa){ const sig = sigCard(c); el.dataset.sig = sig; el.setAttribute("role", "group"); el.setAttribute("aria-label", c.titulo);
+    let corpo = el.querySelector(":scope > .mt-corpo"); if(!corpo){ corpo = document.createElement("div"); corpo.className = "mt-corpo"; if(!previa) corpo.setAttribute("aria-live", "polite"); el.prepend(corpo); }
+    corpo.setAttribute("aria-busy", "true");
     corpo.innerHTML = `<span class="mt-tit">${esc(c.titulo)}</span><span class="mt-carregando">Calculando…</span>`;
-    calc(c.config).then(r => { if(el.dataset.sig === sig) corpo.innerHTML = desenho(c, r); },
-      e => { if(el.dataset.sig === sig) corpo.innerHTML = desenhoErro(c, e); }); }
+    calc(c.config).then(r => { if(el.dataset.sig === sig){ corpo.innerHTML = desenho(c, r); corpo.removeAttribute("aria-busy"); } },
+      e => { if(el.dataset.sig === sig){ corpo.innerHTML = desenhoErro(c, e, !previa); corpo.removeAttribute("aria-busy"); } }); }
 
-  // ---------- arrumação na tela ----------
+  // ---------- recolher as seções do Início em blocos ----------
+  function classe(el){ const c = el.classList;
+    if(c.contains("rs-card")) return "";
+    if(c.contains("fu-rank")) return "ranking";
+    if(c.contains("fu-rel") || c.contains("fu-rel-mini")) return "relatorio";
+    if(c.contains("aprov-casa")) return "rascunhos";
+    if(c.contains("auto-pagos")) return "comprovantes";
+    if(c.contains("fu-sr")) return "semresposta";
+    if(c.contains("camp-home")) return "campanhas";
+    if(c.contains("cd-home")) return "cadencias_avisos";
+    if(c.contains("tp-cab") || c.contains("tp-box")) return "tempos";
+    if(c.contains("rs-atalhos")) return "atalhos";
+    if(c.contains("fila-h")) return "fila";
+    const t = (el.textContent || "").trim();
+    if(el.tagName === "H3"){ if(/^Agendadas para hoje/.test(t)) return "agendadas"; if(/^Atalhos de teclado/.test(t)) return "atalhos";
+      if(/^Quem mais esperou por você/.test(t)) return "ranking!"; if(/^Esperando sua resposta/.test(t)) return "fila"; return ""; }
+    if(c.contains("rs-ok") && /esperando resposta/i.test(t)) return "fila";
+    if(c.contains("rs-lista") || c.contains("fu-vertodos")) return "seguir";
+    return ""; }
+  const ehCab = el => el.matches("h3, .tp-cab, .fu-rel, .aprov-casa");
+  const MEUS = ".ini-tit, .ini-vazio";
+  function bloco(box, k){ let sec = box.querySelector(`.ini-bloco[data-bloco="${k}"]`); if(sec) return sec;
+    sec = document.createElement("section"); sec.className = "ini-bloco" + (LARGO.has(k) ? " ini-largo" : ""); sec.dataset.bloco = k; sec.dataset.mid = k;
+    sec.setAttribute("aria-label", tituloDe({tipo: "padrao", chave: k}));
+    const corpo = document.createElement("div"); corpo.className = "ini-corpo"; sec.appendChild(corpo);
+    box.querySelector(":scope > .ini-guarda").appendChild(sec); return sec; }
+  function recolher(box){
+    // 1) o que os módulos puseram direto no Início vai para o bloco certo
+    let cur = null, leg = false;
+    for(const el of [...box.children]){
+      if(el.matches("h2, .rs-cards, .ini-topo, .ini-grade, .ini-guarda, .ini-boas, .ini-esq, .ini-erro")){ cur = null; continue; }
+      let k = classe(el);
+      if(k === "seguir") k = cur; else { leg = k === "ranking!"; if(leg) k = "ranking"; cur = k || null; }
+      if(!k) continue;
+      if(leg) el.dataset.iniLegado = "1";
+      bloco(box, k).querySelector(":scope > .ini-corpo").appendChild(el); }
+    // 2) o que caiu dentro de um bloco alheio (inserido ao lado de outra seção) muda de bloco
+    for(const sec of box.querySelectorAll(".ini-bloco")){ const dono = sec.dataset.bloco, corpo = sec.querySelector(":scope > .ini-corpo"); let c2 = dono;
+      for(const el of [...corpo.children]){ if(el.matches(MEUS)) continue;
+        let k = classe(el); if(k === "ranking!") k = "ranking"; if(!k || k === "seguir") k = c2; else c2 = k;
+        if(k !== dono) bloco(box, k).querySelector(":scope > .ini-corpo").appendChild(el); } }
+    // 3) o ranking novo substitui o antigo "Quem mais esperou por você"
+    const rk = box.querySelector('.ini-bloco[data-bloco="ranking"] > .ini-corpo');
+    if(rk && rk.querySelector(".fu-rank")) rk.querySelectorAll(":scope > [data-ini-legado]").forEach(el => el.remove()); }
+  function acabamento(sec){ const k = sec.dataset.bloco, corpo = sec.querySelector(":scope > .ini-corpo");
+    const reais = [...corpo.children].filter(el => !el.matches(MEUS));
+    let tit = corpo.querySelector(":scope > .ini-tit"), vz = corpo.querySelector(":scope > .ini-vazio");
+    const precisaTit = !reais.length || !ehCab(reais[0]);
+    if(precisaTit){ if(!tit){ tit = document.createElement("h3"); tit.className = "ini-tit"; } const t = TIT[k] || tituloDe({tipo: "padrao", chave: k});
+      if(tit.textContent !== t) tit.textContent = t; if(corpo.firstElementChild !== tit) corpo.prepend(tit); }
+    else if(tit) tit.remove();
+    if(!reais.length && VAZIO[k]){ if(!vz){ vz = document.createElement("p"); vz.className = "ini-vazio"; vz.textContent = VAZIO[k]; corpo.appendChild(vz); } }
+    else if(vz) vz.remove(); }
+
+  // ---------- "?" e "⋯" de cada bloco e card ----------
+  function ferramentas(el, c, ix, n, comAjuda){ let f = el.querySelector(":scope > .ini-ferr");
+    const t = tituloDe(c), marca = [ix, n, t, c.tipo, comAjuda ? 1 : 0].join("|");
+    if(f && f.dataset.marca === marca) return;
+    if(f && f.querySelector("[aria-expanded=true]")) return;   // menu aberto: não refaz embaixo do dedo
+    if(!f){ f = document.createElement("div"); f.className = "ini-ferr"; el.appendChild(f); }
+    const id = "ini-d-" + String(chaveCard(c)).replace(/[^\w-]/g, ""), nome = esc(t), met = c.tipo === "metrica";
+    const desc = c.tipo === "padrao" ? ((MT.pad[c.chave] || {}).descricao || "") : "";
+    const it = (a, ic, rot, dis, cls) => `<button type="button" role="menuitem" tabindex="-1" data-ini="${a}"${dis ? " disabled" : ""}${cls ? ` class="${cls}"` : ""}>${luc(ic, 15)}${rot}</button>`;
+    f.innerHTML = (comAjuda && desc ? `<button type="button" class="ini-ajuda" data-ini="ajuda" aria-label="O que é: ${nome}" aria-describedby="${id}" aria-expanded="false">?</button><div class="ini-dica" role="tooltip" id="${id}">${esc(desc)}</div>` : "")
+      + `<button type="button" class="ini-mais" data-ini="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Opções de ${nome}" title="Opções">${luc("ellipsis", 18)}</button>`
+      + `<div class="ini-menu" role="menu" aria-label="Opções de ${nome}" hidden>`
+      + (met ? it("editar", "pencil", "Editar métrica") + it("duplicar", "copy", "Duplicar") : "")
+      + it("antes", "chevron-up", "Mover para antes", ix <= 0) + it("depois", "chevron-down", "Mover para depois", ix >= n - 1)
+      + it("ocultar", "eye-off", "Ocultar do Início") + (met ? it("remover", "trash-2", "Excluir métrica", false, "ini-perigo") : "") + `</div>`;
+    f.dataset.k = chaveCard(c); f.dataset.marca = marca; }
+  function controles(el, c, ix, n){ let ctl = el.querySelector(":scope > .mt-ctl");
+    const marca = [ix, n, !!c.oculto, c.titulo, el.classList.contains("ini-bloco")].join("|"); if(ctl && ctl.dataset.marca === marca) return;
+    if(!ctl){ ctl = document.createElement("div"); ctl.className = "mt-ctl"; ctl.setAttribute("role", "toolbar"); el.prepend(ctl); }
+    const t = tituloDe(c), nome = esc(t), b = (a, ic, rot, dis) => `<button type="button" data-mt="${a}" aria-label="${rot}: ${nome}" title="${rot}"${dis ? " disabled" : ""}>${luc(ic, 16)}</button>`;
+    ctl.setAttribute("aria-label", "Arrumar " + t);
+    ctl.innerHTML = (c.oculto ? `<span class="mt-ctl-oc">oculto</span>` : el.classList.contains("ini-bloco") ? `<span class="mt-ctl-nome">${nome}</span>` : "")
+      + b("subir", "chevron-up", "Mover para antes", ix <= 0) + b("descer", "chevron-down", "Mover para depois", ix >= n - 1)
+      + b("ocultar", c.oculto ? "eye" : "eye-off", c.oculto ? "Mostrar" : "Ocultar", false)
+      + (c.tipo === "metrica" ? b("editar", "pencil", "Editar", false) + b("duplicar", "copy", "Duplicar", false) + b("remover", "trash-2", "Remover", false) : "");
+    ctl.dataset.marca = marca; }
+
+  // ---------- organizar a tela ----------
+  const atuais = () => MT.editando ? MT.rascunho : (MT.layout || []);
+  const mostra = c => !!c && (MT.editando || !c.oculto);
   function idPadrao(el){
     if(el.dataset.filtro === "__espera") return "esperando";
     if(el.dataset.acao === "naolidas") return "naolidas";
@@ -16071,115 +16264,357 @@ aplicarMenuAuto();
     if(/recebidas hoje/.test(t)) return "recebidas";
     if(/enviadas hoje/.test(t)) return "enviadas";
     return ""; }
-  const atuais = () => MT.editando ? MT.rascunho : (MT.layout || []);
-  function controles(el, c, ix, n){ let ctl = el.querySelector(":scope > .mt-ctl");
-    const marca = [ix, n, !!c.oculto, c.titulo].join("|"); if(ctl && ctl.dataset.marca === marca) return;
-    if(!ctl){ ctl = document.createElement("div"); ctl.className = "mt-ctl"; ctl.setAttribute("role", "toolbar"); el.prepend(ctl); }
-    const nome = esc(c.titulo || ""), b = (a, ic, rot, dis) => `<button type="button" data-mt="${a}" aria-label="${rot}: ${nome}" title="${rot}"${dis ? " disabled" : ""}>${luc(ic, 16)}</button>`;
-    ctl.setAttribute("aria-label", "Arrumar " + (c.titulo || "card"));
-    ctl.innerHTML = (c.oculto ? `<span class="mt-ctl-oc">oculto</span>` : "") + b("subir", "chevron-up", "Mover para antes", ix <= 0) + b("descer", "chevron-down", "Mover para depois", ix >= n - 1)
-      + b("ocultar", c.oculto ? "eye" : "eye-off", c.oculto ? "Mostrar" : "Ocultar", false)
-      + (c.tipo === "metrica" ? b("editar", "pencil", "Editar", false) + b("duplicar", "copy", "Duplicar", false) + b("remover", "trash-2", "Remover", false) : "");
-    ctl.dataset.marca = marca; }
-  function barra(box, grade){ let b = box.querySelector(":scope > .mt-barra"); if(!b){ b = document.createElement("div"); b.className = "mt-barra"; grade.before(b); }
-    const modo = MT.editando ? "1" : "0"; if(b.dataset.modo === modo) return; b.dataset.modo = modo;
-    b.innerHTML = MT.editando
-      ? `<span class="mt-dica">Arraste os cards ou use as setas. O olho esconde ou mostra.</span><button type="button" class="pill" data-mt="restaurar">${luc("rotate-ccw", 14)}<span>Restaurar padrão</span></button><button type="button" class="pill" data-mt="nova">${luc("plus", 14)}<span>Nova métrica</span></button><button type="button" class="pill" data-mt="cancelar">Cancelar</button><button type="button" class="pill mt-pri" data-mt="salvar">${luc("check", 14)}<span>Salvar</span></button>`
-      : `<button type="button" class="pill" data-mt="personalizar" aria-label="Personalizar os cards do Início">${luc("layout-dashboard", 14)}<span>Personalizar</span></button><button type="button" class="pill" data-mt="nova">${luc("plus", 14)}<span>Nova métrica</span></button>`; }
-  function arrumar(){ const box = document.querySelector("#msgs .resumo"), grade = box && box.querySelector(".rs-cards");
-    if(!grade || !MT.ok || !MT.layout) return;
-    const cards = atuais(), pos = {}; cards.forEach((c, i) => { pos[chaveCard(c)] = i; });
-    grade.querySelectorAll(":scope > .mt-card").forEach(el => { if(pos[el.dataset.mid] === undefined) el.remove(); });
-    for(const c of cards){ if(c.tipo !== "metrica") continue;
-      let el = [...grade.querySelectorAll(":scope > .mt-card")].find(x => x.dataset.mid === c.id);
-      if(!el){ el = document.createElement("div"); el.className = "rs-card mt-card"; el.dataset.mid = c.id; grade.appendChild(el); }
+  const ZERO = new Set(["lembretes", "pagos", "paradas"]);   // card que some quando não há nada: aparece com 0
+  function arrumarCards(box, cards, L, pos){
+    cards.querySelectorAll(":scope > .mt-card").forEach(el => { const c = L[pos[el.dataset.mid]]; if(!c || c.tipo !== "metrica") el.remove(); });
+    for(const c of L){ if(c.tipo !== "metrica") continue;
+      let el = [...cards.querySelectorAll(":scope > .mt-card")].find(x => x.dataset.mid === c.id);
+      if(!el){ if(!mostra(c)) continue; el = document.createElement("div"); el.className = "rs-card mt-card"; el.dataset.mid = c.id; cards.appendChild(el); }
       if(el.dataset.sig !== sigCard(c)) pintarCard(el, c);
       el.classList.toggle("mt-m", c.tamanho === "m"); el.classList.toggle("mt-g", c.tamanho === "g"); }
-    const presentes = [];
-    [...grade.children].forEach(el => { if(!el.classList.contains("rs-card")) return;
+    // cards fixos escolhidos que ainda não existem na tela (nada no momento ou carregando)
+    for(const c of L){ if(c.tipo !== "padrao" || formaDe(c.chave) !== "card") continue;
+      const real = [...cards.children].some(el => el.classList.contains("rs-card") && !el.classList.contains("ini-ph") && (el.dataset.mid || idPadrao(el)) === c.chave);
+      let ph = cards.querySelector(`:scope > .ini-ph[data-mid="${c.chave}"]`);
+      if(real || !mostra(c)){ if(ph) ph.remove(); continue; }
+      if(!ph){ ph = document.createElement("div"); ph.className = "rs-card ini-ph"; ph.dataset.mid = c.chave;
+        ph.innerHTML = `<b>${ZERO.has(c.chave) ? "0" : "—"}</b><span>${esc(tituloDe(c).toLowerCase())}</span>`; cards.appendChild(ph); } }
+    const vis = L.filter(c => zona(c) === "c" && mostra(c)).map(chaveCard);
+    let algum = false;
+    [...cards.children].forEach(el => { if(!el.classList.contains("rs-card")) return;
       if(!el.dataset.mid){ const id = idPadrao(el); if(id) el.dataset.mid = id; }
-      const ix = el.dataset.mid !== undefined ? pos[el.dataset.mid] : undefined, c = ix === undefined ? null : cards[ix];
-      el.style.order = ix === undefined ? 500 : ix;
-      el.classList.toggle("mt-oculto", !!(c && c.oculto)); el.classList.toggle("mt-esc", !!(c && c.oculto) && !MT.editando);
-      el.draggable = MT.editando && !!c;
-      if(c) presentes.push(ix); });
-    [...grade.children].forEach(el => { if(!el.classList.contains("rs-card")) return; const ix = pos[el.dataset.mid];
-      if(MT.editando && ix !== undefined){ const vis = presentes.slice().sort((a, b) => a - b), k = vis.indexOf(ix); controles(el, cards[ix], k, vis.length); }
-      else el.querySelectorAll(":scope > .mt-ctl").forEach(x => x.remove()); });
+      const mid = el.dataset.mid, conhecido = !!mid && (MT.pad[mid] || el.classList.contains("mt-card"));
+      const ix = mid !== undefined ? pos[mid] : undefined, c = ix === undefined ? null : L[ix];
+      const ve = conhecido ? mostra(c) : true;
+      const ord = String(ix === undefined ? 900 : ix); if(el.style.order !== ord) el.style.order = ord;
+      el.classList.toggle("mt-oculto", !!(c && c.oculto)); el.classList.toggle("mt-esc", !ve);
+      el.draggable = MT.editando && !!c; if(ve) algum = true;
+      if(c && ve){ const k = vis.indexOf(mid);
+        if(MT.editando){ controles(el, c, k, vis.length); el.querySelectorAll(":scope > .ini-ferr").forEach(x => x.remove()); }
+        else { el.querySelectorAll(":scope > .mt-ctl").forEach(x => x.remove()); ferramentas(el, c, k, vis.length, true); } }
+      else el.querySelectorAll(":scope > .mt-ctl, :scope > .ini-ferr").forEach(x => x.remove()); });
+    cards.classList.toggle("ini-sem", !algum); cards.classList.toggle("mt-edit", MT.editando); }
+  function arrumarBlocos(box, grade, guarda, L){
+    const vis = L.filter(c => c.tipo === "padrao" && formaDe(c.chave) === "bloco" && mostra(c));
+    const quero = vis.map(c => c.chave);
+    quero.forEach(k => bloco(box, k));
+    for(const sec of box.querySelectorAll(".ini-bloco")){ const k = sec.dataset.bloco, dentro = quero.includes(k);
+      acabamento(sec);
+      if(dentro && sec.parentElement !== grade) grade.appendChild(sec);
+      if(!dentro && sec.parentElement !== guarda) guarda.appendChild(sec); }
+    const agora = [...grade.querySelectorAll(":scope > .ini-bloco")].map(s => s.dataset.bloco);
+    if(agora.join() !== quero.join()) quero.forEach(k => grade.appendChild(grade.querySelector(`:scope > .ini-bloco[data-bloco="${k}"]`)));
+    vis.forEach((c, i) => { const sec = grade.querySelector(`:scope > .ini-bloco[data-bloco="${c.chave}"]`);
+      sec.classList.toggle("mt-oculto", !!c.oculto);
+      if(MT.editando){ controles(sec, c, i, vis.length); sec.querySelectorAll(":scope > .ini-ferr").forEach(x => x.remove()); }
+      else { sec.querySelectorAll(":scope > .mt-ctl").forEach(x => x.remove()); ferramentas(sec, c, i, vis.length, true); } });
     grade.classList.toggle("mt-edit", MT.editando);
-    barra(box, grade);
-    if(!MT.obs || MT.obs.alvo !== grade){ if(MT.obs) MT.obs.disconnect(); let fila = 0;
-      MT.obs = new MutationObserver(() => { if(fila) return; fila = requestAnimationFrame(() => { fila = 0; arrumar(); }); });
-      MT.obs.alvo = grade; MT.obs.observe(grade, {childList: true}); } }
-  async function mtPintar(){ if(st.jid || !document.querySelector("#msgs .resumo")) return; if(!(await carregarBase())) return; arrumar(); }
+    // nada escolhido (ou tudo oculto): um convite claro para escolher
+    const nada = !MT.editando && !L.some(c => !c.oculto);
+    let nd = grade.querySelector(":scope > .ini-nada");
+    if(nada && !nd){ nd = document.createElement("div"); nd.className = "ini-nada";
+      nd.innerHTML = `<p>Seu Início está vazio. Escolha o que você quer acompanhar.</p><button type="button" class="pill mt-pri" data-ini="adicionar">${luc("plus", 14)}<span>Adicionar ao Início</span></button>`; grade.appendChild(nd); }
+    else if(!nada && nd) nd.remove(); }
+  function topo(box){ let t = box.querySelector(":scope > .ini-topo");
+    if(!t){ t = document.createElement("div"); t.className = "ini-topo"; const h2 = box.querySelector(":scope > h2"); if(h2) h2.after(t); else box.prepend(t); }
+    const L = atuais(), n = L.filter(c => !c.oculto).length, modo = (MT.editando ? "e" : "n") + n;
+    if(t.dataset.modo === modo) return t; t.dataset.modo = modo;
+    t.innerHTML = MT.editando
+      ? `<p class="ini-resumo" id="ini-dica-org">Mude a ordem com as setas (ou arraste os números do topo). O olho esconde ou mostra. Nada muda até você clicar em Salvar.</p><button type="button" class="pill" data-mt="restaurar">${luc("rotate-ccw", 14)}<span>Recomeçar do zero</span></button><button type="button" class="pill" data-mt="cancelar">Cancelar</button><button type="button" class="pill mt-pri" data-mt="salvar">${luc("check", 14)}<span>Salvar</span></button>`
+      : `<p class="ini-resumo">${n ? `Seu Início mostra ${n} ${n === 1 ? "item" : "itens"}. Use o ⋯ de cada bloco para mover ou ocultar.` : ""}</p><button type="button" class="pill" data-mt="personalizar" aria-label="Organizar o Início: mudar a ordem e ocultar blocos">${luc("layout-dashboard", 14)}<span>Organizar</span></button><button type="button" class="pill mt-pri" data-ini="adicionar">${luc("plus", 14)}<span>Adicionar ao Início</span></button>`;
+    return t; }
+  function esqueleto(box, on){ let e = box.querySelector(":scope > .ini-esq");
+    box.classList.toggle("ini-carregando", on); box.setAttribute("aria-busy", on ? "true" : "false");
+    if(on && !e){ e = document.createElement("div"); e.className = "ini-esq"; e.setAttribute("aria-label", "Carregando o seu Início");
+      e.innerHTML = `<div class="ini-esq-cards">${"<i></i>".repeat(4)}</div><div class="ini-esq-grade">${"<i></i>".repeat(4)}</div>`;
+      const h2 = box.querySelector(":scope > h2"); if(h2) h2.after(e); else box.prepend(e); }
+    if(!on && e) e.remove(); }
+  function erro(box, on){ let e = box.querySelector(":scope > .ini-erro");
+    if(on && !e){ e = document.createElement("div"); e.className = "ini-erro"; e.setAttribute("role", "alert");
+      e.innerHTML = `<span>Não deu para carregar o seu Início personalizado. Por enquanto aparece tudo, do jeito antigo.</span><button type="button" class="pill" data-ini="tentar">${luc("refresh-cw", 14)}<span>Tentar de novo</span></button>`;
+      const h2 = box.querySelector(":scope > h2"); if(h2) h2.after(e); else box.prepend(e); }
+    if(!on && e) e.remove(); }
+  function organizar(){ const box = document.querySelector("#msgs .resumo"); if(!box || st.jid) return;
+    if(MT.ok !== true){ if(MT.ok === false || MT.lento){ esqueleto(box, false); erro(box, true); box.classList.remove("ini"); } else esqueleto(box, true); return; }
+    esqueleto(box, false); erro(box, false); box.classList.add("ini");
+    const L = atuais(), pos = {}; L.forEach((c, i) => { pos[chaveCard(c)] = i; });
+    topo(box);
+    let cards = box.querySelector(":scope > .rs-cards");
+    let grade = box.querySelector(":scope > .ini-grade"), guarda = box.querySelector(":scope > .ini-guarda");
+    if(!grade){ grade = document.createElement("div"); grade.className = "ini-grade"; (cards || box.querySelector(":scope > .ini-topo")).after(grade); }
+    if(!guarda){ guarda = document.createElement("div"); guarda.className = "ini-guarda"; guarda.hidden = true; box.appendChild(guarda); }
+    recolher(box);
+    if(cards) arrumarCards(box, cards, L, pos);
+    arrumarBlocos(box, grade, guarda, L);
+    const escolher = !MT.configurado && !MT.editando;
+    box.classList.toggle("ini-escolher", escolher);
+    let boas = box.querySelector(":scope > .ini-boas");
+    if(escolher && !boas){ boas = document.createElement("div"); boas.className = "ini-boas"; boas.innerHTML = htmlBoas(); box.querySelector(":scope > .ini-topo").after(boas); sondarModelos(boas, MT.gw); }
+    if(!escolher && boas) boas.remove();
+    if(escolher || !dlgG.hidden) atualizarPrevias();
+    restaurarFoco(box); }
+  // a tela inicial é refeita de tempos em tempos: devolve o foco para o mesmo botão
+  function descreverFoco(el){ if(!el || !el.closest) return null;
+    const k = el.closest("[data-k]"), bl = el.closest("[data-mid]");
+    for(const a of ["data-g", "data-ini", "data-mt"]) if(el.hasAttribute(a)){ let s = `[${a}="${el.getAttribute(a)}"]`;
+      if(k) s = `[data-k="${CSS.escape(k.dataset.k)}"] ` + s; else if(bl) s = `[data-mid="${CSS.escape(bl.dataset.mid)}"] ` + s; return s; }
+    return null; }
+  function restaurarFoco(box){ const a = document.activeElement;
+    if(!MT.foco || (a && a !== document.body)) return;
+    if(!MT.foco.ativo && Date.now() - MT.foco.t > 1500) return;
+    const el = box.querySelector(MT.foco.sel); if(el){ try { el.focus({preventScroll: true}); } catch(e){} } }
+  function preparar(box){ if(box.dataset.ini) return; box.dataset.ini = "1";
+    const obs = new MutationObserver(recs => { if(st.jid || !box.isConnected) return;
+      if(!recs.some(r => r.target === box || (r.target.classList && (r.target.classList.contains("rs-cards") || r.target.classList.contains("ini-corpo"))))) return;
+      if(++MT.passes > 40) return; if(MT.passes === 1) setTimeout(() => { MT.passes = 0; }, 0);
+      try { organizar(); } catch(e){} });
+    obs.observe(box, {childList: true, subtree: true});
+    if(MT.ok === true){ organizar(); return; }
+    organizar();
+    const t = setTimeout(() => { MT.lento = 1; organizar(); }, 12000);
+    carregarBase().then(() => { clearTimeout(t); MT.lento = 0; organizar(); }); }
+  const msgs = $("#msgs");
+  new MutationObserver(() => { const box = msgs.querySelector(".resumo"); if(box && !st.jid) preparar(box); }).observe(msgs, {childList: true});
+  msgs.addEventListener("focusin", e => { const s = descreverFoco(e.target); if(s && e.target.closest(".resumo")) MT.foco = {sel: s, ativo: true, t: Date.now()}; });
+  // foco saiu de verdade (para outro lugar): não puxa de volta; sumiu porque a tela foi refeita: devolve
+  msgs.addEventListener("focusout", e => { if(MT.foco && e.target.closest && e.target.closest(".resumo")){ MT.foco.ativo = false; MT.foco.t = e.relatedTarget ? 0 : Date.now(); } });
   const rr0 = window.renderResumo;
-  window.renderResumo = async function(){ const r = await rr0.apply(this, arguments); try { await mtPintar(); } catch(e){} return r; };
+  window.renderResumo = async function(){ const r = await rr0.apply(this, arguments);
+    try { const box = msgs.querySelector(".resumo"); if(box && !st.jid){ preparar(box); if(await carregarBase()) organizar(); } } catch(e){} return r; };
 
-  // ---------- personalizar ----------
+  // ---------- galeria: escolher o que acompanhar ----------
+  function itensDaGaleria(G, comSuas){
+    const temas = (MT.cat.temas || []).slice(), por = {}; temas.forEach(t => { por[t] = []; });
+    const add = (t, it) => { if(!por[t]){ por[t] = []; temas.push(t); } por[t].push(it); };
+    (MT.cat.padrao || []).forEach(p => add(p.tema || "Outros", {tipo: "p", k: p.chave, titulo: p.titulo, desc: p.descricao, forma: p.forma === "card" ? "número no topo" : "bloco com lista", on: G.p.has(p.chave)}));
+    (MT.cat.modelos || []).forEach(m => add(m.tema || "Atendimento", {tipo: "m", k: m.id, titulo: m.titulo, desc: m.descricao, forma: "gráfico", on: G.m.has(m.id)}));
+    if(comSuas) (MT.layout || []).filter(c => c.tipo === "metrica" && !modeloDe(c)).forEach(c => add("Suas métricas", {tipo: "u", k: c.id, titulo: c.titulo, desc: "Métrica que você criou.", forma: "métrica", on: G.u.has(c.id)}));
+    return temas.filter(t => por[t].length).map(t => [t, por[t]]); }
+  function htmlItem(it){ const rot = it.on ? "Adicionado" : "Adicionar";
+    return `<div class="ini-item${it.on ? " on" : ""}" data-tipo="${it.tipo}" data-k="${esc(it.k)}"><div class="ini-item-txt"><em class="ini-forma">${esc(it.forma)}</em><b>${esc(it.titulo)}</b><small>${esc(it.desc || "")}</small>
+      <span class="ini-prev" data-prev="${it.tipo}">${it.tipo === "p" ? esc(previaPadrao(it.k)) : it.tipo === "m" ? "Conferindo os dados…" : ""}</span></div>
+      <button type="button" class="pill" data-g="tog" aria-pressed="${it.on}" aria-label="${esc(it.titulo)}: ${it.on ? "adicionado (clique para tirar)" : "adicionar"}">${luc(it.on ? "check" : "plus", 14)}<span>${rot}</span></button></div>`; }
+  function htmlGaleria(G, comSuas){ let n = 0;
+    return `<div class="ini-gal">${itensDaGaleria(G, comSuas).map(([t, its]) => { const id = "ini-t" + (++n) + rnd();
+      return `<section class="ini-tema" aria-labelledby="${id}"><h4 id="${id}">${esc(t)}</h4><div class="ini-itens">${its.map(htmlItem).join("")}</div></section>`; }).join("")}
+      <section class="ini-tema" aria-label="Criar a sua"><h4>Não achou o que queria?</h4><div class="ini-itens"><div class="ini-item ini-criar"><div class="ini-item-txt"><b>Criar métrica personalizada</b><small>Monte um número ou gráfico do seu jeito, em 5 passos com prévia. Ex.: quantas conversas novas por dia.</small></div>
+      <button type="button" class="pill" data-g="criar">${luc("pencil", 14)}<span>Criar métrica</span></button></div></div></section></div>`; }
+  function htmlBoas(){ const n = MT.gw.p.size + MT.gw.m.size;
+    return `<h3 class="ini-boas-tit">Monte seu Início: escolha o que você quer acompanhar</h3>
+      <p>Nada aparece até você escolher. Dá para mudar depois a qualquer momento.</p>
+      <ol class="ini-guia"><li><b>1</b>Clique em Adicionar nos blocos que interessam</li><li><b>2</b>Clique em Montar meu Início</li><li><b>3</b>Depois, use Organizar para mudar a ordem</li></ol>
+      ${htmlGaleria(MT.gw, false)}
+      <div class="ini-rodape"><p class="ini-aviso" role="alert"></p><button type="button" class="pill" data-g="sugestao">${luc("sparkles", 14)}<span>Usar sugestão padrão</span></button>
+      <button type="button" class="pill mt-pri" data-g="montar">${luc("check", 14)}<span>Montar meu Início${n ? ` (${n})` : ""}</span></button></div>`; }
+  // valor de agora de cada item fixo, lido da própria tela (já calculado pelos outros módulos; não chama o servidor)
+  function previaPadrao(k){ const box = document.querySelector("#msgs .resumo"); if(!box) return "";
+    if(formaDe(k) === "card"){ const el = [...box.querySelectorAll(".rs-cards > .rs-card:not(.ini-ph)")].find(x => (x.dataset.mid || idPadrao(x)) === k);
+      const b = el && el.querySelector("b"); return b ? "Agora: " + b.textContent.trim() : ZERO.has(k) ? "Agora: 0" : ""; }
+    const corpo = box.querySelector(`.ini-bloco[data-bloco="${k}"] > .ini-corpo`);
+    const n = sel => corpo ? corpo.querySelectorAll(sel).length : 0, q = (x, um, varios, nada) => x ? `Agora: ${x} ${x === 1 ? um : varios}` : nada;
+    if(k === "fila") return q(n(".rs-item"), "esperando", "esperando", "Agora: ninguém esperando");
+    if(k === "rascunhos") return q(n(".aprov-casa-lista > *"), "rascunho", "rascunhos", "Agora: nenhum");
+    if(k === "comprovantes") return q(n(".rs-item"), "para conferir", "para conferir", "Agora: nenhum");
+    if(k === "semresposta") return q(n(".rs-item"), "sem resposta", "sem resposta", "Agora: nenhum");
+    if(k === "agendadas") return q(n(".rs-item"), "mensagem hoje", "mensagens hoje", "Agora: nada hoje");
+    if(k === "campanhas") return q(n(".camp-home-item"), "envio hoje", "envios hoje", "");
+    if(k === "cadencias_avisos") return q(n(".cd-home-item"), "aviso", "avisos", "Agora: nenhum aviso");
+    if(k === "ranking") return q(n(".rs-item"), "contato", "contatos", "");
+    if(k === "tempos"){ const b = corpo && corpo.querySelector(".tp-n b"); return b ? "Mediana: " + b.textContent.trim() : ""; }
+    if(k === "relatorio") return corpo && corpo.querySelector(".fu-rel") ? "Pronto para ver" : "Fica pronto às 18h";
+    return ""; }
+  function atualizarPrevias(){ document.querySelectorAll('.ini-item[data-tipo="p"] .ini-prev').forEach(el => {
+    const t = previaPadrao(el.closest(".ini-item").dataset.k); if(el.textContent !== t) el.textContent = t; }); }
+  function sondarModelos(raiz, G){
+    raiz.querySelectorAll('.ini-item[data-tipo="m"]').forEach(el => { const m = (MT.cat.modelos || []).find(x => x.id === el.dataset.k); if(!m) return;
+      const cfg = m.cards[0].config, est = el.querySelector(".ini-prev");
+      calc(cfg).then(r => { if(!el.isConnected) return;
+          if(r.sem_dados && !G.m.has(m.id)){ el.hidden = true; return; }
+          est.textContent = r.sem_dados ? "Sem dados ainda" : "Agora: " + fmtV(r.valor, r.tipo_valor) + (r.periodo && r.periodo.rotulo ? " · " + r.periodo.rotulo.toLowerCase() : ""); },
+        e => { if(!el.isConnected) return; if(e && e.status === 403 && !G.m.has(m.id)){ el.hidden = true; return; } est.textContent = "Não deu para conferir os dados agora."; }); });
+    raiz.querySelectorAll(".ini-tema").forEach(sec => { const itens = sec.querySelectorAll(".ini-item"); if(!itens.length) return;
+      const obs = () => { sec.hidden = [...itens].every(x => x.hidden); }; setTimeout(obs, 1500); setTimeout(obs, 6000); }); }
+  function alternar(bt, G){ const it = bt.closest(".ini-item"), tipo = it.dataset.tipo, k = it.dataset.k, s = G[tipo];
+    const on = !s.has(k); if(on) s.add(k); else s.delete(k);
+    it.classList.toggle("on", on); bt.setAttribute("aria-pressed", on);
+    const t = it.querySelector(".ini-item-txt b").textContent;
+    bt.setAttribute("aria-label", t + ": " + (on ? "adicionado (clique para tirar)" : "adicionar"));
+    bt.innerHTML = `${luc(on ? "check" : "plus", 14)}<span>${on ? "Adicionado" : "Adicionar"}</span>`; }
+  function escolhaDe(L){ const G = {p: new Set(), m: new Set(), u: new Set()};
+    L.forEach(c => { if(c.oculto) return; if(c.tipo === "padrao") G.p.add(c.chave); else if(modeloDe(c)) G.m.add(modeloDe(c)); else G.u.add(c.id); });
+    return G; }
+  function aplicarEscolha(L0, G, comSuas){ let L = L0.map(c => Object.assign({}, c));
+    for(const p of MT.cat.padrao || []){ const on = G.p.has(p.chave), i = L.findIndex(c => c.tipo === "padrao" && c.chave === p.chave);
+      if(on){ if(i < 0) L.push({id: L.some(c => c.id === p.chave) ? p.chave + "-" + rnd() : p.chave, tipo: "padrao", chave: p.chave, titulo: p.titulo, oculto: false}); else L[i].oculto = false; }
+      else if(i >= 0) L[i].oculto = true; }
+    for(const m of MT.cat.modelos || []){ const on = G.m.has(m.id), meus = L.filter(c => modeloDe(c) === m.id);
+      if(on && !meus.length) m.cards.forEach((c, j) => L.push({id: idModelo(m.id, j), tipo: "metrica", titulo: c.titulo, config: c.config, visual: c.visual, tamanho: c.tamanho, oculto: false}));
+      else if(on) meus.forEach(c => { c.oculto = false; });
+      else if(meus.length) L = L.filter(c => modeloDe(c) !== m.id); }
+    if(comSuas) L.forEach(c => { if(c.tipo === "metrica" && !modeloDe(c)) c.oculto = !G.u.has(c.id); });
+    return L; }
+  async function montar(L, msg){ await salvarCards(L, msg); MT.gw = {p: new Set(), m: new Set(), u: new Set()}; organizar();
+    const b = document.querySelector('#msgs .ini-topo [data-ini="adicionar"]'); if(b) b.focus(); }
+  async function acaoBoas(bt){ const boas = bt.closest(".ini-boas"), aviso = boas && boas.querySelector(".ini-aviso"), g = bt.dataset.g;
+    if(g === "tog"){ alternar(bt, MT.gw); const n = MT.gw.p.size + MT.gw.m.size, mt = boas.querySelector('[data-g="montar"] span'); if(mt) mt.textContent = "Montar meu Início" + (n ? ` (${n})` : ""); if(aviso) aviso.textContent = ""; return; }
+    if(g === "criar"){ abrirConstrutor(null); return; }
+    bt.disabled = true;
+    try {
+      if(g === "sugestao"){ if(!MT.sugestao.length){ if(aviso) aviso.textContent = "Não há sugestão para o seu acesso. Escolha os itens acima."; return; }
+        await montar(MT.sugestao, "Pronto! Seu Início foi montado com a sugestão padrão"); return; }
+      if(g === "montar"){ if(!(MT.gw.p.size + MT.gw.m.size)){ if(aviso) aviso.textContent = "Escolha pelo menos um item (ou use a sugestão padrão)."; return; }
+        await montar(aplicarEscolha([], MT.gw, false), "Pronto! Seu Início foi montado"); return; }
+    } catch(e){ if(aviso) aviso.textContent = e.message || "Não foi possível salvar."; }
+    finally { if(bt.isConnected) bt.disabled = false; } }
+
+  // diálogo "+ Adicionar ao Início" (mesma galeria, com o que já está na tela marcado)
+  const dlgG = document.createElement("div"); dlgG.id = "ini-dlg"; dlgG.hidden = true;
+  dlgG.innerHTML = `<div class="mt-dlg" role="dialog" aria-modal="true" aria-labelledby="ini-dlg-tit"><div class="mt-cab"><h3 id="ini-dlg-tit">Adicionar ao Início</h3><button type="button" class="mt-x" data-g="fechar" aria-label="Fechar">${luc("x", 18)}</button></div>
+    <div class="mt-dlg-corpo"></div><div class="mt-rodape"><p class="mt-aviso" role="alert" style="flex:1 1 100%;margin:0"></p><button type="button" class="ini-esq-bt" data-g="sugestao">${luc("sparkles", 14)}Marcar a sugestão padrão</button><button type="button" data-g="fechar">Cancelar</button><button type="button" class="mt-pri" data-g="aplicar">Salvar escolhas</button></div></div>`;
+  document.body.appendChild(dlgG);
+  let GD = null, focoG = null;
+  function abrirGaleria(){ focoG = document.activeElement; GD = escolhaDe(MT.layout || []);
+    const corpo = dlgG.querySelector(".mt-dlg-corpo");
+    corpo.innerHTML = `<p>Marque o que quer ver no Início e clique em Salvar escolhas. O que você desmarcar só sai da tela (volta quando quiser).</p>` + htmlGaleria(GD, true);
+    dlgG.querySelector(".mt-aviso").textContent = ""; dlgG.hidden = false; sondarModelos(corpo, GD);
+    const f = corpo.querySelector('[data-g="tog"]'); if(f) f.focus(); }
+  function fecharGaleria(){ dlgG.hidden = true; GD = null; dlgG.querySelector(".mt-dlg-corpo").replaceChildren(); if(focoG && focoG.isConnected) focoG.focus(); }
+  dlgG.addEventListener("click", async e => { if(e.target === dlgG){ fecharGaleria(); return; }
+    const bt = e.target.closest("[data-g]"); if(!bt || !GD) return; const g = bt.dataset.g, aviso = dlgG.querySelector(".mt-aviso");
+    if(g === "fechar"){ fecharGaleria(); return; }
+    if(g === "tog"){ alternar(bt, GD); return; }
+    if(g === "sugestao"){ MT.sugestao.forEach(c => { const b = dlgG.querySelector(`.ini-item[data-tipo="p"][data-k="${CSS.escape(c.chave)}"] [data-g="tog"]`); if(b && b.getAttribute("aria-pressed") !== "true") alternar(b, GD); });
+      aviso.textContent = ""; toast("Sugestão marcada. Clique em Salvar escolhas.", ""); return; }
+    if(g === "aplicar" || g === "criar"){ bt.disabled = true;
+      try { const L = aplicarEscolha(MT.layout || [], GD, true);
+        if(JSON.stringify(L) !== JSON.stringify(MT.layout || [])) await salvarCards(L, g === "aplicar" ? "Início atualizado" : "");
+        const criar = g === "criar"; fecharGaleria(); organizar(); if(criar) abrirConstrutor(null); }
+      catch(err){ aviso.textContent = err.message || "Não foi possível salvar."; } finally { bt.disabled = false; } } });
+  dlgG.addEventListener("keydown", e => armadilha(e, dlgG, fecharGaleria));
+  function armadilha(e, raiz, fechar){ if(raiz.hidden) return;
+    if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); fechar(); return; }
+    if(e.key !== "Tab") return; const fs = [...raiz.querySelectorAll("button:not([disabled]):not([hidden]), input, select")].filter(x => x.offsetParent !== null);
+    if(!fs.length) return; const a = fs[0], z = fs[fs.length - 1];
+    if(e.shiftKey && document.activeElement === a){ e.preventDefault(); z.focus(); } else if(!e.shiftKey && document.activeElement === z){ e.preventDefault(); a.focus(); } }
+
+  // ---------- Organizar e menus ----------
   const limpar = c => c.tipo === "padrao" ? {id: c.id, tipo: "padrao", chave: c.chave, titulo: c.titulo, oculto: !!c.oculto}
     : {id: c.id, tipo: "metrica", titulo: c.titulo, config: c.config, visual: c.visual, tamanho: c.tamanho, oculto: !!c.oculto};
   async function salvarCards(cards, msg){ const r = await post("/api/metricas/painel", {acao: "salvar", cards: cards.map(limpar)});
-    MT.layout = r.cards || []; if(msg) toast(msg, "ok"); return r; }
-  function entrar(){ MT.rascunho = (MT.layout || []).map(c => Object.assign({}, c)); MT.editando = true; arrumar();
-    const b = document.querySelector("#msgs .mt-barra [data-mt=salvar]"); if(b) b.focus(); }
-  function sair(){ MT.editando = false; MT.rascunho = null; arrumar(); const b = document.querySelector("#msgs .mt-barra [data-mt=personalizar]"); if(b) b.focus(); }
-  function presentesNaTela(){ const g = document.querySelector("#msgs .resumo .rs-cards"); return new Set(g ? [...g.querySelectorAll(":scope > .rs-card")].map(el => el.dataset.mid).filter(Boolean) : []); }
-  function mover(chave, dir){ const L = MT.rascunho, i = L.findIndex(c => chaveCard(c) === chave); if(i < 0) return;
-    const vis = presentesNaTela(); let j = i + dir; while(j >= 0 && j < L.length && !vis.has(chaveCard(L[j]))) j += dir;
-    if(j < 0 || j >= L.length) return; const [c] = L.splice(i, 1); L.splice(j, 0, c); arrumar();
-    const el = [...document.querySelectorAll("#msgs .rs-cards > .rs-card")].find(x => x.dataset.mid === chave);
-    const bt = el && (el.querySelector(`[data-mt=${dir < 0 ? "subir" : "descer"}]:not(:disabled)`) || el.querySelector("[data-mt=ocultar]")); if(bt) bt.focus(); }
-  async function acao(a, bt){ const el = bt.closest(".rs-card"), chave = el && el.dataset.mid;
+    guardarPainel(r); if(msg) toast(msg, "ok"); return r; }
+  function entrar(){ MT.rascunho = (MT.layout || []).map(c => Object.assign({}, c)); MT.editando = true; organizar();
+    const b = document.querySelector("#msgs .ini-topo [data-mt=salvar]"); if(b) b.focus(); }
+  function sair(){ MT.editando = false; MT.rascunho = null; organizar(); const b = document.querySelector("#msgs .ini-topo [data-mt=personalizar]"); if(b) b.focus(); }
+  function moverEm(L, chave, dir){ const i = L.findIndex(c => chaveCard(c) === chave); if(i < 0) return false; const z = zona(L[i]);
+    let j = i + dir; while(j >= 0 && j < L.length && !(zona(L[j]) === z && mostra(L[j]))) j += dir;
+    if(j < 0 || j >= L.length) return false; const [c] = L.splice(i, 1); L.splice(j, 0, c); return true; }
+  const elDe = chave => [...document.querySelectorAll("#msgs .resumo .rs-cards > .rs-card, #msgs .resumo .ini-grade > .ini-bloco")].find(x => x.dataset.mid === chave);
+  function fecharMenus(exceto){ document.querySelectorAll("#msgs .ini-menu:not([hidden])").forEach(m => { if(m === exceto) return; m.hidden = true;
+      const b = m.parentElement.querySelector('[data-ini="menu"]'); if(b) b.setAttribute("aria-expanded", "false"); });
+    document.querySelectorAll("#msgs .ini-dica.aberta").forEach(d => { if(d === exceto) return; d.classList.remove("aberta"); const b = d.parentElement.querySelector('[data-ini="ajuda"]'); if(b) b.setAttribute("aria-expanded", "false"); }); }
+  async function acaoMenu(a, bt){ const f = bt.closest(".ini-ferr"), chave = f && f.dataset.k; if(!chave) return;
+    fecharMenus(); const L = (MT.layout || []).map(c => Object.assign({}, c)), i = L.findIndex(c => chaveCard(c) === chave); if(i < 0) return;
+    const nome = tituloDe(L[i]), focar = sel => { const el = elDe(chave), b = el && el.querySelector(sel); if(b) b.focus(); else { const t = document.querySelector('#msgs .ini-topo [data-ini="adicionar"]'); if(t) t.focus(); } };
+    try {
+      if(a === "editar"){ abrirConstrutor(L[i]); return; }
+      if(a === "duplicar"){ L.splice(i + 1, 0, Object.assign({}, L[i], {id: novoId(), titulo: (L[i].titulo + " (cópia)").slice(0, 60)})); await salvarCards(L, "Métrica duplicada"); organizar(); focar('[data-ini="menu"]'); return; }
+      if(a === "antes" || a === "depois"){ if(moverEm(L, chave, a === "antes" ? -1 : 1)){ await salvarCards(L, ""); organizar(); } focar('[data-ini="menu"]'); return; }
+      if(a === "ocultar" || a === "remover"){ const antes = (MT.layout || []).map(c => Object.assign({}, c));
+        if(a === "ocultar") L[i].oculto = true; else L.splice(i, 1);
+        await salvarCards(L, ""); organizar(); focar("nada");
+        toast(`"${nome}" ${a === "ocultar" ? "saiu do Início. Para voltar, use Adicionar ao Início" : "foi excluída"}. Toque aqui para desfazer.`, "ok",
+          {titulo: "Desfazer", acao: async () => { try { await salvarCards(antes, "Desfeito"); organizar(); } catch(e){ toast(e.message || "Não foi possível desfazer.", "erro"); } }}); return; }
+    } catch(e){ toast(e.message || "Não foi possível salvar.", "erro"); } }
+  async function acao(a, bt){ const el = bt.closest(".rs-card, .ini-bloco"), chave = el && el.dataset.mid;
     const L = MT.rascunho, i = L ? L.findIndex(c => chaveCard(c) === chave) : -1;
     try {
       if(a === "personalizar"){ if(await carregarBase()) entrar(); return; }
-      if(a === "nova"){ if(await carregarBase()) abrirConstrutor(null); return; }
       if(a === "cancelar"){ sair(); return; }
       if(a === "salvar"){ bt.disabled = true; try { await salvarCards(MT.rascunho, "Início salvo"); sair(); } finally { bt.disabled = false; } return; }
-      if(a === "restaurar"){ if(!confirm("Voltar o Início ao padrão? As métricas que você criou serão apagadas.")) return;
-        const r = await post("/api/metricas/painel", {acao: "restaurar"}); MT.layout = r.cards || []; sair(); toast("Início voltou ao padrão", "ok"); return; }
+      if(a === "restaurar"){ if(!confirm("Recomeçar o Início do zero? A arrumação e as métricas que você criou serão apagadas, e você escolhe tudo de novo.")) return;
+        const r = await post("/api/metricas/painel", {acao: "restaurar"}); guardarPainel(r); MT.editando = false; MT.rascunho = null; organizar();
+        const f = document.querySelector('#msgs .ini-boas [data-g="tog"]'); if(f) f.focus(); toast("Início zerado: escolha o que acompanhar", "ok"); return; }
       if(i < 0) return;
-      if(a === "subir" || a === "descer"){ mover(chave, a === "subir" ? -1 : 1); return; }
-      if(a === "ocultar"){ L[i] = Object.assign({}, L[i], {oculto: !L[i].oculto}); arrumar(); const b2 = el.querySelector("[data-mt=ocultar]"); if(b2) b2.focus(); return; }
-      if(a === "remover"){ L.splice(i, 1); arrumar(); toast("Métrica removida. Clique em Salvar para confirmar.", ""); return; }
-      if(a === "duplicar"){ L.splice(i + 1, 0, Object.assign({}, L[i], {id: novoId(), titulo: (L[i].titulo + " (cópia)").slice(0, 60)})); arrumar(); return; }
+      if(a === "subir" || a === "descer"){ moverEm(L, chave, a === "subir" ? -1 : 1); organizar(); const e2 = elDe(chave);
+        const b2 = e2 && (e2.querySelector(`[data-mt=${a}]:not(:disabled)`) || e2.querySelector("[data-mt=ocultar]")); if(b2) b2.focus(); return; }
+      if(a === "ocultar"){ L[i] = Object.assign({}, L[i], {oculto: !L[i].oculto}); organizar(); const e2 = elDe(chave), b2 = e2 && e2.querySelector("[data-mt=ocultar]"); if(b2) b2.focus(); return; }
+      if(a === "remover"){ L.splice(i, 1); organizar(); toast("Métrica removida. Clique em Salvar para confirmar.", ""); return; }
+      if(a === "duplicar"){ L.splice(i + 1, 0, Object.assign({}, L[i], {id: novoId(), titulo: (L[i].titulo + " (cópia)").slice(0, 60)})); organizar(); return; }
       if(a === "editar"){ abrirConstrutor(L[i]); return; }
     } catch(e){ toast(e.message || "Não foi possível salvar.", "erro"); } }
-  const msgs = $("#msgs");
-  msgs.addEventListener("click", e => { if(st.jid || !e.target.closest) return; const box = e.target.closest(".resumo"); if(!box) return;
-    const b = e.target.closest("[data-mt]"); if(b && !b.closest(".mt-previa-box")){ e.stopPropagation(); e.preventDefault(); acao(b.dataset.mt, b); return; }
-    if(MT.editando && e.target.closest(".rs-cards")){ e.stopPropagation(); e.preventDefault(); } }, true);
-  msgs.addEventListener("keydown", e => { if(MT.editando && !st.jid && e.target.closest && e.target.closest(".rs-cards") && !e.target.closest(".mt-ctl") && (e.key === "Enter" || e.key === " ")) e.stopPropagation(); }, true);
+  function abrirMenu(bt){ const m = bt.parentElement.querySelector(".ini-menu"), abrir = m.hidden; fecharMenus(m);
+    m.hidden = !abrir; bt.setAttribute("aria-expanded", abrir ? "true" : "false");
+    if(abrir){ const p = m.querySelector("button:not(:disabled)"); if(p) p.focus(); } }
+  // captura no documento: roda antes dos cliques dos cards (ex.: o card "esperando" abre a aba Esperando)
+  document.addEventListener("click", e => { const t = e.target; if(!t || !t.closest || st.jid) return;
+    if(!t.closest(".ini-ferr")) fecharMenus();
+    const box = t.closest("#msgs .resumo"); if(!box) return;
+    const g = t.closest(".ini-boas [data-g]"); if(g){ e.stopPropagation(); e.preventDefault(); acaoBoas(g); return; }
+    const b = t.closest("[data-mt], [data-ini]");
+    if(b){ e.stopPropagation(); e.preventDefault(); const a = b.dataset.mt || b.dataset.ini;
+      if(b.dataset.mt){ acao(a, b); return; }
+      if(a === "menu"){ abrirMenu(b); return; }
+      if(a === "ajuda"){ const d = b.parentElement.querySelector(".ini-dica"), on = !d.classList.contains("aberta"); fecharMenus(d); d.classList.toggle("aberta", on); b.setAttribute("aria-expanded", on ? "true" : "false"); return; }
+      if(a === "adicionar"){ carregarBase().then(ok => { if(ok) abrirGaleria(); }); return; }
+      if(a === "tentar"){ b.disabled = true; MT.lento = 0; MT.ok = null; organizar(); carregarBase(true).then(() => organizar()); return; }
+      if(a === "recalcular"){ const card = b.closest(".mt-card"); MT.res = {}; if(card){ card.dataset.sig = ""; organizar(); } return; }
+      acaoMenu(a, b); return; }
+    if(MT.editando && t.closest(".rs-cards, .ini-grade")){ e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener("keydown", e => { if(st.jid || !e.target.closest) return; const t = e.target;
+    const meu = t.closest("#msgs .resumo .ini-ferr, #msgs .resumo .mt-ctl, #msgs .resumo .ini-boas");
+    if(meu && (e.key === "Enter" || e.key === " ")){ e.stopPropagation(); return; }   // o botão age; o card em volta não
+    const menu = t.closest("#msgs .ini-menu");
+    if(menu && ["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)){ e.preventDefault(); e.stopPropagation();
+      const bs = [...menu.querySelectorAll("button:not(:disabled)")], i = bs.indexOf(t);
+      const j = e.key === "Home" ? 0 : e.key === "End" ? bs.length - 1 : (i + (e.key === "ArrowDown" ? 1 : -1) + bs.length) % bs.length; if(bs[j]) bs[j].focus(); return; }
+    if(e.key === "Escape" && t.closest("#msgs .ini-ferr")){ const f = t.closest(".ini-ferr"), aberto = f.querySelector(".ini-menu:not([hidden]), .ini-dica.aberta");
+      if(aberto){ e.preventDefault(); e.stopPropagation(); fecharMenus(); const b = f.querySelector(menu ? '[data-ini="menu"]' : '[data-ini="ajuda"]') || f.querySelector("button"); if(b) b.focus(); } return; }
+    if(e.key === "Tab" && menu){ fecharMenus(); }
+    if(MT.editando && t.closest("#msgs .rs-cards, #msgs .ini-grade") && !t.closest(".mt-ctl") && (e.key === "Enter" || e.key === " ")) e.stopPropagation(); }, true);
   msgs.addEventListener("dragstart", e => { if(!MT.editando) return; const el = e.target.closest && e.target.closest(".rs-cards > .rs-card"); if(!el || !el.dataset.mid) return;
     MT.arrasto = el.dataset.mid; el.classList.add("mt-arrasto"); try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", MT.arrasto); } catch(x){} });
   msgs.addEventListener("dragover", e => { if(!MT.editando || !MT.arrasto) return; const el = e.target.closest && e.target.closest(".rs-cards > .rs-card"); if(!el) return;
     e.preventDefault(); document.querySelectorAll("#msgs .mt-alvo").forEach(x => { if(x !== el) x.classList.remove("mt-alvo"); }); if(el.dataset.mid !== MT.arrasto) el.classList.add("mt-alvo"); });
   msgs.addEventListener("drop", e => { if(!MT.editando || !MT.arrasto) return; const el = e.target.closest && e.target.closest(".rs-cards > .rs-card"); if(!el) return; e.preventDefault();
     const L = MT.rascunho, de = L.findIndex(c => chaveCard(c) === MT.arrasto), para = L.findIndex(c => chaveCard(c) === el.dataset.mid);
-    if(de >= 0 && para >= 0 && de !== para){ const [c] = L.splice(de, 1); L.splice(para, 0, c); arrumar(); } });
+    if(de >= 0 && para >= 0 && de !== para){ const [c] = L.splice(de, 1); L.splice(para, 0, c); organizar(); } });
   msgs.addEventListener("dragend", () => { MT.arrasto = ""; document.querySelectorAll("#msgs .mt-arrasto, #msgs .mt-alvo").forEach(x => x.classList.remove("mt-arrasto", "mt-alvo")); });
 
-  // ---------- "+ Nova métrica": passo a passo ----------
-  const PASSOS = ["Modelos prontos", "O que medir", "Como contar", "Filtro e período", "Visual", "Nome"];
+  // ---------- "Criar métrica personalizada": 5 passos, com explicação, exemplo e prévia ao vivo ----------
+  const PASSOS = ["O que medir", "Como contar", "Filtro e período", "Visual", "Nome"];
+  const AJUDA = [
+    "Escolha de onde vêm os números. <i>Ex.: Mensagens, para saber quantas conversas novas chegam por dia.</i>",
+    "Diga como transformar os registros em um número. <i>Ex.: Contagem soma cada mensagem; Quantos diferentes conta cada conversa uma vez só.</i>",
+    "Filtros deixam só o que interessa, o período diz de quando contar e Separar por divide o resultado. <i>Ex.: Direção é igual a Recebida, últimos 30 dias, por dia.</i>",
+    "Escolha como mostrar. <i>Ex.: Número grande para ver de relance; Linha para acompanhar a evolução dia a dia.</i>",
+    "Dê um nome curto que diga o que é. <i>Ex.: Conversas novas por dia.</i>"];
+  const EXPLICA = {contagem: "Conta cada registro. Ex.: 120 mensagens recebidas.",
+    distintos: "Conta cada valor uma vez só. Ex.: 120 mensagens vindas de 30 conversas diferentes = 30.",
+    soma: "Soma os valores do campo. Ex.: valor total dos negócios.", media: "Soma ÷ quantidade. Ex.: valor médio por negócio.",
+    mediana: "O valor do meio: metade fica abaixo, metade acima. Poucos casos extremos não distorcem. Ex.: tempo típico de resposta.",
+    minimo: "O menor valor encontrado.", maximo: "O maior valor encontrado.",
+    percentual: "Quantos % do total atendem a uma condição. Ex.: % de negócios ganhos."};
   const dlg = document.createElement("div"); dlg.id = "mt-dlg"; dlg.hidden = true;
-  dlg.innerHTML = `<div class="mt-dlg" role="dialog" aria-modal="true" aria-labelledby="mt-dlg-tit"><div class="mt-cab"><h3 id="mt-dlg-tit">Nova métrica</h3><button type="button" class="mt-x" data-b="fechar" aria-label="Fechar">${luc("x", 18)}</button></div>
+  dlg.innerHTML = `<div class="mt-dlg" role="dialog" aria-modal="true" aria-labelledby="mt-dlg-tit"><div class="mt-cab"><h3 id="mt-dlg-tit">Criar métrica personalizada</h3><button type="button" class="mt-x" data-b="fechar" aria-label="Fechar">${luc("x", 18)}</button></div>
     <ol class="mt-passos" aria-label="Etapas"></ol><div class="mt-dlg-corpo" id="mt-dlg-corpo"></div>
+    <div class="mt-vivo" hidden><h4>Prévia ao vivo</h4><p class="mt-frase" aria-live="polite"></p><div class="rs-cards mt-previa-box" id="mt-previa"></div></div>
     <div class="mt-rodape"><button type="button" data-b="voltar">Voltar</button><button type="button" class="mt-pri" data-b="proximo">Próximo</button></div></div>`;
   document.body.appendChild(dlg);
-  const corpoDlg = dlg.querySelector("#mt-dlg-corpo");
+  const corpoDlg = dlg.querySelector("#mt-dlg-corpo"), vivo = dlg.querySelector(".mt-vivo");
   let B = null, focoAntes = null, tPrevia = 0;
   const precisaCampo = m => !["contagem", "percentual"].includes(m);
   function camposPara(f, medida){ return (f ? f.campos : []).filter(c => medida === "distintos" ? !NUM.includes(c.tipo) : precisaCampo(medida) ? NUM.includes(c.tipo) : true); }
   function medidasPara(f){ return Object.keys(MT.cat.medidas).filter(m => !precisaCampo(m) || camposPara(f, m).length); }
   function abrirConstrutor(card){ focoAntes = document.activeElement;
     const c = card ? card.config : {};
-    B = {passo: card ? 1 : 0, editId: card ? card.id : "", fonte: c.fonte || "", medida: c.medida || "contagem", campo: c.campo || "",
+    B = {passo: 0, editId: card ? card.id : "", fonte: c.fonte || "", medida: c.medida || "contagem", campo: c.campo || "",
       filtros: (c.filtros || []).map(x => Object.assign({}, x)), parte: (c.parte || []).map(x => Object.assign({}, x)),
       periodo: c.periodo || "30d", de: c.de || "", ate: c.ate || "", comparar: !!c.comparar, agrupar_por: c.agrupar_por || "nenhum",
       acumulado: !!c.acumulado, visual: card ? card.visual : "numero", tamanho: card ? card.tamanho : "p", titulo: card ? card.titulo : "", tituloMexido: !!card, oculto: card ? !!card.oculto : false};
-    dlg.querySelector("#mt-dlg-tit").textContent = card ? "Editar métrica" : "Nova métrica";
+    dlg.querySelector("#mt-dlg-tit").textContent = card ? "Editar métrica" : "Criar métrica personalizada";
     dlg.hidden = false; pintarPasso(); }
-  function fechar(){ dlg.hidden = true; B = null; clearTimeout(tPrevia); corpoDlg.replaceChildren(); if(focoAntes && focoAntes.isConnected) focoAntes.focus(); }
+  function fechar(){ dlg.hidden = true; B = null; clearTimeout(tPrevia); corpoDlg.replaceChildren(); dlg.querySelector("#mt-previa").replaceChildren();
+    const volta = focoAntes && focoAntes.isConnected ? focoAntes : document.querySelector('#msgs .ini-topo [data-ini="adicionar"], #msgs .ini-boas [data-g="criar"]'); if(volta) volta.focus(); }
   function opcoes(lista, atual){ return lista.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(atual) ? " selected" : ""}>${esc(t)}</option>`).join(""); }
   function linhasFiltro(nome, f){ const L = B[nome];
     return L.map((x, i) => { const campo = f.campos.find(c => c.id === x.campo) || f.campos[0], num = NUM.includes(campo.tipo);
@@ -16200,108 +16635,109 @@ aplicarMenuAuto();
     if(B.acumulado && ["dia", "semana", "mes"].includes(B.agrupar_por) && ["contagem", "soma"].includes(B.medida)) c.acumulado = true;
     return c; }
   function tituloSugerido(){ const f = fonteDe(B.fonte); if(!f) return ""; const campo = f.campos.find(c => c.id === B.campo);
-    const base = B.medida === "contagem" ? f.rotulo : B.medida === "percentual" ? "% de " + f.rotulo : MT.cat.medidas[B.medida].split(" (")[0] + " · " + (campo ? campo.rotulo : f.rotulo);
+    const base = B.medida === "contagem" ? f.rotulo : B.medida === "percentual" ? "% de " + f.rotulo : B.medida === "distintos" ? (campo ? campo.rotulo : f.rotulo) + " diferentes" : MT.cat.medidas[B.medida].split(" (")[0] + " · " + (campo ? campo.rotulo : f.rotulo);
     return base.slice(0, 60); }
+  // a métrica em português simples: "Vai mostrar quantas conversas diferentes..., nos últimos 30 dias, por dia."
+  function frase(){ const f = fonteDe(B.fonte); if(!f) return "";
+    const rot = id => { const c = f.campos.find(x => x.id === id); return c ? c.rotulo.toLowerCase() : "?"; };
+    const cond = x => `${rot(x.campo)} ${MT.cat.operadores[x.op || "igual"] || "é igual a"} "${x.valor}"`;
+    const ok = x => x.campo && String(x.valor ?? "").trim() !== "", cr = B.campo ? rot(B.campo) : "(escolha o campo)", fr = f.rotulo.toLowerCase();
+    let s = {contagem: `a quantidade de ${fr}`, distintos: `quantos valores diferentes de ${cr} aparecem em ${fr} (cada um contado uma vez só)`, soma: `a soma de ${cr} (${fr})`,
+      media: `a média de ${cr} (${fr})`, mediana: `a mediana (valor do meio) de ${cr} (${fr})`, minimo: `o menor ${cr} (${fr})`, maximo: `o maior ${cr} (${fr})`,
+      percentual: `quantos % de ${fr} têm ${B.parte.filter(ok).map(cond).join(" e ") || "(escolha a parte)"}`}[B.medida] || fr;
+    const fl = B.filtros.filter(ok); if(fl.length) s += `, só quando ${fl.map(cond).join(" e ")}`;
+    if(f.data) s += B.periodo === "personalizado" ? (B.de && B.ate ? `, de ${B.de.split("-").reverse().join("/")} a ${B.ate.split("-").reverse().join("/")}` : ", nas datas que você escolher")
+      : B.periodo === "tudo" ? ", desde o começo" : ", no período: " + String(MT.cat.periodos[B.periodo] || "").toLowerCase();
+    else s += ", na situação de agora";
+    if(B.agrupar_por !== "nenhum"){ const t = MT.cat.agrupar_tempo[B.agrupar_por]; s += ", separado " + (t ? t.toLowerCase() : "por " + rot(B.agrupar_por)); }
+    if(f.data && B.comparar && B.periodo !== "tudo") s += ", comparando com o período anterior";
+    return "Vai mostrar " + s + "."; }
   function erroPasso(){ const f = fonteDe(B.fonte);
-    if(B.passo >= 1 && !f) return "Escolha o que medir.";
-    if(B.passo >= 2 && precisaCampo(B.medida) && !camposPara(f, B.medida).some(c => c.id === B.campo)) return "Escolha o campo.";
-    if(B.passo >= 2 && B.medida === "percentual" && !B.parte.some(x => x.campo && String(x.valor ?? "").trim())) return "Diga qual parte conta no percentual.";
-    if(B.passo >= 3 && f.data && B.periodo === "personalizado" && (!B.de || !B.ate)) return "Escolha as datas do período.";
-    if(B.passo >= 5 && !B.titulo.trim()) return "Dê um nome para a métrica.";
+    if(B.passo >= 0 && !f) return "Escolha o que medir.";
+    if(B.passo >= 1 && precisaCampo(B.medida) && !camposPara(f, B.medida).some(c => c.id === B.campo)) return "Escolha o campo.";
+    if(B.passo >= 1 && B.medida === "percentual" && !B.parte.some(x => x.campo && String(x.valor ?? "").trim())) return "Diga qual parte conta no percentual.";
+    if(B.passo >= 2 && f.data && B.periodo === "personalizado" && (!B.de || !B.ate)) return "Escolha as datas do período.";
+    if(B.passo >= 4 && !B.titulo.trim()) return "Dê um nome para a métrica.";
     return ""; }
-  function pintarPasso(focoSel){ const f = fonteDe(B.fonte), p = B.passo, ini = B.editId ? 1 : 0;
-    dlg.querySelector(".mt-passos").innerHTML = PASSOS.map((t, i) => i < ini ? "" : `<li${i === p ? ' aria-current="step"' : ""}>${i - ini + 1}. ${esc(t)}</li>`).join("");
-    dlg.querySelector("[data-b=voltar]").hidden = p <= ini; dlg.querySelector(".mt-rodape").hidden = p === 0;
-    const prox = dlg.querySelector("[data-b=proximo]"); prox.hidden = p === 0; prox.textContent = p === 5 ? (B.editId ? "Salvar alterações" : "Salvar") : "Próximo";
-    let h = "";
-    if(p === 0){ const ms = MT.cat.modelos || [];
-      h = `<p>Escolha um modelo pronto (1 clique) ou monte a sua métrica do zero. Só aparecem modelos com dados neste número.</p><div class="mt-modelos">${ms.map(m => `<div class="mt-modelo" data-mod="${esc(m.id)}"><b>${esc(m.titulo)}</b><small>${esc(m.descricao)}</small><span class="mt-mod-est" role="status">Conferindo os dados…</span><button type="button" class="pill mt-pri" data-b="usar" data-mod="${esc(m.id)}" disabled>${luc("plus", 14)} Adicionar</button></div>`).join("")}</div>
-        <p class="mt-mod-nada" hidden>Nenhum modelo pronto tem dados ainda.</p><button type="button" class="mt-mais" data-b="zero">${luc("pencil", 14)}Montar do zero</button>`; }
-    else if(p === 1){ const grupos = {}; MT.cat.fontes.forEach(x => { (grupos[x.grupo] = grupos[x.grupo] || []).push(x); });
-      h = `<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend style="padding:0;color:var(--sub);font-size:13.5px">O que você quer medir?</legend>${Object.entries(grupos).map(([g, fs]) => `<h4>${esc(g)}</h4>${fs.map(x => `<label class="mt-op"><input type="radio" name="mt-fonte" value="${esc(x.id)}"${x.id === B.fonte ? " checked" : ""}><span><b>${esc(x.rotulo)}</b><small>${esc(x.descricao)}${x.escopo === "empresa" ? " · vale para a empresa toda" : ""}</small></span></label>`).join("")}`).join("")}</fieldset>`; }
-    else if(p === 2){ const ms = medidasPara(f), cs = camposPara(f, B.medida);
-      h = `<p>${esc(f.rotulo)}: como contar?</p><label class="mt-campo">Forma de contar<select data-k="medida">${opcoes(ms.map(m => [m, MT.cat.medidas[m]]), B.medida)}</select></label>`
-        + (precisaCampo(B.medida) ? `<label class="mt-campo">Campo<select data-k="campo">${opcoes([["", "escolha…"], ...cs.map(c => [c.id, c.rotulo + (c.tipo === "duracao" ? " (tempo)" : "")])], B.campo)}</select></label>` : "")
+  function pintarPasso(focoSel){ const f = fonteDe(B.fonte), p = B.passo;
+    dlg.querySelector(".mt-passos").innerHTML = PASSOS.map((t, i) => `<li${i === p ? ' aria-current="step"' : ""}>${i + 1}. ${esc(t)}</li>`).join("");
+    dlg.querySelector("[data-b=voltar]").hidden = p <= 0;
+    dlg.querySelector("[data-b=proximo]").textContent = p === 4 ? (B.editId ? "Salvar alterações" : "Salvar no Início") : "Próximo";
+    let h = `<p class="mt-ajuda">${AJUDA[p]}</p>`;
+    if(p === 0){ const grupos = {}; MT.cat.fontes.forEach(x => { (grupos[x.grupo] = grupos[x.grupo] || []).push(x); });
+      h += `<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend style="padding:0;color:var(--sub);font-size:13.5px">O que você quer medir?</legend>${Object.entries(grupos).map(([g, fs]) => `<h4>${esc(g)}</h4>${fs.map(x => `<label class="mt-op"><input type="radio" name="mt-fonte" value="${esc(x.id)}"${x.id === B.fonte ? " checked" : ""}><span><b>${esc(x.rotulo)}</b><small>${esc(x.descricao)}${x.escopo === "empresa" ? " · vale para a empresa toda" : ""}</small></span></label>`).join("")}`).join("")}</fieldset>`; }
+    else if(p === 1){ const ms = medidasPara(f), cs = camposPara(f, B.medida);
+      h += `<label class="mt-campo">Forma de contar<select data-k="medida" aria-describedby="mt-explica">${opcoes(ms.map(m => [m, MT.cat.medidas[m]]), B.medida)}</select></label><p class="mt-explica" id="mt-explica">${esc(EXPLICA[B.medida] || "")}</p>`
+        + (precisaCampo(B.medida) ? `<label class="mt-campo">${B.medida === "distintos" ? "Contar diferentes de qual campo?" : "Campo"}<select data-k="campo">${opcoes([["", "escolha…"], ...cs.map(c => [c.id, c.rotulo + (c.tipo === "duracao" ? " (tempo)" : "")])], B.campo)}</select></label>` : "")
         + (B.medida === "percentual" ? `<h4>Qual parte do total conta?</h4><p>Percentual = parte ÷ total × 100. Ex.: Situação é igual a Ganha.</p>${linhasFiltro("parte", f)}` : ""); }
-    else if(p === 3){ const tempos = f.data ? Object.entries(MT.cat.agrupar_tempo) : [], cats = f.campos.filter(c => !NUM.includes(c.tipo)).map(c => [c.id, "Por " + c.rotulo.toLowerCase()]);
-      h = `<h4>Filtros (opcional)</h4><p>Conte só o que combina com estas condições.</p>${linhasFiltro("filtros", f)}`
+    else if(p === 2){ const tempos = f.data ? Object.entries(MT.cat.agrupar_tempo) : [], cats = f.campos.filter(c => !NUM.includes(c.tipo)).map(c => [c.id, "Por " + c.rotulo.toLowerCase()]);
+      h += `<h4>Filtros (opcional)</h4><p>Conte só o que combina com estas condições.</p>${linhasFiltro("filtros", f)}`
         + (f.data ? `<h4>Período</h4><label class="mt-campo">Período (${esc(f.data)})<select data-k="periodo">${opcoes(Object.entries(MT.cat.periodos), B.periodo)}</select></label>`
           + (B.periodo === "personalizado" ? `<div class="mt-grade"><label class="mt-campo">De<input type="date" data-k="de" value="${esc(B.de)}"></label><label class="mt-campo">Até<input type="date" data-k="ate" value="${esc(B.ate)}"></label></div>` : "")
           + (B.periodo !== "tudo" ? `<label class="mt-check"><input type="checkbox" data-k="comparar"${B.comparar ? " checked" : ""}>Comparar com o período anterior</label>` : "")
           : `<p>Esta fonte mostra a situação de agora (sem período).</p>`)
-        + `<h4>Separar por (opcional)</h4><label class="mt-campo">Separar o resultado<select data-k="agrupar_por">${opcoes([["nenhum", "Não separar"], ...tempos, ...cats], B.agrupar_por)}</select></label>`; }
-    else if(p === 4){ const sep = B.agrupar_por !== "nenhum";
-      h = `<h4>Visual</h4><div class="mt-grade" role="radiogroup" aria-label="Visual">${Object.entries(MT.cat.visuais).map(([v, t]) => `<label class="mt-op"><input type="radio" name="mt-visual" value="${v}"${v === B.visual ? " checked" : ""}><span><b>${esc(t)}</b></span></label>`).join("")}</div>`
+        + `<h4>Separar por (opcional)</h4><label class="mt-campo">Separar o resultado<select data-k="agrupar_por">${opcoes([["nenhum", "Não separar (um número só)"], ...tempos, ...cats], B.agrupar_por)}</select></label>`; }
+    else if(p === 3){ const sep = B.agrupar_por !== "nenhum";
+      h += `<h4>Visual</h4><div class="mt-grade" role="radiogroup" aria-label="Visual">${Object.entries(MT.cat.visuais).map(([v, t]) => `<label class="mt-op"><input type="radio" name="mt-visual" value="${v}"${v === B.visual ? " checked" : ""}><span><b>${esc(t)}</b></span></label>`).join("")}</div>`
         + (!sep ? `<p>Dica: linha, barras, pizza e lista precisam de "Separar por" no passo anterior. Sem isso, aparece só o número.</p>` : "")
         + `<h4>Tamanho</h4><div class="mt-grade" role="radiogroup" aria-label="Tamanho">${Object.entries(MT.cat.tamanhos).map(([v, t]) => `<label class="mt-op"><input type="radio" name="mt-tam" value="${v}"${v === B.tamanho ? " checked" : ""}><span><b>${esc(t)}</b></span></label>`).join("")}</div>`
-        + (["dia", "semana", "mes"].includes(B.agrupar_por) && ["contagem", "soma"].includes(B.medida) ? `<label class="mt-check"><input type="checkbox" data-k="acumulado"${B.acumulado ? " checked" : ""}>Somar acumulado (cada ponto soma os anteriores)</label>` : "")
-        + `<div class="mt-previa-box"><h4>Prévia</h4><div class="rs-cards" id="mt-previa"></div></div>`; }
+        + (["dia", "semana", "mes"].includes(B.agrupar_por) && ["contagem", "soma"].includes(B.medida) ? `<label class="mt-check"><input type="checkbox" data-k="acumulado"${B.acumulado ? " checked" : ""}>Somar acumulado (cada ponto soma os anteriores)</label>` : ""); }
     else { if(!B.tituloMexido && !B.titulo) B.titulo = tituloSugerido();
-      h = `<label class="mt-campo">Nome da métrica<input type="text" data-k="titulo" maxlength="60" value="${esc(B.titulo)}" autocomplete="off"></label><div class="mt-previa-box"><h4>Prévia</h4><div class="rs-cards" id="mt-previa"></div></div>`; }
+      h += `<label class="mt-campo">Nome da métrica<input type="text" data-k="titulo" maxlength="60" value="${esc(B.titulo)}" autocomplete="off"></label>`; }
     corpoDlg.innerHTML = h + `<p class="mt-aviso" role="alert"></p>`;
-    if(p === 0) sondarModelos();
-    if(p >= 4) previa();
+    previa();
     const foco = (focoSel && corpoDlg.querySelector(focoSel)) || corpoDlg.querySelector("input:checked, select, input, button:not([disabled])"); if(foco) foco.focus(); }
-  async function sondarModelos(){ const ms = MT.cat.modelos || []; let vistos = 0, feitos = 0;
-    const fim = () => { if(++feitos === ms.length && !vistos){ const n = corpoDlg.querySelector(".mt-mod-nada"); if(n) n.hidden = false; } };
-    if(!ms.length) fim();
-    ms.forEach(m => { const el = corpoDlg.querySelector(`.mt-modelo[data-mod="${CSS.escape(m.id)}"]`), cfg = m.cards[0].config;
-      calc(cfg).then(r => { if(!el || !el.isConnected) return;
-        if(r.sem_dados){ el.hidden = true; fim(); return; }
-        vistos++; el.querySelector(".mt-mod-est").textContent = "Agora: " + fmtV(r.valor, r.tipo_valor) + (r.periodo && r.periodo.rotulo ? " · " + r.periodo.rotulo.toLowerCase() : "");
-        el.querySelector("[data-b=usar]").disabled = false; fim(); },
-      e => { if(!el || !el.isConnected) return; if(e && e.status === 403){ el.hidden = true; fim(); return; }
-        vistos++; el.querySelector(".mt-mod-est").textContent = "Não deu para conferir os dados agora."; el.querySelector("[data-b=usar]").disabled = false; fim(); }); }); }
-  function previa(){ clearTimeout(tPrevia); tPrevia = setTimeout(() => { const box = corpoDlg.querySelector("#mt-previa"); if(!box || !B) return;
-      const card = {id: "previa", tipo: "metrica", titulo: B.titulo || tituloSugerido(), config: cfgDe(), visual: B.visual, tamanho: B.tamanho};
-      const el = document.createElement("div"); el.className = "rs-card mt-card" + (B.tamanho === "p" ? "" : " mt-g"); box.replaceChildren(el); pintarCard(el, card); }, 300); }
+  function previa(){ clearTimeout(tPrevia); const f = B && fonteDe(B.fonte);
+    vivo.hidden = !f; if(!f) return;
+    const fr = vivo.querySelector(".mt-frase"), t = frase(); if(fr.textContent !== t) fr.textContent = t;
+    tPrevia = setTimeout(() => { const box = dlg.querySelector("#mt-previa"); if(!box || !B) return;
+      const ok = !(precisaCampo(B.medida) && !camposPara(f, B.medida).some(c => c.id === B.campo)) && !(f.data && B.periodo === "personalizado" && (!B.de || !B.ate));
+      if(!ok){ box.innerHTML = `<div class="rs-card mt-card"><span class="mt-tit">Complete este passo para ver o resultado.</span></div>`; return; }
+      const card = {id: "previa", tipo: "metrica", titulo: B.titulo || tituloSugerido(), config: cfgDe(), visual: B.passo >= 3 ? B.visual : (B.agrupar_por !== "nenhum" && B.visual === "numero" ? "barras" : B.visual), tamanho: B.tamanho};
+      let el = box.querySelector(".mt-card"); if(!el || el.dataset.mid !== "previa"){ el = document.createElement("div"); el.className = "rs-card mt-card"; el.dataset.mid = "previa"; box.replaceChildren(el); }
+      if(el.dataset.sig !== sigCard(card)) pintarCard(el, card, true); }, 300); }
   async function guardar(cards, msg){
     if(MT.editando){ cards.forEach(c => { const i = MT.rascunho.findIndex(x => x.id === c.id); if(i >= 0) MT.rascunho[i] = c; else MT.rascunho.push(c); });
-      arrumar(); toast(msg + ". Clique em Salvar para guardar o Início.", "ok"); return; }
-    const L = (MT.layout || []).slice(); cards.forEach(c => { const i = L.findIndex(x => x.id === c.id); if(i >= 0) L[i] = c; else L.push(c); });
-    await salvarCards(L, msg); arrumar(); }
+      organizar(); toast(msg + ". Clique em Salvar para guardar o Início.", "ok"); return; }
+    // ainda montando o Início: o que já foi marcado na galeria entra junto
+    const L = MT.configurado ? (MT.layout || []).slice() : aplicarEscolha([], MT.gw, false);
+    cards.forEach(c => { const i = L.findIndex(x => x.id === c.id); if(i >= 0) L[i] = c; else L.push(c); });
+    await salvarCards(L, msg); if(!MT.editando) MT.gw = {p: new Set(), m: new Set(), u: new Set()}; organizar(); }
   async function avancar(bt){ const aviso = corpoDlg.querySelector(".mt-aviso"), erro = erroPasso();
     if(erro){ aviso.textContent = erro; return; }
-    if(B.passo < 5){ B.passo++; pintarPasso(); return; }
+    if(B.passo < 4){ B.passo++; pintarPasso(); return; }
     const card = {id: B.editId || novoId(), tipo: "metrica", titulo: B.titulo.trim().slice(0, 60), config: cfgDe(), visual: B.visual, tamanho: B.tamanho, oculto: B.oculto};
     bt.disabled = true;
-    try { await guardar([card], B.editId ? "Métrica alterada" : "Métrica criada"); fechar(); }
+    try { await guardar([card], B.editId ? "Métrica alterada" : "Métrica criada e adicionada ao Início"); fechar(); }
     catch(e){ aviso.textContent = e.message || "Não foi possível salvar."; } finally { bt.disabled = false; } }
   dlg.addEventListener("click", async e => { const t = e.target; if(t === dlg){ fechar(); return; }
     const b = t.closest("[data-b]"); if(!b || !B) return; const a = b.dataset.b, f = fonteDe(B.fonte);
     if(a === "fechar"){ fechar(); return; }
-    if(a === "voltar"){ B.passo = Math.max(B.editId ? 1 : 0, B.passo - 1); pintarPasso(); return; }
+    if(a === "voltar"){ B.passo = Math.max(0, B.passo - 1); pintarPasso(); return; }
     if(a === "proximo"){ avancar(b); return; }
-    if(a === "zero"){ B.passo = 1; pintarPasso(); return; }
-    if(a === "usar"){ const m = (MT.cat.modelos || []).find(x => x.id === b.dataset.mod); if(!m) return; b.disabled = true;
-      try { await guardar(m.cards.map(c => ({id: novoId(), tipo: "metrica", titulo: c.titulo, config: c.config, visual: c.visual, tamanho: c.tamanho, oculto: false})), "Modelo adicionado"); fechar(); }
-      catch(err){ b.disabled = false; const av = corpoDlg.querySelector(".mt-aviso"); if(av) av.textContent = err.message || "Não foi possível adicionar."; } return; }
     if(a === "mais"){ const nome = b.dataset.lista, c0 = f.campos.find(c => c.opcoes) || f.campos[0]; B[nome].push({campo: c0.id, op: "igual", valor: ""}); pintarPasso(`.mt-filtro[data-lista="${nome}"][data-i="${B[nome].length - 1}"] [data-fk="campo"]`); return; }
     if(a === "tirar"){ const r = b.closest(".mt-filtro"); B[r.dataset.lista].splice(+r.dataset.i, 1); pintarPasso(); return; } });
   function mudou(e, estrutural){ const t = e.target; if(!B) return; const f = fonteDe(B.fonte);
     if(t.name === "mt-fonte"){ if(B.fonte !== t.value){ B.fonte = t.value; B.medida = "contagem"; B.campo = ""; B.filtros = []; B.parte = []; B.agrupar_por = "nenhum"; B.acumulado = false;
-        const nf = fonteDe(B.fonte); B.periodo = nf && nf.data ? "30d" : "tudo"; B.comparar = false; if(!B.tituloMexido) B.titulo = ""; } return; }
+        const nf = fonteDe(B.fonte); B.periodo = nf && nf.data ? "30d" : "tudo"; B.comparar = false; if(!B.tituloMexido) B.titulo = ""; } previa(); return; }
     if(t.name === "mt-visual"){ B.visual = t.value; previa(); return; }
     if(t.name === "mt-tam"){ B.tamanho = t.value; previa(); return; }
     const fk = t.dataset.fk;
     if(fk){ const r = t.closest(".mt-filtro"), x = B[r.dataset.lista][+r.dataset.i]; x[fk] = t.value;
-      if(fk === "campo"){ x.valor = ""; x.op = "igual"; if(estrutural) pintarPasso(`.mt-filtro[data-lista="${r.dataset.lista}"][data-i="${r.dataset.i}"] [data-fk="campo"]`); } return; }
+      if(fk === "campo"){ x.valor = ""; x.op = "igual"; if(estrutural) pintarPasso(`.mt-filtro[data-lista="${r.dataset.lista}"][data-i="${r.dataset.i}"] [data-fk="campo"]`); }
+      previa(); return; }
     const k = t.dataset.k; if(!k) return;
     if(t.type === "checkbox") B[k] = t.checked; else B[k] = t.value;
     if(k === "titulo"){ B.tituloMexido = true; previa(); return; }
     if(k === "medida"){ if(!camposPara(f, B.medida).some(c => c.id === B.campo)) B.campo = ""; if(B.medida === "percentual" && !B.parte.length){ const c0 = f.campos.find(c => c.opcoes) || f.campos[0]; B.parte.push({campo: c0.id, op: "igual", valor: ""}); } if(!B.tituloMexido) B.titulo = ""; }
     if(k === "campo" && !B.tituloMexido) B.titulo = "";
-    if(estrutural && ["medida", "periodo", "agrupar_por"].includes(k)) pintarPasso(`[data-k="${k}"]`);
-    if(k === "acumulado") previa(); }
+    if(estrutural && ["medida", "periodo", "agrupar_por"].includes(k)) pintarPasso(`[data-k="${k}"]`); else previa(); }
   dlg.addEventListener("change", e => mudou(e, true));
   dlg.addEventListener("input", e => { if(e.target.matches("input[type=text], input[type=number]")) mudou(e, false); });
   dlg.addEventListener("keydown", e => { if(dlg.hidden) return;
-    if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); fechar(); return; }
-    if(e.key === "Enter" && e.target.matches && e.target.matches("input[type=text]") && B && B.passo === 5){ e.preventDefault(); avancar(dlg.querySelector("[data-b=proximo]")); return; }
-    if(e.key !== "Tab") return; const fs = [...dlg.querySelectorAll("button:not([disabled]):not([hidden]), input, select")].filter(x => x.offsetParent !== null);
-    if(!fs.length) return; const a = fs[0], z = fs[fs.length - 1];
-    if(e.shiftKey && document.activeElement === a){ e.preventDefault(); z.focus(); } else if(!e.shiftKey && document.activeElement === z){ e.preventDefault(); a.focus(); } });
-  if(document.querySelector("#msgs .resumo")) mtPintar();
+    if(e.key === "Enter" && e.target.matches && e.target.matches("input[type=text]") && B && B.passo === 4){ e.preventDefault(); avancar(dlg.querySelector("[data-b=proximo]")); return; }
+    armadilha(e, dlg, fechar); });
+  const box0 = msgs.querySelector(".resumo"); if(box0 && !st.jid) preparar(box0);
 })();
 </script>
 </body>
