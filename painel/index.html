@@ -12128,6 +12128,7 @@ function avisarCRM(conta){
       "cfg-wallet": '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
       "cfg-ext": '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
       "cfg-grid": '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>'};
+    ICO["scroll-text"] = '<path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/>';
     for(const k in ICO) if(!LUC[k]) LUC[k] = ICO[k];
     const semAcento = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     // grupo: [id, nome, ícone, descrição, teste do título do bloco]
@@ -12139,13 +12140,14 @@ function avisarCRM(conta){
       ["crm", "CRM", "contact", "Campos personalizados, colunas do funil e dados das propostas.", t => /^crm$|campos personalizados|colunas do funil|dados da empresa/.test(t)],
       ["acessos", "Acessos e funções", "users", "Quem entra no painel, a função de cada pessoa (Gestor, Atendente, Vendedor…), as regras de cada função e quais números cada um vê.", t => /pessoas e acessos|funcoes e regras|registro de atividade/.test(t)],
       ["acesso", "Acesso e segurança", "cfg-shield", "Login, aparelhos conectados e recuperação de senha.", t => /acesso pela rede|recuperacao|login/.test(t)],
+      ["log", "Log de atividades", "scroll-text", "Tudo o que foi feito no painel, por quem e quando.", t => false],   // [log-atividades 10/12]
       ["integracoes", "Integrações", "cfg-plug", "IA do painel, chaves de API e webhooks para ligar o painel a outros sistemas.", t => /api|webhook/.test(t)],
       ["sistema", "Sistema", "cfg-activity", "Saúde do servidor, disco e backup.", t => /sistema|saude/.test(t)],
       ["outros", "Outros", "settings", "Demais opções.", () => true]];
     const GESTAO = [["estoque", "Produtos e serviços", "cfg-package"], ["financeiro", "Financeiro", "cfg-wallet"], ["fiscal", "Nota fiscal", "file-text"], ["consulta", "Consultar dados", "search"]];
 
     function grupoDe(sec){ const h = sec.querySelector("h4"); const t = semAcento(h ? h.textContent : "");
-      if(sec.classList.contains("canais-cfg")) return "canais"; if(sec.classList.contains("auto-cfg")) return "automacoes"; if(sec.classList.contains("crm-cfg")) return "crm"; if(sec.classList.contains("acc-cfg")) return "acessos"; if(sec.classList.contains("perfil-cfg")) return "perfil"; if(sec.classList.contains("ia-sec") || sec.classList.contains("mkc-sec")) return "integracoes"; if(sec.classList.contains("sd-cfg")) return "sistema";
+      if(sec.classList.contains("canais-cfg")) return "canais"; if(sec.classList.contains("auto-cfg")) return "automacoes"; if(sec.classList.contains("crm-cfg")) return "crm"; if(sec.classList.contains("acc-cfg")) return "acessos"; if(sec.classList.contains("perfil-cfg")) return "perfil"; if(sec.classList.contains("ia-sec") || sec.classList.contains("mkc-sec")) return "integracoes"; if(sec.classList.contains("sd-cfg")) return "sistema"; if(sec.classList.contains("log-cfg")) return "log";
       return (GRUPOS.find(g => g[4](t)) || GRUPOS[GRUPOS.length - 1])[0]; }
 
     function montar(){
@@ -15335,7 +15337,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     esconde("#bt-pergunte-ia", !g); esconde("#aba-conversas", n.conversas < 1); esconde("#dlg2-corpo>.aprov-cfg", !g);
     esconde('[data-cfg-gestao="estoque"]', n.estoque < 1); esconde('[data-cfg-gestao="financeiro"]', n.financeiro < 1); esconde('[data-cfg-gestao="fiscal"]', n.financeiro < 1);
     esconde('[data-cfg-gestao="consulta"]', n.estoque < 1 && n.financeiro < 1);
-    for(const [grupo, ver] of [["automacoes", n.automacoes < 1], ["crm", n.crm < 3], ["acesso", !g], ["integracoes", n.configuracoes < 3 && n.ia < 3], ["sistema", n.sistema < 1], ["acessos", !g]]){
+    for(const [grupo, ver] of [["automacoes", n.automacoes < 1], ["crm", n.crm < 3], ["acesso", !g], ["integracoes", n.configuracoes < 3 && n.ia < 3], ["sistema", n.sistema < 1], ["acessos", !g], ["log", !g]]){
       esconde(`[data-cfg-grupo="${grupo}"]`, ver); esconde(`.cfg-pag[data-pag="${grupo}"]`, ver); }
     if(!g){ esconde(".cfg-menu-tit", n.estoque < 1 && n.financeiro < 1); }
     let st = document.getElementById("acc-ocultar"); if(!st){ st = document.createElement("style"); st.id = "acc-ocultar"; document.head.appendChild(st); }
@@ -15387,6 +15389,228 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
       if(!corpo.querySelector(".acc-minha") && !corpo.querySelector(`[data-pag="perfil"] .acc-minha`)) corpo.insertAdjacentHTML("beforeend", minhaConta());
     }
     aplicarPermissoes(); };
+})();
+</script>
+
+<style id="log-atv-css">
+/* [log-atividades 10/12] Configurações > Log de atividades */
+.log-cfg{display:flex;flex-direction:column;gap:10px}
+.log-cfg [hidden]{display:none!important}
+.log-cfg .la-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.log-cfg .la-busca{flex:1 1 220px;display:flex;align-items:center;gap:6px;min-width:0;padding:0 10px;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--sub)}
+.log-cfg .la-busca:focus-within{outline:2px solid var(--verde);outline-offset:-1px}
+.log-cfg .la-busca input{flex:1;min-width:0;min-height:36px;border:0;background:transparent;color:var(--texto);font:inherit;font-size:13.5px;outline:0}
+.log-cfg .pill{display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.log-cfg .la-filtros-bt[aria-expanded=true]{border-color:var(--verde);background:var(--sel-tint)}
+.log-cfg .la-cont{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--verde);color:#fff;font-size:11.5px;font-weight:600;line-height:18px;text-align:center}
+.log-cfg .la-chips{display:flex;flex-wrap:wrap;gap:6px}.log-cfg .la-chips:empty{display:none}
+.log-cfg .la-chip{display:inline-flex;align-items:center;gap:4px;min-height:28px;padding:2px 6px 2px 10px;border:1px solid var(--borda);border-radius:14px;background:var(--sel-tint);color:var(--texto);font:inherit;font-size:12.5px;cursor:pointer}
+.log-cfg .la-chip:hover{border-color:var(--verde)}
+.log-cfg .la-filtros{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;padding:12px;border:1px solid var(--borda);border-radius:10px;background:var(--sel-tint)}
+.log-cfg .la-filtros[hidden]{display:none}
+.log-cfg .la-filtros label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub);min-width:0}
+.log-cfg .la-filtros select,.log-cfg .la-filtros input[type=date]{min-height:36px;min-width:150px;max-width:100%;padding:6px 8px;border:1px solid var(--borda);border-radius:8px;background:var(--painel);color:var(--texto);font:inherit;font-size:13px}
+.log-cfg .la-datas{display:flex;gap:10px;flex-wrap:wrap}.log-cfg .la-datas[hidden]{display:none}
+.log-cfg .la-filtros label.la-check{flex-direction:row;align-items:center;gap:6px;min-height:36px;color:var(--texto);font-size:13px;cursor:pointer}
+.log-cfg .la-check input{width:18px;height:18px;accent-color:var(--verde)}
+.log-cfg .la-status{margin:0;color:var(--sub);font-size:12.5px}.log-cfg .la-status:empty{display:none}
+.log-cfg .la-cab,.log-cfg .la-lin{display:grid;grid-template-columns:96px minmax(90px,150px) minmax(0,1.6fr) minmax(90px,140px) minmax(0,1fr) 18px;gap:10px;align-items:center}
+.log-cfg .la-cab{padding:0 10px 4px;border-bottom:1px solid var(--borda);color:var(--sub);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.log-cfg .la-item{border-bottom:1px solid var(--borda)}
+.log-cfg .la-lin{width:100%;min-height:44px;padding:8px 10px;border:0;background:none;color:var(--texto);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.log-cfg .la-lin:hover{background:var(--sel)}
+.log-cfg .la-lin:focus-visible{outline:2px solid var(--verde);outline-offset:-2px}
+.log-cfg .la-lin>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log-cfg .la-quando,.log-cfg .la-alvo{color:var(--sub)}
+.log-cfg .la-quem{font-weight:600}
+.log-cfg .la-area{justify-self:start;max-width:100%;padding:2px 8px;border-radius:10px;background:var(--sel);color:var(--sub);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.log-cfg .la-erro{display:inline-flex;align-items:center;gap:3px;margin-right:6px;color:var(--err-txt);font-weight:600;font-size:12px;vertical-align:-2px}
+.log-cfg .la-seta{color:var(--sub);transition:transform .15s}
+.log-cfg .la-lin[aria-expanded=true] .la-seta{transform:rotate(180deg)}
+.log-cfg .la-det{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0 10px 10px;padding:10px 12px;border-radius:8px;background:var(--sel);font-size:12.5px}
+.log-cfg .la-det[hidden]{display:none}
+.log-cfg .la-det dt{color:var(--sub)}.log-cfg .la-det dd{margin:0;min-width:0;overflow-wrap:anywhere;color:var(--texto)}
+.log-cfg .la-det code{font-size:12px}
+.log-cfg .la-vazio{display:flex;flex-direction:column;align-items:center;gap:6px;padding:28px 12px;color:var(--sub);text-align:center;font-size:13px}
+.log-cfg .la-vazio b{color:var(--texto);font-size:14px}
+.log-cfg .la-vazio .pill{margin-top:6px}
+.log-cfg .la-mais{display:flex;justify-content:center}.log-cfg .la-mais:empty{display:none}
+.log-cfg .la-skel{height:44px;border-bottom:1px solid var(--borda);background:linear-gradient(90deg,transparent 0,var(--sel) 40%,transparent 80%) 0 0/200% 100%;animation:la-brilho 1.2s linear infinite}
+@keyframes la-brilho{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.log-cfg .la-skel{animation:none;background:var(--sel)}}
+@media (max-width:760px){
+  .log-cfg .la-cab{display:none}
+  .log-cfg .la-lin{grid-template-columns:minmax(0,1fr) auto 18px;grid-template-areas:"oque oque seta" "quem onde seta" "quando alvo seta";gap:4px 8px;padding:10px 6px}
+  .log-cfg .la-quando{grid-area:quando;font-size:12px}.log-cfg .la-quem{grid-area:quem}.log-cfg .la-oque{grid-area:oque;white-space:normal!important}
+  .log-cfg .la-area{grid-area:onde;justify-self:end}.log-cfg .la-alvo{grid-area:alvo;justify-self:end;font-size:12px}.log-cfg .la-seta{grid-area:seta}
+  .log-cfg .la-filtros label,.log-cfg .la-filtros select{flex:1 1 140px}
+  .log-cfg .la-det{grid-template-columns:minmax(0,1fr);margin:0 4px 10px}.log-cfg .la-det dd{margin-bottom:4px}
+}
+</style>
+<script id="log-atividades">
+// [log-atividades 10/12] Configurações > Log de atividades: quem fez o quê, onde e quando (só o gestor vê).
+(function(){
+  const IC = {
+    "scroll-text": '<path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/>',
+    "list-filter": '<path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/>',
+    "triangle-alert": '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    "search": '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    "x": '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    "download": '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+    "chevron-down": '<path d="m6 9 6 6 6-6"/>',
+    "refresh-cw": '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+    "lock": '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'};
+  for(const k in IC) if(!LUC[k]) LUC[k] = IC[k];
+  const API = "/api/log-atividades", CHAVE = "painel.logAtividades.filtros";
+  const PERIODOS = {hoje: "Hoje", "7": "Últimos 7 dias", "30": "Últimos 30 dias", custom: "Personalizado"};
+  const L = {f: {usuario: "", area: "", periodo: "", de: "", ate: "", erros: false}, q: "", pag: 1, itens: [], total: 0, seq: 0,
+    usuarios: [], areas: [], contas: {}, carregado: false};
+  try { Object.assign(L.f, JSON.parse(lsGet(CHAVE, "{}")) || {}); } catch(e){}
+  const guardar = () => lsSet(CHAVE, JSON.stringify(L.f));
+  const ativos = () => ["usuario", "area", "periodo"].filter(k => L.f[k]).length + (L.f.erros ? 1 : 0);
+
+  function params(){
+    const p = new URLSearchParams(), f = L.f;
+    if(f.usuario) p.set("usuario", f.usuario); if(f.area) p.set("area", f.area); if(f.erros) p.set("resultado", "erro");
+    if(L.q) p.set("q", L.q);
+    const agora = Math.floor(Date.now() / 1000);
+    if(f.periodo === "hoje"){ const d = new Date(); d.setHours(0, 0, 0, 0); p.set("de", Math.floor(d.getTime() / 1000)); }
+    else if(f.periodo === "7" || f.periodo === "30") p.set("de", agora - Number(f.periodo) * 86400);
+    else if(f.periodo === "custom"){ if(f.de) p.set("de", f.de); if(f.ate) p.set("ate", f.ate); }
+    return p; }
+
+  function quando(ts){
+    const d = new Date(ts * 1000), s = Math.max(0, (Date.now() - d.getTime()) / 1000);
+    const hora = d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"});
+    if(s < 60) return "agora"; if(s < 3600) return "há " + Math.floor(s / 60) + " min";
+    const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    if(d >= hoje) return "hoje " + hora;
+    if(d >= new Date(hoje.getTime() - 86400000)) return "ontem " + hora;
+    return d.toLocaleDateString("pt-BR", {day: "2-digit", month: "2-digit", year: d.getFullYear() === hoje.getFullYear() ? undefined : "2-digit"}) + " " + hora; }
+  const exato = ts => new Date(ts * 1000).toLocaleString("pt-BR", {dateStyle: "full", timeStyle: "medium"});
+
+  function htmlSec(){
+    return `<div class="cfg-sec log-cfg">
+      <div class="la-barra">
+        <label class="la-busca">${luc("search", 16)}<input type="search" data-la="q" placeholder="Buscar ação, pessoa ou alvo" aria-label="Buscar no log de atividades" maxlength="80"></label>
+        <button type="button" class="pill la-filtros-bt" data-la="filtros" aria-expanded="false" aria-controls="la-filtros">${luc("list-filter", 16)}Filtros<span class="la-cont" hidden></span></button>
+        <button type="button" class="pill" data-la="csv" title="Baixar a lista com os filtros atuais">${luc("download", 16)}Exportar CSV</button>
+      </div>
+      <div class="la-chips" aria-label="Filtros ativos"></div>
+      <div class="la-filtros" id="la-filtros" hidden>
+        <label>Pessoa<select data-f="usuario"><option value="">Todas</option></select></label>
+        <label>Área<select data-f="area"><option value="">Todas</option></select></label>
+        <label>Período<select data-f="periodo"><option value="">Todo o histórico</option>${Object.entries(PERIODOS).map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select></label>
+        <span class="la-datas" hidden><label>De<input type="date" data-f="de"></label><label>Até<input type="date" data-f="ate"></label></span>
+        <label class="la-check"><input type="checkbox" data-f="erros">Só erros</label>
+        <button type="button" class="pill" data-la="limpar">Limpar filtros</button>
+      </div>
+      <p class="la-status" role="status" aria-live="polite"></p>
+      <div class="la-cab" aria-hidden="true"><span>Quando</span><span>Quem</span><span>O que</span><span>Onde</span><span>Alvo</span><span></span></div>
+      <div class="la-lista" role="list" aria-label="Atividades"></div>
+      <div class="la-mais"></div></div>`; }
+
+  const sec = () => document.querySelector("#dlg2-corpo .log-cfg");
+
+  function pintarFiltros(){
+    const s = sec(); if(!s) return; const f = L.f;
+    const opc = (sel, lista, val) => { const atual = [...lista]; if(val && !atual.some(x => x[0] === val)) atual.unshift([val, val]);
+      sel.innerHTML = `<option value="">Todas</option>` + atual.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join(""); sel.value = val || ""; };
+    opc(s.querySelector('[data-f="usuario"]'), L.usuarios.map(u => [u, u]), f.usuario);
+    opc(s.querySelector('[data-f="area"]'), L.areas.map(a => [a.id, a.nome]), f.area);
+    s.querySelector('[data-f="periodo"]').value = f.periodo || "";
+    s.querySelector(".la-datas").hidden = f.periodo !== "custom";
+    s.querySelector('[data-f="de"]').value = f.de || ""; s.querySelector('[data-f="ate"]').value = f.ate || "";
+    s.querySelector('[data-f="erros"]').checked = !!f.erros;
+    const n = ativos(), cont = s.querySelector(".la-cont"); cont.hidden = !n; cont.textContent = n;
+    s.querySelector('[data-la="filtros"]').setAttribute("aria-label", n ? `Filtros (${n} ativo${n > 1 ? "s" : ""})` : "Filtros");
+    const nomeArea = id => (L.areas.find(a => a.id === id) || {}).nome || id;
+    const per = f.periodo === "custom" ? [f.de && "de " + f.de.split("-").reverse().join("/"), f.ate && "até " + f.ate.split("-").reverse().join("/")].filter(Boolean).join(" ") || "Personalizado" : PERIODOS[f.periodo];
+    const chips = [["usuario", "Pessoa: " + f.usuario], ["area", "Área: " + nomeArea(f.area)], ["periodo", per], ["erros", "Só erros"]].filter(([k]) => f[k]);
+    s.querySelector(".la-chips").innerHTML = chips.map(([k, t]) => `<button type="button" class="la-chip" data-tira="${k}" aria-label="Tirar filtro ${esc(t)}">${esc(t)}${luc("x", 14)}</button>`).join(""); }
+
+  function linha(it){
+    const err = it.resultado === "erro";
+    const det = it.detalhe && typeof it.detalhe === "object" ? it.detalhe : {};
+    const rot = {_erro: "Motivo do erro", _url: "Parâmetros", _arquivo: "Arquivo", _lista: "Lista"};
+    const val = v => typeof v === "object" && v !== null ? JSON.stringify(v).slice(0, 300) : String(v);
+    const linhas = [["Quando", esc(exato(it.ts))], ["Resultado", esc((err ? "Erro" : "Concluído") + (it.status ? ` (código ${it.status})` : ""))],
+      ...(Object.keys(L.contas).length > 1 && it.conta ? [["Número", esc(L.contas[it.conta] || it.conta)]] : []),
+      ["Rota", `<code>${esc(it.metodo)} ${esc(it.rota)}</code>`], ...(it.ip ? [["IP", esc(it.ip)]] : []),
+      ...Object.entries(det).map(([k, v]) => [rot[k] || k, esc(val(v))])];
+    return `<div class="la-item" role="listitem"><button type="button" class="la-lin" aria-expanded="false" data-la-id="${it.id}">
+        <span class="la-quando" title="${esc(exato(it.ts))}">${esc(quando(it.ts))}</span>
+        <span class="la-quem" title="${esc(it.usuario)}">${esc(it.usuario)}</span>
+        <span class="la-oque" title="${esc(it.acao)}">${err ? `<span class="la-erro">${luc("triangle-alert", 14)}Erro</span>` : ""}${esc(it.acao)}</span>
+        <span class="la-area">${esc(it.area_nome || it.area)}</span>
+        <span class="la-alvo" title="${esc(it.alvo)}">${esc(it.alvo || "—")}</span>
+        <span class="la-seta">${luc("chevron-down", 16)}</span></button>
+      <dl class="la-det" hidden>${linhas.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("")}</dl></div>`; }
+
+  function pintarLista(){
+    const s = sec(); if(!s) return;
+    const lista = s.querySelector(".la-lista"), mais = s.querySelector(".la-mais"), st = s.querySelector(".la-status"), cab = s.querySelector(".la-cab");
+    cab.hidden = !L.itens.length;
+    if(!L.itens.length){
+      const filtrando = ativos() || L.q;
+      lista.innerHTML = filtrando
+        ? `<div class="la-vazio">${luc("search", 32)}<b>Nada encontrado com esses filtros</b><span>Tente outra busca ou outro período.</span><button type="button" class="pill" data-la="limpar">Limpar filtros</button></div>`
+        : `<div class="la-vazio">${luc("scroll-text", 32)}<b>Nenhuma atividade ainda</b><span>As ações feitas no painel aparecem aqui, com quem fez e quando.</span></div>`;
+      st.textContent = ""; mais.innerHTML = ""; return; }
+    lista.innerHTML = L.itens.map(linha).join("");
+    st.textContent = `${L.total.toLocaleString("pt-BR")} atividade${L.total === 1 ? "" : "s"}` + (L.itens.length < L.total ? ` · mostrando ${L.itens.length.toLocaleString("pt-BR")}` : "");
+    mais.innerHTML = L.itens.length < L.total ? `<button type="button" class="pill" data-la="mais">Carregar mais</button>` : ""; }
+
+  async function carregar(maisUm){
+    const s = sec(); if(!s) return; const seq = ++L.seq;
+    const lista = s.querySelector(".la-lista"), st = s.querySelector(".la-status");
+    if(!maisUm){ L.pag = 1; lista.innerHTML = Array.from({length: 6}, () => `<div class="la-skel" aria-hidden="true"></div>`).join(""); st.textContent = "Carregando…"; s.querySelector(".la-mais").innerHTML = ""; }
+    else { const b = s.querySelector('[data-la="mais"]'); if(b){ b.disabled = true; b.textContent = "Carregando…"; } }
+    const p = params(); p.set("pagina", maisUm ? L.pag + 1 : 1);
+    try {
+      const r = await get(API + "?" + p.toString()); if(seq !== L.seq) return;
+      if(!r.success) throw new Error(r.erro || "falhou");
+      L.pag = r.pagina; L.total = r.total; L.itens = maisUm ? L.itens.concat(r.itens) : r.itens;
+      L.usuarios = r.usuarios || []; L.areas = r.areas || []; L.contas = r.contas || {}; L.carregado = true;
+      pintarFiltros(); pintarLista();
+    } catch(e){ if(seq !== L.seq) return;
+      const msg = String(e && e.message || e);
+      s.querySelector(".la-cab").hidden = true; st.textContent = ""; s.querySelector(".la-mais").innerHTML = "";
+      if(msg === "login") return;
+      if(msg === "403"){
+        s.querySelector(".la-barra").hidden = true; s.querySelector(".la-chips").innerHTML = ""; s.querySelector(".la-filtros").hidden = true;
+        lista.innerHTML = `<div class="la-vazio">${luc("lock", 32)}<b>Sem permissão</b><span>Só o gestor do painel pode ver o log de atividades.</span></div>`; return; }
+      lista.innerHTML = `<div class="la-vazio" role="alert">${luc("triangle-alert", 32)}<b>Não foi possível carregar o log</b><span>Verifique a conexão e tente de novo.</span><button type="button" class="pill" data-la="tentar">${luc("refresh-cw", 15)}Tentar de novo</button></div>`; } }
+
+  let espera = null;
+  function ligar(s){
+    const q = s.querySelector('[data-la="q"]'); q.value = L.q;
+    q.addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(() => { L.q = q.value.trim(); carregar(); }, 350); });
+    q.addEventListener("keydown", e => { if(e.key === "Enter"){ clearTimeout(espera); L.q = q.value.trim(); carregar(); } });
+    s.addEventListener("change", e => { const k = e.target.dataset.f; if(!k) return;
+      L.f[k] = e.target.type === "checkbox" ? e.target.checked : e.target.value;
+      if(k === "periodo" && L.f.periodo !== "custom"){ L.f.de = ""; L.f.ate = ""; }
+      guardar(); pintarFiltros(); if(k === "periodo" && L.f.periodo === "custom" && !L.f.de && !L.f.ate) return; carregar(); });
+    s.addEventListener("click", e => {
+      const tira = e.target.closest("[data-tira]");
+      if(tira){ const k = tira.dataset.tira; L.f[k] = k === "erros" ? false : ""; if(k === "periodo"){ L.f.de = ""; L.f.ate = ""; } guardar(); pintarFiltros(); carregar(); return; }
+      const lin = e.target.closest(".la-lin");
+      if(lin){ const ab = lin.getAttribute("aria-expanded") !== "true"; lin.setAttribute("aria-expanded", ab); lin.nextElementSibling.hidden = !ab; return; }
+      const b = e.target.closest("[data-la]"); if(!b) return; const a = b.dataset.la;
+      if(a === "filtros"){ const box = s.querySelector(".la-filtros"), ab = box.hidden; box.hidden = !ab; b.setAttribute("aria-expanded", ab); if(ab) box.querySelector("select").focus(); }
+      else if(a === "limpar"){ L.f = {usuario: "", area: "", periodo: "", de: "", ate: "", erros: false}; L.q = ""; q.value = ""; guardar(); pintarFiltros(); carregar(); }
+      else if(a === "mais") carregar(true);
+      else if(a === "tentar") carregar();
+      else if(a === "csv"){ const x = document.createElement("a"); x.href = API + "/exportar.csv?" + params().toString(); x.download = ""; document.body.appendChild(x); x.click(); x.remove(); } }); }
+
+  const antes = document.getElementById("bt-cfg").onclick;
+  document.getElementById("bt-cfg").onclick = async function(){
+    await antes.apply(this, arguments);
+    const corpo = document.getElementById("dlg2-corpo"); if(!corpo || document.getElementById("dlg2-tit").textContent !== "Configurações") return;
+    const eu = window.__acc; if(eu && eu.success && !eu.gestor) return;   // quem não é gestor nem vê o item (o servidor também bloqueia)
+    if(sec()){ carregar(); return; }
+    corpo.insertAdjacentHTML("beforeend", htmlSec());
+    const s = sec(); ligar(s); pintarFiltros(); carregar(); };
 })();
 </script>
 

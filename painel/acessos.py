@@ -132,6 +132,7 @@ _r("/api/backup", "sistema", 1, 3)
 _r("/api/perfil", "perfil", 1, 2)
 _r("/api/novidades", LIVRE, 0, 0)   # notas de atualização: todo mundo logado vê
 _r("/api/acesso /api/nova-senha /api/sair-todos /api/acessos", GESTOR, 0, 0)
+_r("/api/log-atividades", GESTOR, 0, 0)   # [log-atividades 10/12] Configurações > Log de atividades: só gestor
 _R.sort(key=lambda x: -len(x[0]))
 
 
