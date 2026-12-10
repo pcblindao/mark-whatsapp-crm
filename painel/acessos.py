@@ -129,7 +129,6 @@ _r("/api/saude /api/saude-sistema", "sistema", 1, 3)
 _r("/api/backup", "sistema", 1, 3)
 _r("/api/perfil", "perfil", 1, 2)
 _r("/api/novidades", LIVRE, 0, 0)   # notas de atualização: todo mundo logado vê
-_r("/api/usuarios-mark", GESTOR, 0, 0)   # lista de instalações do Mark: só gestor
 _r("/api/acesso /api/nova-senha /api/sair-todos /api/acessos", GESTOR, 0, 0)
 _R.sort(key=lambda x: -len(x[0]))
 

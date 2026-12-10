@@ -1,4 +1,7 @@
 [
+  {"id": "2026-12-10-h", "data": "2026-12-10", "titulo": "Bloco Usuários do Mark removido",
+   "itens": ["O botão Usuários do Mark saiu do menu lateral.",
+             "O painel não envia mais a contagem diária de pessoas e números."]},
   {"id": "2026-12-10-g", "data": "2026-12-10", "titulo": "Ajustes no Número 2 e nas Configurações",
    "itens": ["No Número 2, o seu nome e foto voltam a aparecer no canto da tela.",
              "As Configurações não travam mais quando a última área aberta fica guardada de um jeito estranho: a área Canais volta a aparecer."]},

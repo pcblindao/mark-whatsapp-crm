@@ -91,7 +91,7 @@ def install(handler_class, context):
     def dispatch(self, method):
         path = urlsplit(self.path).path
         # Company management data belongs to the central panel, never to a WhatsApp worker.
-        if path.startswith(("/api/gestao/", "/api/social/")) or path in ("/api/mapas-mentais", "/api/social", "/api/marketing/conteudo", "/api/crm/arquivos", "/api/novidades", "/api/usuarios-mark", "/api/perfil", "/api/perfil/foto"):
+        if path.startswith(("/api/gestao/", "/api/social/")) or path in ("/api/mapas-mentais", "/api/social", "/api/marketing/conteudo", "/api/crm/arquivos", "/api/novidades", "/api/perfil", "/api/perfil/foto"):
             return original[method](self)
         # The central panel owns login, the account list and the static SPA/CRM page.
         # [canais 03/12] A tela Canais fala com todos os números: é do painel central, nunca de um worker.
