@@ -1,4 +1,8 @@
 [
+  {"id": "2026-12-10-s", "data": "2026-12-10", "titulo": "Início organizado: você escolhe o que acompanhar",
+   "itens": ["O Início agora começa vazio: escolha o que quer acompanhar numa galeria separada por tema (Atendimento, Tarefas do dia, Vendas, Financeiro e Automações) ou use a sugestão padrão com 1 clique.",
+             "O botão Adicionar ao Início abre a galeria e a criação de métrica personalizada, que agora explica cada passo com exemplos e mostra em frases simples o que o card vai medir.",
+             "Cada bloco tem um ? com a explicação e um menu para editar, ocultar ou mover; o botão Organizar muda a ordem de tudo. Quem já tinha personalizado o Início mantém o que escolheu."]},
   {"id": "2026-12-10-u", "data": "2026-12-10", "titulo": "Novo nome: Mark CRM",
    "itens": ["O painel agora se chama Mark CRM: aba do navegador, tela de entrada, e-mails e páginas internas.",
              "Em Configurações > Integrações, a janela de Conectar abre inteira e no alto da tela, sem ficar cortada.",

@@ -1,6 +1,6 @@
 # Métricas do Início
 
-A tela **Início** mostra cards de métricas. Cada pessoa pode reordenar, esconder e criar cards próprios em **Personalizar** e **+ Nova métrica**.
+A tela **Início** começa vazia. Cada pessoa escolhe o que quer acompanhar numa galeria separada por tema (Atendimento, Tarefas do dia, Vendas/CRM, Financeiro, Automações/Cadências) ou usa **Usar sugestão padrão**. Depois, **+ Adicionar ao Início** abre a mesma galeria (com modelos prontos e **Criar métrica personalizada**) e **Organizar** muda a ordem e esconde itens. Cada bloco tem um **?** com a explicação e um menu **⋯** (Editar, Ocultar, Mover).
 
 O navegador nunca manda SQL. Ele escolhe nomes de um catálogo fechado: fonte, medida, campo, filtros, período, agrupamento e visual. O servidor (`painel/metricas.py`) confere cada nome, lê os dados só para leitura e faz a conta em Python.
 
@@ -87,6 +87,10 @@ Primeiro passo de **+ Nova métrica**. O Início testa cada modelo antes e escon
 O painel só usa GET e POST. Por isso, o "PUT" da arrumação é o `POST` com `acao`.
 
 Cada card salvo tem `id`, `tipo` (`padrao` ou `metrica`), `titulo`, `oculto` e a posição na lista. Os cards do tipo `metrica` também têm `config`, `visual` (`numero`, `linha`, `barras`, `pizza`, `lista`) e `tamanho` (`p`, `m`, `g`). Os cards `padrao` são os que o Início já mostrava (esperando, não lidas, recebidas, enviadas, lembretes, Pago?, cadências). Eles continuam sendo calculados pelo próprio Início, e a arrumação só muda a ordem e a visibilidade deles. Limite: 40 cards.
+
+Itens `padrao` têm `forma` `card` (número no topo) ou `bloco` (seção inteira: fila, tempos, ranking, relatório, rascunhos, comprovantes, sem resposta, agendadas, campanhas, avisos de cadências, atalhos). Cards ficam numa faixa no topo; blocos ficam numa grade de 2 colunas (1 coluna em tela estreita). O catálogo traz `padrao` com `chave`, `titulo`, `tema`, `forma` e `descricao`, e a lista `temas`.
+
+O `GET /api/metricas/painel` devolve `cards`, `configurado`, `padrao`, `sugestao` e `atualizado`. Quem nunca salvou recebe `configurado: false` e `cards: []`, e o Início mostra a galeria de boas-vindas. `sugestao` é a arrumação recomendada para a função da pessoa. Cada arrumação salva guarda `versao`; arrumações antigas (sem versão 2) ganham os blocos novos no fim, visíveis, para nada sumir. `restaurar` apaga a arrumação e volta ao começo vazio.
 
 Exemplo de cálculo:
 

@@ -6,7 +6,7 @@ Nenhum SQL vem de fora: cada fonte tem um carregador próprio, só de leitura, e
 Rotas:
 - GET  /api/metricas/catalogo            fontes que a pessoa pode usar (painel central)
 - POST /api/metricas/calcular/<fonte>    calcula uma métrica (a portaria confere a área da fonte)
-- GET  /api/metricas/painel              arrumação do Início desta pessoa (ou a padrão)
+- GET  /api/metricas/painel              arrumação do Início desta pessoa (configurado=False: ainda não escolheu)
 - POST /api/metricas/painel              {"acao": "salvar", "cards": [...]} ou {"acao": "restaurar"}
 
 Fontes de conta (mensagens, CRM...) rodam no processo do número pedido (multiconta encaminha);
@@ -53,18 +53,55 @@ DIAS_SEMANA = ('Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Dom
 MESES = ('jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez')
 SIM, NAO = 'Sim', 'Não'
 
-# Cards que já existem no Início (calculados pelo próprio Início). A arrumação só muda ordem e visibilidade.
+# Itens que já existem no Início (calculados pelo próprio Início). A arrumação só escolhe quais aparecem e a ordem.
+# chave, título, área de acesso, tema da galeria, forma ('card' = número no topo, 'bloco' = lista ou painel), descrição
+TEMAS = ('Atendimento', 'Tarefas do dia', 'Vendas e CRM', 'Financeiro', 'Automações e campanhas', 'Outros')
 PADRAO = (
-    ('esperando', 'Esperando resposta', 'conversas'),
-    ('naolidas', 'Conversas não lidas', 'conversas'),
-    ('recebidas', 'Mensagens recebidas hoje', 'conversas'),
-    ('enviadas', 'Mensagens enviadas hoje', 'conversas'),
-    ('lembretes', 'Sem resposta (lembretes)', 'conversas'),
-    ('pagos', 'Comprovantes (Pago?)', 'conversas'),
-    ('cadencias', 'Cadências ativas', 'automacoes'),
-    ('paradas', 'Cadências paradas por resposta', 'automacoes'),
+    ('esperando', 'Esperando resposta', 'conversas', 'Atendimento', 'card',
+     'Quantos clientes esperam a sua resposta há mais de 1 hora.'),
+    ('naolidas', 'Conversas não lidas', 'conversas', 'Atendimento', 'card',
+     'Conversas com mensagens que ninguém abriu ainda.'),
+    ('recebidas', 'Mensagens recebidas hoje', 'conversas', 'Atendimento', 'card',
+     'Mensagens que chegaram hoje e em quantas conversas.'),
+    ('enviadas', 'Mensagens enviadas hoje', 'conversas', 'Atendimento', 'card',
+     'Mensagens que você mandou hoje.'),
+    ('fila', 'Lista de quem espera resposta', 'conversas', 'Atendimento', 'bloco',
+     'Quem está esperando, na ordem de atendimento, com o botão "Atender em ordem".'),
+    ('tempos', 'Tempo de resposta', 'conversas', 'Atendimento', 'bloco',
+     'Quanto tempo você leva para responder, em gráfico de 7, 15 ou 30 dias.'),
+    ('ranking', 'Quem mais esperou', 'conversas', 'Atendimento', 'bloco',
+     'Os contatos que mais esperaram pela sua resposta no período escolhido.'),
+    ('relatorio', 'Relatório do dia', 'conversas', 'Atendimento', 'bloco',
+     'Resumo do dia (respondidas, contatos novos, maior espera). Fica pronto às 18h e pode ser copiado.'),
+    ('rascunhos', 'Rascunhos para aprovar', 'conversas', 'Tarefas do dia', 'bloco',
+     'Respostas que a IA deixou prontas esperando você aprovar, editar ou descartar.'),
+    ('comprovantes', 'Possíveis comprovantes (Pago?)', 'conversas', 'Tarefas do dia', 'bloco',
+     'Imagens e PDFs que parecem comprovante de pagamento, para você conferir.'),
+    ('pagos', 'Comprovantes (Pago?)', 'conversas', 'Tarefas do dia', 'card',
+     'Quantos possíveis comprovantes estão esperando conferência.'),
+    ('semresposta', 'Sem resposta (lembretes)', 'conversas', 'Tarefas do dia', 'bloco',
+     'Mensagens suas que passaram do prazo do lembrete sem resposta do cliente.'),
+    ('lembretes', 'Sem resposta (número)', 'conversas', 'Tarefas do dia', 'card',
+     'Quantas mensagens suas passaram do prazo do lembrete sem resposta.'),
+    ('agendadas', 'Agendadas para hoje', 'conversas', 'Tarefas do dia', 'bloco',
+     'Mensagens programadas para sair hoje.'),
+    ('campanhas', 'Próximos envios programados', 'campanhas', 'Automações e campanhas', 'bloco',
+     'Os próximos anúncios programados para sair nos grupos hoje.'),
+    ('cadencias', 'Cadências ativas', 'automacoes', 'Automações e campanhas', 'card',
+     'Quantas cadências de mensagens estão em andamento.'),
+    ('paradas', 'Cadências paradas por resposta', 'automacoes', 'Automações e campanhas', 'card',
+     'Cadências que pararam sozinhas porque a pessoa respondeu.'),
+    ('cadencias_avisos', 'Avisos das cadências', 'automacoes', 'Automações e campanhas', 'bloco',
+     'Avisos das cadências (por exemplo, quem respondeu e parou a sequência).'),
+    ('atalhos', 'Atalhos de teclado', 'conversas', 'Outros', 'bloco',
+     'Lista das teclas que agilizam o atendimento.'),
 )
-_PADRAO = {k: (t, a) for k, t, a in PADRAO}
+_PADRAO = {k: (t, a) for k, t, a, _, _, _ in PADRAO}
+_BLOCOS = tuple(k for k, _, _, _, forma, _ in PADRAO if forma == 'bloco')
+# "Usar sugestão padrão": um Início enxuto para o dia a dia do atendimento
+SUGESTAO = ('esperando', 'naolidas', 'recebidas', 'enviadas', 'fila', 'rascunhos', 'comprovantes', 'semresposta',
+            'agendadas', 'tempos')
+VERSAO_LAYOUT = 2              # 2 = o Início começa vazio e cada pessoa escolhe os blocos
 
 
 class ErroMetrica(ValueError):
@@ -1209,7 +1246,14 @@ def calcular(fonte_id, cfg, ctx, agora=None):
 
 # ---------------------------------------------------------------- arrumação (layout) do Início
 def layout_padrao():
-    return [{'id': k, 'tipo': 'padrao', 'chave': k, 'titulo': t, 'oculto': False} for k, t, _ in PADRAO]
+    """Todos os itens do Início, na ordem de sempre (era o que aparecia antes de cada um escolher)."""
+    return [{'id': k, 'tipo': 'padrao', 'chave': k, 'titulo': t, 'oculto': False} for k, t, *_ in PADRAO]
+
+
+def layout_sugerido(quem=None, ctx=None):
+    """Sugestão de 1 clique: só os itens que a pessoa pode ver."""
+    return [{'id': k, 'tipo': 'padrao', 'chave': k, 'titulo': _PADRAO[k][0], 'oculto': False} for k in SUGESTAO
+            if quem is None or nivel(quem, _PADRAO[k][1], ctx) >= 1]
 
 
 def _card_ok(card, quem, ctx):
@@ -1279,11 +1323,17 @@ class Arrumacao:
         os.replace(tmp, self.arquivo)
 
     def obter(self, quem, ctx=None):
+        """Quem nunca montou o Início recebe configurado=False e nenhum card (a tela mostra a galeria para escolher).
+        Arrumações salvas antes dos blocos (versão 1) continuam iguais: os blocos que a pessoa já via entram no fim."""
         chave = _quem_chave(quem)
         with self._lock:
             salvo = (self._ler().get('paineis') or {}).get(chave) if chave else None
-        padrao = not (isinstance(salvo, dict) and isinstance(salvo.get('cards'), list))
-        cards = layout_padrao() if padrao else salvo['cards']
+        configurado = isinstance(salvo, dict) and isinstance(salvo.get('cards'), list)
+        cards = [dict(c) for c in salvo['cards'] if isinstance(c, dict)] if configurado else []
+        if configurado and salvo.get('versao', 1) < VERSAO_LAYOUT:
+            tem = {c.get('chave') for c in cards if c.get('tipo') == 'padrao'} | {c.get('id') for c in cards}
+            cards += [{'id': k, 'tipo': 'padrao', 'chave': k, 'titulo': _PADRAO[k][0], 'oculto': False}
+                      for k in _BLOCOS if k not in tem]
         visiveis = []
         for card in cards:
             try:
@@ -1293,7 +1343,8 @@ class Arrumacao:
                 continue
         for i, card in enumerate(visiveis):
             card['ordem'] = i
-        return {'cards': visiveis, 'padrao': padrao, 'atualizado': None if padrao else salvo.get('atualizado')}
+        return {'cards': visiveis, 'configurado': configurado, 'padrao': not configurado,
+                'sugestao': layout_sugerido(quem, ctx), 'atualizado': salvo.get('atualizado') if configurado else None}
 
     def salvar(self, quem, cards, ctx=None):
         chave = _quem_chave(quem)
@@ -1312,7 +1363,8 @@ class Arrumacao:
             todos = (novos + guardados)[:MAX_CARDS + 10]
             if len(d['paineis']) >= 500 and chave not in d['paineis']:
                 raise ErroMetrica('Limite de painéis salvos atingido.')
-            d['paineis'][chave] = {'cards': todos, 'atualizado': time.strftime('%Y-%m-%dT%H:%M:%S')}
+            d['paineis'][chave] = {'cards': todos, 'versao': VERSAO_LAYOUT,
+                                   'atualizado': time.strftime('%Y-%m-%dT%H:%M:%S')}
             self._gravar(d)
         return self.obter(quem, ctx)
 
@@ -1339,30 +1391,30 @@ def _m(titulo, visual, tamanho, **config):
 
 # Modelos prontos ("+ Nova métrica" > Modelos prontos). O Início esconde o modelo quando a fonte não tem dados.
 MODELOS = (
-    {'id': 'conversas_dia', 'titulo': 'Conversas por dia',
+    {'id': 'conversas_dia', 'tema': 'Atendimento', 'titulo': 'Conversas por dia',
      'descricao': 'Quantas conversas diferentes mandaram mensagem em cada dia, comparando com os 30 dias anteriores.',
      'cards': [_m('Conversas por dia', 'linha', 'm', fonte='mensagens', medida='distintos', campo='conversa',
                   filtros=[{'campo': 'direcao', 'op': 'igual', 'valor': 'Recebida'}], periodo='30d',
                   agrupar_por='dia', comparar=True)]},
-    {'id': 'tempo_resposta', 'titulo': 'Tempo de primeira resposta',
+    {'id': 'tempo_resposta', 'tema': 'Atendimento', 'titulo': 'Tempo de primeira resposta',
      'descricao': 'Mediana do tempo até a 1ª resposta (das 8h às 20h). A mediana não deixa poucos casos extremos distorcerem.',
      'cards': [_m('Tempo de 1ª resposta (mediana)', 'linha', 'm', fonte='respostas', medida='mediana', campo='tempo',
                   periodo='30d', agrupar_por='dia', comparar=True)]},
-    {'id': 'atendimento_resolvido', 'titulo': 'Atendimento resolvido',
+    {'id': 'atendimento_resolvido', 'tema': 'Atendimento', 'titulo': 'Atendimento resolvido',
      'descricao': 'Das conversas que receberam mensagem, quantas % já foram respondidas ou marcadas como resolvidas.',
      'cards': [_m('Atendimento resolvido', 'linha', 'm', fonte='atendimentos', medida='percentual',
                   parte=[{'campo': 'resolvida', 'op': 'igual', 'valor': SIM}], periodo='30d', agrupar_por='dia')]},
-    {'id': 'funil_vendas', 'titulo': 'Funil de vendas',
+    {'id': 'funil_vendas', 'tema': 'Vendas e CRM', 'titulo': 'Funil de vendas',
      'descricao': 'Negócios abertos do CRM por etapa: quantidade e valor somado (dois cards).',
      'cards': [_m('Negócios abertos por etapa', 'barras', 'm', fonte='crm_oportunidades', medida='contagem',
                   filtros=[{'campo': 'situacao', 'op': 'igual', 'valor': 'Aberta'}], periodo='tudo', agrupar_por='etapa'),
                _m('Valor em aberto por etapa', 'barras', 'm', fonte='crm_oportunidades', medida='soma', campo='valor',
                   filtros=[{'campo': 'situacao', 'op': 'igual', 'valor': 'Aberta'}], periodo='tudo', agrupar_por='etapa')]},
-    {'id': 'conversao_funil', 'titulo': 'Conversão do funil',
+    {'id': 'conversao_funil', 'tema': 'Vendas e CRM', 'titulo': 'Conversão do funil',
      'descricao': 'Negócios ganhos ÷ negócios criados nos últimos 90 dias, com a quantidade-base.',
      'cards': [_m('Conversão do funil (90 dias)', 'numero', 'p', fonte='crm_oportunidades', medida='percentual',
                   parte=[{'campo': 'situacao', 'op': 'igual', 'valor': 'Ganha'}], periodo='90d')]},
-    {'id': 'receita_mes', 'titulo': 'Receita recebida no mês',
+    {'id': 'receita_mes', 'tema': 'Financeiro', 'titulo': 'Receita recebida no mês',
      'descricao': 'Só o que foi pago de verdade (baixas de contas a receber), acumulado no mês. Nunca usa o valor do funil.',
      'cards': [_m('Receita recebida no mês', 'linha', 'm', fonte='financeiro_baixas', medida='soma', campo='valor',
                   filtros=[{'campo': 'tipo', 'op': 'igual', 'valor': 'Recebimento'}], periodo='mes',
@@ -1382,7 +1434,9 @@ def catalogo(quem, ctx=None):
     fontes = [f.publica() for f in FONTES.values() if pode(quem, f, ctx)]
     return {'success': True, 'fontes': fontes, 'medidas': MEDIDAS, 'periodos': PERIODOS, 'agrupar_tempo': AGRUP_TEMPO,
             'operadores': OPERADORES, 'visuais': VISUAIS, 'tamanhos': TAMANHOS,
-            'padrao': [{'chave': k, 'titulo': t} for k, t, a in PADRAO if nivel(quem, a, ctx) >= 1],
+            'padrao': [{'chave': k, 'titulo': t, 'tema': tema, 'forma': forma, 'descricao': desc}
+                       for k, t, a, tema, forma, desc in PADRAO if nivel(quem, a, ctx) >= 1],
+            'temas': TEMAS,
             'modelos': modelos(quem, ctx),
             'limites': {'filtros': MAX_FILTROS, 'cards': MAX_CARDS, 'dias': MAX_DIAS_PERSONALIZADO}}
 
