@@ -125,6 +125,7 @@ _r("/api/canais", "configuracoes", 3, 3)   # [canais 03/12] Configurações > Ca
 _r("/api/saude /api/saude-sistema", "sistema", 1, 3)
 _r("/api/backup", "sistema", 1, 3)
 _r("/api/perfil", "perfil", 1, 2)
+_r("/api/novidades", LIVRE, 0, 0)   # notas de atualização: todo mundo logado vê
 _r("/api/acesso /api/nova-senha /api/sair-todos /api/acessos", GESTOR, 0, 0)
 _R.sort(key=lambda x: -len(x[0]))
 

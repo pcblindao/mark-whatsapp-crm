@@ -12502,6 +12502,36 @@ Handler.do_GET = _perfil_do_GET
 Handler.do_POST = _perfil_do_POST
 
 
+# ---------- [novidades 10/12] Notas de atualização do painel (card "Atualização" no topo) ----------
+NOVIDADES = os.path.join(AQUI, "novidades.json")
+_novidades_get0 = Handler.do_GET
+
+
+def _novidades_ler():
+    try:
+        with open(NOVIDADES, encoding="utf-8") as f:
+            lista = json.load(f)
+    except (OSError, ValueError):
+        return []
+    saida = []
+    for n in lista if isinstance(lista, list) else []:
+        if isinstance(n, dict) and n.get("id") and n.get("titulo"):
+            saida.append({"id": str(n["id"])[:40], "data": str(n.get("data") or "")[:10], "titulo": str(n["titulo"])[:140],
+                          "itens": [str(x)[:400] for x in (n.get("itens") or []) if isinstance(x, str)][:12]})
+    return saida[:60]
+
+
+def _novidades_do_GET(self):
+    if urlparse(self.path).path != "/api/novidades":
+        return _novidades_get0(self)
+    if not self.portaria(post=False):
+        return
+    return self.json({"success": True, "novidades": _novidades_ler()})
+
+
+Handler.do_GET = _novidades_do_GET
+
+
 # ---------- [automacoes 03/12] Construtor de automações: GATILHO -> CONDIÇÕES -> AÇÕES (no estilo do n8n, leve) ----------
 # Fluxos em automacoes.json; cursores, repetidos, envios e avisos em automacoes_estado.json; últimas execuções em
 # automacoes_historico.json. Um laço só (a cada 15 s; tarefas por horário a cada minuto), sem IA e sem fila pesada.

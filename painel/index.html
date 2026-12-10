@@ -11285,6 +11285,29 @@ function avisarCRM(conta){
 .perfil-cfg .cfg-lin .pill{display:inline-flex;align-items:center;gap:5px}
 @media(max-width:1100px){#pf-chip .pf-nome{display:none}#pf-chip{padding:3px}}
 @media(max-width:700px){#pf-chip{display:none}}
+/* [novidades 10/12] card "Atualização" no topo, à esquerda do perfil */
+#nv-card{display:inline-flex;align-items:center;gap:10px;margin-left:6px;padding:4px 12px 4px 6px;min-height:40px;border:1px solid var(--borda);border-radius:10px;background:var(--painel);color:var(--texto);font:inherit;text-align:left;cursor:pointer;max-width:300px;min-width:0;flex:0 1 auto}
+#nv-card:hover{background:var(--sel)}
+#nv-card:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+#nv-card .nv-ic{position:relative;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--sel);color:var(--verde);flex:none}
+#nv-card .nv-ponto{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--verde);border:2px solid var(--painel)}
+#nv-card .nv-txt{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+#nv-card small{color:var(--sub);font-size:12px}
+#nv-card b{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nv-painel{position:fixed;z-index:30;width:min(420px,calc(100vw - 16px));max-height:min(70vh,640px);display:flex;flex-direction:column;background:var(--painel);color:var(--texto);border-radius:12px;box-shadow:var(--menu-sombra);animation:menu .14s ease-out}
+#nv-painel .nv-cab{display:flex;align-items:center;gap:8px;padding:12px 10px 10px 16px;border-bottom:1px solid var(--borda)}
+#nv-painel .nv-cab h3{flex:1;margin:0;font-size:15px;font-weight:600}
+#nv-painel .nv-lista{overflow:auto;padding:4px 16px 12px}
+#nv-painel article{padding:12px 0;border-bottom:1px solid var(--borda)}
+#nv-painel article:last-child{border-bottom:0}
+#nv-painel article small{color:var(--sub);font-size:12px}
+#nv-painel article h4{margin:2px 0 6px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+#nv-painel .nv-nova{font-size:11px;font-weight:600;color:#fff;background:var(--verde);border-radius:999px;padding:1px 8px}
+#nv-painel ul{margin:0;padding-left:18px;color:var(--texto);font-size:13.5px;line-height:1.45}
+#nv-painel li+li{margin-top:3px}
+#nv-painel .nv-vazio{color:var(--sub);padding:18px 0;font-size:13.5px}
+@media(max-width:1100px){#nv-card{max-width:200px}}
+@media(max-width:700px){#nv-card .nv-txt{display:none}#nv-card{padding:4px}}
 /* [cfg-modulos 03/12] Gestão e IA dentro das Configurações (sem trocar de tela) */
 #gestao-modal.embutido.on{position:static!important;display:block;inset:auto;left:auto!important;top:auto!important;background:none!important;border:0;z-index:auto;padding:0}
 #gestao-modal.embutido .caixa{width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;padding:0!important;background:none!important;overflow:visible}
@@ -11791,6 +11814,50 @@ function avisarCRM(conta){
       try { const d = await get("/api/crm"); CFG = d.config; oportunidades = d.oportunidades || []; CONT = {}; oportunidades.forEach(o => { const k = o.funil_id || CFG.funil_padrao; CONT[k] = (CONT[k] || 0) + 1; }); const ph = document.querySelector("#dlg2-corpo .crmc-carregando"); if(!ph) return;
         const tmp = document.createElement("div"); tmp.innerHTML = html(CFG); ph.replaceWith(...tmp.children); ligar(); }
       catch(err){ const ph = document.querySelector("#dlg2-corpo .crmc-carregando p"); if(ph) ph.textContent = "Não foi possível carregar o CRM agora (" + err.message + ")."; } };
+  })();
+
+  // [novidades 10/12] Card "Atualização" no topo (à esquerda do perfil) com as notas de cada mudança do painel.
+  (function(){
+    const ICONE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>';
+    let N = [];
+    const vistas = () => { try { return new Set(JSON.parse(lsGet("painel.novidadesVistas", "[]"))); } catch(e){ return new Set(); } };
+    const dataCurta = d => /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.slice(8, 10) + "/" + d.slice(5, 7) : "";
+    function card(){
+      const cab = document.querySelector("#conv > .cab"); if(!cab || !N.length) return;
+      let b = document.getElementById("nv-card");
+      if(!b){ b = document.createElement("button"); b.type = "button"; b.id = "nv-card"; b.setAttribute("aria-haspopup", "dialog");
+        b.addEventListener("click", e => { e.stopPropagation(); painel(); }); }
+      const chip = document.getElementById("pf-chip");
+      if(b.parentElement !== cab || (chip && b.nextElementSibling !== chip)) cab.insertBefore(b, chip && chip.parentElement === cab ? chip : null);
+      const v = vistas(), novas = N.filter(n => !v.has(n.id)).length, u = N[0];
+      b.title = "Atualização: " + u.titulo + (novas ? ` (${novas} nova${novas > 1 ? "s" : ""})` : "");
+      b.setAttribute("aria-label", "Notas de atualização do painel" + (novas ? `, ${novas} nova${novas > 1 ? "s" : ""}` : ""));
+      b.innerHTML = `<span class="nv-ic">${ICONE}${novas ? '<i class="nv-ponto"></i>' : ""}</span><span class="nv-txt"><small>Atualização${dataCurta(u.data) ? " · " + dataCurta(u.data) : ""}</small><b>${esc(u.titulo)}</b></span>`;
+    }
+    function fechar(){ const p = document.getElementById("nv-painel"); if(p){ p.remove(); document.getElementById("nv-card")?.focus(); } }
+    function painel(){
+      if(document.getElementById("nv-painel")){ fechar(); return; }
+      const v = vistas();
+      const p = document.createElement("div"); p.id = "nv-painel"; p.setAttribute("role", "dialog"); p.setAttribute("aria-labelledby", "nv-tit");
+      p.innerHTML = `<div class="nv-cab"><h3 id="nv-tit">Atualizações do painel</h3><button type="button" class="bt" data-nv="x" title="Fechar (Esc)" aria-label="Fechar">✕</button></div>
+        <div class="nv-lista">${N.length ? N.map(n => `<article><small>${esc(dataCurta(n.data) || n.data)}</small>
+          <h4>${esc(n.titulo)}${v.has(n.id) ? "" : '<span class="nv-nova">Nova</span>'}</h4>
+          ${n.itens.length ? `<ul>${n.itens.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}</article>`).join("") : '<p class="nv-vazio">Nenhuma atualização registrada ainda.</p>'}</div>`;
+      document.body.appendChild(p);
+      const r = document.getElementById("nv-card").getBoundingClientRect();
+      p.style.top = Math.round(r.bottom + 6) + "px";
+      p.style.left = Math.max(8, Math.min(Math.round(r.left), innerWidth - p.offsetWidth - 8)) + "px";
+      p.querySelector("[data-nv=x]").addEventListener("click", fechar);
+      lsSet("painel.novidadesVistas", JSON.stringify(N.map(n => n.id).slice(0, 200)));
+      card();
+      const fora = e => { if(!e.target.closest("#nv-painel, #nv-card")){ const q = document.getElementById("nv-painel"); if(q) q.remove(); document.removeEventListener("click", fora, true); } };
+      setTimeout(() => document.addEventListener("click", fora, true), 0);
+      p.querySelector("[data-nv=x]").focus();
+    }
+    document.addEventListener("keydown", e => { if(e.key === "Escape" && document.getElementById("nv-painel")){ e.stopPropagation(); fechar(); } }, true);
+    (async () => { try { N = (await get("/api/novidades")).novidades || []; } catch(e){ N = []; } card(); })();
+    new MutationObserver(() => { if(N.length && !document.getElementById("nv-card")?.isConnected) card(); })
+      .observe(document.querySelector("#conv > .cab") || document.body, {childList: true});
   })();
 
   // [perfil 03/12] Perfil de quem está logado: foto e nome no topo (com menu) e Configurações > Meu perfil.
