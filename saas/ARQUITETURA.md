@@ -57,7 +57,7 @@ snapshot do provedor. Teste a restauracao de vez em quando.
 /etc/markcloud/markcrm.conf       BASE_DOMAIN=crm.markcloud.com.br
 /srv/markcloud/
   edge/                           compose project "markcloud-edge", container "caddy", rede "edge"
-    compose.yaml  Caddyfile       (import sites/*/*.caddy)
+    compose.yaml  Caddyfile       (import produtos/*.caddy -> cada um importa sites/<produto>/*.caddy)
     errors/suspenso.html          pagina compartilhada de conta suspensa
     sites/<produto>/*.caddy       um subdiretorio por produto
   apps/                           montado no Caddy como /srv/apps (somente leitura)

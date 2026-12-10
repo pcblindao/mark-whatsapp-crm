@@ -51,7 +51,7 @@ systemctl enable --now docker
 docker compose version >/dev/null
 
 echo "==> Diretorios"
-mkdir -p "$EDGE"/{sites,errors} "$RAIZ/apps" /etc/markcloud
+mkdir -p "$EDGE"/{sites,produtos,errors} "$RAIZ/apps" /etc/markcloud
 chmod 755 /srv/markcloud "$EDGE" "$RAIZ/apps"
 
 echo "==> /etc/markcloud/edge.conf"

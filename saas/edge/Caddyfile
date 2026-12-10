@@ -2,7 +2,9 @@
 	email {$ACME_EMAIL}
 }
 
+# O Caddy so aceita um curinga por import: cada produto tem
+# produtos/<produto>.caddy, que importa sites/<produto>/*.caddy.
 # Um subdiretorio por produto: sites/<produto>/*.caddy
 # (ex.: sites/markcrm/_site.caddy e sites/markcrm/<cliente>.caddy).
 # Os arquivos estaticos dos produtos ficam em /srv/apps/<produto>/ (somente leitura).
-import sites/*/*.caddy
+import produtos/*.caddy

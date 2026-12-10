@@ -37,6 +37,9 @@ install -m 644 "$SAAS/planos.json"                "$APP/templates/planos.json"
 install -m 755 "$SAAS/bin/markctl" /usr/local/bin/markctl
 
 echo "==> Site de apresentacao ($BASE_DOMAIN)"
+mkdir -p "$EDGE/produtos"
+printf 'import /etc/caddy/sites/markcrm/*.caddy\n' > "$EDGE/produtos/markcrm.caddy"
+
 cat > "$SITES/_site.caddy" <<SITE
 $BASE_DOMAIN {
 	encode zstd gzip

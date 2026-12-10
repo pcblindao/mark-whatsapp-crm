@@ -17,6 +17,7 @@ services:
       - /srv/markcloud/edge/Caddyfile:/etc/caddy/Caddyfile:ro
       - /srv/markcloud/edge/errors:/etc/caddy/errors:ro
       - /srv/markcloud/edge/sites:/etc/caddy/sites:ro
+      - /srv/markcloud/edge/produtos:/etc/caddy/produtos:ro
       - /srv/markcloud/apps:/srv/apps:ro
       - caddy_data:/data
       - caddy_config:/config
