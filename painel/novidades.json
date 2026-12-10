@@ -1,4 +1,8 @@
 [
+  {"id": "2026-12-10-u", "data": "2026-12-10", "titulo": "Novo nome: Mark CRM",
+   "itens": ["O painel agora se chama Mark CRM: aba do navegador, tela de entrada, e-mails e páginas internas.",
+             "Em Configurações > Integrações, a janela de Conectar abre inteira e no alto da tela, sem ficar cortada.",
+             "O Log de atividades não mostra mais o resumo automático do Início como se fosse uma ação sua."]},
   {"id": "2026-12-10-q", "data": "2026-12-10", "titulo": "Log de atividades nas Configurações",
    "itens": ["Em Configurações > Log de atividades, o gestor vê tudo o que foi feito no painel: quem fez, o quê, onde e quando.",
              "Dá para buscar, filtrar por pessoa, área, período ou só erros, e exportar a lista em CSV.",

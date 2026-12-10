@@ -52,7 +52,8 @@ PARECE_SEGREDO = re.compile(r"^(bearer\s+)?[A-Za-z0-9_\-.+/=]{40,}$", re.I)
 RUIDO = {"/api/presenca", "/api/presence", "/api/lida", "/api/read", "/api/visto", "/api/seg-visto", "/api/csp-violacao",
          "/api/stream", "/api/live", "/api/subscribe", "/api/vivo", "/api/rascunhos", "/api/rascunho-chat",
          "/api/link-previa", "/api/miniatura", "/api/ia/transcrever-audio", "/api/historico-sync", "/api/history",
-         "/api/download-documento-status", "/api/pair/status", "/api/sessao"}
+         "/api/download-documento-status", "/api/pair/status", "/api/sessao",
+         "/api/ia/resumo-geral", "/api/ia/uso"}  # resumo do Início roda sozinho a cada poucos minutos
 ACOES_LEITURA = {"list", "get", "report", "photo_get", "fiscal_list", "fiscal_file_get", "product_history", "status",
                  "listar", "ver", "buscar", "consultar", "preparar", "previa"}
 ROTAS_LOGIN = {"/api/login", "/api/gestao/login", "/api/password-reset/request", "/api/password-reset/confirm"}

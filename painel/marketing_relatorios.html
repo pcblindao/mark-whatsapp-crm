@@ -102,6 +102,8 @@ tr:last-child td { border-bottom:0 }
 .item .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px }
 dialog { border:1px solid var(--linha); border-radius:14px; background:var(--painel); color:var(--texto); padding:0; width:min(560px,calc(100vw - 24px)); max-height:calc(100vh - 32px) }
 dialog::backdrop { background:#0007 }
+/* Dentro de Configurações a janela fica no alto e sem rolagem própria: a caixa cresce até caber nela. */
+html.cfg dialog[open] { margin:12px auto auto; max-height:none; overflow:visible }
 dialog form, dialog .corpo { padding:18px; display:grid; gap:12px }
 dialog h2 { font-size:1.15rem }
 dialog .rodape { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; padding-top:4px }
@@ -954,8 +956,25 @@ async function enviarAoCliente(r) {
 }
 
 // ---------- altura automática dentro de Configurações
-function ajustarAltura() { if (params.get('embed') === 'cfg' && window.frameElement) window.frameElement.style.height = Math.max(260, document.documentElement.scrollHeight + 4) + 'px'; }
-if (params.get('embed') === 'cfg') { new ResizeObserver(ajustarAltura).observe(document.body); }
+function ajustarAltura() {
+  if (params.get('embed') !== 'cfg' || !window.frameElement) return;
+  let h = document.documentElement.scrollHeight + 4;
+  const d = document.querySelector('dialog[open]');
+  if (d) h = Math.max(h, d.getBoundingClientRect().height + 40);
+  window.frameElement.style.height = Math.max(260, Math.ceil(h)) + 'px';
+}
+if (params.get('embed') === 'cfg') {
+  const ro = new ResizeObserver(ajustarAltura);
+  ro.observe(document.body);
+  // Janela aberta: a caixa cresce até caber nela e a tela rola para mostrar o começo da janela.
+  document.querySelectorAll('dialog').forEach(d => {
+    ro.observe(d);
+    new MutationObserver(() => {
+      ajustarAltura();
+      if (d.open) requestAnimationFrame(() => { try { window.frameElement.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch {} });
+    }).observe(d, { attributes: true, attributeFilter: ['open'] });
+  });
+}
 
 mostrar(vista);
 </script>
