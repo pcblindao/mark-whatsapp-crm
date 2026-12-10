@@ -1,6 +1,6 @@
 # Métricas do Início
 
-A tela **Início** começa vazia. Cada pessoa escolhe o que quer acompanhar numa galeria separada por tema (Atendimento, Tarefas do dia, Vendas/CRM, Financeiro, Automações/Cadências) ou usa **Usar sugestão padrão**. Depois, **+ Adicionar ao Início** abre a mesma galeria (com modelos prontos e **Criar métrica personalizada**) e **Organizar** muda a ordem e esconde itens. Cada bloco tem um **?** com a explicação e um menu **⋯** (Editar, Ocultar, Mover).
+A tela **Início** começa vazia. Cada pessoa escolhe o que quer acompanhar numa galeria separada por tema (Atendimento, Tarefas do dia, Vendas/CRM, Financeiro, Automações/Cadências) ou usa **Usar sugestão padrão**. Depois, **+ Adicionar ao Início** abre a mesma galeria (com modelos prontos e **Criar métrica personalizada**) e **Organizar** move (arrastando ou pelo teclado), redimensiona e esconde itens. Cada bloco tem um **?** com a explicação e um menu **⋯** (Editar, Ocultar, Mover para frente/trás, largura e altura). O Início tem vários **quadros** (abas); cada um tem os próprios blocos.
 
 O navegador nunca manda SQL. Ele escolhe nomes de um catálogo fechado: fonte, medida, campo, filtros, período, agrupamento e visual. O servidor (`painel/metricas.py`) confere cada nome, lê os dados só para leitura e faz a conta em Python.
 
@@ -82,15 +82,15 @@ Primeiro passo de **+ Nova métrica**. O Início testa cada modelo antes e escon
 | `GET /api/metricas/catalogo` | Fontes, medidas, períodos, visuais, modelos e limites que a pessoa pode usar |
 | `POST /api/metricas/calcular/<fonte>` | Calcula uma métrica. Corpo: a configuração (`{"fonte": "...", "medida": "...", ...}`) |
 | `GET /api/metricas/painel` | Arrumação do Início desta pessoa (ou a padrão) |
-| `POST /api/metricas/painel` | `{"acao": "salvar", "cards": [...]}` ou `{"acao": "restaurar"}` |
+| `POST /api/metricas/painel` | `{"acao": "salvar", "quadros": [{"id","nome","cards"}], "ativo": "id"}`, `{"acao": "salvar", "cards": [...]}` (troca os cards do quadro aberto, formato antigo), `{"acao": "salvar", "ativo": "id"}` (só lembra o quadro aberto) ou `{"acao": "restaurar"}` |
 
 O painel só usa GET e POST. Por isso, o "PUT" da arrumação é o `POST` com `acao`.
 
-Cada card salvo tem `id`, `tipo` (`padrao` ou `metrica`), `titulo`, `oculto` e a posição na lista. Os cards do tipo `metrica` também têm `config`, `visual` (`numero`, `linha`, `barras`, `pizza`, `lista`) e `tamanho` (`p`, `m`, `g`). Os cards `padrao` são os que o Início já mostrava (esperando, não lidas, recebidas, enviadas, lembretes, Pago?, cadências). Eles continuam sendo calculados pelo próprio Início, e a arrumação só muda a ordem e a visibilidade deles. Limite: 40 cards.
+Cada card salvo tem `id`, `tipo` (`padrao` ou `metrica`), `titulo`, `oculto` e a posição na lista. Os cards do tipo `metrica` também têm `config`, `visual` (`numero`, `linha`, `barras`, `pizza`, `lista`) e `tamanho` (`p`, `m`, `g`). Os cards `padrao` são os que o Início já mostrava (esperando, não lidas, recebidas, enviadas, lembretes, Pago?, cadências). Eles continuam sendo calculados pelo próprio Início, e a arrumação só muda a ordem e a visibilidade deles. Cada card também aceita `largura` (1 a 4 colunas) e `altura` (`c`, `n`, `a`); sem eles vale o tamanho de sempre. Limites: 12 quadros, 40 cards por quadro, nome do quadro com até 30 letras (caracteres de controle e `<` `>` são removidos).
 
 Itens `padrao` têm `forma` `card` (número no topo) ou `bloco` (seção inteira: fila, tempos, ranking, relatório, rascunhos, comprovantes, sem resposta, agendadas, campanhas, avisos de cadências, atalhos). Cards ficam numa faixa no topo; blocos ficam numa grade de 2 colunas (1 coluna em tela estreita). O catálogo traz `padrao` com `chave`, `titulo`, `tema`, `forma` e `descricao`, e a lista `temas`.
 
-O `GET /api/metricas/painel` devolve `cards`, `configurado`, `padrao`, `sugestao` e `atualizado`. Quem nunca salvou recebe `configurado: false` e `cards: []`, e o Início mostra a galeria de boas-vindas. `sugestao` é a arrumação recomendada para a função da pessoa. Cada arrumação salva guarda `versao`; arrumações antigas (sem versão 2) ganham os blocos novos no fim, visíveis, para nada sumir. `restaurar` apaga a arrumação e volta ao começo vazio.
+O `GET /api/metricas/painel` devolve `quadros` (lista de `id`, `nome`, `cards`), `ativo` (o último quadro aberto), `cards` (os do quadro aberto, para clientes antigos), `configurado`, `padrao`, `sugestao` e `atualizado`. Quem nunca salvou recebe `configurado: false` e `cards: []`, e o Início mostra a galeria de boas-vindas. `sugestao` é a arrumação recomendada para a função da pessoa. Cada arrumação salva guarda `versao`; arrumações antigas (sem versão 2) ganham os blocos novos no fim, visíveis, para nada sumir. Uma arrumação salva antes dos quadros (só `cards`) vira o quadro `principal`, chamado "Principal", na leitura. `restaurar` apaga todos os quadros e volta ao começo vazio.
 
 Exemplo de cálculo:
 

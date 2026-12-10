@@ -16203,11 +16203,11 @@ aplicarMenuAuto();
 .rs-card.mt-m{grid-column:span 2}.rs-card.mt-g{grid-column:1/-1}
 @container (max-width:420px){.rs-card.mt-m{grid-column:1/-1}}
 @media (max-width:520px){.rs-card.mt-m{grid-column:1/-1}}
-.rs-cards.mt-edit .rs-card{position:relative;cursor:grab;outline:1px dashed var(--borda);padding-top:40px}
+.rs-cards.mt-edit .rs-card{position:relative;cursor:grab;outline:1px dashed var(--borda)}
 .rs-cards.mt-edit .rs-card.mt-oculto,.ini-grade.mt-edit .ini-bloco.mt-oculto{opacity:.45}
 .rs-cards.mt-edit .rs-card.mt-arrasto{opacity:.3}
 .rs-cards.mt-edit .rs-card.mt-alvo{outline:2px solid var(--verde)}
-.ini-grade.mt-edit .ini-bloco{outline:1px dashed var(--borda);padding-top:46px}
+.ini-grade.mt-edit .ini-bloco{outline:1px dashed var(--borda)}
 .ini-grade.mt-edit .ini-bloco > .ini-ferr,.rs-cards.mt-edit .rs-card > .ini-ferr{display:none}
 .mt-ctl{position:absolute;top:6px;right:6px;left:6px;display:flex;justify-content:flex-end;gap:2px;flex-wrap:wrap;z-index:2}
 .mt-ctl button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:8px;background:var(--sel);color:var(--texto);cursor:pointer;padding:0}
@@ -16308,7 +16308,52 @@ aplicarMenuAuto();
 .mt-rodape button{min-height:38px;padding:0 16px;border-radius:19px;border:1px solid var(--borda);background:var(--painel);color:var(--texto);cursor:pointer;font:inherit;font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .mt-rodape button[hidden]{display:none}
 @media (max-width:520px){#mt-dlg,#ini-dlg{padding:0;place-items:end stretch}.mt-dlg,#ini-dlg .mt-dlg{width:100%;max-height:94vh;border-radius:14px 14px 0 0}.mt-vivo .rs-card{max-height:130px}}
-@media (prefers-reduced-motion:reduce){.rs-cards.mt-edit .rs-card,.rs-card > .ini-ferr{transition:none}.ini-esq i,.mt-card .mt-carregando{animation:none}}
+/* [quadros 10/12] grade única e compacta (4 colunas, sem buracos), quadros em abas, mover e redimensionar */
+.resumo.ini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-flow:dense;gap:12px;align-content:start}
+@container (max-width:760px){.resumo.ini{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.resumo.ini > *{grid-column:1/-1;min-width:0}
+.resumo.ini > .rs-cards,.resumo.ini > .ini-grade{display:contents}
+.resumo.ini > .rs-cards.ini-sem:not(.mt-edit){display:none}
+.resumo.ini > .ini-guarda{display:none}
+.resumo.ini .rs-card,.resumo.ini .ini-bloco{min-width:0;margin:0;position:relative}
+.resumo.ini .ini-bloco{grid-column:span 2}
+.resumo.ini .rs-card{grid-column:span 1}
+.resumo.ini .it-w1{grid-column:span 1}.resumo.ini .it-w2{grid-column:span 2}.resumo.ini .it-w3{grid-column:span 3}.resumo.ini .it-w4{grid-column:1/-1}
+@container (max-width:760px){.resumo.ini .it-w3,.resumo.ini .it-w4{grid-column:1/-1}}
+.resumo.ini .it-hc.ini-bloco > .ini-corpo{max-height:230px;overflow:auto}
+.resumo.ini .it-ha.ini-bloco > .ini-corpo{min-height:340px}
+.resumo.ini .it-hc .mt-svg{height:40px}.resumo.ini .it-ha .mt-svg{height:150px}
+.resumo.ini .it-ha.mt-card{min-height:230px}
+.resumo.ini .ini-nada{grid-column:1/-1}
+.ini-quadros{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 4px;border-bottom:1px solid var(--borda);padding-bottom:8px}
+.ini-q-abas{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.ini-q-aba{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--sub);font:inherit;font-size:14px;cursor:pointer;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ini-q-aba:hover:not(:disabled){background:var(--sel);color:var(--texto)}
+.ini-q-aba[aria-selected=true]{background:var(--sel);color:var(--texto);border-color:var(--verde);font-weight:600}
+.ini-q-aba:disabled{opacity:.5;cursor:default}
+.ini-q-aba:focus-visible,.ini-q-mais:focus-visible,.ini-q-novo:focus-visible,.ini-q-form button:focus-visible,.ini-q-form input:focus-visible,.mt-ctl select:focus-visible,.ini-bloco:focus-visible,.rs-card:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+.ini-q-novo,.ini-q-mais{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 10px;border:1px dashed var(--borda);border-radius:10px;background:transparent;color:var(--sub);font:inherit;font-size:13px;cursor:pointer}
+.ini-q-mais{border-style:solid;border-color:transparent;padding:0 8px}
+.ini-q-novo:hover:not(:disabled),.ini-q-mais:hover:not(:disabled){background:var(--sel);color:var(--texto)}
+.ini-q-novo:disabled,.ini-q-mais:disabled{opacity:.45;cursor:default}
+.ini-q-menu-box{position:relative}
+.ini-q-menu-box .ini-menu{top:40px;right:auto;left:0}
+.ini-q-form{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ini-q-form input{min-height:36px;border-radius:10px;border:1px solid var(--borda);background:var(--painel);color:var(--texto);padding:0 10px;font:inherit;font-size:14px;width:200px;max-width:100%}
+.ini-q-form button{min-height:36px;border-radius:10px;border:1px solid var(--borda);background:var(--painel);color:var(--texto);padding:0 12px;font:inherit;font-size:13px;cursor:pointer}
+.ini-q-form button.mt-pri{background:var(--verde);border-color:var(--verde);color:#fff}
+.ini-q-erro{color:var(--err-txt);font-size:12.5px;flex-basis:100%}
+.resumo.ini-escolher > .ini-quadros{display:none}
+.resumo.ini .mt-edit > .rs-card,.resumo.ini .mt-edit > .ini-bloco{cursor:grab}
+.resumo.ini .mt-ctl{position:static;margin:0 0 8px;align-items:center;gap:4px}
+.mt-ctl .mt-alca{display:inline-flex;align-items:center;justify-content:center;width:26px;height:30px;color:var(--sub);cursor:grab;flex:0 0 auto}
+.mt-ctl select{min-width:0;flex:1 1 92px;max-width:100%;min-height:30px;border-radius:8px;border:1px solid var(--borda);background:var(--painel);color:var(--texto);font:inherit;font-size:12px;padding:0 4px}
+.resumo.ini .mt-edit > .mt-arrasto{opacity:.35;outline:2px dashed var(--verde)}
+.resumo.ini .mt-edit > .mt-alvo-antes{box-shadow:-6px 0 0 -2px var(--verde)}
+.resumo.ini .mt-edit > .mt-alvo-depois{box-shadow:6px 0 0 -2px var(--verde)}
+.resumo.ini .mt-edit > .mt-alvo-antes.it-w4{box-shadow:none;border-top:4px solid var(--verde)}
+.resumo.ini .mt-edit > .mt-alvo-depois.it-w4{box-shadow:none;border-bottom:4px solid var(--verde)}
+@media (prefers-reduced-motion:reduce){.ini-q-aba,.ini-q-novo{transition:none}.rs-cards.mt-edit .rs-card,.rs-card > .ini-ferr{transition:none}.ini-esq i,.mt-card .mt-carregando{animation:none}}
 </style>
 <script>
 /* [metricas 10/12] Início com métricas personalizadas.
@@ -16322,11 +16367,13 @@ aplicarMenuAuto();
     "eye-off": '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
     "rotate-ccw": '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
     "layout-dashboard": '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+    "grip-vertical": '<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
+    "minus": '<path d="M5 12h14"/>',
     "ellipsis": '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'};
   for(const k in ICS) if(!LUC[k]) LUC[k] = ICS[k];
 
   const MT = {cat: null, pad: {}, layout: null, configurado: true, sugestao: [], ok: null, falhou: 0, carregando: null,
-    editando: false, rascunho: null, res: {}, arrasto: "", gw: {p: new Set(), m: new Set(), u: new Set()}, foco: null, passes: 0, lento: 0};
+    editando: false, rascunho: null, quadros: [], ativo: "", qform: null, res: {}, arrasto: "", gw: {p: new Set(), m: new Set(), u: new Set()}, foco: null, passes: 0, lento: 0};
   const CORES = ["#00a884", "#53bdeb", "#ffb02e", "#b3a6ff", "#ff7a7a", "#8696a0"];
   const fmtN = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 2}), fmtP = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 1});
   const fmtR = new Intl.NumberFormat("pt-BR", {style: "currency", currency: "BRL"});
@@ -16359,7 +16406,8 @@ aplicarMenuAuto();
     return fmtN.format(v); }
 
   // ---------- dados ----------
-  function guardarPainel(l){ MT.layout = l.cards || []; MT.configurado = l.configurado !== false; if(l.sugestao) MT.sugestao = l.sugestao; }
+  function guardarPainel(l){ MT.quadros = (l.quadros && l.quadros.length ? l.quadros : [{id: "principal", nome: "Principal", cards: l.cards || []}]).map(q => ({id: q.id, nome: q.nome, cards: q.cards || []}));
+    MT.ativo = MT.quadros.some(q => q.id === l.ativo) ? l.ativo : MT.quadros[0].id; MT.layout = MT.quadros.find(q => q.id === MT.ativo).cards; MT.configurado = l.configurado !== false; if(l.sugestao) MT.sugestao = l.sugestao; }
   async function carregarBase(forcar){
     if(!forcar && MT.cat && MT.layout) return true;
     if(!forcar && MT.ok === false && Date.now() - MT.falhou < 60000) return false;
@@ -16419,6 +16467,13 @@ aplicarMenuAuto();
   function desenhoErro(c, e, tentar){ return `<span class="mt-tit">${esc(c.titulo)}</span><span class="mt-erro" role="status">${esc((e && e.message && !/^\d+$/.test(e.message)) ? e.message : "Não foi possível calcular agora.")}</span>`
     + (tentar && !(e && e.status === 400) ? `<button type="button" class="pill mt-tentar" data-ini="recalcular">${luc("refresh-cw", 13)}Tentar de novo</button>` : ""); }
   const sigCard = c => JSON.stringify([c.titulo, c.visual, c.tamanho, c.config, conta()]);
+  // largura (colunas de 4) e altura de cada item; sem escolha, vale o tamanho de sempre
+  const LARG = {1: "Pequeno (1 coluna)", 2: "Médio (2 colunas)", 3: "Grande (3 colunas)", 4: "Largura toda"}, ALT = {c: "Compacta", n: "Normal", a: "Alta"};
+  const larguraDe = c => c.largura >= 1 && c.largura <= 4 ? c.largura : c.tipo === "metrica" ? ({p: 1, m: 2, g: 4}[c.tamanho] || 1) : formaDe(c.chave) === "card" ? 1 : LARGO.has(c.chave) ? 4 : 2;
+  const alturaDe = c => c.altura || "n";
+  function medidas(el, c){ const w = larguraDe(c), h = alturaDe(c), k = `it-w${w} it-h${h}`;
+    if(el.dataset.medidas === k && el.classList.contains("it-w" + w)) return; el.dataset.medidas = k;
+    el.className = el.className.replace(/\bit-[wh]\w\b/g, "").replace(/\s+/g, " ").trim() + " " + k; }
   function pintarCard(el, c, previa){ const sig = sigCard(c); el.dataset.sig = sig; el.setAttribute("role", "group"); el.setAttribute("aria-label", c.titulo);
     let corpo = el.querySelector(":scope > .mt-corpo"); if(!corpo){ corpo = document.createElement("div"); corpo.className = "mt-corpo"; if(!previa) corpo.setAttribute("aria-live", "polite"); el.prepend(corpo); }
     corpo.setAttribute("aria-busy", "true");
@@ -16482,7 +16537,7 @@ aplicarMenuAuto();
 
   // ---------- "?" e "⋯" de cada bloco e card ----------
   function ferramentas(el, c, ix, n, comAjuda){ let f = el.querySelector(":scope > .ini-ferr");
-    const t = tituloDe(c), marca = [ix, n, t, c.tipo, comAjuda ? 1 : 0].join("|");
+    const t = tituloDe(c), marca = [ix, n, t, c.tipo, comAjuda ? 1 : 0, larguraDe(c), alturaDe(c)].join("|");
     if(f && f.dataset.marca === marca) return;
     if(f && f.querySelector("[aria-expanded=true]")) return;   // menu aberto: não refaz embaixo do dedo
     if(!f){ f = document.createElement("div"); f.className = "ini-ferr"; el.appendChild(f); }
@@ -16493,18 +16548,22 @@ aplicarMenuAuto();
       + `<button type="button" class="ini-mais" data-ini="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Opções de ${nome}" title="Opções">${luc("ellipsis", 18)}</button>`
       + `<div class="ini-menu" role="menu" aria-label="Opções de ${nome}" hidden>`
       + (met ? it("editar", "pencil", "Editar métrica") + it("duplicar", "copy", "Duplicar") : "")
-      + it("antes", "chevron-up", "Mover para antes", ix <= 0) + it("depois", "chevron-down", "Mover para depois", ix >= n - 1)
+      + it("antes", "chevron-up", "Mover para frente", ix <= 0) + it("depois", "chevron-down", "Mover para trás", ix >= n - 1)
+      + it("estreito", "minus", "Mais estreito", larguraDe(c) <= 1) + it("largo", "plus", "Mais largo", larguraDe(c) >= 4)
+      + it("baixo", "chevron-up", "Menos alto", alturaDe(c) === "c") + it("alto", "chevron-down", "Mais alto", alturaDe(c) === "a")
       + it("ocultar", "eye-off", "Ocultar do Início") + (met ? it("remover", "trash-2", "Excluir métrica", false, "ini-perigo") : "") + `</div>`;
     f.dataset.k = chaveCard(c); f.dataset.marca = marca; }
   function controles(el, c, ix, n){ let ctl = el.querySelector(":scope > .mt-ctl");
-    const marca = [ix, n, !!c.oculto, c.titulo, el.classList.contains("ini-bloco")].join("|"); if(ctl && ctl.dataset.marca === marca) return;
+    const marca = [ix, n, !!c.oculto, c.titulo, el.classList.contains("ini-bloco"), larguraDe(c), alturaDe(c)].join("|"); if(ctl && ctl.dataset.marca === marca) return;
     if(!ctl){ ctl = document.createElement("div"); ctl.className = "mt-ctl"; ctl.setAttribute("role", "toolbar"); el.prepend(ctl); }
     const t = tituloDe(c), nome = esc(t), b = (a, ic, rot, dis) => `<button type="button" data-mt="${a}" aria-label="${rot}: ${nome}" title="${rot}"${dis ? " disabled" : ""}>${luc(ic, 16)}</button>`;
     ctl.setAttribute("aria-label", "Arrumar " + t);
-    ctl.innerHTML = (c.oculto ? `<span class="mt-ctl-oc">oculto</span>` : el.classList.contains("ini-bloco") ? `<span class="mt-ctl-nome">${nome}</span>` : "")
-      + b("subir", "chevron-up", "Mover para antes", ix <= 0) + b("descer", "chevron-down", "Mover para depois", ix >= n - 1)
+    const sel = (a, rot, ops, v) => `<select data-mt-sel="${a}" aria-label="${rot}: ${nome}" title="${rot}">${Object.entries(ops).map(([k, r]) => `<option value="${k}"${String(k) === String(v) ? " selected" : ""}>${rot}: ${r}</option>`).join("")}</select>`;
+    ctl.innerHTML = `<span class="mt-alca" aria-hidden="true" title="Arraste para mudar de lugar">${luc("grip-vertical", 16)}</span>` + (c.oculto ? `<span class="mt-ctl-oc">oculto</span>` : el.classList.contains("ini-bloco") ? `<span class="mt-ctl-nome">${nome}</span>` : "")
+      + b("subir", "chevron-up", "Mover para frente", ix <= 0) + b("descer", "chevron-down", "Mover para trás", ix >= n - 1)
       + b("ocultar", c.oculto ? "eye" : "eye-off", c.oculto ? "Mostrar" : "Ocultar", false)
-      + (c.tipo === "metrica" ? b("editar", "pencil", "Editar", false) + b("duplicar", "copy", "Duplicar", false) + b("remover", "trash-2", "Remover", false) : "");
+      + (c.tipo === "metrica" ? b("editar", "pencil", "Editar", false) + b("duplicar", "copy", "Duplicar", false) + b("remover", "trash-2", "Remover", false) : "")
+      + `<div style="flex-basis:100%;display:flex;gap:4px;flex-wrap:wrap">` + sel("largura", "Largura", LARG, larguraDe(c)) + sel("altura", "Altura", ALT, alturaDe(c)) + `</div>`;
     ctl.dataset.marca = marca; }
 
   // ---------- organizar a tela ----------
@@ -16528,7 +16587,8 @@ aplicarMenuAuto();
       let el = [...cards.querySelectorAll(":scope > .mt-card")].find(x => x.dataset.mid === c.id);
       if(!el){ if(!mostra(c)) continue; el = document.createElement("div"); el.className = "rs-card mt-card"; el.dataset.mid = c.id; cards.appendChild(el); }
       if(el.dataset.sig !== sigCard(c)) pintarCard(el, c);
-      el.classList.toggle("mt-m", c.tamanho === "m"); el.classList.toggle("mt-g", c.tamanho === "g"); }
+      }
+    cards.querySelectorAll(":scope > .ini-ph").forEach(ph => { if(pos[ph.dataset.mid] === undefined) ph.remove(); });
     // cards fixos escolhidos que ainda não existem na tela (nada no momento ou carregando)
     for(const c of L){ if(c.tipo !== "padrao" || formaDe(c.chave) !== "card") continue;
       const real = [...cards.children].some(el => el.classList.contains("rs-card") && !el.classList.contains("ini-ph") && (el.dataset.mid || idPadrao(el)) === c.chave);
@@ -16536,16 +16596,17 @@ aplicarMenuAuto();
       if(real || !mostra(c)){ if(ph) ph.remove(); continue; }
       if(!ph){ ph = document.createElement("div"); ph.className = "rs-card ini-ph"; ph.dataset.mid = c.chave;
         ph.innerHTML = `<b>${ZERO.has(c.chave) ? "0" : "—"}</b><span>${esc(tituloDe(c).toLowerCase())}</span>`; cards.appendChild(ph); } }
-    const vis = L.filter(c => zona(c) === "c" && mostra(c)).map(chaveCard);
+    const vis = L.filter(mostra).map(chaveCard);
     let algum = false;
     [...cards.children].forEach(el => { if(!el.classList.contains("rs-card")) return;
       if(!el.dataset.mid){ const id = idPadrao(el); if(id) el.dataset.mid = id; }
       const mid = el.dataset.mid, conhecido = !!mid && (MT.pad[mid] || el.classList.contains("mt-card"));
       const ix = mid !== undefined ? pos[mid] : undefined, c = ix === undefined ? null : L[ix];
       const ve = conhecido ? mostra(c) : true;
-      const ord = String(ix === undefined ? 900 : ix); if(el.style.order !== ord) el.style.order = ord;
+      const ord = String(ix === undefined ? 900 : ix + 1); if(el.style.order !== ord) el.style.order = ord;
+      if(c) medidas(el, c); itemEdicao(el, !!c);
       el.classList.toggle("mt-oculto", !!(c && c.oculto)); el.classList.toggle("mt-esc", !ve);
-      el.draggable = MT.editando && !!c; if(ve) algum = true;
+      if(ve) algum = true;
       if(c && ve){ const k = vis.indexOf(mid);
         if(MT.editando){ controles(el, c, k, vis.length); el.querySelectorAll(":scope > .ini-ferr").forEach(x => x.remove()); }
         else { el.querySelectorAll(":scope > .mt-ctl").forEach(x => x.remove()); ferramentas(el, c, k, vis.length, true); } }
@@ -16561,24 +16622,33 @@ aplicarMenuAuto();
       if(!dentro && sec.parentElement !== guarda) guarda.appendChild(sec); }
     const agora = [...grade.querySelectorAll(":scope > .ini-bloco")].map(s => s.dataset.bloco);
     if(agora.join() !== quero.join()) quero.forEach(k => grade.appendChild(grade.querySelector(`:scope > .ini-bloco[data-bloco="${k}"]`)));
-    vis.forEach((c, i) => { const sec = grade.querySelector(`:scope > .ini-bloco[data-bloco="${c.chave}"]`);
-      sec.classList.toggle("mt-oculto", !!c.oculto);
-      if(MT.editando){ controles(sec, c, i, vis.length); sec.querySelectorAll(":scope > .ini-ferr").forEach(x => x.remove()); }
-      else { sec.querySelectorAll(":scope > .mt-ctl").forEach(x => x.remove()); ferramentas(sec, c, i, vis.length, true); } });
+    const todos = L.filter(mostra).map(chaveCard);
+    vis.forEach(c => { const sec = grade.querySelector(`:scope > .ini-bloco[data-bloco="${c.chave}"]`), i = todos.indexOf(c.chave), n = todos.length;
+      sec.classList.toggle("mt-oculto", !!c.oculto); medidas(sec, c); itemEdicao(sec, true);
+      const ord = String(L.findIndex(x => chaveCard(x) === c.chave) + 1); if(sec.style.order !== ord) sec.style.order = ord;
+      if(MT.editando){ controles(sec, c, i, n); sec.querySelectorAll(":scope > .ini-ferr").forEach(x => x.remove()); }
+      else { sec.querySelectorAll(":scope > .mt-ctl").forEach(x => x.remove()); ferramentas(sec, c, i, n, true); } });
     grade.classList.toggle("mt-edit", MT.editando);
     // nada escolhido (ou tudo oculto): um convite claro para escolher
-    const nada = !MT.editando && !L.some(c => !c.oculto);
+    const nada = !MT.editando && !L.some(c => !c.oculto), qa = MT.quadros.find(q => q.id === MT.ativo);
     let nd = grade.querySelector(":scope > .ini-nada");
     if(nada && !nd){ nd = document.createElement("div"); nd.className = "ini-nada";
-      nd.innerHTML = `<p>Seu Início está vazio. Escolha o que você quer acompanhar.</p><button type="button" class="pill mt-pri" data-ini="adicionar">${luc("plus", 14)}<span>Adicionar ao Início</span></button>`; grade.appendChild(nd); }
-    else if(!nada && nd) nd.remove(); }
+      nd.innerHTML = `<p></p><button type="button" class="pill mt-pri" data-ini="adicionar">${luc("plus", 14)}<span>Adicionar ao Início</span></button>`; grade.appendChild(nd); }
+    else if(!nada && nd) nd.remove();
+    if(nada && nd){ const t = MT.quadros.length > 1 && qa ? `O quadro "${qa.nome}" está vazio. Escolha o que você quer acompanhar nele.` : "Seu Início está vazio. Escolha o que você quer acompanhar.";
+      const p = nd.querySelector("p"); if(p.textContent !== t) p.textContent = t; } }
+  // em Organizar o item inteiro pode ser arrastado e recebe o foco do teclado (setas movem, + e - mudam a largura)
+  function itemEdicao(el, pode){ const on = MT.editando && pode;
+    if(el.draggable !== on) el.draggable = on;
+    if(on){ if(el.getAttribute("tabindex") !== "0") el.setAttribute("tabindex", "0"); } else if(el.hasAttribute("tabindex")) el.removeAttribute("tabindex");
+    if(!on) el.classList.remove("mt-arrasto", "mt-alvo-antes", "mt-alvo-depois"); }
   function topo(box){ let t = box.querySelector(":scope > .ini-topo");
     if(!t){ t = document.createElement("div"); t.className = "ini-topo"; const h2 = box.querySelector(":scope > h2"); if(h2) h2.after(t); else box.prepend(t); }
     const L = atuais(), n = L.filter(c => !c.oculto).length, modo = (MT.editando ? "e" : "n") + n;
     if(t.dataset.modo === modo) return t; t.dataset.modo = modo;
     t.innerHTML = MT.editando
-      ? `<p class="ini-resumo" id="ini-dica-org">Mude a ordem com as setas (ou arraste os números do topo). O olho esconde ou mostra. Nada muda até você clicar em Salvar.</p><button type="button" class="pill" data-mt="restaurar">${luc("rotate-ccw", 14)}<span>Recomeçar do zero</span></button><button type="button" class="pill" data-mt="cancelar">Cancelar</button><button type="button" class="pill mt-pri" data-mt="salvar">${luc("check", 14)}<span>Salvar</span></button>`
-      : `<p class="ini-resumo">${n ? `Seu Início mostra ${n} ${n === 1 ? "item" : "itens"}. Use o ⋯ de cada bloco para mover ou ocultar.` : ""}</p><button type="button" class="pill" data-mt="personalizar" aria-label="Organizar o Início: mudar a ordem e ocultar blocos">${luc("layout-dashboard", 14)}<span>Organizar</span></button><button type="button" class="pill mt-pri" data-ini="adicionar">${luc("plus", 14)}<span>Adicionar ao Início</span></button>`;
+      ? `<p class="ini-resumo" id="ini-dica-org">Arraste pela alça para mudar de lugar, ou foque o bloco e use as setas. Escolha a largura e a altura de cada um (no teclado: + e −). O olho esconde ou mostra. Nada muda até você clicar em Salvar.</p><button type="button" class="pill" data-mt="restaurar">${luc("rotate-ccw", 14)}<span>Recomeçar do zero</span></button><button type="button" class="pill" data-mt="cancelar">Cancelar</button><button type="button" class="pill mt-pri" data-mt="salvar">${luc("check", 14)}<span>Salvar</span></button>`
+      : `<p class="ini-resumo">${n ? `Seu Início mostra ${n} ${n === 1 ? "item" : "itens"}. Use o ⋯ de cada bloco para mover, redimensionar ou ocultar.` : ""}</p><button type="button" class="pill" data-mt="personalizar" aria-label="Organizar o Início: mover, redimensionar e ocultar blocos">${luc("layout-dashboard", 14)}<span>Organizar</span></button><button type="button" class="pill mt-pri" data-ini="adicionar">${luc("plus", 14)}<span>Adicionar ao Início</span></button>`;
     return t; }
   function esqueleto(box, on){ let e = box.querySelector(":scope > .ini-esq");
     box.classList.toggle("ini-carregando", on); box.setAttribute("aria-busy", on ? "true" : "false");
@@ -16595,6 +16665,7 @@ aplicarMenuAuto();
     if(MT.ok !== true){ if(MT.ok === false || MT.lento){ esqueleto(box, false); erro(box, true); box.classList.remove("ini"); } else esqueleto(box, true); return; }
     esqueleto(box, false); erro(box, false); box.classList.add("ini");
     const L = atuais(), pos = {}; L.forEach((c, i) => { pos[chaveCard(c)] = i; });
+    barraQuadros(box);
     topo(box);
     let cards = box.querySelector(":scope > .rs-cards");
     let grade = box.querySelector(":scope > .ini-grade"), guarda = box.querySelector(":scope > .ini-guarda");
@@ -16755,26 +16826,31 @@ aplicarMenuAuto();
     if(e.shiftKey && document.activeElement === a){ e.preventDefault(); z.focus(); } else if(!e.shiftKey && document.activeElement === z){ e.preventDefault(); a.focus(); } }
 
   // ---------- Organizar e menus ----------
-  const limpar = c => c.tipo === "padrao" ? {id: c.id, tipo: "padrao", chave: c.chave, titulo: c.titulo, oculto: !!c.oculto}
-    : {id: c.id, tipo: "metrica", titulo: c.titulo, config: c.config, visual: c.visual, tamanho: c.tamanho, oculto: !!c.oculto};
-  async function salvarCards(cards, msg){ const r = await post("/api/metricas/painel", {acao: "salvar", cards: cards.map(limpar)});
+  const medidasDe = c => { const m = {}; if(c.largura) m.largura = c.largura; if(c.altura) m.altura = c.altura; return m; };
+  const limpar = c => c.tipo === "padrao" ? Object.assign({id: c.id, tipo: "padrao", chave: c.chave, titulo: c.titulo, oculto: !!c.oculto}, medidasDe(c))
+    : Object.assign({id: c.id, tipo: "metrica", titulo: c.titulo, config: c.config, visual: c.visual, tamanho: c.tamanho, oculto: !!c.oculto}, medidasDe(c));
+  async function salvarQuadros(quadros, ativo, msg){ const r = await post("/api/metricas/painel", {acao: "salvar", ativo, quadros: quadros.map(q => ({id: q.id, nome: q.nome, cards: q.cards.map(limpar)}))});
     guardarPainel(r); if(msg) toast(msg, "ok"); return r; }
+  const salvarCards = (cards, msg) => salvarQuadros(MT.quadros.map(q => q.id === MT.ativo ? {id: q.id, nome: q.nome, cards} : q), MT.ativo, msg);
   function entrar(){ MT.rascunho = (MT.layout || []).map(c => Object.assign({}, c)); MT.editando = true; organizar();
     const b = document.querySelector("#msgs .ini-topo [data-mt=salvar]"); if(b) b.focus(); }
   function sair(){ MT.editando = false; MT.rascunho = null; organizar(); const b = document.querySelector("#msgs .ini-topo [data-mt=personalizar]"); if(b) b.focus(); }
-  function moverEm(L, chave, dir){ const i = L.findIndex(c => chaveCard(c) === chave); if(i < 0) return false; const z = zona(L[i]);
-    let j = i + dir; while(j >= 0 && j < L.length && !(zona(L[j]) === z && mostra(L[j]))) j += dir;
+  function moverEm(L, chave, dir){ const i = L.findIndex(c => chaveCard(c) === chave); if(i < 0) return false;
+    let j = i + dir; while(j >= 0 && j < L.length && !mostra(L[j])) j += dir;
     if(j < 0 || j >= L.length) return false; const [c] = L.splice(i, 1); L.splice(j, 0, c); return true; }
   const elDe = chave => [...document.querySelectorAll("#msgs .resumo .rs-cards > .rs-card, #msgs .resumo .ini-grade > .ini-bloco")].find(x => x.dataset.mid === chave);
   function fecharMenus(exceto){ document.querySelectorAll("#msgs .ini-menu:not([hidden])").forEach(m => { if(m === exceto) return; m.hidden = true;
       const b = m.parentElement.querySelector('[data-ini="menu"]'); if(b) b.setAttribute("aria-expanded", "false"); });
     document.querySelectorAll("#msgs .ini-dica.aberta").forEach(d => { if(d === exceto) return; d.classList.remove("aberta"); const b = d.parentElement.querySelector('[data-ini="ajuda"]'); if(b) b.setAttribute("aria-expanded", "false"); }); }
+  function redimensionar(c, a){ if(a === "estreito" || a === "largo") c.largura = Math.max(1, Math.min(4, larguraDe(c) + (a === "largo" ? 1 : -1)));
+    else { const o = ["c", "n", "a"], k = o.indexOf(alturaDe(c)) + (a === "alto" ? 1 : -1); c.altura = o[Math.max(0, Math.min(2, k))]; } }
   async function acaoMenu(a, bt){ const f = bt.closest(".ini-ferr"), chave = f && f.dataset.k; if(!chave) return;
     fecharMenus(); const L = (MT.layout || []).map(c => Object.assign({}, c)), i = L.findIndex(c => chaveCard(c) === chave); if(i < 0) return;
     const nome = tituloDe(L[i]), focar = sel => { const el = elDe(chave), b = el && el.querySelector(sel); if(b) b.focus(); else { const t = document.querySelector('#msgs .ini-topo [data-ini="adicionar"]'); if(t) t.focus(); } };
     try {
       if(a === "editar"){ abrirConstrutor(L[i]); return; }
       if(a === "duplicar"){ L.splice(i + 1, 0, Object.assign({}, L[i], {id: novoId(), titulo: (L[i].titulo + " (cópia)").slice(0, 60)})); await salvarCards(L, "Métrica duplicada"); organizar(); focar('[data-ini="menu"]'); return; }
+      if(a === "estreito" || a === "largo" || a === "baixo" || a === "alto"){ redimensionar(L[i], a); await salvarCards(L, ""); organizar(); focar('[data-ini="menu"]'); return; }
       if(a === "antes" || a === "depois"){ if(moverEm(L, chave, a === "antes" ? -1 : 1)){ await salvarCards(L, ""); organizar(); } focar('[data-ini="menu"]'); return; }
       if(a === "ocultar" || a === "remover"){ const antes = (MT.layout || []).map(c => Object.assign({}, c));
         if(a === "ocultar") L[i].oculto = true; else L.splice(i, 1);
@@ -16788,7 +16864,7 @@ aplicarMenuAuto();
       if(a === "personalizar"){ if(await carregarBase()) entrar(); return; }
       if(a === "cancelar"){ sair(); return; }
       if(a === "salvar"){ bt.disabled = true; try { await salvarCards(MT.rascunho, "Início salvo"); sair(); } finally { bt.disabled = false; } return; }
-      if(a === "restaurar"){ if(!confirm("Recomeçar o Início do zero? A arrumação e as métricas que você criou serão apagadas, e você escolhe tudo de novo.")) return;
+      if(a === "restaurar"){ if(!confirm("Recomeçar do zero? Todos os quadros, a arrumação e as métricas que você criou serão apagados, e você escolhe tudo de novo.")) return;
         const r = await post("/api/metricas/painel", {acao: "restaurar"}); guardarPainel(r); MT.editando = false; MT.rascunho = null; organizar();
         const f = document.querySelector('#msgs .ini-boas [data-g="tog"]'); if(f) f.focus(); toast("Início zerado: escolha o que acompanhar", "ok"); return; }
       if(i < 0) return;
@@ -16828,14 +16904,94 @@ aplicarMenuAuto();
       if(aberto){ e.preventDefault(); e.stopPropagation(); fecharMenus(); const b = f.querySelector(menu ? '[data-ini="menu"]' : '[data-ini="ajuda"]') || f.querySelector("button"); if(b) b.focus(); } return; }
     if(e.key === "Tab" && menu){ fecharMenus(); }
     if(MT.editando && t.closest("#msgs .rs-cards, #msgs .ini-grade") && !t.closest(".mt-ctl") && (e.key === "Enter" || e.key === " ")) e.stopPropagation(); }, true);
-  msgs.addEventListener("dragstart", e => { if(!MT.editando) return; const el = e.target.closest && e.target.closest(".rs-cards > .rs-card"); if(!el || !el.dataset.mid) return;
+  const ITEM = ".rs-card[data-mid], .ini-bloco[data-mid]";
+  const limparAlvos = () => document.querySelectorAll("#msgs .mt-arrasto, #msgs .mt-alvo-antes, #msgs .mt-alvo-depois").forEach(x => x.classList.remove("mt-arrasto", "mt-alvo-antes", "mt-alvo-depois"));
+  const antesDe = (e, el) => { const r = el.getBoundingClientRect(); return el.classList.contains("it-w4") || r.width > r.height * 2.2 ? e.clientY < r.top + r.height / 2 : e.clientX < r.left + r.width / 2; };
+  function soltar(chave, alvo, antes){ const L = MT.rascunho, de = L.findIndex(c => chaveCard(c) === chave); if(de < 0 || chave === alvo) return false;
+    const [c] = L.splice(de, 1), para = L.findIndex(x => chaveCard(x) === alvo); if(para < 0){ L.splice(de, 0, c); return false; }
+    L.splice(antes ? para : para + 1, 0, c); return true; }
+  msgs.addEventListener("dragstart", e => { if(!MT.editando) return; const el = e.target.closest && e.target.closest(ITEM); if(!el || e.target !== el) return;
     MT.arrasto = el.dataset.mid; el.classList.add("mt-arrasto"); try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", MT.arrasto); } catch(x){} });
-  msgs.addEventListener("dragover", e => { if(!MT.editando || !MT.arrasto) return; const el = e.target.closest && e.target.closest(".rs-cards > .rs-card"); if(!el) return;
-    e.preventDefault(); document.querySelectorAll("#msgs .mt-alvo").forEach(x => { if(x !== el) x.classList.remove("mt-alvo"); }); if(el.dataset.mid !== MT.arrasto) el.classList.add("mt-alvo"); });
-  msgs.addEventListener("drop", e => { if(!MT.editando || !MT.arrasto) return; const el = e.target.closest && e.target.closest(".rs-cards > .rs-card"); if(!el) return; e.preventDefault();
-    const L = MT.rascunho, de = L.findIndex(c => chaveCard(c) === MT.arrasto), para = L.findIndex(c => chaveCard(c) === el.dataset.mid);
-    if(de >= 0 && para >= 0 && de !== para){ const [c] = L.splice(de, 1); L.splice(para, 0, c); organizar(); } });
-  msgs.addEventListener("dragend", () => { MT.arrasto = ""; document.querySelectorAll("#msgs .mt-arrasto, #msgs .mt-alvo").forEach(x => x.classList.remove("mt-arrasto", "mt-alvo")); });
+  msgs.addEventListener("dragover", e => { if(!MT.editando || !MT.arrasto) return; const el = e.target.closest && e.target.closest(ITEM); if(!el) return;
+    e.preventDefault(); try { e.dataTransfer.dropEffect = "move"; } catch(x){}
+    document.querySelectorAll("#msgs .mt-alvo-antes, #msgs .mt-alvo-depois").forEach(x => { if(x !== el) x.classList.remove("mt-alvo-antes", "mt-alvo-depois"); });
+    if(el.dataset.mid === MT.arrasto) return; const a = antesDe(e, el); el.classList.toggle("mt-alvo-antes", a); el.classList.toggle("mt-alvo-depois", !a); });
+  msgs.addEventListener("drop", e => { if(!MT.editando || !MT.arrasto) return; const el = e.target.closest && e.target.closest(ITEM); if(!el) return; e.preventDefault();
+    const de = MT.arrasto; MT.arrasto = ""; const antes = antesDe(e, el); limparAlvos(); if(soltar(de, el.dataset.mid, antes)){ organizar(); const e2 = elDe(de); if(e2) e2.focus({preventScroll: true}); } });
+  msgs.addEventListener("dragend", () => { MT.arrasto = ""; limparAlvos(); });
+  // largura e altura em Organizar
+  msgs.addEventListener("change", e => { const t = e.target; if(!MT.editando || !t.matches || !t.matches("[data-mt-sel]")) return;
+    const el = t.closest(ITEM), chave = el && el.dataset.mid, i = el ? MT.rascunho.findIndex(c => chaveCard(c) === chave) : -1; if(i < 0) return;
+    MT.rascunho[i] = Object.assign({}, MT.rascunho[i], t.dataset.mtSel === "largura" ? {largura: +t.value} : {altura: t.value}); organizar();
+    const e2 = elDe(chave), s2 = e2 && e2.querySelector(`[data-mt-sel="${t.dataset.mtSel}"]`); if(s2) s2.focus(); });
+  // teclado em Organizar, com o próprio bloco em foco: setas movem, + e - mudam a largura
+  document.addEventListener("keydown", e => { if(!MT.editando || st.jid || e.defaultPrevented) return; const el = e.target;
+    if(!el.matches || !el.matches("#msgs .resumo .rs-card[data-mid], #msgs .resumo .ini-bloco[data-mid]")) return;
+    const chave = el.dataset.mid, L = MT.rascunho, c = L.find(x => chaveCard(x) === chave); if(!c) return;
+    if(e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "ArrowRight" || e.key === "ArrowDown"){ e.preventDefault(); e.stopPropagation();
+      if(moverEm(L, chave, e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1)){ organizar(); const e2 = elDe(chave); if(e2) e2.focus(); } return; }
+    if(e.key === "+" || e.key === "=" || e.key === "-"){ e.preventDefault(); e.stopPropagation(); redimensionar(c, e.key === "-" ? "estreito" : "largo"); organizar(); const e2 = elDe(chave); if(e2) e2.focus(); } }, true);
+
+  // ---------- quadros (abas) ----------
+  const quadroAtivo = () => MT.quadros.find(q => q.id === MT.ativo);
+  function barraQuadros(box){ let b = box.querySelector(":scope > .ini-quadros");
+    if(!b){ b = document.createElement("div"); b.className = "ini-quadros"; const h2 = box.querySelector(":scope > h2"); if(h2) h2.after(b); else box.prepend(b); }
+    const sig = JSON.stringify([MT.quadros.map(q => [q.id, q.nome]), MT.ativo, MT.editando, MT.qform]);
+    if(b.dataset.sig === sig) return; if(b.dataset.sig && b.querySelector("[aria-expanded=true]")) return;
+    b.dataset.sig = sig; const lim = MT.cat.limites.quadros || 12, cheio = MT.quadros.length >= lim, edit = MT.editando, f = MT.qform;
+    const abas = MT.quadros.map(q => `<button type="button" role="tab" class="ini-q-aba" data-q="abrir" data-qid="${esc(q.id)}" aria-selected="${q.id === MT.ativo}" tabindex="${q.id === MT.ativo ? 0 : -1}"${edit ? " disabled" : ""} title="${esc(q.nome)}">${esc(q.nome)}</button>`).join("");
+    const mi = (a, ic, rot, dis, cls) => `<button type="button" role="menuitem" tabindex="-1" data-q="${a}"${dis ? " disabled" : ""}${cls ? ` class="${cls}"` : ""}>${luc(ic, 15)}${rot}</button>`;
+    const i = MT.quadros.findIndex(q => q.id === MT.ativo);
+    b.innerHTML = `<div class="ini-q-abas" role="tablist" aria-label="Quadros do Início">${abas}</div>`
+      + (f ? `<form class="ini-q-form" data-q-form="${f.modo}"><input type="text" maxlength="30" aria-label="Nome do quadro" value="${esc(f.nome)}" required><button type="submit" class="mt-pri">${f.modo === "renomear" ? "Salvar nome" : "Criar quadro"}</button><button type="button" data-q="cancelarnome">Cancelar</button><span class="ini-q-erro" role="alert" hidden></span></form>`
+        : `<button type="button" class="ini-q-novo" data-q="novo"${edit || cheio ? " disabled" : ""}${cheio ? ` title="Máximo de ${lim} quadros"` : ""}>${luc("plus", 14)}<span>Novo quadro</span></button>`
+        + `<span class="ini-q-menu-box"><button type="button" class="ini-q-mais" data-q="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Opções do quadro ${esc(quadroAtivo().nome)}" title="Opções do quadro"${edit ? " disabled" : ""}>${luc("ellipsis", 18)}</button>`
+        + `<div class="ini-menu" role="menu" aria-label="Opções do quadro" hidden>` + mi("renomear", "pencil", "Renomear") + mi("duplicar", "copy", "Duplicar quadro", cheio)
+        + mi("esquerda", "chevron-up", "Mover para a esquerda", i <= 0) + mi("direita", "chevron-down", "Mover para a direita", i >= MT.quadros.length - 1)
+        + mi("excluir", "trash-2", "Excluir quadro", MT.quadros.length <= 1, "ini-perigo") + `</div></span>`); }
+  function fecharMenuQ(){ document.querySelectorAll("#msgs .ini-quadros .ini-menu").forEach(m => { m.hidden = true; }); document.querySelectorAll('#msgs .ini-quadros [data-q="menu"]').forEach(b => b.setAttribute("aria-expanded", "false")); }
+  const focarAba = id => { const b = document.querySelector(`#msgs .ini-q-aba[data-qid="${CSS.escape(id)}"]`); if(b) b.focus(); };
+  const idQuadro = () => "q" + Date.now().toString(36) + rnd();
+  async function abrirQuadro(id){ if(id === MT.ativo || !MT.quadros.some(q => q.id === id)) return;
+    MT.ativo = id; MT.layout = quadroAtivo().cards; MT.qform = null; organizar(); focarAba(id);
+    try { await post("/api/metricas/painel", {acao: "salvar", ativo: id}); } catch(e){} }
+  async function acaoQuadro(a, bt){
+    const q = quadroAtivo(), i = MT.quadros.indexOf(q), lim = MT.cat.limites.quadros || 12;
+    try {
+      if(a === "abrir"){ abrirQuadro(bt.dataset.qid); return; }
+      if(a === "menu"){ const m = bt.parentElement.querySelector(".ini-menu"), abrir = m.hidden; fecharMenus(); m.hidden = !abrir; bt.setAttribute("aria-expanded", abrir ? "true" : "false");
+        if(abrir){ const p = m.querySelector("button:not(:disabled)"); if(p) p.focus(); } return; }
+      fecharMenuQ();
+      if(a === "novo" || a === "renomear"){ MT.qform = a === "novo" ? {modo: "novo", nome: "Quadro " + (MT.quadros.length + 1)} : {modo: "renomear", nome: q.nome}; organizar();
+        const inp = document.querySelector("#msgs .ini-q-form input"); if(inp){ inp.focus(); inp.select(); } return; }
+      if(a === "cancelarnome"){ MT.qform = null; organizar(); focarAba(MT.ativo); return; }
+      if(a === "duplicar"){ if(MT.quadros.length >= lim) return;
+        const copia = {id: idQuadro(), nome: (q.nome + " (cópia)").slice(0, 30), cards: q.cards.map(c => c.tipo === "metrica" ? Object.assign({}, c, {id: novoId()}) : Object.assign({}, c))};
+        const qs = MT.quadros.slice(); qs.splice(i + 1, 0, copia); await salvarQuadros(qs, copia.id, "Quadro duplicado"); organizar(); focarAba(copia.id); return; }
+      if(a === "esquerda" || a === "direita"){ const j = i + (a === "esquerda" ? -1 : 1); if(j < 0 || j >= MT.quadros.length) return;
+        const qs = MT.quadros.slice(); qs.splice(i, 1); qs.splice(j, 0, q); await salvarQuadros(qs, MT.ativo, ""); organizar(); focarAba(MT.ativo); return; }
+      if(a === "excluir"){ if(MT.quadros.length <= 1) return;
+        if(!confirm(`Excluir o quadro "${q.nome}"? Os blocos e métricas dele serão apagados. Os outros quadros não mudam.`)){ focarAba(MT.ativo); return; }
+        const qs = MT.quadros.filter(x => x !== q), novo = (qs[i] || qs[i - 1]).id; await salvarQuadros(qs, novo, "Quadro excluído"); organizar(); focarAba(novo); return; }
+    } catch(e){ toast(e.message || "Não foi possível salvar.", "erro"); } }
+  async function enviarNome(form){ const inp = form.querySelector("input"), erroEl = form.querySelector(".ini-q-erro"), nome = inp.value.replace(/\s+/g, " ").trim().slice(0, 30);
+    const falha = t => { erroEl.textContent = t; erroEl.hidden = false; inp.focus(); };
+    if(!nome) return falha("Dê um nome para o quadro.");
+    const modo = form.dataset.qForm, outros = MT.quadros.filter(q => modo === "novo" || q.id !== MT.ativo);
+    if(outros.some(q => q.nome.toLowerCase() === nome.toLowerCase())) return falha("Já existe um quadro com esse nome.");
+    try { if(modo === "novo"){ const q = {id: idQuadro(), nome, cards: []}; MT.qform = null; await salvarQuadros(MT.quadros.concat([q]), q.id, "Quadro criado"); organizar(); focarAba(q.id); }
+      else { const qs = MT.quadros.map(q => q.id === MT.ativo ? {id: q.id, nome, cards: q.cards} : q); MT.qform = null; await salvarQuadros(qs, MT.ativo, "Quadro renomeado"); organizar(); focarAba(MT.ativo); } }
+    catch(e){ MT.qform = {modo, nome}; organizar(); toast(e.message || "Não foi possível salvar.", "erro"); } }
+  document.addEventListener("click", e => { const t = e.target; if(!t || !t.closest || st.jid) return; const b = t.closest("#msgs .ini-quadros [data-q]");
+    if(b){ e.stopPropagation(); e.preventDefault(); acaoQuadro(b.dataset.q, b); } }, true);
+  document.addEventListener("submit", e => { const f = e.target; if(f && f.matches && f.matches("#msgs .ini-q-form")){ e.preventDefault(); enviarNome(f); } });
+  document.addEventListener("keydown", e => { if(st.jid || !e.target.closest) return; const t = e.target;
+    if(!t.closest("#msgs .ini-quadros")) return; e.stopPropagation();
+    if(e.key === "Escape"){ if(MT.qform){ e.preventDefault(); MT.qform = null; organizar(); focarAba(MT.ativo); } else if(t.closest(".ini-menu")){ e.preventDefault(); fecharMenuQ(); const m = document.querySelector('#msgs [data-q="menu"]'); if(m) m.focus(); } return; }
+    if(t.matches(".ini-q-aba") && (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "Home" || e.key === "End")){ e.preventDefault();
+      const i = MT.quadros.findIndex(q => q.id === t.dataset.qid), n = MT.quadros.length, j = e.key === "Home" ? 0 : e.key === "End" ? n - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + n) % n; abrirQuadro(MT.quadros[j].id); return; }
+    const menu = t.closest(".ini-menu");
+    if(menu && ["ArrowDown", "ArrowUp"].includes(e.key)){ e.preventDefault(); const bs = [...menu.querySelectorAll("button:not(:disabled)")], i = bs.indexOf(t); const j = (i + (e.key === "ArrowDown" ? 1 : -1) + bs.length) % bs.length; if(bs[j]) bs[j].focus(); } }, true);
 
   // ---------- "Criar métrica personalizada": 5 passos, com explicação, exemplo e prévia ao vivo ----------
   const PASSOS = ["O que medir", "Como contar", "Filtro e período", "Visual", "Nome"];
@@ -16954,11 +17110,11 @@ aplicarMenuAuto();
       let el = box.querySelector(".mt-card"); if(!el || el.dataset.mid !== "previa"){ el = document.createElement("div"); el.className = "rs-card mt-card"; el.dataset.mid = "previa"; box.replaceChildren(el); }
       if(el.dataset.sig !== sigCard(card)) pintarCard(el, card, true); }, 300); }
   async function guardar(cards, msg){
-    if(MT.editando){ cards.forEach(c => { const i = MT.rascunho.findIndex(x => x.id === c.id); if(i >= 0) MT.rascunho[i] = c; else MT.rascunho.push(c); });
+    if(MT.editando){ cards.forEach(c => { const i = MT.rascunho.findIndex(x => x.id === c.id); if(i >= 0) MT.rascunho[i] = Object.assign({}, medidasDe(MT.rascunho[i]), c); else MT.rascunho.push(c); });
       organizar(); toast(msg + ". Clique em Salvar para guardar o Início.", "ok"); return; }
     // ainda montando o Início: o que já foi marcado na galeria entra junto
     const L = MT.configurado ? (MT.layout || []).slice() : aplicarEscolha([], MT.gw, false);
-    cards.forEach(c => { const i = L.findIndex(x => x.id === c.id); if(i >= 0) L[i] = c; else L.push(c); });
+    cards.forEach(c => { const i = L.findIndex(x => x.id === c.id); if(i >= 0) L[i] = Object.assign({}, medidasDe(L[i]), c); else L.push(c); });
     await salvarCards(L, msg); if(!MT.editando) MT.gw = {p: new Set(), m: new Set(), u: new Set()}; organizar(); }
   async function avancar(bt){ const aviso = corpoDlg.querySelector(".mt-aviso"), erro = erroPasso();
     if(erro){ aviso.textContent = erro; return; }

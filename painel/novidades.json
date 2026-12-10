@@ -1,4 +1,8 @@
 [
+  {"id": "2026-12-10-x", "data": "2026-12-10", "titulo": "Início com quadros, mover e redimensionar",
+   "itens": ["Agora o Início pode ter vários quadros, como Principal, Atendimento e Vendas. Use as abas no topo, o botão Novo quadro e o menu ao lado para renomear, duplicar, mudar a ordem ou excluir.",
+             "Em Organizar, arraste cada bloco para onde quiser e escolha a largura e a altura dele. Os blocos se encaixam sem deixar espaços vazios.",
+             "O Início abre no último quadro que você usou, e o seu Início de antes virou o quadro Principal."]},
   {"id": "2026-12-10-w", "data": "2026-12-10", "titulo": "Preparação para atender várias empresas",
    "itens": ["O Mark CRM agora pode ser entregue para cada empresa com o nome dela nas páginas de Sobre, Privacidade e Termos e nas respostas da IA.",
              "Cada empresa pode definir o e-mail e a senha inicial de acesso na criação do painel, e o backup interno pode ser desligado quando o servidor já faz o seu."]},

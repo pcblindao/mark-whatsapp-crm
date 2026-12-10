@@ -13,8 +13,10 @@ O símbolo ">" separa cada clique.
 ## Início (suas métricas)
 - Cada pessoa monta o próprio Início. Na primeira vez aparece uma galeria por tema (Atendimento, Tarefas do dia, Vendas/CRM, Financeiro, Automações/Cadências): marque o que quer acompanhar e clique em "Montar meu Início", ou use "Usar sugestão padrão".
 - "+ Adicionar ao Início" abre a galeria de novo, inclusive "Criar métrica personalizada" (5 passos: o que medir, como contar, filtros, período e nome).
-- Cada bloco tem "?" (explicação) e "⋯" (Editar, Ocultar, Mover antes/depois). Ao ocultar aparece "Desfazer".
-- "Organizar" muda a ordem dos blocos; "Recomeçar do zero" volta para a galeria inicial.
+- Cada bloco tem "?" (explicação) e "⋯" (Editar, Ocultar, Mover para frente/trás, Mais estreito/largo, Menos/Mais alto). Ao ocultar aparece "Desfazer".
+- Quadros: as abas no topo do Início (começa com "Principal") separam o que você acompanha, por exemplo "Atendimento" e "Vendas". "+ Novo quadro" cria um quadro vazio; o "⋯" ao lado das abas renomeia, duplica, move para a esquerda/direita e exclui (com confirmação). Cada quadro tem os próprios blocos e o Início abre no último quadro que você usou. Máximo de 12 quadros e 40 blocos por quadro.
+- Mover e redimensionar: clique em "Organizar". Cada bloco mostra uma alça para arrastar até o novo lugar (uma barra verde mostra onde ele vai cair), e listas para escolher a largura (1 a 4 colunas, ou largura toda) e a altura (compacta, normal ou alta). Pelo teclado, foque o bloco e use as setas para mover e + / - para a largura. Os blocos se encaixam sem deixar vãos. Clique em "Salvar" para guardar.
+- "Recomeçar do zero" apaga todos os quadros e volta para a galeria inicial.
 
 ## Conversas
 - Busca: campo "Pesquisar conversa ou contato".
