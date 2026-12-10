@@ -1,0 +1,13 @@
+{
+	email {$ACME_EMAIL}
+}
+
+# Um arquivo por cliente, gerado pelo markctl.
+import sites/*.caddy
+
+# Pagina de apresentacao do produto.
+{$BASE_DOMAIN} {
+	encode zstd gzip
+	root * /srv/site
+	file_server
+}

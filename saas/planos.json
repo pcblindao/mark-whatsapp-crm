@@ -1,0 +1,5 @@
+{
+  "essencial":     { "mem_limit": "1g",   "cpus": "0.5", "max_usuarios": 3,  "disco_gb": 5 },
+  "profissional":  { "mem_limit": "1.6g", "cpus": "0.8", "max_usuarios": 10, "disco_gb": 15 },
+  "empresa":       { "mem_limit": "2.2g", "cpus": "1.0", "max_usuarios": 25, "disco_gb": 40 }
+}

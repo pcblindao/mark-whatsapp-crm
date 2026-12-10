@@ -1,0 +1,34 @@
+name: markcrm-edge
+services:
+  caddy:
+    image: caddy:2
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    env_file:
+      - /etc/markcrm.conf
+    environment:
+      BASE_DOMAIN: ${BASE_DOMAIN:-crm.markcloud.com.br}
+    networks:
+      - edge
+    volumes:
+      - /srv/markcrm/edge/Caddyfile:/etc/caddy/Caddyfile:ro
+      - /srv/markcrm/edge/suspenso.html:/etc/caddy/suspenso.html:ro
+      - /srv/markcrm/edge/sites:/etc/caddy/sites:ro
+      - /srv/markcrm/site:/srv/site:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+networks:
+  edge:
+    external: true
+    name: edge
+volumes:
+  caddy_data:
+  caddy_config:

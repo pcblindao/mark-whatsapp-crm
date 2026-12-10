@@ -1,0 +1,66 @@
+# Uma instancia por cliente. Use sempre via markctl, ou:
+#   docker compose -p crm-$SLUG --env-file tenant.env -f compose.yaml <comando>
+services:
+  crm:
+    image: mark-crm:${MARK_VERSION:?defina MARK_VERSION}
+    container_name: crm-${SLUG:?defina SLUG}
+    restart: unless-stopped
+    init: true
+    env_file:
+      - tenant.env
+    environment:
+      TZ: ${TZ:-America/Sao_Paulo}
+      PAINEL_PROXY: ${CRM_DOMAIN:-}
+      PAINEL_PROXY_CONFIAVEL: ${PAINEL_PROXY_CONFIAVEL:-}
+      PAINEL_PORTA: "8780"
+      TRANSCRICOES_DB: /data/transcricoes.db
+      ACCOUNT_ID: principal
+      PANEL_WEBHOOK_MASTER_KEY: ${PANEL_WEBHOOK_MASTER_KEY:-}
+      PAINEL_LOGIN_EMAIL: ${PAINEL_LOGIN_EMAIL:-}
+      MARK_SOCIAL_PUBLIC_URL: ${MARK_SOCIAL_PUBLIC_URL:-}
+      MARK_META_GRAPH_VERSION: ${MARK_META_GRAPH_VERSION:-v27.0}
+      MARK_PONTE_OAUTH: ${MARK_PONTE_OAUTH:-}
+      MARK_PONTE_OAUTH_URL: ${MARK_PONTE_OAUTH_URL-https://whatsapp.mktcommarcos.com.br}
+      MARK_INSTAGRAM_APP_ID: ${MARK_INSTAGRAM_APP_ID:-}
+      MARK_INSTAGRAM_APP_SECRET: ${MARK_INSTAGRAM_APP_SECRET:-}
+      MARK_MESSENGER_APP_ID: ${MARK_MESSENGER_APP_ID:-}
+      MARK_MESSENGER_APP_SECRET: ${MARK_MESSENGER_APP_SECRET:-}
+      MARK_MESSENGER_CONFIG_ID: ${MARK_MESSENGER_CONFIG_ID:-}
+      MARK_TIKTOK_APP_ID: ${MARK_TIKTOK_APP_ID:-}
+      MARK_TIKTOK_APP_SECRET: ${MARK_TIKTOK_APP_SECRET:-}
+      MARK_TIKTOK_AUTHORIZE_URL: ${MARK_TIKTOK_AUTHORIZE_URL:-}
+      BRIDGE_PORT: "8080"
+      BRIDGE_URL: http://127.0.0.1:8080
+      BRIDGE_STORE: /data/store
+      BRIDGE_MESSAGES_DB: /data/store/messages.db
+      BRIDGE_WHATSAPP_DB: /data/store/whatsapp.db
+      PAINEL_ACCOUNT_BACKENDS_JSON: ${PAINEL_ACCOUNT_BACKENDS_JSON:-{}}
+      PAINEL_ACCOUNT_NAMES_JSON: ${PAINEL_ACCOUNT_NAMES_JSON:-{}}
+    volumes:
+      - /srv/markcrm/tenants/${SLUG}/data:/data
+    networks:
+      - tenant
+    mem_limit: ${MEM_LIMIT:-1g}
+    cpus: ${CPUS:-0.5}
+    pids_limit: 512
+    security_opt:
+      - no-new-privileges:true
+    # O container ja roda como uid 10001 (USER crm) e o start.py nao faz chown nem
+    # setuid, entao o supervisord nao precisa de nenhuma capability.
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8780/api/vivo', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+networks:
+  tenant:
+    external: true
+    name: mk-${SLUG}
