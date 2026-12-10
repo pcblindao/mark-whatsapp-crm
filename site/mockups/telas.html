@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Telas ilustrativas do Mark CRM (dados fictícios)</title>
+<!-- Mockups fiéis ao visual do painel, com DADOS 100% FICTÍCIOS. Abrir com #conversas, #funil, #inicio, #ia, #automacoes, #agenda, #financeiro, #estoque, #marketing -->
+<style>
+:root{--bg:#0c1317;--painel:#111b21;--borda:#222d34;--texto:#e9edef;--sub:#97a7b1;--verde:#00a884;--verde2:#25d366;--eu:#005c4b;--ele:#202c33;--sel:#2a3942;--fundo:#0b141a;--link:#53bdeb;--amb:#ffc24d;--err:#f15c6d;--rox:#b3a6ff}
+*{box-sizing:border-box}
+html,body{margin:0;width:1440px;height:900px;overflow:hidden;background:var(--bg);color:var(--texto);font:14px/1.4 "Segoe UI",Helvetica,Arial,sans-serif}
+.tela{display:none;width:1440px;height:900px}
+.tela.on{display:grid;grid-template-columns:96px 1fr}
+nav{background:var(--painel);border-right:1px solid var(--borda);padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav .lg{width:44px;height:44px;margin:4px 0 10px}
+nav a{width:84px;padding:6px 0 4px;text-align:center;font-size:11px;color:var(--sub);border-radius:10px;display:block}
+nav a i{display:block;font-style:normal;font-size:18px;line-height:22px}
+nav a.at{background:var(--sel);color:var(--texto)}
+nav .ver{margin-top:auto;font-size:10px;color:var(--sub)}
+main{display:flex;flex-direction:column;min-width:0;height:900px}
+.topo{height:60px;flex:none;display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--borda);background:var(--painel)}
+.topo h1{font-size:20px;margin:0;font-weight:600}
+.btn{display:inline-block;background:var(--verde);color:#04251e;font-weight:600;border-radius:8px;padding:8px 14px;font-size:13px}
+.btn.o{background:transparent;color:var(--texto);border:1px solid var(--borda)}
+.sp{margin-left:auto;display:flex;gap:8px;align-items:center}
+.tabs{display:flex;gap:4px;padding:10px 24px 0;border-bottom:1px solid var(--borda);background:var(--painel)}
+.tabs span{padding:8px 14px;color:var(--sub);border-bottom:3px solid transparent}
+.tabs .at{color:var(--verde2);border-color:var(--verde)}
+.corpo{flex:1;min-height:0;padding:22px 24px;overflow:hidden}
+.card{background:var(--painel);border:1px solid var(--borda);border-radius:12px;padding:16px}
+.card h3{margin:0 0 4px;font-size:13px;color:var(--sub);font-weight:600}
+.big{font-size:34px;font-weight:700;letter-spacing:-.5px}
+.ok{color:var(--verde2)}.am{color:var(--amb)}.er{color:var(--err)}.sb{color:var(--sub)}
+.pill{display:inline-block;font-size:11px;padding:2px 9px;border-radius:99px;background:var(--sel);color:var(--sub)}
+.pill.g{background:#0b3d33;color:var(--verde2)}.pill.a{background:#40330e;color:var(--amb)}.pill.r{background:#4a1c24;color:var(--err)}.pill.p{background:#2a2459;color:var(--rox)}
+.av{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;color:#fff;font-size:15px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--sub);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--borda)}
+td{padding:11px 12px;border-bottom:1px solid var(--borda)}
+.conv{display:grid;grid-template-columns:400px 1fr 330px;height:900px}
+.lista{border-right:1px solid var(--borda);background:var(--painel);display:flex;flex-direction:column;min-height:0}
+.lista .cab{padding:14px;display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--borda)}
+.busca{flex:1;background:var(--sel);border-radius:8px;padding:9px 12px;color:var(--sub)}
+.fil{display:flex;gap:6px;padding:10px 14px}
+.fil span{padding:4px 12px;border-radius:99px;background:var(--sel);font-size:12px;color:var(--sub)}
+.fil .at{background:#0b3d33;color:var(--verde2)}
+.it{display:flex;gap:12px;padding:11px 14px;border-bottom:1px solid var(--borda)}
+.it.at{background:var(--sel)}
+.it b{display:block}.it small{color:var(--sub);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.it .h{margin-left:auto;text-align:right;font-size:11px;color:var(--sub)}
+.it .n{display:inline-block;background:var(--verde);color:#04251e;border-radius:99px;min-width:20px;padding:0 6px;font-weight:700;margin-top:4px}
+.chat{background:var(--fundo);display:flex;flex-direction:column;min-width:0}
+.chat .cab{background:var(--painel);padding:10px 18px;display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--borda);height:60px}
+.msgs{flex:1;padding:22px 40px;display:flex;flex-direction:column;gap:8px;overflow:hidden;background-image:radial-gradient(#ffffff08 1px,transparent 1px);background-size:22px 22px}
+.m{max-width:62%;padding:8px 12px;border-radius:10px;background:var(--ele);align-self:flex-start}
+.m small{display:block;text-align:right;color:#ffffff90;font-size:10px;margin-top:2px}
+.rasc{align-self:flex-end;max-width:62%;border:1px dashed var(--verde);border-radius:10px;padding:10px 12px;background:#00a88418}
+.rasc .t{font-size:11px;color:var(--verde2);font-weight:600;margin-bottom:4px}
+.caixa{background:var(--painel);padding:12px 18px;display:flex;gap:10px;align-items:center;border-top:1px solid var(--borda)}
+.dir{background:var(--painel);border-left:1px solid var(--borda);padding:16px;display:flex;flex-direction:column;gap:12px}
+.dir .tabs{padding:0;margin:-4px -16px 0;padding-left:16px}
+.dir .tabs span{padding:8px 8px;font-size:12px}
+.bx{background:var(--sel);border-radius:10px;padding:12px}
+.bx h4{margin:0 0 6px;font-size:12px;color:var(--verde2)}
+.kan{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;height:100%}
+.col{background:#0e171c;border:1px solid var(--borda);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.col h3{margin:0;font-size:13px;display:flex;justify-content:space-between}
+.col .tot{font-size:12px;color:var(--sub);margin-top:-6px}
+.op{background:var(--painel);border:1px solid var(--borda);border-radius:10px;padding:11px}
+.op b{display:block;margin-bottom:2px}
+.op .v{font-weight:700;margin:6px 0 4px}
+.ia{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-top:8px}
+.ia .u{align-self:flex-end;background:var(--eu);padding:10px 14px;border-radius:12px;max-width:70%}
+.ia .r{background:var(--ele);padding:14px 16px;border-radius:12px;max-width:88%}
+.sug{display:flex;gap:8px;flex-wrap:wrap}.sug span{border:1px solid var(--borda);border-radius:99px;padding:6px 12px;font-size:12px;color:var(--sub)}
+.fx{position:relative;height:100%;background:radial-gradient(#ffffff0d 1px,transparent 1px);background-size:24px 24px;border-radius:12px;border:1px solid var(--borda)}
+.nd{position:absolute;width:300px;background:var(--painel);border:1px solid var(--borda);border-radius:12px;padding:12px 14px;z-index:2}
+.nd .k{font-size:11px;font-weight:700;letter-spacing:.6px;margin-bottom:4px}
+.nd.q{border-color:#2a6b5c}.nd.q .k{color:var(--verde2)}.nd.s{border-color:#6b5a1f}.nd.s .k{color:var(--amb)}.nd.a .k{color:var(--link)}.nd.w .k{color:var(--rox)}
+.ag{display:grid;grid-template-columns:60px repeat(5,1fr);border:1px solid var(--borda);border-radius:12px;background:var(--painel);height:100%;grid-template-rows:54px repeat(11,64px)}
+.ag>div{border-right:1px solid var(--borda);border-bottom:1px solid var(--borda);position:relative}
+.ag .dh{padding:10px;text-align:center;font-size:12px;color:var(--sub)}
+.ag .dh b{display:block;font-size:18px;color:var(--texto)}
+.ag .hr{font-size:11px;color:var(--sub);padding:4px 8px}
+.ev{position:absolute;left:5px;right:5px;border-radius:8px;padding:6px 8px;font-size:12px;border-left:4px solid;z-index:2;overflow:hidden}
+.ev b{display:block}
+.ev.v{background:#0b3d33;border-color:var(--verde2)}.ev.a{background:#40330e;border-color:var(--amb)}.ev.p{background:#2a2459;border-color:var(--rox)}.ev.b{background:#10344a;border-color:var(--link)}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.g2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+</style></head><body>
+<script>
+const NAV=[["Início","⌂"],["Conversas","✉"],["CRM","◔"],["Contatos","☰"],["Agenda","▦"],["Produtos","▣"],["Financeiro","$"],["Automações","↯"],["Marketing","◎"],["Relatórios","▤"],["Agentes","☺"],["Pergunte à IA","✦"],["Config.","⚙"]];
+const LOGO='<svg class="lg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#00a884"/><path d="M14 46V20l18 18 18-18v26" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function nav(at){return '<nav>'+LOGO+NAV.map(n=>`<a class="${n[0]==at?'at':''}"><i>${n[1]}</i>${n[0]}</a>`).join('')+'<div class="ver">Mark CRM</div></nav>'}
+const cor=["#00a884","#5b45e0","#c2410c","#0e7490","#be185d","#4d7c0f","#b45309"];
+function av(n,i){return `<div class="av" style="background:${cor[i%7]}">${n.split(' ').map(x=>x[0]).slice(0,2).join('')}</div>`}
+const T={};
+T.conversas=()=>{const L=[["Ana Souza","Qual o valor do bolo de 20 fatias?","10:42",2],["Padaria Sol","Pedido fechado, obrigada!","10:31",0],["Carlos Menezes","Pode mandar o orçamento 👍","09:58",1],["Studio Bela Pele","[áudio] 0:34","09:12",0],["Mercado Boa Compra","Combinado, vence dia 15","Ontem",0],["Dra. Lívia Prado","Consigo na quinta às 14h","Ontem",0],["Oficina do Zé","Mandei o comprovante","Ontem",0],["Doces da Nana","Perfeito, até sábado!","Ontem",0],["Barbearia Prime","Pode renovar a assinatura","Seg",0]];
+return `<section class="tela" id="conversas">${nav("Conversas")}<main><div class="conv">
+<div class="lista"><div class="cab"><b style="font-size:18px">Conversas</b><span class="pill g">Número 1 · Loja</span><span class="sp sb">✦ ⋮</span></div>
+<div style="padding:10px 14px"><div class="busca">🔍 Pesquisar conversa ou contato</div></div>
+<div class="fil"><span class="at">Todas</span><span>Não lidas</span><span>Grupos</span><span>Filtros</span></div>
+${L.map((c,i)=>`<div class="it ${i==0?'at':''}">${av(c[0],i)}<div><b>${c[0]}</b><small>${c[1]}</small></div><div class="h">${c[2]}<br>${c[3]?`<span class="n">${c[3]}</span>`:''}</div></div>`).join('')}</div>
+<div class="chat"><div class="cab">${av("Ana Souza",0)}<div><b>Ana Souza</b><div class="sb" style="font-size:12px">online</div></div><span class="sp"><span class="pill g">Ficha CRM</span><span class="pill">Agendar</span></span></div>
+<div class="msgs"><div class="m">Oi! Vi o bolo de chocolate no Instagram. Qual o valor do de 20 fatias?<small>10:40</small></div>
+<div class="m">E vocês entregam no bairro Jardim das Flores?<small>10:42</small></div>
+<div class="rasc"><div class="t">✦ Rascunho da IA para você aprovar</div>Oi, Ana! O bolo de chocolate de 20 fatias sai por R$ 130,00 e a entrega no Jardim das Flores é R$ 8,00. Quer que eu reserve para qual dia?<div style="margin-top:8px;display:flex;gap:8px"><span class="btn" style="padding:5px 12px">Enviar</span><span class="btn o" style="padding:5px 12px">Editar</span></div></div></div>
+<div class="caixa"><span class="sb">📎 ☺</span><div class="busca" style="padding:11px 14px">Digite uma mensagem</div><span class="pill g">✦ Sugerir resposta</span></div></div>
+<div class="dir"><div class="tabs"><span class="at">Resumo de IA</span><span>CRM</span><span>Cobrança</span><span>Agendar</span></div>
+<div class="bx"><h4>Entendimento</h4>Cliente quer bolo de chocolate para 20 pessoas e pergunta sobre entrega no Jardim das Flores.</div>
+<div class="bx"><h4>Oportunidade</h4><b>Bolo 20 fatias</b><div class="sb">Funil Vendas · Em conversa</div><div style="font-weight:700;margin-top:4px">R$ 130,00</div></div>
+<div class="bx"><h4>Etiquetas</h4><span class="pill g">Cliente novo</span> <span class="pill a">Orçamento</span></div>
+<div class="bx"><h4>Próximo passo</h4>Confirmar a data da entrega e criar tarefa de retorno.</div></div></div></main></section>`};
+T.funil=()=>{const C=[["Novo contato","R$ 1.840",[["Studio Bela Pele","Pacote mensal","R$ 620"],["Oficina do Zé","Revisão frota","R$ 1.220"]]],["Em conversa","R$ 3.150",[["Ana Souza","Bolo 20 fatias","R$ 130"],["Mercado Boa Compra","Pedido semanal","R$ 2.400"],["Dra. Lívia Prado","Consulta + kit","R$ 620"]]],["Proposta enviada","R$ 5.900",[["Carlos Menezes","Reforma da copa","R$ 5.900"]]],["Negociação","R$ 3.720",[["Padaria Sol","Contrato de farinha","R$ 2.780"],["Casa Verde Pet","Ração a granel","R$ 940"]]],["Ganho","R$ 7.460",[["Doces da Nana","Festa infantil","R$ 1.860"],["Barbearia Prime","Assinatura","R$ 5.600"]]]];
+return `<section class="tela" id="funil">${nav("CRM")}<main><div class="topo"><h1>CRM</h1><span class="pill">Funil Vendas</span><span class="sp"><span class="btn o">+ Novo funil</span><span class="btn">+ Nova oportunidade</span></span></div>
+<div class="tabs"><span>Visão geral</span><span class="at">Funil de vendas</span><span>Clientes</span><span>Propostas</span><span>Tarefas</span><span>Atividades</span><span>Relatórios</span></div>
+<div class="corpo"><div class="kan">${C.map((c,ci)=>`<div class="col"><h3>${c[0]}<span class="pill">${c[2].length}</span></h3><div class="tot">${c[1]}</div>${c[2].map((o,i)=>`<div class="op"><b>${o[0]}</b><span class="sb">${o[1]}</span><div class="v ${ci==4?'ok':''}">${o[2]}</div><span class="pill ${i%2?'p':'g'}">${i%2?'Follow-up com IA':'WhatsApp'}</span></div>`).join('')}</div>`).join('')}</div></div></main></section>`};
+T.inicio=()=>{const bars=[40,62,55,78,70,92,64];
+return `<section class="tela" id="inicio">${nav("Início")}<main><div class="topo"><h1>Início</h1><span class="sb">Seu painel, do seu jeito</span><span class="sp"><span class="btn o">Organizar</span><span class="btn">+ Adicionar ao Início</span></span></div><div class="corpo">
+<div class="g4"><div class="card"><h3>Conversas hoje</h3><div class="big">47</div><span class="ok">▲ 12% vs. ontem</span></div><div class="card"><h3>Sem resposta há +2 h</h3><div class="big am">5</div><span class="sb">3 com orçamento aberto</span></div><div class="card"><h3>Oportunidades abertas</h3><div class="big">18</div><span class="sb">R$ 12.870 no funil</span></div><div class="card"><h3>A receber esta semana</h3><div class="big ok">R$ 6.340</div><span class="er">2 vencidas</span></div></div>
+<div class="g2" style="margin-top:16px"><div class="card"><h3>Conversas por dia</h3><svg viewBox="0 0 560 220" width="100%" height="240">${bars.map((b,i)=>`<rect x="${20+i*76}" y="${200-b*2}" width="48" height="${b*2}" rx="6" fill="${i==5?'#25d366':'#00a884'}" opacity="${i==5?1:.7}"/><text x="${44+i*76}" y="216" fill="#97a7b1" font-size="12" text-anchor="middle">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'][i]}</text>`).join('')}</svg></div>
+<div class="card"><h3>Tarefas do dia</h3>${[["Retornar para Carlos Menezes","10:00",1],["Cobrar Mercado Boa Compra","11:30",1],["Enviar proposta Barbearia","14:00",0],["Conferir comprovante da Ana","16:00",0]].map(t=>`<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--borda)"><span class="pill ${t[2]?'a':''}">${t[1]}</span>${t[0]}</div>`).join('')}</div></div>
+<div class="g2" style="margin-top:16px;grid-template-columns:1fr 1fr"><div class="card"><h3>Oportunidades por etapa do funil</h3>${[["Novo contato",30,"#5f6e76"],["Em conversa",58,"#0e7490"],["Proposta",42,"#b45309"],["Negociação",35,"#5b45e0"],["Ganho",70,"#00a884"]].map(r=>`<div style="display:flex;align-items:center;gap:10px;margin:9px 0"><span style="width:110px" class="sb">${r[0]}</span><div style="height:14px;border-radius:7px;width:${r[1]*4}px;background:${r[2]}"></div></div>`).join('')}</div>
+<div class="card"><h3>Resumo de IA das últimas 24 h</h3><p style="margin:6px 0">32 conversas novas, 9 pedidos de orçamento e 2 clientes aguardando retorno. O Mercado Boa Compra confirmou o pedido semanal.</p><span class="pill g">Atendimento</span> <span class="pill p">Vendas</span></div></div></div></main></section>`};
+T.ia=()=>`<section class="tela" id="ia">${nav("Pergunte à IA")}<main><div class="topo"><h1>Pergunte à IA</h1><span class="sb">Responde com os dados do seu painel</span></div><div class="corpo"><div class="ia">
+<div class="u">Quais clientes estão com cobrança vencida e quanto isso soma?</div>
+<div class="r">Encontrei <b>3 cobranças vencidas</b>, somando <b class="er">R$ 2.180,00</b>:
+<table style="margin-top:10px"><tr><th>Cliente</th><th>Vencimento</th><th>Valor</th></tr><tr><td>Mercado Boa Compra</td><td>03/12</td><td>R$ 1.200,00</td></tr><tr><td>Oficina do Zé</td><td>05/12</td><td>R$ 680,00</td></tr><tr><td>Studio Bela Pele</td><td>07/12</td><td>R$ 300,00</td></tr></table>
+<div style="margin-top:12px">Quer que eu crie um rascunho de cobrança para cada um? Nada será enviado sem a sua aprovação.</div><div style="margin-top:10px;display:flex;gap:8px"><span class="btn">Criar rascunhos</span><span class="btn o">Agora não</span></div></div>
+<div class="u">Onde configuro cadências?</div>
+<div class="r">Menu <b>Automações &gt; Cadências &gt; Nova cadência</b>. Escolha o contato, escreva cada toque com o horário e pronto: a cadência para sozinha quando a pessoa responde.</div>
+<div class="sug"><span>Quanto vendi esta semana?</span><span>Quais produtos estão no estoque mínimo?</span><span>Como conecto o Meta Ads?</span></div>
+<div class="caixa" style="border:1px solid var(--borda);border-radius:12px"><div class="busca">Pergunte sobre conversas, CRM, estoque ou financeiro</div><span class="btn">Enviar</span></div></div></div></main></section>`;
+T.automacoes=()=>`<section class="tela" id="automacoes">${nav("Automações")}<main><div class="topo"><h1>Automações</h1><span class="sp"><span class="btn o">Criar com IA</span><span class="btn">Criar fluxo</span></span></div>
+<div class="tabs"><span class="at">Fluxos</span><span>Cadências</span><span>Programação em grupos</span><span>Lembretes de reunião</span><span>Histórico</span></div>
+<div class="corpo"><div class="fx"><div class="nd q" style="left:60px;top:40px"><div class="k">QUANDO</div><b>Novo contato</b><div class="sb">Primeira mensagem do cliente</div></div>
+<div class="nd s" style="left:60px;top:190px"><div class="k">SE</div><b>Horário de atendimento</b><div class="sb">Sim: dentro do horário · Não: fora</div></div>
+<div class="nd a" style="left:60px;top:340px"><div class="k">AÇÃO</div><b>Pôr etiqueta "Cliente novo"</b></div>
+<div class="nd a" style="left:440px;top:190px"><div class="k">AÇÃO</div><b>Criar oportunidade no CRM</b><div class="sb">Funil Vendas · Novo contato</div></div>
+<div class="nd a" style="left:440px;top:330px"><div class="k">AÇÃO</div><b>Criar rascunho para aprovar</b><div class="sb">"Oi, {nome}! Já vamos te atender."</div></div>
+<div class="nd w" style="left:820px;top:190px"><div class="k">ESPERAR UM TEMPO</div><b>2 horas</b></div>
+<div class="nd s" style="left:820px;top:290px"><div class="k">SE</div><b>Cliente sem resposta</b></div>
+<div class="nd a" style="left:820px;top:420px"><div class="k">AÇÃO</div><b>Criar tarefa no CRM</b><div class="sb">Retornar para {nome}</div></div>
+<svg width="100%" height="100%" style="position:absolute;inset:0"><g stroke="#3b4a53" stroke-width="2" fill="none"><path d="M210 115V190"/><path d="M210 265V340"/><path d="M360 228H440"/><path d="M360 228C400 228 400 370 440 370"/><path d="M740 228H820"/><path d="M970 255V290"/><path d="M970 365V420"/></g></svg>
+<div style="position:absolute;right:20px;top:16px;display:flex;gap:8px"><span class="pill g">Ligado</span><span class="pill">Testar</span><span class="pill">Arrumar</span></div></div></div></main></section>`;
+T.agenda=()=>{const d=["Seg 7","Ter 8","Qua 9","Qui 10","Sex 11"];const h=[8,9,10,11,12,13,14,15,16,17,18];
+const E={1:[["v",65,56,"Visita Casa Verde Pet","09:00"]],2:[["p",5,110,"Demonstração Padaria Sol","08:00 · Meet"],["a",200,56,"Retorno Carlos","11:00"]],3:[["b",135,56,"Consulta Dra. Lívia","10:00"],["v",330,56,"Entrega bolo Ana","13:00"]],4:[["v",65,120,"Reunião Barbearia Prime","09:00 · Meet"]],5:[["p",265,56,"Fechar contrato Boa Compra","12:00"]]};
+return `<section class="tela" id="agenda">${nav("Agenda")}<main><div class="topo"><h1>Agenda</h1><span class="pill g">Semana</span><span class="sb">Dia · Mês · Lista</span><span class="sp"><span class="btn o">Minha conta Google</span><span class="btn">+ Nova reunião</span></span></div><div class="corpo"><div class="ag"><div class="dh"></div>${d.map(x=>`<div class="dh"><b>${x.split(' ')[1]}</b>${x.split(' ')[0]}</div>`).join('')}
+${h.map(x=>`<div class="hr">${x}:00</div>${[1,2,3,4,5].map(c=>`<div>${x==8?(E[c]||[]).map(e=>`<div class="ev ${e[0]}" style="top:${e[1]}px;height:${e[2]}px"><b>${e[3]}</b>${e[4]}</div>`).join(''):''}</div>`).join('')}`).join('')}</div></div></main></section>`};
+T.financeiro=()=>`<section class="tela" id="financeiro">${nav("Financeiro")}<main><div class="topo"><h1>Financeiro</h1><span class="sp"><span class="btn o">Nova conta recorrente</span><span class="btn">Novo lançamento</span></span></div>
+<div class="tabs"><span class="at">Visão geral</span><span>Lançamentos</span><span>Baixas</span><span>Contas</span><span>Recorrentes</span><span>Relatório</span></div><div class="corpo">
+<div class="g4"><div class="card"><h3>Saldo das contas</h3><div class="big">R$ 18.420</div></div><div class="card"><h3>A receber em aberto</h3><div class="big ok">R$ 9.730</div></div><div class="card"><h3>A pagar em aberto</h3><div class="big am">R$ 4.215</div></div><div class="card"><h3>Vencidas</h3><div class="big er">R$ 2.180</div></div></div>
+<div class="card" style="margin-top:16px;padding:6px 8px"><table><tr><th>Descrição</th><th>Cliente / fornecedor</th><th>Vencimento</th><th>Valor</th><th>Situação</th></tr>
+<tr><td>Mensalidade dezembro</td><td>Barbearia Prime</td><td>10/12</td><td class="ok">+ R$ 890,00</td><td><span class="pill g">Quitado</span></td></tr>
+<tr><td>Pedido semanal</td><td>Mercado Boa Compra</td><td>03/12</td><td class="ok">+ R$ 1.200,00</td><td><span class="pill r">Vencido</span></td></tr>
+<tr><td>Farinha de trigo (parcela 2/3)</td><td>Moinho Central</td><td>12/12</td><td class="er">- R$ 1.350,00</td><td><span class="pill a">Em aberto</span></td></tr>
+<tr><td>Revisão da frota</td><td>Oficina do Zé</td><td>05/12</td><td class="ok">+ R$ 680,00</td><td><span class="pill r">Vencido</span></td></tr>
+<tr><td>Aluguel da loja</td><td>Imobiliária Aurora</td><td>15/12</td><td class="er">- R$ 2.400,00</td><td><span class="pill a">Em aberto</span></td></tr>
+<tr><td>Assinatura mensal</td><td>Studio Bela Pele</td><td>07/12</td><td class="ok">+ R$ 300,00</td><td><span class="pill r">Vencido</span></td></tr>
+<tr><td>Festa infantil</td><td>Doces da Nana</td><td>09/12</td><td class="ok">+ R$ 1.860,00</td><td><span class="pill g">Quitado</span></td></tr></table></div></div></main></section>`;
+T.estoque=()=>`<section class="tela" id="estoque">${nav("Produtos")}<main><div class="topo"><h1>Produtos e serviços</h1><span class="sp"><span class="btn o">Importar planilha</span><span class="btn o">Registrar movimento</span><span class="btn">Cadastrar produto ou serviço</span></span></div>
+<div class="tabs"><span class="at">Catálogo</span><span>Movimentos</span><span>Reposição</span></div><div class="corpo"><div class="card" style="padding:6px 8px"><table><tr><th>Produto</th><th>Tipo</th><th>Em estoque</th><th>Mínimo</th><th>Preço</th><th>Situação</th></tr>
+${[["Bolo de chocolate 20 fatias","Produto","14","6","R$ 130,00","g","Ok"],["Brigadeiro gourmet (cento)","Produto","3","5","R$ 150,00","a","No mínimo"],["Farinha de trigo 25 kg","Produto","2","4","R$ 98,00","r","Abaixo"],["Caixa para bolo","Produto","120","40","R$ 3,50","g","Ok"],["Decoração de festa","Serviço","—","—","R$ 450,00","g","Ativo"],["Entrega expressa","Serviço","—","—","R$ 8,00","g","Ativo"],["Cobertura de morango","Produto","9","8","R$ 42,00","g","Ok"],["Forminha nº 4 (pacote)","Produto","7","10","R$ 12,00","a","No mínimo"]].map(r=>`<tr><td><b>${r[0]}</b></td><td class="sb">${r[1]}</td><td>${r[2]}</td><td class="sb">${r[3]}</td><td>${r[4]}</td><td><span class="pill ${r[5]}">${r[6]}</span></td></tr>`).join('')}</table></div></div></main></section>`;
+T.marketing=()=>`<section class="tela" id="marketing">${nav("Relatórios")}<main><div class="topo"><h1>Relatórios de marketing</h1><span class="pill g">Meta Ads conectado</span><span class="sp"><span class="btn o">Exportar PDF</span><span class="btn">Enviar ao cliente</span></span></div><div class="corpo">
+<div class="g4"><div class="card"><h3>Investimento</h3><div class="big">R$ 3.200</div><span class="sb">últimos 30 dias</span></div><div class="card"><h3>Conversas iniciadas</h3><div class="big">286</div><span class="ok">▲ 18%</span></div><div class="card"><h3>Custo real por venda</h3><div class="big ok">R$ 41,60</div><span class="sb">com vendas do CRM</span></div><div class="card"><h3>Vendas no CRM</h3><div class="big">77</div><span class="sb">R$ 21.900</span></div></div>
+<div class="g2" style="margin-top:16px"><div class="card"><h3>Conversas e vendas por dia</h3><svg viewBox="0 0 700 250" width="100%" height="270"><path d="M10 200 L110 170 L210 180 L310 120 L410 130 L510 80 L610 60 L690 40 V250 H10Z" fill="#00a88422"/><path d="M10 200 L110 170 L210 180 L310 120 L410 130 L510 80 L610 60 L690 40" fill="none" stroke="#25d366" stroke-width="4" stroke-linejoin="round"/><path d="M10 230 L110 220 L210 225 L310 200 L410 205 L510 190 L610 180 L690 170" fill="none" stroke="#b3a6ff" stroke-width="3"/></svg><span class="sb">Verde: conversas · Roxo: vendas</span></div>
+<div class="card"><h3>Campanhas</h3><table><tr><th>Campanha</th><th>Conversas</th><th>Vendas</th></tr><tr><td>Bolos de festa</td><td>142</td><td class="ok">41</td></tr><tr><td>Cestas de Natal</td><td>96</td><td class="ok">28</td></tr><tr><td>Encomendas</td><td>48</td><td class="ok">8</td></tr></table></div></div></div></main></section>`;
+const k=(location.hash||'#conversas').slice(1);document.body.insertAdjacentHTML('beforeend',T[k]());document.getElementById(k).classList.add('on');
+</script></body></html>
