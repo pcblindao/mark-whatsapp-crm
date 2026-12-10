@@ -2,12 +2,13 @@
 # markctl - gerencia clientes (tenants) do Mark CRM nesta VPS.
 set -euo pipefail
 
-RAIZ=/srv/markcrm
-CONF=/etc/markcrm.conf
+RAIZ=/srv/markcloud/apps/markcrm
+EDGE=/srv/markcloud/edge
+CONF=/etc/markcloud/markcrm.conf
 [ -f "$CONF" ] && . "$CONF"
 BASE_DOMAIN="${BASE_DOMAIN:-crm.markcloud.com.br}"
 TENANTS="$RAIZ/tenants"
-SITES="$RAIZ/edge/sites"
+SITES="$EDGE/sites/markcrm"
 MODELOS="$RAIZ/templates"
 REGISTRO="$RAIZ/registro.tsv"
 LOG="$RAIZ/logs/markctl.log"
@@ -20,7 +21,8 @@ die() { echo "Erro: $*" >&2; exit 1; }
 uso() {
   cat <<USO
 Uso: markctl <comando> [args]
-  novo <slug> --plano P --email E --empresa "Nome"   cria um cliente
+  novo <slug> --plano P --email E --empresa "Nome" [--numeros N] [--armazenamento-extra N]
+                                                      cria um cliente (N numeros WhatsApp; extra em blocos de 10 GB)
   listar                                              lista clientes
   suspender <slug>                                    para o cliente e mostra pagina de suspensao
   reativar <slug>                                     volta a operar
@@ -105,7 +107,7 @@ $1.$BASE_DOMAIN {
 	handle_errors {
 		rewrite * /suspenso.html
 		file_server {
-			root /etc/caddy
+			root /etc/caddy/errors
 		}
 	}
 	error 503
@@ -128,12 +130,19 @@ except Exception:
   return 1
 }
 
+addon_get() { # addon_get nome
+  python3 - "$MODELOS/planos.json" "$1" <<'PY'
+import json, sys
+print(json.load(open(sys.argv[1]))["addons"][sys.argv[2]])
+PY
+}
+
 plano_get() { # plano_get plano campo
   python3 - "$MODELOS/planos.json" "$1" "$2" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
 p = d.get(sys.argv[2])
-if p is None:
+if p is None or sys.argv[2] == "addons":
     sys.exit(1)
 print(p[sys.argv[3]])
 PY
@@ -144,12 +153,14 @@ limpar() { printf '%s' "$1" | tr -d '"$\\`#\r\n' ; }
 cmd_novo() {
   [ $# -ge 1 ] || die "informe o slug"
   local slug="$1"; shift
-  local plano="" email="" empresa=""
+  local plano="" email="" empresa="" numeros=1 armaz=0
   while [ $# -gt 0 ]; do
     case "$1" in
       --plano) plano="${2:-}"; shift 2 ;;
       --email) email="${2:-}"; shift 2 ;;
       --empresa) empresa="${2:-}"; shift 2 ;;
+      --numeros) numeros="${2:-}"; shift 2 ;;
+      --armazenamento-extra) armaz="${2:-}"; shift 2 ;;
       *) die "opcao desconhecida: $1" ;;
     esac
   done
@@ -158,9 +169,16 @@ cmd_novo() {
   existe "$slug" && die "cliente ja existe"
   [ -n "$plano" ] && [ -n "$email" ] && [ -n "$empresa" ] || die "--plano, --email e --empresa sao obrigatorios"
   [[ "$email" =~ ^[^[:space:]@\"\$\\]+@[^[:space:]@\"\$\\]+\.[^[:space:]@\"\$\\]+$ ]] || die "e-mail invalido"
+  [[ "$numeros" =~ ^[1-9][0-9]{0,2}$ ]] || die "--numeros deve ser inteiro >= 1"
+  [[ "$armaz" =~ ^[0-9]{1,3}$ ]] || die "--armazenamento-extra deve ser inteiro >= 0 (blocos de 10 GB)"
   local mem cpus
   mem="$(plano_get "$plano" mem_limit)" || die "plano desconhecido: $plano"
   cpus="$(plano_get "$plano" cpus)"
+  local preco disco extra_wa extra_gb total
+  preco="$(plano_get "$plano" preco_mensal)"; disco="$(plano_get "$plano" disco_gb)"
+  extra_wa="$(addon_get whatsapp_adicional)"; extra_gb="$(addon_get armazenamento_10gb)"
+  total="$(python3 -c "print('%.2f' % ($preco + ($numeros - 1) * $extra_wa + $armaz * $extra_gb))")"
+  disco=$((disco + armaz * 10))
   caddy_ativo || die "Caddy nao esta rodando (rode o bootstrap)"
   docker network inspect "mk-$slug" >/dev/null 2>&1 && die "rede mk-$slug ja existe"
 
@@ -188,6 +206,9 @@ cmd_novo() {
     linha="${linha//@PLANO@/$plano}"
     linha="${linha//@MEM_LIMIT@/$mem}"
     linha="${linha//@CPUS@/$cpus}"
+    linha="${linha//@NUMEROS@/$numeros}"
+    linha="${linha//@ARMAZ@/$armaz}"
+    linha="${linha//@DISCO@/$disco}"
     linha="${linha//@DOMINIO@/$dominio}"
     linha="${linha//@CHAVE@/$chave}"
     linha="${linha//@EMAIL@/$(limpar "$email")}"
@@ -217,12 +238,13 @@ cmd_novo() {
   fi
   rm -f "$dir/data/WhatsApp-Assistente/painel/ACESSO.txt"
 
-  [ -f "$REGISTRO" ] || printf 'slug\tcriado_em\tplano\temail\tempresa\tversao\testado\n' > "$REGISTRO"
-  printf '%s\t%s\t%s\t%s\t%s\t%s\tativo\n' "$slug" "$(date -Is)" "$plano" "$(limpar "$email")" "$(limpar "$empresa" | tr '\t' ' ')" "$versao" >> "$REGISTRO"
-  log "novo $slug plano=$plano versao=$versao email=$email"
+  [ -f "$REGISTRO" ] || printf 'slug\tcriado_em\tplano\temail\tempresa\tversao\testado\tnumeros\tarmaz_extra_10gb\tmensal\n' > "$REGISTRO"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\tativo\t%s\t%s\t%s\n' "$slug" "$(date -Is)" "$plano" "$(limpar "$email")" "$(limpar "$empresa" | tr '\t' ' ')" "$versao" "$numeros" "$armaz" "$total" >> "$REGISTRO"
+  log "novo $slug plano=$plano numeros=$numeros armaz_extra=$armaz mensal=$total versao=$versao email=$email"
 
   echo "Cliente criado."
   echo "  URL:   https://$dominio"
+  echo "  Mensalidade: R\$ $total ($numeros numero(s), $disco GB)"
   echo "  E-mail: $email"
   echo "  Senha inicial: $senha   (peca para trocar no primeiro acesso)"
   echo "O primeiro acesso ao HTTPS pode levar alguns segundos enquanto o certificado e emitido."
@@ -230,11 +252,11 @@ cmd_novo() {
 
 cmd_listar() {
   [ -f "$REGISTRO" ] || { echo "Nenhum cliente."; return 0; }
-  printf '%-20s %-13s %-9s %-10s %s\n' SLUG PLANO VERSAO ESTADO CONTAINER
-  tail -n +2 "$REGISTRO" | while IFS=$'\t' read -r s _ p _ _ v e; do
+  printf '%-20s %-13s %-4s %-6s %-9s %-10s %s\n' SLUG PLANO NUM +10GB VERSAO ESTADO CONTAINER
+  tail -n +2 "$REGISTRO" | while IFS=$'\t' read -r s _ p _ _ v e n a _; do
     local c
     c="$(docker inspect -f '{{.State.Status}}/{{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}}' "crm-$s" 2>/dev/null || echo ausente)"
-    printf '%-20s %-13s %-9s %-10s %s\n' "$s" "$p" "$v" "$e" "$c"
+    printf '%-20s %-13s %-4s %-6s %-9s %-10s %s\n' "$s" "$p" "${n:-1}" "${a:-0}" "$v" "$e" "$c"
   done
 }
 
@@ -360,7 +382,7 @@ cmd_atualizar() {
     echo "Demo ok. Conferir o painel da demo e continuar? (Enter para seguir, Ctrl+C para parar)"
     [ -t 0 ] && read -r _ || true
   fi
-  while IFS=$'\t' read -r s _ _ _ _ _ e; do
+  while IFS=$'\t' read -r s _ _ _ _ _ e _; do
     [ "$s" = slug ] || [ "$s" = demo ] || [ "$e" != ativo ] || lista+=("$s")
   done < "$REGISTRO"
   local falhas=0
@@ -379,7 +401,7 @@ cmd_sincronizar_rede() {
 }
 
 cmd_caddy_reiniciar() {
-  docker compose -f "$RAIZ/edge/compose.yaml" up -d --force-recreate
+  docker compose -f "$EDGE/compose.yaml" up -d --force-recreate
   cmd_sincronizar_rede
 }
 

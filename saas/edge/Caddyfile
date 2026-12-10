@@ -2,12 +2,7 @@
 	email {$ACME_EMAIL}
 }
 
-# Um arquivo por cliente, gerado pelo markctl.
-import sites/*.caddy
-
-# Pagina de apresentacao do produto.
-{$BASE_DOMAIN} {
-	encode zstd gzip
-	root * /srv/site
-	file_server
-}
+# Um subdiretorio por produto: sites/<produto>/*.caddy
+# (ex.: sites/markcrm/_site.caddy e sites/markcrm/<cliente>.caddy).
+# Os arquivos estaticos dos produtos ficam em /srv/apps/<produto>/ (somente leitura).
+import sites/*/*.caddy

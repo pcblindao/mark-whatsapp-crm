@@ -6,6 +6,9 @@ services:
     container_name: crm-${SLUG:?defina SLUG}
     restart: unless-stopped
     init: true
+    labels:
+      markcloud.app: markcrm
+      markcloud.tenant: ${SLUG}
     env_file:
       - tenant.env
     environment:
@@ -37,7 +40,7 @@ services:
       PAINEL_ACCOUNT_BACKENDS_JSON: ${PAINEL_ACCOUNT_BACKENDS_JSON:-{}}
       PAINEL_ACCOUNT_NAMES_JSON: ${PAINEL_ACCOUNT_NAMES_JSON:-{}}
     volumes:
-      - /srv/markcrm/tenants/${SLUG}/data:/data
+      - /srv/markcloud/apps/markcrm/tenants/${SLUG}/data:/data
     networks:
       - tenant
     mem_limit: ${MEM_LIMIT:-1g}
