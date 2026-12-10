@@ -1483,6 +1483,7 @@ window.__waTrocaTela = function(nome){
     <button type="button" class="pill" id="aba-marketing" aria-controls="marketing-modal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v4a2 2 0 0 0 2 2h4l3 4h2l-2-4 7 3V5L9 9H5a2 2 0 0 0-2 2zM9 9v8m12-7 2-1m-2 5 2 1"/></svg><span>Marketing</span></button>
     <button type="button" class="pill" id="aba-relatorios" aria-controls="relatorios-modal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Relatórios</span></button>
     <button type="button" class="pill" id="aba-agentes" aria-controls="agentes-modal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4m-2 0h4M2 13v3m20-3v3M8 13h1m6 0h1m-6 4h4"/></svg><span>Agentes</span></button>
+    <button type="button" class="pill" id="aba-usuarios-mark" aria-controls="usuarios-mark-modal" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></svg><span>Usuários do Mark</span></button>
     <button type="button" class="pill" id="aba-mapas" aria-controls="mapas-modal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="9" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M8 12h4m0 0V5.5h4m-4 6.5v6.5h4"/></svg><span>Mapa mental</span></button>
     <button type="button" class="pill" id="aba-pergunte-ia" title="Pergunte à IA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg><span>Pergunte à IA</span></button>
     <button type="button" class="pill" id="aba-configuracoes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>Configurações</span></button>
@@ -11120,6 +11121,25 @@ function avisarCRM(conta){
 .ia-uso-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
 .ia-uso-ranks h5{margin:0 0 6px}.ia-uso-ranks ol{padding-left:22px;margin:0}
 .ia-uso-ranks li>div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--borda)}
+#usuarios-mark-modal{position:fixed;inset:0;z-index:45;display:none}
+#usuarios-mark-modal.on{display:flex;flex-direction:column;left:var(--nav-w,96px);top:var(--app-topo,0px);right:0;bottom:0;background:var(--painel);border-left:1px solid var(--borda)}
+#usuarios-mark-modal>header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--painel);border-bottom:1px solid var(--borda)}
+#aba-usuarios-mark[hidden]{display:none!important}
+.um-corpo{flex:1;min-height:0;overflow:auto;padding:clamp(16px,3vw,32px)}
+.um-corpo>p{margin:0 0 14px;color:var(--sub);font-size:13px;max-width:70ch;line-height:1.5}
+.um-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px;margin-bottom:18px}
+.um-kpis>div{display:grid;gap:4px;padding:12px 14px;border:1px solid var(--borda);border-radius:10px;background:var(--painel)}
+.um-kpis strong{font-size:24px;font-variant-numeric:tabular-nums;color:var(--texto)}.um-kpis small{color:var(--sub);font-size:12px}
+.um-tabela{width:100%;border-collapse:collapse;font-size:13px}
+.um-tabela th{text-align:left;color:var(--sub);font-weight:600;font-size:12px;padding:8px 10px;border-bottom:1px solid var(--borda);white-space:nowrap}
+.um-tabela td{padding:9px 10px;border-bottom:1px solid var(--borda);vertical-align:top}
+.um-tabela td.n{font-variant-numeric:tabular-nums;text-align:right}.um-tabela th.n{text-align:right}
+.um-tabela tr.inativa td{color:var(--sub)}
+.um-tabela small{display:block;color:var(--sub);font-size:11.5px;margin-top:2px}
+.um-selo{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--sel);color:var(--verde);font-size:11px;font-weight:650}
+.um-rolar{overflow-x:auto;border:1px solid var(--borda);border-radius:10px}
+.um-vazio{padding:28px 16px;text-align:center;color:var(--sub)}
+@media (max-width:700px){#usuarios-mark-modal.on{left:0}.um-tabela .um-opc{display:none}}
 #mapas-modal>iframe,#social-modal>iframe,#marketing-modal>iframe,#relatorios-modal>iframe,#agentes-modal>iframe{flex:1;min-height:0;width:100%;border:0;background:var(--painel)}
 .cab-canais-sociais{display:flex}.cab-canais-sociais button{font-size:12px;padding:4px 9px;max-width:100%;white-space:normal;text-align:left}#esq.modo-agenda .cab-canais-sociais{display:none}
 #gestao-modal.on,#dlg2.cfg-full.on{left:var(--nav-w,96px);top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
@@ -12464,6 +12484,45 @@ function avisarCRM(conta){
       selecionarSecaoPainel('aba-relatorios');
     };
     document.getElementById('aba-relatorios').addEventListener('click',()=>abrirRelatorios());
+    // [usuarios-mark 10/12] Usuários do Mark: cópias do Mark WhatsApp que avisam a central (só gestor, só na central)
+    const umBotao=document.getElementById('aba-usuarios-mark');
+    const umModal=document.createElement('section');
+    umModal.id='usuarios-mark-modal';umModal.setAttribute('aria-label','Usuários do Mark');umModal.setAttribute('aria-hidden','true');
+    umModal.innerHTML='<header><strong>Usuários do Mark</strong></header><div class="um-corpo" aria-live="polite"></div>';
+    document.body.append(umModal);
+    const umCorpo=umModal.querySelector('.um-corpo');
+    let umAntes;
+    const umData=s=>{const m=/^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(s||'');return m?m[3]+'/'+m[2]+'/'+m[1]+' '+m[4]+':'+m[5]:'—';};
+    const umN=n=>Number(n||0).toLocaleString('pt-BR');
+    const umPintar=d=>{
+      const linhas=(d.lista||[]).map(x=>'<tr class="'+(x.ativa?'':'inativa')+'"><td><b>'+esc(x.nome||'Sem nome')+'</b>'+(x.esta?'<span class="um-selo">este painel</span>':'')+
+        '<small>código '+esc(x.codigo)+(x.ativa?'':' · sem aviso há mais de 30 dias')+'</small></td><td class="um-opc">'+esc(x.versao||'—')+'</td><td class="n">'+umN(x.pessoas)+
+        '</td><td class="n">'+umN(x.numeros)+'</td><td>'+umData(x.ultimo_aviso)+'</td><td class="um-opc">'+umData(x.desde)+'</td></tr>').join('');
+      umCorpo.innerHTML='<p>Cada cópia do Mark WhatsApp avisa este painel uma vez por dia. Vêm só contagens (pessoas com acesso e números de WhatsApp) e a versão: nada de conversas, contatos ou e-mails.</p>'+
+        '<div class="um-kpis"><div><small>Instalações ativas (30 dias)</small><strong>'+umN(d.ativas_30d)+'</strong></div><div><small>Ativas nesta semana</small><strong>'+umN(d.ativas_7d)+'</strong></div>'+
+        '<div><small>Pessoas usando o Mark</small><strong>'+umN(d.pessoas)+'</strong></div><div><small>Números de WhatsApp</small><strong>'+umN(d.numeros)+'</strong></div></div>'+
+        (linhas?'<div class="um-rolar"><table class="um-tabela"><thead><tr><th>Instalação</th><th class="um-opc">Versão</th><th class="n">Pessoas</th><th class="n">Números</th><th>Último aviso</th><th class="um-opc">Desde</th></tr></thead><tbody>'+linhas+'</tbody></table></div>'
+          :'<div class="um-vazio">Nenhuma instalação avisou ainda. A primeira aparece até 2 minutos depois que uma cópia do Mark liga.</div>');
+    };
+    const umCarregar=async()=>{
+      umCorpo.innerHTML='<div class="um-vazio">Carregando…</div>';
+      try{const r=await fetch('/api/usuarios-mark',{credentials:'same-origin',cache:'no-store'});const d=await r.json();
+        if(!r.ok||!d.success)throw new Error(d.erro||'falhou');umPintar(d);}
+      catch(e){umCorpo.innerHTML='<div class="um-vazio">Não deu para carregar a lista. <button type="button" class="pill" id="um-tentar">Tentar de novo</button></div>';
+        document.getElementById('um-tentar').addEventListener('click',umCarregar);}
+    };
+    const fecharUsuariosMark=()=>{
+      if(!umModal.classList.contains('on'))return;
+      umModal.classList.remove('on');umModal.setAttribute('aria-hidden','true');
+      if(abaAtiva()==='aba-usuarios-mark')selecionarSecaoPainel(umAntes||'aba-conversas');
+    };
+    botaoVoltar(umModal.querySelector('header'),'usuarios-mark-voltar',fecharUsuariosMark);
+    umBotao.addEventListener('click',()=>{
+      if(!umModal.classList.contains('on'))umAntes=abaDeRetorno();
+      umModal.classList.add('on');umModal.setAttribute('aria-hidden','false');
+      selecionarSecaoPainel('aba-usuarios-mark');umCarregar();
+    });
+    fetch('/api/usuarios-mark',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.success&&d.central)umBotao.hidden=false;}).catch(()=>{});
     // telas de Marketing pedem: abrir relatório de um cliente, abrir as conexões ou preparar o texto na conversa (nunca envia)
     window.addEventListener('message',e=>{
       if(e.origin!==location.origin||!e.data||typeof e.data!=='object')return;
@@ -13134,6 +13193,7 @@ function avisarCRM(conta){
         if(alvo.id !== 'aba-agentes') fecharAgentes();
         if(alvo.id !== 'aba-marketing') fecharMarketing();
         if(alvo.id !== 'aba-relatorios') fecharRelatorios();
+        if(alvo.id !== 'aba-usuarios-mark') fecharUsuariosMark();
         fecharSocial();
         if(d2.classList.contains('on') && d2.classList.contains('cfg-full')) (fecharDlg2.real || fecharDlg2)();
         fecharGestaoAoNavegar(alvo);

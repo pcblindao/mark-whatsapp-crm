@@ -1,4 +1,8 @@
 [
+  {"id": "2026-12-10-d", "data": "2026-12-10", "titulo": "Novo bloco Usuários do Mark",
+   "itens": ["No menu lateral, o gestor vê quantas cópias do Mark WhatsApp estão rodando e quantas pessoas e números usam cada uma.",
+             "Cada cópia avisa uma vez por dia e manda só contagens e a versão: nada de conversas, contatos ou e-mails.",
+             "Quem instala pode desligar o aviso; o README explica como."]},
   {"id": "2026-12-10-c", "data": "2026-12-10", "titulo": "Marketing: cliente ligado a um contato do WhatsApp",
    "itens": ["No cadastro do cliente de Marketing, o campo agora busca um contato do WhatsApp pelo nome ou número.",
              "O botão Enviar ao cliente do relatório prepara a mensagem na conversa desse contato."]},

@@ -292,6 +292,10 @@ docker compose exec crm tail -n 60 /data/bridge.log
 - Mantenha a porta 8780 fechada para a internet, use senha longa e atualize o servidor.
 - O software é fornecido sem garantias.
 
+### Contagem de instalações
+
+Uma vez por dia, cada cópia do Mark avisa o painel de origem (`MARK_REGISTRO_URL`) de que está rodando. O aviso leva só um código aleatório da instalação, a versão, o nome opcional de `MARK_NOME_INSTALACAO` e duas contagens: pessoas com acesso ao painel e números de WhatsApp. Não vão conversas, contatos, nomes de pessoas, e-mails, telefones nem o endereço do servidor. Para desligar, use `MARK_SEM_REGISTRO=1`.
+
 ## Implementação sob medida
 
 Quer ajuda para instalar, adaptar ao seu negócio, integrar com outro sistema pela API ou criar um recurso novo? Para uma **implementação sob medida**, [abra uma issue](https://github.com/pcblindao/mark-whatsapp-crm/issues/new) com o título **Implementação sob medida** e descreva o que precisa.
