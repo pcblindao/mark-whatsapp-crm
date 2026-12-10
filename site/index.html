@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mark CRM by MarkCloud | WhatsApp, vendas, agenda e financeiro em um só lugar</title>
+<meta name="description" content="O Mark CRM organiza as conversas do seu WhatsApp, acompanha cada venda no funil e lembra você de cobrar e responder. Peça uma demonstração.">
+<link rel="canonical" href="https://crm.markcloud.com.br/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/logo.png">
+<meta name="theme-color" content="#06120f">
+<meta property="og:title" content="Mark CRM: seu WhatsApp vendendo mais, sem bagunça">
+<meta property="og:description" content="Conversas, funil de vendas, agenda, estoque, financeiro e IA em um só painel.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://crm.markcloud.com.br/">
+<meta property="og:image" content="https://crm.markcloud.com.br/assets/prints/conversas.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06120f;--bg2:#0a1b16;--card:#0e2620;--linha:#1c3a32;--texto:#eaf5f1;--sub:#9db8af;--verde:#25d366;--verde2:#00a884;--escuro:#04251e;--amb:#ffc24d;--r:18px;--max:1180px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--texto);font:17px/1.6 "Plus Jakarta Sans",system-ui,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;display:block}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--amb);outline-offset:3px;border-radius:6px}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 22px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--amb);color:#000;padding:8px 14px;border-radius:8px;z-index:99}.skip:focus{left:8px}
+h1,h2,h3{line-height:1.12;margin:0;letter-spacing:-.025em}
+h1{font-size:clamp(2.3rem,5.6vw,4.3rem);font-weight:800}
+h2{font-size:clamp(1.9rem,3.8vw,3rem);font-weight:800}
+h3{font-size:1.15rem;font-weight:700;letter-spacing:-.01em}
+p{margin:0}
+.grad{background:linear-gradient(100deg,#25d366,#7af0b1 60%,#d6ff9e);-webkit-background-clip:text;background-clip:text;color:transparent}
+.eyebrow{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--verde);margin-bottom:14px}
+.lead{color:var(--sub);font-size:1.15rem;max-width:56ch}
+section{padding:96px 0;position:relative}
+.cab{max-width:760px;margin-bottom:48px}.cab .lead{margin-top:16px}
+/* botões */
+.btn{display:inline-flex;align-items:center;gap:10px;font:inherit;font-weight:700;text-decoration:none;padding:15px 26px;border-radius:99px;background:var(--verde);color:var(--escuro);border:2px solid var(--verde);transition:transform .2s,box-shadow .2s,background .2s;cursor:pointer}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px -8px #25d366aa}
+.btn.o{background:transparent;color:var(--texto);border-color:#3b5d53}
+.btn.o:hover{border-color:var(--verde);box-shadow:none}
+.btn.sm{padding:10px 20px;font-size:.95rem}
+/* header */
+header{position:sticky;top:0;z-index:50;background:#06120fcc;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid #ffffff10}
+header .wrap{display:flex;align-items:center;gap:22px;height:68px}
+header .logo img{height:36px;width:auto}
+header nav{margin-left:auto;display:flex;gap:26px}
+header nav a{text-decoration:none;color:var(--sub);font-weight:500;font-size:.95rem}
+header nav a:hover{color:var(--texto)}
+/* hero */
+.hero{padding:70px 0 90px;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:-20% -10% auto -10%;height:900px;background:radial-gradient(ellipse 50% 50% at 25% 30%,#25d36633,transparent 70%),radial-gradient(ellipse 40% 40% at 85% 20%,#0e74903a,transparent 70%);pointer-events:none;filter:blur(10px)}
+.hero:after{content:"";position:absolute;inset:0;background-image:radial-gradient(#ffffff14 1px,transparent 1px);background-size:28px 28px;mask-image:linear-gradient(#000,transparent 75%);-webkit-mask-image:linear-gradient(#000,transparent 75%);pointer-events:none}
+.hero .wrap{position:relative;z-index:2;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.hero .lead{margin:24px 0 32px}
+.cta{display:flex;flex-wrap:wrap;gap:14px}
+.sel{display:flex;gap:18px;flex-wrap:wrap;margin-top:30px;color:var(--sub);font-size:.92rem;list-style:none;padding:0}
+.sel li:before{content:"✓ ";color:var(--verde);font-weight:800}
+/* mockup hero */
+.mock{position:relative;max-width:470px;margin-left:auto;width:100%}
+.phone{background:#0b141a;border:1px solid #2b4a41;border-radius:30px;padding:14px;box-shadow:0 40px 80px -30px #000,0 0 0 8px #ffffff08,0 0 80px -20px #25d36655;transform:rotate(1.5deg)}
+.ph-top{display:flex;align-items:center;gap:10px;padding:6px 6px 12px;border-bottom:1px solid #1f3a32}
+.ph-av{width:38px;height:38px;border-radius:50%;background:#5b45e0;display:grid;place-items:center;font-weight:800;font-size:.85rem}
+.ph-top b{display:block;font-size:.95rem;line-height:1.2}.ph-top small{color:var(--verde);font-size:.75rem}
+.ph-body{height:390px;display:flex;flex-direction:column;gap:9px;padding:14px 4px;justify-content:flex-end;overflow:hidden}
+.b{max-width:80%;padding:9px 13px;border-radius:14px;font-size:.9rem;line-height:1.4;background:#202c33;align-self:flex-start;opacity:0;transform:translateY(12px) scale(.96);transition:.45s}
+.b.e{align-self:flex-end;background:#005c4b}
+.b.ia{align-self:flex-end;background:#00a88418;border:1px dashed var(--verde2);font-size:.85rem}
+.b.ia i{display:block;font-style:normal;font-size:.7rem;color:var(--verde);font-weight:700;margin-bottom:3px}
+.b.on{opacity:1;transform:none}
+.dig{display:inline-flex;gap:4px;padding:11px 14px}.dig s{width:7px;height:7px;border-radius:50%;background:#7f9a91;animation:pulo 1s infinite}.dig s:nth-child(2){animation-delay:.15s}.dig s:nth-child(3){animation-delay:.3s}
+@keyframes pulo{50%{transform:translateY(-5px);opacity:.5}}
+.fl{position:absolute;background:#0e2620ee;border:1px solid #2b4a41;border-radius:14px;padding:11px 15px;font-size:.84rem;box-shadow:0 20px 40px -16px #000;opacity:0;transform:translateY(14px);transition:.6s;backdrop-filter:blur(6px)}
+.fl.on{opacity:1;transform:none;animation:flut 5s ease-in-out infinite .6s}
+.fl b{display:block;font-size:1.05rem}
+.fl small{color:var(--sub)}
+.fl.f1{right:-22px;top:-26px}.fl.f2{left:-44px;top:170px}.fl.f3{right:-18px;bottom:-22px}
+@keyframes flut{50%{transform:translateY(-8px)}}
+/* faixa */
+.faixa{padding:0;border-block:1px solid var(--linha);background:var(--bg2)}
+.faixa .wrap{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding-block:30px}
+.faixa b{display:block;font-size:2rem;font-weight:800;color:var(--verde);letter-spacing:-.03em}
+.faixa span{color:var(--sub);font-size:.95rem}
+/* antes x depois */
+.ad{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.ad>div{border-radius:var(--r);padding:34px;border:1px solid var(--linha)}
+.ad .antes{background:linear-gradient(160deg,#241613,#120c0b);border-color:#4a2a22}
+.ad .depois{background:linear-gradient(160deg,#0f3a2f,#0a1f19);border-color:#2b6b58}
+.ad h3{font-size:1.5rem;margin-bottom:18px}
+.ad ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.ad li{padding-left:34px;position:relative}
+.ad li:before{position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.8rem;font-weight:800}
+.antes li:before{content:"✕";background:#5a2a22;color:#ff9d8a}
+.depois li:before{content:"✓";background:#165f4a;color:var(--verde)}
+.antes li{color:#e9c8c0}
+/* bento */
+.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
+.bc{background:linear-gradient(170deg,var(--card),#0a1c17);border:1px solid var(--linha);border-radius:var(--r);padding:28px;position:relative;overflow:hidden;transition:transform .3s,border-color .3s}
+.bc:hover{transform:translateY(-4px);border-color:#2f7a63}
+.bc:nth-child(1),.bc:nth-child(2){grid-column:span 3}
+.bc:nth-child(n+3){grid-column:span 2}
+.bc:last-child{grid-column:span 6}
+.bc .ic{width:46px;height:46px;border-radius:14px;background:#25d3661f;color:var(--verde);display:grid;place-items:center;font-size:1.4rem;margin-bottom:18px}
+.bc p{color:var(--sub);margin-top:8px;font-size:.98rem}
+.tag{display:inline-block;margin-top:14px;font-size:.78rem;padding:3px 11px;border-radius:99px;background:#ffffff10;color:var(--sub)}
+/* galeria */
+.gal{background:var(--bg2);border-block:1px solid var(--linha)}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;margin-bottom:18px;scrollbar-width:thin}
+.tabs button{flex:none;font:inherit;font-weight:600;font-size:.95rem;padding:10px 18px;border-radius:99px;border:1px solid #2b4a41;background:transparent;color:var(--sub);cursor:pointer;transition:.2s}
+.tabs button:hover{color:var(--texto);border-color:var(--verde2)}
+.tabs button[aria-selected=true]{background:var(--verde);color:var(--escuro);border-color:var(--verde)}
+.janela{border-radius:16px;border:1px solid #2b4a41;overflow:hidden;background:#0c1317;box-shadow:0 50px 100px -40px #000,0 0 120px -50px #25d366}
+.janela .bar{display:flex;gap:7px;align-items:center;padding:12px 16px;background:#111b21;border-bottom:1px solid #222d34}
+.janela .bar i{width:11px;height:11px;border-radius:50%;background:#3a4a52}
+.janela .bar span{margin-left:12px;font-size:.8rem;color:#97a7b1;background:#0c1317;padding:3px 14px;border-radius:99px}
+.janela img{width:100%;height:auto;aspect-ratio:16/10}
+.leg{margin-top:20px;display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;justify-content:space-between}
+.leg p{color:var(--sub);max-width:70ch}.leg p b{color:var(--texto)}
+.nota{font-size:.82rem;color:#7f9a91}
+.fade{animation:fd .5s}
+@keyframes fd{from{opacity:.2}to{opacity:1}}
+/* passos */
+.passos{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;counter-reset:p}
+.pa{padding:30px;border-radius:var(--r);border:1px solid var(--linha);background:var(--card);position:relative}
+.pa:before{counter-increment:p;content:counter(p);display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--verde);color:var(--escuro);font-weight:800;font-size:1.3rem;margin-bottom:20px}
+.pa p{color:var(--sub);margin-top:10px}
+.pa:not(:last-child):after{content:"";position:absolute;top:54px;right:-22px;width:22px;border-top:2px dashed #2f7a63}
+/* planos */
+.planos{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;align-items:stretch}
+.pl{border:1px solid var(--linha);border-radius:22px;padding:34px 30px;background:var(--card);display:flex;flex-direction:column;position:relative}
+.pl.dest{background:linear-gradient(170deg,#124a3b,#0b241d);border-color:var(--verde);box-shadow:0 30px 70px -30px #25d366aa}
+.pl .sel2{position:absolute;top:-14px;left:30px;background:var(--amb);color:#2a1d00;font-weight:800;font-size:.78rem;padding:4px 14px;border-radius:99px}
+.pp{display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-items:stretch}
+.preco b{font-size:3.6rem;letter-spacing:-.04em;line-height:1}.preco span{font-size:1.1rem;color:var(--sub);font-weight:500;margin-left:4px}
+.tb{border:1px dashed #2f7a63;border-radius:22px;padding:34px 30px;display:flex;flex-direction:column;gap:18px;justify-content:center}
+.sb2{color:var(--sub);margin-top:-12px}
+.ad1{display:flex;gap:18px;align-items:center;background:var(--card);border:1px solid var(--linha);border-radius:16px;padding:18px 20px}
+.ad1>b{font-size:1.5rem;color:var(--verde);white-space:nowrap;min-width:170px}.ad1>b span{font-size:.85rem;color:var(--sub);font-weight:500}
+.ad1 div{color:var(--sub);font-size:.95rem}.ad1 strong{color:var(--texto)}
+.mais{color:var(--sub)}.mais a{color:var(--verde);font-weight:700}
+.pl h3{font-size:1.6rem}
+.preco{font-size:1.5rem;font-weight:800;margin:14px 0 4px;color:var(--verde)}
+.pl .num{color:var(--sub);margin-bottom:18px}
+.pl ul{list-style:none;padding:0;margin:0 0 28px;display:grid;gap:11px;flex:1}
+.pl li{padding-left:28px;position:relative}
+.pl li:before{content:"✓";position:absolute;left:0;color:var(--verde);font-weight:800}
+.pl li.h{color:var(--sub);font-size:.9rem;padding-left:0}.pl li.h:before{content:""}
+.pl .btn{justify-content:center}
+/* faq */
+.faq{max-width:820px}
+details{border-bottom:1px solid var(--linha);padding:4px 0}
+summary{cursor:pointer;list-style:none;padding:20px 40px 20px 0;font-weight:700;font-size:1.1rem;position:relative}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";position:absolute;right:6px;top:14px;font-size:1.8rem;color:var(--verde);transition:.25s}
+details[open] summary:after{transform:rotate(45deg)}
+details p{color:var(--sub);padding:0 0 22px;max-width:68ch}
+/* cta final */
+.final{padding:60px 0 100px}
+.final .box{border-radius:30px;padding:70px 30px;text-align:center;background:radial-gradient(ellipse at 50% 0,#25d36644,transparent 60%),linear-gradient(170deg,#0f3a2f,#08140f);border:1px solid #2b6b58}
+.final h2{max-width:20ch;margin:0 auto 18px}
+.final .lead{margin:0 auto 32px}
+.final .cta{justify-content:center}
+footer{border-top:1px solid var(--linha);padding:40px 0;color:var(--sub);font-size:.9rem}
+footer .wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+footer img{height:32px}
+footer small{display:block;max-width:60ch}
+/* reveal */
+.rv{opacity:0;transform:translateY(28px);transition:opacity .8s,transform .8s}
+.rv.in{opacity:1;transform:none}
+.js-off .rv{opacity:1;transform:none}
+@media(max-width:980px){
+ .hero .wrap{grid-template-columns:1fr}.mock{margin:20px auto 0;max-width:420px}
+ .fl.f1{right:-8px}.fl.f2{left:-8px}.fl.f3{right:-6px}
+ .bento{grid-template-columns:1fr 1fr}.bc:nth-child(n){grid-column:span 1}.bc:nth-child(1),.bc:last-child{grid-column:span 2}
+ .pp,.passos{grid-template-columns:1fr}.pa:not(:last-child):after{display:none}
+ .faixa .wrap{grid-template-columns:1fr 1fr}
+ header nav a:not(.btn){display:none}header nav{margin-left:auto}
+}
+@media(max-width:640px){
+ body{font-size:16px}section{padding:64px 0}
+ .ad1{flex-direction:column;align-items:flex-start;gap:6px}.preco b{font-size:3rem}
+ .ad{grid-template-columns:1fr}.ad>div{padding:26px}
+ .bento{grid-template-columns:1fr}.bc:nth-child(n){grid-column:span 1}
+ .btn{width:100%;justify-content:center}header .btn{width:auto}
+ .hero{padding-top:44px}.ph-body{height:340px}
+ .fl.f2,.fl.f3{display:none}.fl.f1{right:4px}
+ header .logo img{height:30px}header nav a.btn:not(.o){display:none}header nav{gap:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}
+ .rv,.b,.fl{opacity:1!important;transform:none!important}
+ .b.ia{display:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header>
+ <div class="wrap">
+  <a class="logo" href="#topo" aria-label="Mark CRM, início"><img src="assets/logo-claro.svg" alt="Mark CRM" width="170" height="36"></a>
+  <nav aria-label="Principal">
+   <a href="#recursos">Recursos</a><a href="#telas">Telas</a><a href="#como">Como funciona</a><a href="#planos">Planos</a><a href="#faq">Dúvidas</a>
+   <a class="btn o sm" href="/entrar/">Entrar</a>
+   <!-- TODO: trocar SEUNUMERO pelo número de WhatsApp comercial (formato 55DDDNÚMERO, só dígitos) em TODOS os links wa.me desta página -->
+   <a class="btn sm" href="https://wa.me/SEUNUMERO?text=Oi!%20Quero%20uma%20demonstra%C3%A7%C3%A3o%20do%20Mark%20CRM" target="_blank" rel="noopener">Quero uma demonstração</a>
+  </nav>
+ </div>
+</header>
+
+<main id="conteudo">
+<section class="hero" id="topo">
+ <div class="wrap">
+  <div>
+   <span class="eyebrow">Para quem vende pelo WhatsApp</span>
+   <h1>Seu WhatsApp vendendo mais, <span class="grad">sem bagunça.</span></h1>
+   <p class="lead">O Mark CRM junta conversas, clientes, vendas, agenda, estoque e financeiro em um só painel. Ninguém fica sem resposta, nenhuma venda se perde e a cobrança não é esquecida.</p>
+   <div class="cta">
+    <!-- TODO: substituir SEUNUMERO pelo WhatsApp comercial -->
+    <a class="btn" href="https://wa.me/SEUNUMERO?text=Oi!%20Quero%20uma%20demonstra%C3%A7%C3%A3o%20do%20Mark%20CRM" target="_blank" rel="noopener">Quero uma demonstração <span aria-hidden="true">→</span></a>
+    <a class="btn o" href="#planos">Ver planos</a>
+   </div>
+   <ul class="sel"><li>Conecta pelo QR Code</li><li>Vários atendentes no mesmo número</li><li>Você aprova antes de a IA enviar</li></ul>
+  </div>
+  <div class="mock" aria-label="Animação ilustrativa: uma cliente pergunta o preço, a IA sugere a resposta e a venda entra no funil" role="img">
+   <div class="phone" aria-hidden="true">
+    <div class="ph-top"><div class="ph-av">AS</div><div><b>Ana Souza</b><small>online</small></div></div>
+    <div class="ph-body" id="chat">
+     <div class="b">Oi! Qual o valor do bolo de 20 fatias?</div>
+     <div class="b">E vocês entregam no Jardim das Flores?</div>
+     <div class="b ia"><i>✦ Rascunho da IA para você aprovar</i>Oi, Ana! O bolo sai por R$ 130,00 e a entrega é R$ 8,00. Reservo para qual dia?</div>
+     <div class="b e">Oi, Ana! O bolo sai por R$ 130,00 e a entrega é R$ 8,00. Reservo para qual dia?</div>
+     <div class="b">Sábado de manhã, por favor! 🎂</div>
+    </div>
+   </div>
+   <div class="fl f1" id="f1"><small>Etiqueta automática</small><b>Cliente novo · Orçamento</b></div>
+   <div class="fl f2" id="f2"><small>Nova oportunidade no funil</small><b>R$ 130,00</b></div>
+   <div class="fl f3" id="f3"><small>Agenda</small><b>Entrega sábado, 09:00</b></div>
+  </div>
+ </div>
+</section>
+
+<div class="faixa"><div class="wrap">
+ <div class="rv"><b>1 painel</b><span>para conversas, vendas e gestão</span></div>
+ <div class="rv"><b>Vários</b><span>atendentes no mesmo WhatsApp</span></div>
+ <div class="rv"><b>IA</b><span>que sugere respostas e responde suas dúvidas</span></div>
+ <div class="rv"><b>Você no controle</b><span>nada sai sem a sua autorização</span></div>
+</div></div>
+
+<section id="problema">
+ <div class="wrap">
+  <div class="cab rv"><span class="eyebrow">Antes x depois</span><h2>Chega de vender no improviso.</h2><p class="lead">Se o seu negócio vive no WhatsApp, você conhece a rotina. Veja como ela muda.</p></div>
+  <div class="ad">
+   <div class="antes rv"><h3>Antes</h3><ul>
+    <li>Mensagens se perdem no meio de dezenas de conversas.</li>
+    <li>O cliente pediu orçamento e ninguém lembrou de voltar.</li>
+    <li>Vendas anotadas em caderno, planilha e na cabeça.</li>
+    <li>A equipe usa o mesmo celular e ninguém sabe quem respondeu.</li>
+    <li>Cobrança atrasada porque esqueceram de mandar.</li>
+   </ul></div>
+   <div class="depois rv"><h3>Depois, com o Mark CRM</h3><ul>
+    <li>Conversas organizadas com filtros, etiquetas e busca.</li>
+    <li>Avisos e retornos programados: o cliente sem resposta aparece para você.</li>
+    <li>Funil de vendas visual: você vê quanto tem em cada etapa.</li>
+    <li>Cada pessoa tem o seu acesso, com as permissões que você definir.</li>
+    <li>Cobranças e vencimentos no Financeiro, com rascunho pronto para você aprovar.</li>
+   </ul></div>
+  </div>
+ </div>
+</section>
+
+<section id="recursos" style="background:var(--bg2);border-block:1px solid var(--linha)">
+ <div class="wrap">
+  <div class="cab rv"><span class="eyebrow">O que você tem</span><h2>Tudo o que a sua venda precisa, num lugar só.</h2><p class="lead">Sem ficar pulando entre aplicativos. Cada recurso conversa com o outro.</p></div>
+  <div class="bento">
+   <article class="bc rv"><div class="ic" aria-hidden="true">✉</div><h3>Conversas do WhatsApp</h3><p>Todas as suas conversas em uma tela só, com busca, etiquetas, mensagens agendadas, respostas rápidas, áudios com transcrição e a ficha do cliente ao lado.</p><span class="tag">Conversas</span></article>
+   <article class="bc rv"><div class="ic" aria-hidden="true">◔</div><h3>CRM e funil de vendas</h3><p>Acompanhe cada oportunidade da primeira mensagem até o fechamento. Monte propostas, crie tarefas e veja o que está parado.</p><span class="tag">CRM</span></article>
+   <article class="bc rv"><div class="ic" aria-hidden="true">✦</div><h3>Pergunte à IA</h3><p>Pergunte em português: “quem está com cobrança vencida?”. A IA consulta suas conversas, CRM, estoque e financeiro e responde.</p></article>
+   <article class="bc rv"><div class="ic" aria-hidden="true">↯</div><h3>Automações e cadências</h3><p>Etiqueta sozinha, cria a oportunidade, lembra de voltar a falar com o cliente. A cadência para quando a pessoa responde.</p></article>
+   <article class="bc rv"><div class="ic" aria-hidden="true">⌂</div><h3>Início com seus números</h3><p>Escolha as métricas que importam para você: atendimento, vendas, tarefas e dinheiro, num painel só seu.</p></article>
+   <article class="bc rv"><div class="ic" aria-hidden="true">▦</div><h3>Agenda</h3><p>Marque reuniões com link do Google Meet e envie lembrete no WhatsApp do cliente para ele não faltar.</p></article>
+   <article class="bc rv"><div class="ic" aria-hidden="true">▣</div><h3>Estoque</h3><p>Cadastre produtos e serviços, controle entradas e saídas e veja o que está acabando.</p></article>
+   <article class="bc rv"><div class="ic" aria-hidden="true">$</div><h3>Financeiro</h3><p>Contas a pagar e a receber, parcelas, cobranças recorrentes e baixas. Saiba o que entra, o que sai e o que venceu.</p></article>
+   <article class="bc rv"><div class="ic" aria-hidden="true">◎</div><h3>Marketing e Meta Ads</h3><p>Conecte o Meta Ads e veja quanto cada anúncio gerou de conversa e de venda. Relatórios em PDF para enviar ao cliente.</p></article>
+  </div>
+ </div>
+</section>
+
+<section class="gal" id="telas">
+ <div class="wrap">
+  <div class="cab rv"><span class="eyebrow">Veja por dentro</span><h2>Um painel feito para o dia a dia de quem vende.</h2></div>
+  <div class="rv">
+   <div class="tabs" role="tablist" aria-label="Telas do Mark CRM" id="tabs"></div>
+   <div class="janela"><div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>crm.markcloud.com.br</span></div>
+    <div id="painel" role="tabpanel" tabindex="0"><img id="gimg" src="assets/prints/conversas.png" alt="" width="1440" height="900"></div></div>
+   <div class="leg"><p id="gleg"></p><p class="nota">Imagens ilustrativas com dados fictícios.</p></div>
+  </div>
+ </div>
+</section>
+
+<section id="como">
+ <div class="wrap">
+  <div class="cab rv"><span class="eyebrow">Como funciona</span><h2>Em 3 passos você está atendendo.</h2></div>
+  <div class="passos">
+   <div class="pa rv"><h3>Conecte o seu WhatsApp</h3><p>Leia o QR Code com o celular, como no WhatsApp Web. Suas conversas aparecem no painel.</p></div>
+   <div class="pa rv"><h3>Organize o seu jeito</h3><p>Crie seu funil, as etiquetas e os acessos da equipe. Nós ajudamos na configuração inicial.</p></div>
+   <div class="pa rv"><h3>Venda e acompanhe</h3><p>Responda mais rápido, acompanhe cada venda e veja os resultados no Início.</p></div>
+  </div>
+ </div>
+</section>
+
+<section id="planos" style="background:var(--bg2);border-block:1px solid var(--linha)">
+ <div class="wrap">
+  <div class="cab rv"><span class="eyebrow">Plano</span><h2>Um preço simples, com tudo incluído.</h2><p class="lead">Sem módulo vendido separado: você começa com tudo o que o Mark CRM tem hoje.</p></div>
+  <div class="pp">
+   <article class="pl dest rv"><span class="sel2">Plano Mark CRM</span><h3>Tudo incluído</h3>
+    <div class="preco"><b>R$ 97</b><span>/mês</span></div><p class="num">1 número de WhatsApp</p>
+    <ul><li>Conversas do WhatsApp com vários usuários</li><li>CRM e funil de vendas, propostas e tarefas</li><li>Pergunte à IA e Início com suas métricas</li><li>Automações e cadências</li><li>Agenda com lembrete no WhatsApp</li><li>Estoque e Financeiro</li><li>Marketing e relatórios de Meta Ads</li><li>API e webhooks</li></ul>
+    <!-- TODO: trocar SEUNUMERO pelo WhatsApp comercial -->
+    <a class="btn" href="https://wa.me/SEUNUMERO?text=Oi!%20Quero%20uma%20demonstra%C3%A7%C3%A3o%20do%20Mark%20CRM" target="_blank" rel="noopener">Quero uma demonstração</a></article>
+   <div class="tb rv"><h3>Turbine seu plano</h3><p class="sb2">Pague só pelo que crescer.</p>
+    <div class="ad1"><b>+ R$ 47<span>/mês</span></b><div><strong>WhatsApp adicional</strong><br>Por cada número a mais conectado.</div></div>
+    <div class="ad1"><b>+ R$ 29,90<span>/mês</span></b><div><strong>Armazenamento adicional</strong><br>A cada 10 GB a mais para mídias e arquivos.</div></div>
+    <p class="mais">Precisa de mais? <a href="https://wa.me/SEUNUMERO?text=Oi!%20Preciso%20de%20um%20plano%20maior%20no%20Mark%20CRM" target="_blank" rel="noopener">Fale com a gente</a>.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section id="faq">
+ <div class="wrap">
+  <div class="cab rv"><span class="eyebrow">Dúvidas</span><h2>Perguntas que todo mundo faz.</h2></div>
+  <div class="faq rv">
+   <details><summary>Preciso trocar de número ou de celular?</summary><p>Não. Você usa o seu número de sempre e conecta lendo um QR Code, igual ao WhatsApp Web. O celular continua funcionando normalmente.</p></details>
+   <details><summary>Minha equipe pode atender junto?</summary><p>Pode. Cada pessoa tem login próprio e você escolhe o que ela pode ver e fazer: atendente, vendedor, financeiro, estoque, só leitura e outras funções. </p></details>
+   <details><summary>A IA manda mensagem sozinha para os meus clientes?</summary><p>Só se você autorizar. Por padrão, a IA e as automações criam rascunhos para você aprovar. O envio automático precisa ser liberado pelo gestor, nunca vai para grupos e tem limite de envios por hora.</p></details>
+   <details><summary>O Mark CRM atende ligações?</summary><p>Não. Quando alguém liga, o painel avisa, mas a chamada é atendida no celular.</p></details>
+   <details><summary>Emite nota fiscal?</summary><p>O painel monta o rascunho da nota e guarda as notas emitidas em outro emissor, com XML e PDF. A transmissão para a SEFAZ ainda não é feita por ele.</p></details>
+   <details><summary>Posso ter mais de um número de WhatsApp?</summary><p>Sim. O plano inclui 1 número e cada número adicional custa R$ 47 por mês. Para incluir um número novo, nossa equipe prepara a conexão antes.</p></details>
+   <details><summary>Como funciona a demonstração?</summary><p>Você chama no WhatsApp, combinamos um horário e mostramos o painel com o cenário do seu negócio. Sem compromisso.</p></details>
+   <details><summary>Quanto custa?</summary><p>O plano Mark CRM custa R$ 97 por mês, com 1 número de WhatsApp e todos os módulos. Cada WhatsApp adicional custa R$ 47 por mês e cada 10 GB de armazenamento adicional custa R$ 29,90 por mês.</p></details>
+  </div>
+ </div>
+</section>
+
+<section class="final">
+ <div class="wrap"><div class="box rv">
+  <h2>Pronto para ver o seu WhatsApp organizado?</h2>
+  <p class="lead">Fale com a gente e veja o Mark CRM funcionando com o cenário do seu negócio.</p>
+  <div class="cta">
+   <!-- TODO: substituir SEUNUMERO pelo WhatsApp comercial -->
+   <a class="btn" href="https://wa.me/SEUNUMERO?text=Oi!%20Quero%20uma%20demonstra%C3%A7%C3%A3o%20do%20Mark%20CRM" target="_blank" rel="noopener">Quero uma demonstração <span aria-hidden="true">→</span></a>
+   <a class="btn o" href="#planos">Ver planos</a>
+  </div>
+ </div></div>
+</section>
+</main>
+
+<footer>
+ <div class="wrap">
+  <img src="assets/logo-claro.svg" alt="Mark CRM" width="150" height="32">
+  <small>WhatsApp, CRM, agenda, estoque e financeiro para pequenas e médias empresas. Mark CRM não é afiliado ao WhatsApp nem à Meta. Use com responsabilidade e respeite a LGPD.</small>
+  <span>© <span id="ano">2026</span> MarkCloud · Mark CRM by MarkCloud</span>
+ </div>
+</footer>
+
+<script>
+(function(){
+ var reduz=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ document.getElementById('ano').textContent=new Date().getFullYear();
+ // revelar ao rolar
+ var rv=[].slice.call(document.querySelectorAll('.rv'));
+ if(!('IntersectionObserver' in window)||reduz){rv.forEach(function(e){e.classList.add('in')})}
+ else{var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.12});
+  rv.forEach(function(e,i){e.style.transitionDelay=(i%3)*90+'ms';io.observe(e)})}
+ // animação do hero
+ var bs=[].slice.call(document.querySelectorAll('#chat .b')),fl=['f1','f2','f3'].map(function(i){return document.getElementById(i)});
+ var passos=[[0,null],[1,null],[2,'f1'],[3,'f2'],[4,'f3']];
+ if(reduz){bs.forEach(function(b){b.classList.add('on')});fl.forEach(function(f){f.classList.add('on')});}
+ else{
+  var t=[];function limpar(){t.forEach(clearTimeout);t=[]}
+  function ciclo(){bs.forEach(function(b){b.classList.remove('on')});fl.forEach(function(f){f.classList.remove('on')});
+   passos.forEach(function(p,i){t.push(setTimeout(function(){bs[p[0]].classList.add('on');if(p[1])document.getElementById(p[1]).classList.add('on');
+     if(p[0]==3)bs[2].classList.remove('on')},900+i*1500))});
+   t.push(setTimeout(ciclo,900+passos.length*1500+4500))}
+  ciclo();
+  document.addEventListener('visibilitychange',function(){if(document.hidden)limpar();else{limpar();ciclo()}});
+ }
+ // galeria
+ var D=[
+  ['conversas','Conversas','Todas as conversas do WhatsApp em uma tela. A IA sugere a resposta e você aprova antes de enviar. À direita, o resumo do cliente e a oportunidade.','Tela de Conversas: lista de conversas, chat com rascunho de resposta da IA e resumo do cliente'],
+  ['funil','Funil de vendas','Veja cada oportunidade por etapa, com o valor de cada uma, e saiba onde as vendas estão paradas.','Funil de vendas com colunas de Novo contato até Ganho'],
+  ['inicio','Início','Seus números do dia: conversas, clientes sem resposta, oportunidades e dinheiro a receber. Você escolhe o que acompanhar.','Tela Início com métricas, gráfico de conversas por dia e tarefas'],
+  ['ia','Pergunte à IA','Pergunte em português e receba a resposta com dados do seu painel. Ações importantes pedem a sua confirmação.','Pergunte à IA respondendo sobre cobranças vencidas'],
+  ['automacoes','Automações','Monte fluxos de QUANDO, SE e AÇÃO: etiquetar, criar oportunidade, preparar rascunho e lembrar de voltar ao cliente.','Editor de automação com gatilho, condição e ações'],
+  ['agenda','Agenda','Reuniões em dia, semana ou mês, com lembrete no WhatsApp do cliente e link do Meet.','Agenda semanal com reuniões e entregas'],
+  ['financeiro','Financeiro','Contas a pagar e a receber, vencidas e quitadas, com a visão geral do caixa.','Financeiro com saldo, a receber, a pagar e lista de lançamentos'],
+  ['estoque','Estoque','Catálogo de produtos e serviços com quantidade, mínimo e aviso do que está acabando.','Catálogo de produtos com estoque e situação'],
+  ['marketing','Relatórios de marketing','Conecte o Meta Ads e veja quanto cada campanha gerou de conversas e de vendas.','Relatório de marketing com investimento, conversas e vendas por campanha']
+ ];
+ var tabs=document.getElementById('tabs'),img=document.getElementById('gimg'),leg=document.getElementById('gleg'),pn=document.getElementById('painel'),at=0,timer;
+ D.forEach(function(d,i){var b=document.createElement('button');b.type='button';b.role='tab';b.id='tab-'+d[0];b.textContent=d[1];b.setAttribute('aria-controls','painel');b.setAttribute('aria-selected',i==0);b.tabIndex=i==0?0:-1;b.onclick=function(){sel(i,true)};
+  b.onkeydown=function(e){var n=e.key=='ArrowRight'?i+1:e.key=='ArrowLeft'?i-1:e.key=='Home'?0:e.key=='End'?D.length-1:null;if(n!==null){e.preventDefault();sel((n+D.length)%D.length,true);tabs.children[(n+D.length)%D.length].focus()}};
+  tabs.appendChild(b)});
+ function sel(i,manual){at=i;[].forEach.call(tabs.children,function(b,j){b.setAttribute('aria-selected',j==i);b.tabIndex=j==i?0:-1});
+  var d=D[i];img.src='assets/prints/'+d[0]+'.png';img.alt=d[3];leg.innerHTML='<b>'+d[1]+'.</b> '+d[2];pn.setAttribute('aria-labelledby','tab-'+d[0]);
+  if(!reduz){img.classList.remove('fade');void img.offsetWidth;img.classList.add('fade')}
+  if(manual){clearInterval(timer);timer=null}}
+ sel(0,false);
+ // troca automática só quando visível e sem interação
+ if(!reduz&&'IntersectionObserver' in window){new IntersectionObserver(function(es){if(es[0].isIntersecting&&!timer&&!tabs.dataset.u){timer=setInterval(function(){sel((at+1)%D.length,false)},5000)}else if(!es[0].isIntersecting){clearInterval(timer);timer=null}}).observe(pn);}
+ tabs.addEventListener('click',function(){tabs.dataset.u=1});
+ // pré-carrega as imagens
+ setTimeout(function(){D.forEach(function(d){var i=new Image();i.src='assets/prints/'+d[0]+'.png'})},2500);
+})();
+</script>
+</body>
+</html>
