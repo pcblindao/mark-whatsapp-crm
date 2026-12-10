@@ -14,7 +14,7 @@ import contextlib
 import base64
 from urllib.parse import urlsplit
 from email.message import EmailMessage
-from email.utils import formatdate, make_msgid
+from email.utils import formataddr, formatdate, make_msgid
 from urllib.parse import quote
 
 _g = None
@@ -136,7 +136,8 @@ def _send(email, token=None):
     public = os.environ.get("PAINEL_PUBLIC_URL", saved.get("public_url", "")).rstrip("/")
     msg = EmailMessage()
     msg["Subject"] = "Teste de envio do Mark CRM" if token is None else "Redefinição de senha do Mark CRM"
-    msg["From"] = sender
+    sender_name = os.environ.get("PAINEL_SMTP_FROM_NAME", "MarkCloud").strip() or "MarkCloud"
+    msg["From"] = formataddr((sender_name, sender))
     msg["To"] = email
     msg["Date"] = formatdate(localtime=True)
     msg["Message-ID"] = make_msgid(domain=sender.rsplit("@", 1)[-1])

@@ -1,0 +1,8 @@
+# Copie para /etc/markcloud/smtp.conf e proteja o arquivo: chmod 600.
+# Nunca versione credenciais reais.
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PORT=587
+SMTP_USER=
+SMTP_PASSWORD=
+SMTP_FROM=nao-responda@markcloud.com.br
+SMTP_FROM_NAME=MarkCloud

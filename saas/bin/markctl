@@ -12,6 +12,7 @@ SITES="$EDGE/sites/markcrm"
 MODELOS="$RAIZ/templates"
 REGISTRO="$RAIZ/registro.tsv"
 LOG="$RAIZ/logs/markctl.log"
+SMTP_CONF=/etc/markcloud/smtp.conf
 EXPORTS="$RAIZ/exports"
 RESERVADOS=" admin www api status demo mail app suporte site "
 
@@ -31,6 +32,7 @@ Uso: markctl <comando> [args]
   logs <slug> [-f] [-n N]                             logs do container
   uso                                                 consumo (docker stats + disco)
   atualizar <versao> <slug>|--todos                   troca a imagem (demo primeiro)
+  email-teste <destino>                               testa o SMTP configurado
   sincronizar-rede                                    reconecta o Caddy as redes mk-*
   caddy-reiniciar                                     recria o Caddy
 USO
@@ -56,6 +58,26 @@ envset() { # envset slug CHAVE valor
   else
     echo "$2=$3" >> "$f"
   fi
+}
+
+smtp_get() { # Lê chave simples=valor sem executar conteúdo de configuração.
+  local key="$1"
+  [ -f "$SMTP_CONF" ] || return 0
+  awk -F= -v k="$key" '$1==k {sub(/^[^=]*=/, ""); print; exit}' "$SMTP_CONF"
+}
+
+smtp_apply() { # smtp_apply slug; credenciais nunca entram no log.
+  local slug="$1" host port user password sender name
+  [ -f "$SMTP_CONF" ] || return 0
+  host="$(smtp_get SMTP_HOST)"; port="$(smtp_get SMTP_PORT)"; user="$(smtp_get SMTP_USER)"
+  password="$(smtp_get SMTP_PASSWORD)"; sender="$(smtp_get SMTP_FROM)"; name="$(smtp_get SMTP_FROM_NAME)"
+  [ -n "$host" ] || return 0
+  envset "$slug" PAINEL_SMTP_HOST "$host"
+  envset "$slug" PAINEL_SMTP_PORT "${port:-587}"
+  envset "$slug" PAINEL_SMTP_USER "$user"
+  envset "$slug" PAINEL_SMTP_PASSWORD "$password"
+  envset "$slug" PAINEL_SMTP_FROM "${sender:-nao-responda@markcloud.com.br}"
+  envset "$slug" PAINEL_SMTP_FROM_NAME "${name:-MarkCloud}"
 }
 
 reg_set() { # reg_set slug estado  (atualiza coluna 7 do registro)
@@ -216,6 +238,7 @@ cmd_novo() {
     linha="${linha//@EMPRESA@/$(limpar "$empresa")}"
     printf '%s\n' "$linha" >> "$dir/tenant.env"
   done < "$MODELOS/tenant.env.template"
+  smtp_apply "$slug"
   chown 10001:10001 "$dir/data"; chmod 700 "$dir/data"
 
   docker network create "mk-$slug" >/dev/null
@@ -351,6 +374,7 @@ cmd_uso() {
 atualizar_um() { # atualizar_um versao slug -> 0 ok
   local v="$1" s="$2" antiga
   antiga="$(envget "$s" MARK_VERSION)"
+  smtp_apply "$s"
   install -m 644 "$MODELOS/compose.tenant.yaml" "$TENANTS/$s/compose.yaml"
   envset "$s" MARK_VERSION "$v"
   echo "-> $s: $antiga => $v"
@@ -363,6 +387,58 @@ atualizar_um() { # atualizar_um versao slug -> 0 ok
   dc "$s" up -d || true
   log "atualizar $s $antiga -> $v FALHOU (rollback)"
   return 1
+}
+
+cmd_email_teste() {
+  [ $# -eq 1 ] || die "uso: email-teste <destino>"
+  local destino="$1"
+  [[ "$destino" =~ ^[^[:space:]@\"]+@[^[:space:]@\"]+\.[^[:space:]@\"]+$ ]] || die "destino invalido"
+  [ -f "$SMTP_CONF" ] || die "arquivo $SMTP_CONF nao encontrado"
+  SMTP_CONF="$SMTP_CONF" python3 - "$destino" <<'PY'
+import os, smtplib, ssl, sys
+from email.message import EmailMessage
+
+def read_config(path):
+    values = {}
+    with open(path, encoding="utf-8") as stream:
+        for line in stream:
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            values[key.strip()] = value.strip().strip("\"'")
+    return values
+
+try:
+    cfg = read_config(os.environ["SMTP_CONF"])
+    host = cfg.get("SMTP_HOST", "")
+    port = int(cfg.get("SMTP_PORT", "587"))
+    user, password = cfg.get("SMTP_USER", ""), cfg.get("SMTP_PASSWORD", "")
+    sender = cfg.get("SMTP_FROM", "nao-responda@markcloud.com.br")
+    name = cfg.get("SMTP_FROM_NAME", "MarkCloud")
+    if not host or not sender or not 1 <= port <= 65535:
+        raise ValueError("configuracao incompleta")
+    msg = EmailMessage()
+    msg["Subject"] = "Teste de envio do Mark CRM"
+    msg["From"] = f"{name} <{sender}>"
+    msg["To"] = sys.argv[1]
+    msg.set_content("O envio de e-mail do Mark CRM esta funcionando.")
+    context = ssl.create_default_context()
+    if port == 465:
+        with smtplib.SMTP_SSL(host, port, timeout=15, context=context) as smtp:
+            if user: smtp.login(user, password)
+            smtp.send_message(msg)
+    else:
+        with smtplib.SMTP(host, port, timeout=15) as smtp:
+            smtp.ehlo(); smtp.starttls(context=context); smtp.ehlo()
+            if user: smtp.login(user, password)
+            smtp.send_message(msg)
+    print("E-mail de teste enviado.")
+except Exception as exc:
+    # Exibe tipo e mensagem, nunca os valores lidos do arquivo de credenciais.
+    print(f"Falha no teste SMTP ({type(exc).__name__}). Confira host, porta, TLS e credenciais.", file=sys.stderr)
+    sys.exit(1)
+PY
 }
 
 cmd_atualizar() {
@@ -417,6 +493,7 @@ case "$c" in
   logs) cmd_logs "$@" ;;
   uso) cmd_uso ;;
   atualizar) cmd_atualizar "$@" ;;
+  email-teste) cmd_email_teste "$@" ;;
   sincronizar-rede) cmd_sincronizar_rede ;;
   caddy-reiniciar) cmd_caddy_reiniciar ;;
   -h|--help|help) uso ;;
