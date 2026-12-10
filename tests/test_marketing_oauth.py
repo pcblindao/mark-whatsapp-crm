@@ -55,6 +55,9 @@ class FakeRede:
 
 class MarketingOauthTest(unittest.TestCase):
     def setUp(self):
+        amb = mock.patch.dict(os.environ, {'MARK_PONTE_OAUTH_URL': '', 'MARK_PONTE_OAUTH': ''})   # sem ponte central aqui
+        amb.start()
+        self.addCleanup(amb.stop)
         self.tmp = tempfile.TemporaryDirectory()
         self.rede = FakeRede()
         self.mkbase = mk.Marketing(self.tmp.name)
@@ -242,6 +245,9 @@ class RotasTest(unittest.TestCase):
     """Rotas HTTP com um 'req' falso: cadastro do app só para gestor e página de retorno sem stack trace."""
 
     def setUp(self):
+        amb = mock.patch.dict(os.environ, {'MARK_PONTE_OAUTH_URL': '', 'MARK_PONTE_OAUTH': ''})   # sem ponte central aqui
+        amb.start()
+        self.addCleanup(amb.stop)
         self.tmp = tempfile.TemporaryDirectory()
         mkbase = mk.Marketing(self.tmp.name)
         self.rede = FakeRede()

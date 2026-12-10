@@ -18,6 +18,7 @@ Criado por **Marcos Roberto**. Distribuição gratuita. A VPS, o domínio e os s
 - [Instalação passo a passo](#instalação-passo-a-passo)
 - [Domínio próprio com HTTPS](#domínio-próprio-com-https)
 - [Configuração](#configuração)
+- [Login com Facebook/Google/LinkedIn pela ponte central](#login-com-facebookgooglelinkedin-pela-ponte-central)
 - [Usuários de estoque e financeiro](#usuários-de-estoque-e-financeiro)
 - [Inteligência artificial](#inteligência-artificial)
 - [API e webhooks](#api-e-webhooks)
@@ -197,6 +198,22 @@ docker compose exec crm python /data/WhatsApp-Assistente/painel/server.py --defi
 ```
 
 Pela própria tela de configurações você ajusta empresa, etapas do funil, campos personalizados, avisos, e-mail de recuperação (SMTP), integrações de IA e API.
+
+## Login com Facebook/Google/LinkedIn pela ponte central
+
+Cada instalação fica no próprio servidor e domínio, mas não precisa criar app na Meta, no Google ou no LinkedIn. Em *Marketing > Conexões*, o botão *Entrar com ...* usa o app do painel central quando a instalação não tem app próprio:
+
+1. A instalação cria um pedido de uso único e manda a pessoa ao painel central (`/ponte/oauth/iniciar`), junto com o resumo (sha256) de um verificador que fica só na instalação.
+2. O painel central leva a pessoa à plataforma com o endereço de retorno dele (`https://PAINEL-CENTRAL/marketing/oauth/retorno`, o único cadastrado nos apps), troca o código pelo acesso no próprio servidor e devolve a pessoa à instalação só com um código de resgate (vale 5 minutos, uma vez).
+3. A instalação busca o acesso de servidor para servidor (`POST /ponte/oauth/resgatar`, com o verificador) e grava a conexão como no login direto.
+4. Google e LinkedIn renovam o acesso pelo painel central (`POST /ponte/oauth/renovar`). O token da Meta dura cerca de 60 dias; depois disso, basta entrar de novo.
+
+A chave secreta dos apps nunca sai do painel central e o token nunca passa pela barra de endereço do navegador. Quem preferir pode cadastrar o app próprio pelo link *Usar app próprio*; com app próprio, o login é direto, sem passar pela ponte.
+
+| Variável | Para que serve | Padrão |
+| --- | --- | --- |
+| `MARK_PONTE_OAUTH` | `1` liga o papel de ponte (só no painel central, que tem os apps cadastrados em *Marketing > Conexões*) | vazio |
+| `MARK_PONTE_OAUTH_URL` | Endereço do painel central usado como ponte. Vazio desliga a ponte nesta instalação | `https://whatsapp.mktcommarcos.com.br` |
 
 ## Usuários de estoque e financeiro
 

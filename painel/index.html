@@ -12487,16 +12487,16 @@ function avisarCRM(conta){
       const m=/^#mkoauth=(.*)$/.exec(location.hash||'');if(!m)return;
       let q;try{q=new URLSearchParams(decodeURIComponent(m[1]));}catch(_){return;}
       try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}
-      const state=q.get('state')||'',code=q.get('code')||'',conta=state.split('.')[0]||'';
+      const state=q.get('state')||'',code=q.get('code')||'',ponte=q.get('ponte')||'',conta=state.split('.')[0]||'';
       const abrirCon=()=>{try{lsSet('painel.cfgArea','integracoes');}catch(_){}document.getElementById('bt-cfg')?.click();};
       if(q.get('erro')){toast(q.get('erro')==='negado'?'Você cancelou o login. Nada foi conectado.':'A plataforma não concluiu o login. Tente de novo.','erro');abrirCon();return;}
-      if(!state||!code)return;
+      if(!state||!(code||ponte))return;   // ponte: código de resgate do login central (o token fica nos servidores)
       setTimeout(async()=>{
         toast('Conectando a plataforma…','ok');
         try{
           const r=await fetch('/api/marketing/oauth',{method:'POST',cache:'no-store',credentials:'same-origin',
             headers:{'Content-Type':'application/json','X-Painel':'1','X-WhatsApp-Account-ID':/^[A-Za-z0-9_-]{1,40}$/.test(conta)?conta:''},
-            body:JSON.stringify({acao:'concluir',state,code})});
+            body:JSON.stringify({acao:'concluir',state,code,ponte})});
           const d=await r.json().catch(()=>null);
           if(!r.ok||!d||!d.success)throw new Error((d&&d.erro)||'Não foi possível concluir o login. Tente de novo.');
           const c=d.conexao||{};

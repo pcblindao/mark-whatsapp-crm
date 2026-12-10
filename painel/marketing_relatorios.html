@@ -630,14 +630,15 @@ function oauthHTML(plat, x) {
   const pv = OA.dados?.provedores?.[plat];
   if (!OA.dados) return `<div class="aviso">${esc(OA.erro || 'Carregando…')} O login automático não está disponível agora; use a opção avançada abaixo.</div>`;
   const rotulo = pv.botao, nome = esc(pv.nome);
-  const topo = x?.publico?.origem === 'oauth' ? `<div class="aviso" style="background:var(--ok-fundo,transparent)">Conectada por login${x.publico.expira ? ' · acesso vale até ' + esc(new Date(Number(x.publico.expira) * 1000).toLocaleDateString('pt-BR')) : ''}.</div>` : '';
+  const topo = ['oauth', 'ponte'].includes(x?.publico?.origem) ?`<div class="aviso" style="background:var(--ok-fundo,transparent)">Conectada por login${x.publico.expira ? ' · acesso vale até ' + esc(new Date(Number(x.publico.expira) * 1000).toLocaleDateString('pt-BR')) : ''}.</div>` : '';
   const intro = `<p class="ajuda" style="margin-bottom:10px">Você entra na sua conta do ${nome} e escolhe as contas de anúncio.</p>`;
   const st = '<div id="oa-status" class="status" role="status" style="margin-top:6px"></div>';
   if (!OA.dados.pode_conectar) return `${topo}<div class="aviso">Só quem administra Configurações pode conectar.</div>`;
-  if (pv.configurado) {
+  if (pv.configurado || pv.ponte) {   // app próprio ou login pelo painel central: o botão já entra
     const entrar = `<button type="button" class="primario" id="oa-entrar">${esc(x ? rotulo.replace('Entrar', 'Entrar de novo') : rotulo)}</button>`;
-    const app = OA.dados.pode_configurar ? `<details class="discreto" id="oa-app"><summary>Dados do app</summary>
-      <div class="oa-cfg">${oaCadastroHTML(plat, pv, false)}</div></details>` : '';
+    const app = !OA.dados.pode_configurar ? '' : pv.configurado
+      ? `<details class="discreto" id="oa-app"><summary>Dados do app</summary><div class="oa-cfg">${oaCadastroHTML(plat, pv, false)}</div></details>`
+      : `<details class="discreto" id="oa-app"><summary>Usar app próprio</summary><div class="oa-cfg">${oaCadastroHTML(plat, pv, true)}</div></details>`;
     return `${topo}${intro}${entrar}${st}${app}`;
   }
   if (!OA.dados.pode_configurar) return `${topo}${intro}<button type="button" class="primario" disabled aria-describedby="oa-expl">${esc(rotulo)}</button>
@@ -725,6 +726,7 @@ $('dc-campos').addEventListener('keydown', e => {   // Enter num campo do app sa
   const b = e.target.closest('.oa-cfg')?.querySelector('#oa-salvar-entrar, #oa-salvar-app');
   if (b && !b.disabled) b.click();
 });
+$('dc-campos').addEventListener('toggle', e => { if (e.target.id === 'oa-app') ajustarAltura(); }, true);
 $('dc-campos').addEventListener('input', e => { if (e.target.matches('#oa-area [data-app][aria-invalid]')) oaErroCampo(e.target, ''); });
 $('dc-campos').addEventListener('click', async e => {
   const plat = CX.plataforma;

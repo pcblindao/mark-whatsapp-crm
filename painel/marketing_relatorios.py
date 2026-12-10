@@ -5,6 +5,7 @@ As credenciais ficam criptografadas (Fernet) e nunca voltam para o navegador. Na
 daqui: "Enviar ao cliente" só prepara o texto na conversa, quem envia é a pessoa.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -192,6 +193,47 @@ def pedir(url, *, cab=None, corpo=None, formulario=False, metodo=None, nome='A p
         return json.loads(bruto or b'{}')
     except ValueError:
         raise ErroPlataforma(f'{nome} respondeu num formato inesperado.') from None
+
+
+# ---------------------------------------------------------------- ponte central de login (marketing_oauth.py)
+
+PONTE_PADRAO = 'https://whatsapp.mktcommarcos.com.br'
+PONTE_BASE = re.compile(r'(https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?|http://(localhost|127\.0\.0\.1)(:[0-9]{1,5})?)')
+_ponte_cache = {}
+_ponte_trava = threading.Lock()
+
+
+def ponte_url():
+    """Endereço da ponte central que esta instalação usa. Vazio = desligada (MARK_PONTE_OAUTH_URL='')."""
+    v = os.environ.get('MARK_PONTE_OAUTH_URL')
+    v = PONTE_PADRAO if v is None else v.strip().rstrip('/')
+    return v if v and PONTE_BASE.fullmatch(v) else ''
+
+
+def ponte_renovar(provedor, refresh_token):
+    """Conexão feita pela ponte: quem tem a chave secreta do app é o painel central, então ele renova o acesso.
+    Guarda o token novo só na memória, até perto de vencer."""
+    base = ponte_url()
+    if not base:
+        raise ErroPlataforma('Esta conexão foi feita pelo login central, que está desligado aqui. Conecte de novo.')
+    chave = hashlib.sha256(f'{provedor}:{refresh_token}'.encode()).hexdigest()
+    agora = time.time()
+    with _ponte_trava:
+        c = _ponte_cache.get(chave)
+        if c and c[1] > agora + 60:
+            return c[0]
+    d = pedir(base + '/ponte/oauth/renovar', corpo={'provedor': provedor, 'refresh_token': refresh_token},
+              nome='O login central')
+    tok = d.get('access_token')
+    if not isinstance(tok, str) or not tok:
+        raise ErroPlataforma('O login central não renovou o acesso. Clique em "Entrar" de novo.')
+    expira = int(d['expira']) if str(d.get('expira') or '').isdigit() else int(agora) + 3000
+    with _ponte_trava:
+        if len(_ponte_cache) > 200:
+            for k in [k for k, v in _ponte_cache.items() if v[1] <= agora] or list(_ponte_cache)[:100]:
+                _ponte_cache.pop(k, None)
+        _ponte_cache[chave] = (tok, expira)
+    return tok
 
 
 # ---------------------------------------------------------------- Meta Ads
@@ -401,9 +443,12 @@ def google_base(cred):
 
 
 def google_cab(cred):
-    tok = pedir('https://oauth2.googleapis.com/token', formulario=True, nome='O Google', corpo={
-        'grant_type': 'refresh_token', 'client_id': cred['client_id'], 'client_secret': cred['client_secret'],
-        'refresh_token': cred['refresh_token']}).get('access_token')
+    if cred.get('origem') == 'ponte':      # login pela ponte central: a chave secreta do app fica lá
+        tok = ponte_renovar('google', cred['refresh_token'])
+    else:
+        tok = pedir('https://oauth2.googleapis.com/token', formulario=True, nome='O Google', corpo={
+            'grant_type': 'refresh_token', 'client_id': cred['client_id'], 'client_secret': cred['client_secret'],
+            'refresh_token': cred['refresh_token']}).get('access_token')
     if not tok:
         raise ErroPlataforma('O Google não liberou o acesso. Confira o OAuth e o refresh token.')
     cab = {'Authorization': 'Bearer ' + tok, 'developer-token': cred['developer_token']}
@@ -503,7 +548,11 @@ def linkedin_cab(cred):
     versao = (cred.get('versao') or os.environ.get('MARK_LINKEDIN_VERSION') or linkedin_versao_padrao()).strip()
     if not re.fullmatch(r'20\d{4}', versao):
         raise ValueError('Versão da API do LinkedIn inválida (use AAAAMM).')
-    return {'Authorization': 'Bearer ' + cred['token'], 'LinkedIn-Version': versao, 'X-Restli-Protocol-Version': '2.0.0'}
+    tok = cred['token']
+    if (cred.get('origem') == 'ponte' and cred.get('refresh_token') and str(cred.get('expira') or '').isdigit()
+            and int(cred['expira']) < time.time() + 300):
+        tok = ponte_renovar('linkedin', cred['refresh_token'])   # venceu: a ponte central renova
+    return {'Authorization': 'Bearer ' + tok,'LinkedIn-Version': versao, 'X-Restli-Protocol-Version': '2.0.0'}
 
 
 def linkedin_recursos(cred):
@@ -642,13 +691,15 @@ class Marketing:
             raise ValueError('Credenciais inválidas.')
         cred, publico = {}, {}
         novo_segredo = False
+        # login pela ponte central: a chave secreta do app fica no painel central, não aqui
+        via_ponte = (valores.get('origem') or antigas.get('origem')) == 'ponte'
         for chave, rotulo, obrig, secreto in PLATAFORMAS[plataforma]['campos']:
             v = texto(valores.get(chave), 4000, rotulo)
             if secreto and v and v != antigas.get(chave):
                 novo_segredo = True
             if not v and secreto:
                 v = antigas.get(chave, '')   # campo secreto em branco ao editar = manter o atual
-            if obrig and not v:
+            if obrig and not v and not (via_ponte and chave == 'client_secret'):
                 raise ValueError(f'Preencha: {rotulo}.')
             if v:
                 cred[chave] = v

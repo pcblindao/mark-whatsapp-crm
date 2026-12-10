@@ -113,6 +113,7 @@ _r("/marketing/painel /api/marketing/conexoes", ("campanhas", "configuracoes"), 
 _r("/api/marketing/oauth", ("campanhas", "configuracoes"), 1, 3)   # entrar com Facebook/Google/LinkedIn: o módulo confere o nível
 _r("/api/marketing/oauth/app", GESTOR, 0, 0)   # cadastro do app de cada plataforma: só gestor
 _r("/marketing/oauth/retorno", LIVRE, 0, 0)   # volta da plataforma (pública; o state é conferido no módulo)
+_r("/ponte/oauth", LIVRE, 0, 0)   # ponte central de login (pública, só com MARK_PONTE_OAUTH=1; freio por IP no módulo)
 _r("/api/ia /api/ia/uso", "ia", 3, 3)
 _r("/api/ia/sugerir /api/ia/resumir /api/ia/resumir-audios /api/ia/resumo-geral /api/ia/briefing /api/ia/corrigir "
    "/api/ia/transcrever-audio /api/ia/escopo-cliente /api/ia/perguntar-conversa", "ia", 1, 1)
