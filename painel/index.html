@@ -8002,20 +8002,21 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 @media (min-width:701px){#conv:has(#info:not([hidden])) > .cab #bt-mudo{display:none}}
 /* [10/12] cabeçalho da conversa encolhe pela largura real dele (painéis laterais abertos), não só pela tela */
 #conv > .cab{container:cab / inline-size}
-#conv > .cab .cab-tit{min-width:90px}
+#conv > .cab .cab-tit,#conv.c-ap > .cab .cab-tit{min-width:90px}
+#conv > .cab #nv-card,#conv > .cab #pf-chip{flex:none}
 @container cab (max-width:1000px){
-  #bt-lida:not([hidden]),#bt-agendadas:not([hidden]){width:40px;height:40px;min-height:0;padding:0;border-radius:50%;justify-content:center;border-color:transparent}
-  #bt-lida span:not(.bl-ic),#bt-agendadas span{display:none}
-  #nv-card{max-width:190px}
-  #pf-chip .pf-nome{display:none} #pf-chip{padding:3px}
+  #conv > .cab #bt-lida:not([hidden]),#conv > .cab #bt-agendadas:not([hidden]){width:40px;height:40px;min-height:0;padding:0;border-radius:50%;justify-content:center;border-color:transparent}
+  #conv > .cab #bt-lida span:not(.bl-ic),#conv > .cab #bt-agendadas span{display:none}
+  #conv > .cab #nv-card{max-width:190px}
+  #conv > .cab #pf-chip .pf-nome{display:none} #conv > .cab #pf-chip{padding:3px}
 }
 @container cab (max-width:800px){
-  #nv-card .nv-txt{display:none} #nv-card{padding:4px;margin-left:2px}
-  #bt-mudo{display:none}
+  #conv > .cab #nv-card .nv-txt{display:none} #conv > .cab #nv-card{padding:4px;margin-left:2px}
+  #conv > .cab #bt-mudo{display:none}
 }
 @container cab (max-width:560px){
-  #bt-lida,#bt-agendadas{display:none}
-  #pf-chip{margin-left:2px}
+  #conv > .cab #bt-lida,#conv > .cab #bt-agendadas{display:none}
+  #conv > .cab #pf-chip{margin-left:2px}
 }
 
 /* celular: Silenciar e Marcar como lida vão para o ⋮; ficam voltar, foto, nome, ligar, buscar e ⋮ (nada estoura) */
