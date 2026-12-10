@@ -71,7 +71,7 @@ if [ -z "$(swapon --show --noheadings)" ]; then
   chmod 600 /swapfile
   swapon /swapfile
 fi
-if swapon --noheadings --raw --output NAME | grep -Fxq /swapfile; then
+if swapon --show=NAME --noheadings --raw | grep -Fxq /swapfile; then
   grep -qE '^/swapfile[[:space:]]' /etc/fstab || printf '/swapfile none swap sw 0 0\n' >> /etc/fstab
 fi
 printf 'vm.swappiness = 10\n' > /etc/sysctl.d/90-markcloud.conf
@@ -120,7 +120,7 @@ if [ -d "$RAIZ/apps/markcrm/site" ] && [ ! -L "$RAIZ/apps/markcrm/site" ]; then
   rsync -a --ignore-existing "$RAIZ/apps/markcrm/site/" "$RAIZ/markcrm/site/"
 fi
 if [ -d "$EDGE/apps" ]; then
-  find "$EDGE/apps" -maxdepth 1 -type f -name '*.caddy' -exec cp -n -t "$EDGE/produtos" {} +
+  find "$EDGE/apps" -maxdepth 1 -type f -name '*.caddy' -exec cp --update=none -t "$EDGE/produtos" {} +
 fi
 
 [ -f "$CONF" ] || install -m 600 /dev/null "$CONF"
