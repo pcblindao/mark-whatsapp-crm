@@ -14105,7 +14105,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   const lsS = (k, v) => { try { localStorage.setItem("fx." + k, JSON.stringify(v)); } catch(e){} };
   function htmlWs(){ const n = (FX.d.fluxos || []).length;
     return `<div class="fx-ws"><header class="fx-ws-cab">
-        <button type="button" class="fx-ws-sair" data-fx="sair" hidden title="Voltar para as Configurações">${luc("arrow-left", 20)}<span class="fx-sr">Configurações</span></button>
+        <button type="button" class="fx-ws-sair" data-fx="sair" title="Fechar Automações" aria-label="Fechar Automações">${luc("arrow-left", 20)}<span class="fx-sr">Configurações</span></button>
         <div class="fx-ws-tit"><h3>Automações</h3></div></header>
       <nav class="fx-abas" role="tablist" aria-label="Partes das automações">${ABAS.map(([k, t, ic]) => `<button type="button" role="tab" data-aba="${k}" aria-selected="${FX.view === k}"${FX.view === k ? "" : ' tabindex="-1"'}>${luc(ic, 15)}${t}${k === "lista" ? `<small>${n}</small>` : ""}</button>`).join("")}</nav>
       <div class="fx-aba" role="tabpanel"><div class="fx-vazio">Carregando…</div></div></div>`; }
@@ -14546,7 +14546,11 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   function posCheio(){ const s = sec(); if(!s) return; const on = !FX.fora; s.classList.toggle("fx-cheio", on); s.classList.toggle("fx-ed-on", FX.view === "editar");
     if(!on){ ["left", "top", "width", "height"].forEach(k => s.style[k] = ""); return; }
     const d = document.getElementById("dlg2"), r = d && !celular() ? d.getBoundingClientRect() : null;
-    if(r && r.width > 400){ s.style.left = r.left + "px"; s.style.top = r.top + "px"; s.style.width = r.width + "px"; s.style.height = r.height + "px"; }
+    // [10/12] ocupa só a área de conteúdo: o menu das Configurações continua visível à esquerda
+    if(r && r.width > 400){ const m = d.querySelector(".cfg-menu"), mr = m && m.offsetParent ? m.getBoundingClientRect() : null;
+      const esq = mr && mr.width > 0 && mr.right < r.left + r.width / 2 ? Math.round(mr.right + 16) : r.left;
+      FX.tentaPos = 0; s.style.left = esq + "px"; s.style.top = r.top + "px"; s.style.width = (r.right - esq) + "px"; s.style.height = r.height + "px"; }
+    else if(!celular() && d && d.classList.contains("on") && (FX.tentaPos = (FX.tentaPos || 0) + 1) < 30){ requestAnimationFrame(() => { if(sec() && !FX.fora) posCheio(); }); return; }
     else { s.style.left = "0px"; s.style.top = "0px"; s.style.width = "100%"; s.style.height = "100%"; } }
   async function voltar(){ if(FX.sujo && pode() && !(await confirmarSaidaFluxo())) return false; FX.view = FX.volta || "lista"; FX.proxPor = null; FX.ed = null; FX.marcas = null; pintar(); return true; }
   function mostrarLado(on){ FX.ladoOn = on; const s = sec(); if(!s) return; const l = s.querySelector(".fx-lado"); if(l) l.hidden = !on && !celular();

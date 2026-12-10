@@ -1,4 +1,7 @@
 [
+  {"id": "2026-12-10-n", "data": "2026-12-10", "titulo": "Automações abrem dentro das Configurações",
+   "itens": ["Em Configurações, Automações agora abre ao lado do menu, como as outras opções, sem cobrir a tela inteira.",
+             "O botão de fechar (seta no canto) aparece sempre no topo das Automações."]},
   {"id": "2026-12-10-m", "data": "2026-12-10", "titulo": "Login com Facebook pronto para enviar eventos",
    "itens": ["Ao entrar com Facebook, o painel agora pede também a permissão de gerenciar anúncios, usada para enviar eventos à Meta.",
              "Quem já estava conectado deve conectar de novo em Marketing > Conexões para o botão Evento Meta funcionar."]},
