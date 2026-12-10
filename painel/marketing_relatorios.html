@@ -36,7 +36,22 @@ button:disabled { cursor:default; opacity:.55 }
 .link { border:0; background:none; padding:0; min-height:0; color:var(--verde); text-decoration:none; font-weight:600 }
 .link:hover:not(:disabled) { background:none; text-decoration:underline }
 .pagina { max-width:1240px; margin:auto; padding:clamp(12px,2.6vw,32px) }
-html.cfg .pagina { padding:0 }
+html.cfg .pagina { padding:0; max-width:none }
+html.cfg #v-conexoes .topo h1 { display:none }
+.plat-grade { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; margin-bottom:14px }
+.plat { display:flex; gap:12px; align-items:center; padding:12px; border:1px solid var(--linha); border-radius:10px; background:var(--painel) }
+.plat.ligada { border-color:var(--verde) }
+.plat-ico { flex:none; width:36px; height:36px; border-radius:9px; display:grid; place-items:center; color:#fff; font-weight:700; font-size:13px }
+.plat-ico.meta { background:#0866ff } .plat-ico.google { background:#ea4335 } .plat-ico.linkedin { background:#0a66c2 } .plat-ico.ghl { background:#5b45e0 }
+.plat-txt { flex:1; min-width:0 }
+.plat-txt b { display:block }
+.plat-txt small { display:block; color:var(--suave); font-size:.8rem }
+.plat-txt .ok { color:var(--verde) }
+.plat button { flex:none; min-height:34px; padding:5px 12px }
+.plat-lista { display:grid; gap:6px }
+.plat-lista .plat { padding:9px 10px; gap:10px }
+.plat-lista .plat-ico { width:30px; height:30px; font-size:12px; border-radius:8px }
+.plat-lista .chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px }
 .topo { display:flex; gap:12px; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; margin-bottom:16px }
 .topo h1 { font-size:clamp(21px,2.6vw,28px); letter-spacing:-.03em; line-height:1.15 }
 .topo p { color:var(--suave); margin-top:4px; max-width:70ch }
@@ -197,8 +212,8 @@ dialog .rodape { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap
   <section id="v-conexoes" hidden>
     <div class="topo">
       <div><h1>Conexões de anúncios e CRM</h1><p>Conecte uma vez; depois ligue as contas a cada cliente em Marketing › Clientes. As chaves ficam criptografadas no servidor.</p></div>
-      <button type="button" class="primario" id="cx-nova">Nova conexão</button>
     </div>
+    <div id="cx-plats" class="plat-grade"></div>
     <div id="cx-status" class="status" role="status"></div>
     <div id="cx-lista" class="lista"></div>
   </section>
@@ -225,13 +240,14 @@ dialog .rodape { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap
       <span class="ajuda">Ligar ao CRM permite preparar o envio do relatório na conversa dele.</span></label>
     <label class="campo">Observações (opcional)<textarea id="dl-notas" rows="3" maxlength="2000"></textarea></label>
     <div id="dl-contas" hidden>
-      <h3 style="font-size:.95rem;margin-bottom:6px">Contas ligadas</h3>
-      <div id="dl-vinculos" class="chips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
-      <div class="duas" style="margin-top:10px">
-        <label class="campo">Conexão<select id="dl-conexao"></select></label>
-        <label class="campo">Conta<select id="dl-recurso"></select></label>
+      <h3 style="font-size:.95rem;margin-bottom:6px">Contas de anúncio e CRM deste cliente</h3>
+      <div id="dl-plats" class="plat-lista"></div>
+      <div id="dl-escolha" class="superficie" hidden style="padding:12px;margin-top:8px">
+        <label class="campo"><span id="dl-escolha-rot">Conta</span><select id="dl-recurso"></select></label>
+        <div class="grupo" style="margin-top:8px"><button type="button" class="primario" id="dl-ligar">Ligar conta</button>
+          <button type="button" id="dl-escolha-cancelar">Cancelar</button>
+          <span style="flex:1"></span><button type="button" class="link" id="dl-outra">Usar outro acesso</button></div>
       </div>
-      <div class="grupo" style="margin-top:8px"><button type="button" id="dl-ligar">Ligar conta</button></div>
     </div>
     <div id="dl-status" class="status" role="status"></div>
     <div class="rodape">
@@ -405,10 +421,9 @@ function desenharClientes() {
       <div class="sub">${c.empresa ? 'Suas próprias contas, para relatórios da sua empresa.' : c.vinculos.length ? `${c.vinculos.length} conta(s) ligada(s)` : 'Nenhuma conta ligada ainda.'}</div>
       ${c.vinculos.length ? `<div class="chips">${c.vinculos.map(v => `<span class="chip ${v.status === 'erro' ? 'erro' : ''}" title="${esc(v.conexao_nome)}">${esc(v.plataforma_nome)} · ${esc(v.recurso_nome)}</span>`).join('')}</div>` : ''}</div>
     <div class="grupo"><button type="button" class="link" data-relatorio="${esc(c.id)}">Relatório</button>
-      ${CL.perm.clientes_editar ? `<button type="button" data-editar="${esc(c.id)}">${c.empresa ? 'Ligar contas' : 'Editar'}</button>` : ''}</div></article>`;
+      ${CL.perm.clientes_editar ? `<button type="button" data-editar="${esc(c.id)}">${c.empresa || !c.vinculos.length ? 'Conectar contas' : 'Editar'}</button>` : ''}</div></article>`;
   l.innerHTML = (outros.length ? '' : `<div class="superficie vazio"><b>Cadastre o primeiro cliente</b><p>Cada cliente pode ter contas do Meta Ads, Google Ads, LinkedIn e uma subconta do GoHighLevel. Depois é só gerar o relatório.</p>
       ${CL.perm.clientes_editar ? '<button type="button" class="primario" data-novo>Novo cliente</button>' : ''}</div>`) + outros.map(cartao).join('') + cartao(CL.clientes[0]);
-  if (!CL.conexoes.length) l.insertAdjacentHTML('afterbegin', `<div class="aviso">Ainda não há conexões. Conecte as plataformas em Configurações › Integrações para ligar as contas. <button type="button" class="link" data-ir="conexoes">Abrir conexões</button></div>`);
 }
 $('cl-arquivados').addEventListener('change', carregarClientes);
 $('cl-novo').addEventListener('click', () => abrirCliente(null));
@@ -427,33 +442,73 @@ function abrirCliente(c) {
   $('dl-salvar').hidden = emp; $('dl-arquivar').hidden = !c || emp;
   $('dl-arquivar').textContent = c?.arquivado ? 'Restaurar' : 'Arquivar';
   status('dl-status', c || emp ? '' : 'Salve o cliente para ligar as contas.');
-  desenharVinculos(); $('dlg-cliente').showModal();
+  desenharVinculos(); $('dlg-cliente').showModal(); garantirCatalogo();
   if (!emp) $('dl-nome').focus();
 }
+const SIGLA = { meta: 'M', google: 'G', linkedin: 'in', ghl: 'HL' };
+const NOME_PLAT = { meta: 'Meta Ads', google: 'Google Ads', linkedin: 'LinkedIn Ads', ghl: 'GoHighLevel' };
+const SUB_PLAT = { meta: 'Facebook e Instagram', google: 'Pesquisa, YouTube e Display', linkedin: 'Anúncios B2B', ghl: 'Subconta do CRM e agenda' };
+async function garantirCatalogo() {
+  if (Object.keys(CX.plataformas).length) return;
+  try { const d = await api('/api/marketing/conexoes'); Object.assign(CX, { conexoes: d.conexoes, plataformas: d.plataformas, perm: d.permissoes }); } catch (e) {}
+}
+function livres(plat) {
+  const ja = new Set((CL.atual?.vinculos || []).map(v => v.conexao_id + '|' + v.recurso_id));
+  return CL.conexoes.filter(x => x.plataforma === plat).flatMap(x => x.recursos.filter(r => !ja.has(x.id + '|' + r.id)).map(r => ({ x, r })));
+}
 function desenharVinculos() {
-  const c = CL.atual; $('dl-contas').hidden = !c;
+  const c = CL.atual; $('dl-contas').hidden = !c; $('dl-escolha').hidden = true;
   if (!c) return;
-  $('dl-vinculos').innerHTML = c.vinculos.length ? c.vinculos.map(v => `<span class="chip">${esc(v.plataforma_nome)} · ${esc(v.recurso_nome)}
-    <button type="button" class="link" style="text-decoration:none" data-desligar="${esc(v.id)}" aria-label="Desligar ${esc(v.recurso_nome)}">✕</button></span>`).join('') : '<span class="ajuda">Nenhuma conta ligada.</span>';
-  const cons = CL.conexoes.filter(x => x.recursos.length);
-  $('dl-conexao').innerHTML = cons.length ? cons.map(x => `<option value="${esc(x.id)}">${esc(x.plataforma_nome)} · ${esc(x.nome)}</option>`).join('') : '<option value="">Nenhuma conexão com contas</option>';
-  $('dl-conexao').disabled = $('dl-ligar').disabled = !cons.length; trocarConexao();
+  const podeConectar = !!CL.perm.conexoes_editar;
+  $('dl-plats').innerHTML = ['meta', 'google', 'linkedin', 'ghl'].map(k => {
+    const vs = c.vinculos.filter(v => v.plataforma === k), lv = livres(k).length;
+    const acao = lv ? `<button type="button" data-escolher="${k}">${vs.length ? 'Ligar outra' : 'Ligar conta'}</button>`
+      : podeConectar ? `<button type="button" data-conectar="${k}">${vs.length ? 'Conectar outra' : 'Conectar'}</button>` : '';
+    return `<div class="plat${vs.length ? ' ligada' : ''}"><span class="plat-ico ${k}" aria-hidden="true">${SIGLA[k]}</span>
+      <div class="plat-txt"><b>${NOME_PLAT[k]}</b>${vs.length ? `<div class="chips">${vs.map(v => `<span class="chip ${v.status === 'erro' ? 'erro' : 'ok'}">${esc(v.recurso_nome)}
+        <button type="button" class="link" style="text-decoration:none" data-desligar="${esc(v.id)}" aria-label="Desligar ${esc(v.recurso_nome)}">✕</button></span>`).join('')}</div>`
+        : `<small>${lv ? lv + ' conta(s) disponível(is) para ligar' : SUB_PLAT[k]}</small>`}</div>${acao}</div>`;
+  }).join('') + (podeConectar ? '' : '<p class="ajuda">Para conectar uma plataforma nova, peça a quem administra Configurações.</p>');
 }
-function trocarConexao() {
-  const x = CL.conexoes.find(k => k.id === $('dl-conexao').value), ja = new Set((CL.atual?.vinculos || []).map(v => v.conexao_id + '|' + v.recurso_id));
-  const rs = (x?.recursos || []).filter(r => !ja.has(x.id + '|' + r.id));
-  $('dl-recurso').innerHTML = rs.length ? rs.map(r => `<option value="${esc(r.id)}">${esc(r.nome)}</option>`).join('') : '<option value="">Todas já ligadas</option>';
-  $('dl-recurso').disabled = !rs.length; $('dl-ligar').disabled = !rs.length;
+let ESCOLHA = '';
+function abrirEscolha(plat) {
+  ESCOLHA = plat; const ls = livres(plat);
+  $('dl-escolha-rot').textContent = 'Conta do ' + NOME_PLAT[plat];
+  const varias = new Set(ls.map(o => o.x.id)).size > 1;
+  $('dl-recurso').innerHTML = ls.map(o => `<option value="${esc(o.x.id + '|' + o.r.id)}">${esc(o.r.nome)}${varias ? ' · ' + esc(o.x.nome) : ''}</option>`).join('');
+  $('dl-outra').hidden = !CL.perm.conexoes_editar;
+  $('dl-escolha').hidden = false; $('dl-ligar').disabled = !ls.length; $('dl-recurso').focus();
 }
-$('dl-conexao').addEventListener('change', trocarConexao);
-$('dl-ligar').addEventListener('click', async () => {
+async function conectarPara(plat) {
+  await garantirCatalogo();
+  if (!CX.plataformas[plat]) { status('dl-status', 'Não foi possível abrir a conexão agora. Tente de novo.', true); return; }
+  const cli = CL.atual;
+  CX.aoConectar = async cx => {
+    CX.aoConectar = null;
+    try { const d = await api('/api/marketing/clientes' + ($('cl-arquivados').checked ? '?arquivados=1' : '')); CL.conexoes = d.conexoes; } catch (e) {}
+    if (CL.atual?.id !== cli.id) return;
+    if (cx.recursos.length === 1) { await ligar(cx.id, cx.recursos[0].id); }
+    else { desenharVinculos(); if (cx.recursos.length) abrirEscolha(plat); }
+  };
+  abrirConexao(null); $('dc-escolha').hidden = true; $('dc-campos').hidden = false; $('dc-salvar').hidden = false;
+  camposConexao(plat, null, `${CX.plataformas[plat].nome} · ${cli.nome}`);
+}
+async function ligar(conexao_id, recurso_id) {
   $('dl-ligar').disabled = true; status('dl-status', 'Ligando…');
   try {
-    const d = await api('/api/marketing/clientes', { acao: 'vincular', id: CL.atual.id, conexao_id: $('dl-conexao').value, recurso_id: $('dl-recurso').value });
+    const d = await api('/api/marketing/clientes', { acao: 'vincular', id: CL.atual.id, conexao_id, recurso_id });
     CL.atual = d.cliente; status('dl-status', 'Conta ligada.'); desenharVinculos(); atualizarListaCliente(d.cliente);
   } catch (e) { status('dl-status', e.message, true); $('dl-ligar').disabled = false; }
+}
+$('dl-plats').addEventListener('click', e => {
+  const es = e.target.closest('[data-escolher]'), co = e.target.closest('[data-conectar]');
+  if (es) abrirEscolha(es.dataset.escolher);
+  if (co) conectarPara(co.dataset.conectar);
 });
-$('dl-vinculos').addEventListener('click', async e => {
+$('dl-escolha-cancelar').addEventListener('click', () => { $('dl-escolha').hidden = true; });
+$('dl-outra').addEventListener('click', () => { $('dl-escolha').hidden = true; conectarPara(ESCOLHA); });
+$('dl-ligar').addEventListener('click', () => { const [cx, r] = $('dl-recurso').value.split('|'); ligar(cx, r); });
+$('dl-plats').addEventListener('click', async e => {
   const b = e.target.closest('[data-desligar]'); if (!b) return;
   try { const d = await api('/api/marketing/clientes', { acao: 'desvincular', id: CL.atual.id, vinculo_id: b.dataset.desligar });
     CL.atual = d.cliente; desenharVinculos(); atualizarListaCliente(d.cliente); status('dl-status', 'Conta desligada.'); }
@@ -490,11 +545,17 @@ async function carregarConexoes() {
 }
 const quando = t => t ? new Date(t * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca';
 function desenharConexoes() {
-  $('cx-nova').hidden = !CX.perm.conexoes_editar;
+  const sub = { meta: 'Facebook e Instagram', google: 'Pesquisa, YouTube e Display', linkedin: 'Anúncios B2B', ghl: 'GoHighLevel: CRM e agenda' };
+  const sigla = { meta: 'M', google: 'G', linkedin: 'in', ghl: 'HL' };
+  $('cx-plats').innerHTML = ['meta', 'google', 'linkedin', 'ghl'].filter(k => CX.plataformas[k]).map(k => {
+    const n = CX.conexoes.filter(x => x.plataforma === k).length;
+    return `<div class="plat${n ? ' ligada' : ''}"><span class="plat-ico ${k}" aria-hidden="true">${sigla[k]}</span>
+      <div class="plat-txt"><b>${esc(CX.plataformas[k].nome)}</b><small>${n ? `<span class="ok">✓ ${n} conectada${n > 1 ? 's' : ''}</span>` : sub[k]}</small></div>
+      ${CX.perm.conexoes_editar ? `<button type="button" class="${n ? '' : 'primario'}" data-plat-nova="${k}" aria-label="Conectar ${esc(CX.plataformas[k].nome)}">${n ? 'Adicionar' : 'Conectar'}</button>` : ''}</div>`;
+  }).join('');
   const l = $('cx-lista');
   if (!CX.conexoes.length) {
-    l.innerHTML = `<div class="superficie vazio"><b>Nenhuma plataforma conectada</b><p>Conecte o Meta Ads, GoHighLevel, Google Ads ou LinkedIn Ads. Uma conexão do Meta pode trazer as contas de anúncio de vários clientes.</p>
-      ${CX.perm.conexoes_editar ? '<button type="button" class="primario" data-nova>Nova conexão</button>' : '<p class="ajuda">Peça a quem administra Configurações para conectar.</p>'}</div>`;
+    l.innerHTML = CX.perm.conexoes_editar ? '' : '<p class="ajuda">Peça a quem administra Configurações para conectar.</p>';
   } else {
     l.innerHTML = CX.conexoes.map(x => `<article class="superficie item"><div>
       <h3>${esc(x.nome)} <span class="chip ${x.status === 'ok' ? 'ok' : x.status === 'erro' ? 'erro' : ''}">${x.status === 'ok' ? 'Conectada' : x.status === 'erro' ? 'Com erro' : 'Não testada'}</span></h3>
@@ -506,7 +567,7 @@ function desenharConexoes() {
   if (CX.perm.conexoes_editar) l.insertAdjacentHTML('beforeend', `<p class="ajuda">Google Ads e LinkedIn Ads só funcionam com acesso aprovado pelas plataformas (token de desenvolvedor no Google; programa de API de marketing no LinkedIn). No Meta, o token precisa da permissão ads_read nas contas dos clientes.</p>`);
   ajustarAltura();
 }
-$('cx-nova').addEventListener('click', () => abrirConexao(null));
+$('cx-plats').addEventListener('click', e => { const b = e.target.closest('[data-plat-nova]'); if (!b) return; abrirConexao(null); $('dc-escolha').hidden = true; $('dc-campos').hidden = false; $('dc-salvar').hidden = false; camposConexao(b.dataset.platNova, null); });
 $('cx-lista').addEventListener('click', async e => {
   if (e.target.closest('[data-nova]')) return abrirConexao(null);
   const t = e.target.closest('[data-testar]'), ed = e.target.closest('[data-editarcx]'), ex = e.target.closest('[data-excluir]');
@@ -528,11 +589,11 @@ function abrirConexao(x) {
   $('dlg-conexao').showModal();
 }
 $('dc-escolha').addEventListener('click', e => { const b = e.target.closest('[data-plat]'); if (!b) return; $('dc-escolha').hidden = true; $('dc-campos').hidden = false; $('dc-salvar').hidden = false; camposConexao(b.dataset.plat, null); });
-function camposConexao(plat, x) {
+function camposConexao(plat, x, nomePadrao) {
   CX.plataforma = plat; const p = CX.plataformas[plat];
   $('dc-tit').textContent = (x ? 'Editar ' : 'Conectar ') + p.nome;
   $('dc-campos').innerHTML = `<p class="ajuda" style="margin-bottom:10px">${esc(p.ajuda)}</p>
-    <label class="campo">Nome desta conexão<input id="dc-nome" maxlength="80" value="${esc(x?.nome || p.nome)}" autocomplete="off"></label>
+    <label class="campo">Nome desta conexão<input id="dc-nome" maxlength="80" value="${esc(x?.nome || nomePadrao || p.nome)}" autocomplete="off"></label>
     ${p.campos.map(c => `<label class="campo" style="margin-top:10px">${esc(c.rotulo)}${c.obrigatorio ? ' *' : ''}
       <input data-cred="${c.chave}" ${c.secreto ? 'type="password" autocomplete="new-password"' : 'autocomplete="off"'} spellcheck="false"
         value="${!c.secreto && x ? esc(x.publico[c.chave] || '') : ''}" placeholder="${c.secreto && x ? 'Deixe em branco para manter (' + esc(x.publico[c.chave] || '••••') + ')' : c.chave === 'versao' ? (plat === 'google' ? 'v27' : 'automática') : ''}"></label>`).join('')}`;
@@ -545,7 +606,7 @@ $('dc-form').addEventListener('submit', async e => {
   try {
     const d = await api('/api/marketing/conexoes', { acao: 'salvar', id: CX.editando?.id || '', plataforma: CX.plataforma, nome: $('dc-nome').value, credenciais });
     trocarCx(d.conexao);
-    if (d.conexao.status === 'ok') { $('dlg-conexao').close(); status('cx-status', `${d.conexao.nome}: conectada com ${d.conexao.recursos.length} conta(s).`); }
+    if (d.conexao.status === 'ok') { $('dlg-conexao').close(); status('cx-status', `${d.conexao.nome}: conectada com ${d.conexao.recursos.length} conta(s).`); if (CX.aoConectar) CX.aoConectar(d.conexao); }
     else { CX.editando = d.conexao; status('dc-status', 'Salvo, mas o teste falhou: ' + d.conexao.erro, true); }
   } catch (er) { status('dc-status', er.message, true); }
   finally { $('dc-salvar').disabled = false; }

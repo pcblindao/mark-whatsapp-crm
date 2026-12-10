@@ -12104,7 +12104,7 @@ function avisarCRM(conta){
           pags.insertBefore(p, depois || null); }
         p.appendChild(sec); }
       // dentro de cada área, o principal primeiro
-      const ORDEM = ["ia do painel", "conexoes de anuncios", "aparencia", "avisos", "microfone", "automac", "orcamento", "acesso pela rede", "recuperacao", "api", "sistema"];
+      const ORDEM = ["conexoes de anuncios", "ia do painel", "aparencia", "avisos", "microfone", "automac", "orcamento", "acesso pela rede", "recuperacao", "api", "sistema"];
       const peso = sec => { if(sec.classList.contains("canais-cfg")) return 0; const t = semAcento(sec.querySelector("h4") ? sec.querySelector("h4").textContent : ""); const i = ORDEM.findIndex(o => t.includes(o)); return i < 0 ? 99 : i; };
       pags.querySelectorAll(".cfg-pag").forEach(p => { const ss = [...p.querySelectorAll(":scope > .cfg-sec")];
         const ord = ss.slice().sort((a, b) => peso(a) - peso(b)); if(ord.some((x, i) => x !== ss[i])) ord.forEach(x => p.appendChild(x)); });
