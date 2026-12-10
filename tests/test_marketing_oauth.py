@@ -127,7 +127,7 @@ class MarketingOauthTest(unittest.TestCase):
         u, _ = self.iniciar('meta')
         self.assertTrue(u.startswith('https://www.facebook.com/'))
         q = parse_qs(urlsplit(u).query)
-        self.assertEqual(q['scope'], ['ads_read,business_management'])
+        self.assertEqual(q['scope'], ['ads_read,ads_management,business_management'])
         self.assertEqual(q['redirect_uri'], [REDIRECT + '/marketing/oauth/retorno'])
         q = parse_qs(urlsplit(self.iniciar('google')[0]).query)
         self.assertEqual(q['scope'], ['https://www.googleapis.com/auth/adwords'])

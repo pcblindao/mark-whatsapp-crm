@@ -80,7 +80,7 @@ PROVEDORES = {
     'meta': {
         'nome': 'Facebook', 'plataforma': 'meta', 'botao': 'Entrar com Facebook',
         'campos': [('client_id', 'ID do app'), ('client_secret', 'Chave secreta do app')],
-        'escopos': ['ads_read', 'business_management'],
+        'escopos': ['ads_read', 'ads_management', 'business_management'],
     },
     'google': {
         'nome': 'Google', 'plataforma': 'google', 'botao': 'Entrar com Google',
