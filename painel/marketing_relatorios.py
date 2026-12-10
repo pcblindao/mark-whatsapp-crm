@@ -1063,15 +1063,19 @@ def instalar(Handler, g):
                     'campos': [{'chave': c[0], 'rotulo': c[1], 'obrigatorio': c[2], 'secreto': c[3]} for c in p['campos']]}
                 for k, p in PLATAFORMAS.items()}
 
-    def crm_clientes():
-        crm = g.get('_crm_domain')
-        if not crm:
-            return []
+    def contatos():
+        """Conversas individuais do número (sem grupos, listas e ocultas) para ligar ao cliente de Marketing."""
         try:
-            return [{'id': c['id'], 'nome': c.get('nome') or c.get('empresa') or '—', 'empresa': c.get('empresa') or '',
-                     'jid': c.get('jid') or ''} for c in crm.listar().get('clientes') or [] if not c.get('arquivado')][:2000]
+            chats = g['api_chats']()
         except Exception:
             return []
+        saida = []
+        for c in chats:
+            jid = str(c.get('jid') or '')
+            if c.get('oculto') or not re.fullmatch(r'[0-9A-Za-z.:_-]+@(s\.whatsapp\.net|lid)', jid):
+                continue
+            saida.append({'jid': jid, 'nome': str(c.get('nome') or '')[:100], 'tel': str(c.get('tel') or '')[:20]})
+        return saida[:3000]
 
     def get(req):
         url = urlsplit(req.path)
@@ -1100,7 +1104,7 @@ def instalar(Handler, g):
             if url.path == API_CLI:
                 return responder(req, {'success': True, 'clientes': base.clientes(um('arquivados') == '1'),
                                        'conexoes': [dict(c, recursos=c['recursos']) for c in base.conexoes()],
-                                       'crm_clientes': crm_clientes() if nivel(quem, 'crm') >= 1 else [],
+                                       'contatos': contatos() if nivel(quem, 'conversas') >= 1 else [],
                                        'permissoes': perm})
             if url.path == API_VISAO:
                 hoje = date.today()

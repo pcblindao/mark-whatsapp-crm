@@ -236,8 +236,9 @@ dialog .rodape { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap
   <form method="dialog" id="dl-form" novalidate>
     <h2 id="dl-tit">Novo cliente</h2>
     <label class="campo">Nome do cliente<input id="dl-nome" maxlength="100" required autocomplete="off"></label>
-    <label class="campo" id="dl-crm-rot">Cliente no CRM (opcional)<select id="dl-crm"></select>
-      <span class="ajuda">Ligar ao CRM permite preparar o envio do relatório na conversa dele.</span></label>
+    <label class="campo" id="dl-crm-rot">Contato no WhatsApp (opcional)<input id="dl-crm" list="dl-contatos" maxlength="160" autocomplete="off" placeholder="Busque pelo nome ou número">
+      <datalist id="dl-contatos"></datalist>
+      <span class="ajuda">Ligar a um contato permite preparar o envio do relatório na conversa dele.</span></label>
     <label class="campo">Observações (opcional)<textarea id="dl-notas" rows="3" maxlength="2000"></textarea></label>
     <div id="dl-contas" hidden>
       <h3 style="font-size:.95rem;margin-bottom:6px">Contas de anúncio e CRM deste cliente</h3>
@@ -405,12 +406,12 @@ document.addEventListener('click', e => {
 });
 
 // ---------- CLIENTES
-const CL = { clientes: [], conexoes: [], crm: [], perm: {}, atual: null };
+const CL = { clientes: [], conexoes: [], contatos: [], perm: {}, atual: null };
 async function carregarClientes() {
   status('cl-status', 'Carregando…');
   try {
     const d = await api('/api/marketing/clientes' + ($('cl-arquivados').checked ? '?arquivados=1' : ''));
-    Object.assign(CL, { clientes: d.clientes, conexoes: d.conexoes, crm: d.crm_clientes, perm: d.permissoes });
+    Object.assign(CL, { clientes: d.clientes, conexoes: d.conexoes, contatos: d.contatos || [], perm: d.permissoes });
     status('cl-status', ''); desenharClientes();
   } catch (e) { status('cl-status', e.message, true); }
 }
@@ -436,9 +437,10 @@ function abrirCliente(c) {
   $('dl-tit').textContent = emp ? 'Minha empresa' : c ? 'Editar cliente' : 'Novo cliente';
   $('dl-nome').value = c?.nome || ''; $('dl-nome').closest('label').hidden = emp;
   $('dl-notas').value = c?.notas || ''; $('dl-notas').closest('label').hidden = emp;
-  $('dl-crm-rot').hidden = emp || !CL.crm.length;
-  $('dl-crm').innerHTML = '<option value="">Não ligar</option>' + CL.crm.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}${x.empresa && x.empresa !== x.nome ? ' · ' + esc(x.empresa) : ''}</option>`).join('');
-  $('dl-crm').value = c?.crm_cliente_id || '';
+  $('dl-crm-rot').hidden = emp;
+  $('dl-contatos').innerHTML = CL.contatos.map(x => `<option value="${esc(rotuloContato(x))}"></option>`).join('');
+  const lig = c?.jid ? CL.contatos.find(x => x.jid === c.jid) || { jid: c.jid, nome: '', tel: c.jid.split('@')[0] } : null;
+  CL.rotuloAtual = $('dl-crm').value = lig ? rotuloContato(lig) : '';
   $('dl-salvar').hidden = emp; $('dl-arquivar').hidden = !c || emp;
   $('dl-arquivar').textContent = c?.arquivado ? 'Restaurar' : 'Arquivar';
   status('dl-status', c || emp ? '' : 'Salve o cliente para ligar as contas.');
@@ -514,14 +516,24 @@ $('dl-plats').addEventListener('click', async e => {
     CL.atual = d.cliente; desenharVinculos(); atualizarListaCliente(d.cliente); status('dl-status', 'Conta desligada.'); }
   catch (er) { status('dl-status', er.message, true); }
 });
+function rotuloContato(x) { const tel = x.tel ? '+' + x.tel : ''; return x.nome && x.nome !== tel && x.nome !== x.tel ? `${x.nome}${tel ? ' · ' + tel : ''}` : tel || x.jid; }
+function contatoEscolhido() {
+  const v = $('dl-crm').value.trim(); if (!v) return { jid: '' };
+  const achado = CL.contatos.find(x => rotuloContato(x) === v);
+  if (achado) return achado;
+  if (CL.atual?.jid && v === CL.rotuloAtual) return { jid: CL.atual.jid };
+  const dig = v.replace(/\D/g, ''); const porNum = dig.length >= 8 && CL.contatos.filter(x => (x.tel || '').endsWith(dig));
+  return porNum && porNum.length === 1 ? porNum[0] : null;
+}
 function atualizarListaCliente(c) { const i = CL.clientes.findIndex(x => x.id === c.id); if (i >= 0) CL.clientes[i] = c; else CL.clientes.push(c); desenharClientes(); }
 $('dl-form').addEventListener('submit', async e => {
   e.preventDefault(); const nome = $('dl-nome').value.trim();
   if (!nome) { status('dl-status', 'Preencha o nome do cliente.', true); $('dl-nome').focus(); return; }
-  const crm = CL.crm.find(x => x.id === $('dl-crm').value);
+  const ct = $('dl-crm-rot').hidden ? { jid: CL.atual?.jid || '' } : contatoEscolhido();
+  if (!ct) { status('dl-status', 'Escolha um contato da lista ou deixe o campo vazio.', true); $('dl-crm').focus(); return; }
   $('dl-salvar').disabled = true; status('dl-status', 'Salvando…');
   try {
-    const d = await api('/api/marketing/clientes', { acao: 'salvar', id: CL.atual?.id || '', nome, notas: $('dl-notas').value, crm_cliente_id: crm?.id || '', jid: crm?.jid || '' });
+    const d = await api('/api/marketing/clientes', { acao: 'salvar', id: CL.atual?.id || '', nome, notas: $('dl-notas').value, crm_cliente_id: CL.atual?.crm_cliente_id || '', jid: ct.jid || '' });
     const novo = !CL.atual; CL.atual = d.cliente; atualizarListaCliente(d.cliente); desenharVinculos();
     $('dl-tit').textContent = 'Editar cliente'; $('dl-arquivar').hidden = false;
     status('dl-status', novo ? 'Cliente salvo. Agora ligue as contas dele.' : 'Alterações salvas.');
@@ -777,7 +789,7 @@ function textoResumo(r) {
 }
 async function enviarAoCliente(r) {
   const cli = RL.clientes.find(c => c.id === r.cliente.id) || r.cliente;
-  if (!cli.jid) { await confirmar('Cliente sem conversa ligada', '<p>Ligue este cliente a um cliente do CRM que tenha WhatsApp (Marketing › Clientes › Editar) para preparar o envio. Você também pode exportar o PDF e mandar por onde preferir.</p>', 'Entendi'); return; }
+  if (!cli.jid) { await confirmar('Cliente sem conversa ligada', '<p>Ligue este cliente a um contato do WhatsApp (Marketing › Clientes › Editar) para preparar o envio. Você também pode exportar o PDF e mandar por onde preferir.</p>', 'Entendi'); return; }
   const texto = textoResumo(r);
   const ok = await confirmar('Preparar envio ao cliente?', `<p>Vou abrir a conversa de <b>${esc(cli.nome)}</b> com este resumo já escrito. <b>Nada é enviado</b> até você revisar e clicar em Enviar. Exporte o PDF antes, para anexar.</p>
     <pre style="white-space:pre-wrap;background:var(--neutro);border:1px solid var(--linha);border-radius:10px;padding:10px;font:inherit;font-size:.86rem;max-height:220px;overflow:auto">${esc(texto)}</pre>`, 'Abrir conversa');
