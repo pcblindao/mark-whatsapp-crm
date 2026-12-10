@@ -239,6 +239,12 @@ O comando pede uma senha de pelo menos 12 caracteres. Permissões disponíveis: 
 
 O CRM e o WhatsApp usam o acesso principal, compartilhado pela equipe.
 
+## Métricas do Início
+
+A tela **Início** mostra os números do dia em cards. Em **Personalizar**, cada pessoa muda a ordem, esconde cards ou volta ao padrão. Em **+ Nova métrica**, ela cria cards próprios a partir de modelos prontos (conversas por dia, tempo de primeira resposta, funil de vendas, receita recebida...) ou monta um do zero, passo a passo.
+
+As métricas só usam dados que já estão no painel e respeitam as permissões de cada função. O catálogo de fontes, os limites e a API estão em [docs/metricas.md](docs/metricas.md).
+
 ## Inteligência artificial
 
 Opcional. Serve para sugerir respostas, resumir e corrigir mensagens e responder perguntas sobre o seu atendimento. A IA **não envia mensagens sozinha**.

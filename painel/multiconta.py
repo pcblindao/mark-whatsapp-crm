@@ -98,6 +98,10 @@ def install(handler_class, context):
         # [meta-eventos 10/12] Evento Meta: o painel central usa a conexão Meta dele e pede o contato à instância do número.
         if path.startswith(("/api/canais", "/api/meta-eventos/")):
             return original[method](self)
+        # [metricas] catálogo, arrumação do Início e fontes da empresa (Gestão, calendário) ficam no painel central.
+        central_metricas = context.get("_metricas_central")
+        if central_metricas and path.startswith("/api/metricas/") and central_metricas(path):
+            return original[method](self)
         if path in ("/api/login", "/api/contas") or not path.startswith("/api/"):
             return original[method](self)
         query_ids = parse_qs(urlsplit(self.path).query).get("account_id", [])

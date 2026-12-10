@@ -131,8 +131,17 @@ _r("/api/saude /api/saude-sistema", "sistema", 1, 3)
 _r("/api/backup", "sistema", 1, 3)
 _r("/api/perfil", "perfil", 1, 2)
 _r("/api/novidades", LIVRE, 0, 0)   # notas de atualização: todo mundo logado vê
+_r("/api/metricas/catalogo /api/metricas/painel", LIVRE, 0, 0)   # [metricas] cada pessoa arruma o seu Início; o módulo filtra
 _r("/api/acesso /api/nova-senha /api/sair-todos /api/acessos", GESTOR, 0, 0)
 _R.sort(key=lambda x: -len(x[0]))
+
+
+def registrar_rotas(rotas):
+    """[metricas] Rotas criadas por módulos: (prefixo, área, nível GET, nível POST). Não troca rota já existente."""
+    for pref, area, g_, p_ in rotas or ():
+        if not any(x[0] == pref for x in _R):
+            _R.append((pref, area, g_, p_))
+    _R.sort(key=lambda x: -len(x[0]))
 
 
 def classificar(metodo, caminho):
@@ -647,6 +656,7 @@ def instalar(Handler, g):
     _chave, _sessoes, _lk = g["_chave"], g["_sessoes"], g["_acesso_lock"]
     sv0, tl0, gu0 = g["sessao_valida"], g["tentar_login"], Handler._gestao_user
     gm = g["gestao_mod"]
+    registrar_rotas(g.get("_metricas_rotas"))   # [metricas] /api/metricas/calcular/<fonte> -> área da fonte
 
     def email_dono():
         try:

@@ -1,4 +1,9 @@
 [
+  {"id": "2026-12-10-l", "data": "2026-12-10", "titulo": "Início com métricas personalizadas",
+   "itens": ["No Início, o botão Personalizar muda a ordem dos cards (arrastando ou pelas setas), esconde os que você não usa e volta ao padrão quando quiser.",
+             "O botão Nova métrica monta um card novo passo a passo: o que medir, como contar, filtro e período, visual (número, linha, barras, pizza ou lista) e nome, com prévia ao vivo.",
+             "Modelos prontos com 1 clique: conversas por dia, tempo de primeira resposta, atendimento resolvido, funil de vendas, conversão do funil e receita recebida no mês. Só aparecem os que têm dados.",
+             "Quando ainda não há registros, o card mostra sem dados em vez de 0. Cada pessoa vê só o que a função dela permite, e as métricas funcionam também no Número 2."]},
   {"id": "2026-12-10-p", "data": "2026-12-10", "titulo": "Sino de novidades no topo", "itens": ["O card de Atualização agora tem um sino com o número de novidades que você ainda não viu.", "Quando sai algo novo, o sino balança e mostra o número; ao abrir, o aviso some.", "Novidades publicadas aparecem sozinhas, sem precisar recarregar a página."]},
   {"id": "2026-12-10-o", "data": "2026-12-10", "titulo": "Agendar não aceita mais data que já passou", "itens": ["Quando o resumo de uma conversa antiga sugere uma reunião numa data que já passou, o formulário troca pelo próximo horário livre e avisa.", "Se alguém escolher um horário passado, o botão Agendar mostra o aviso em vez de criar a reunião."]},
   {"id": "2026-12-10-n", "data": "2026-12-10", "titulo": "Automações abrem dentro das Configurações",

@@ -15879,5 +15879,430 @@ new ResizeObserver(f).observe(c);f();})();
 function aplicarMenuAuto(){let v="1";try{v=lsGet("painel.menuAuto","1");}catch(e){}document.documentElement.classList.toggle("menu-auto",v==="1");}
 aplicarMenuAuto();
 </script>
+<style>
+/* [metricas 10/12] Início com métricas personalizadas */
+.resumo{container-type:inline-size}
+.mt-barra{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:-6px 0 10px}
+.mt-barra .pill{display:inline-flex;align-items:center;gap:6px;min-height:34px}
+.mt-barra .mt-dica{flex:1 1 220px;color:var(--sub);font-size:13px}
+.pill.mt-pri,.mt-rodape .mt-pri{background:var(--verde);border-color:var(--verde);color:#fff}
+.pill:focus-visible,.mt-ctl button:focus-visible,.mt-dlg button:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+.rs-cards .mt-esc{display:none}
+.rs-card.mt-m{grid-column:span 2}.rs-card.mt-g{grid-column:1/-1}
+@container (max-width:420px){.rs-card.mt-m{grid-column:1/-1}}
+@media (max-width:520px){.rs-card.mt-m{grid-column:1/-1}}
+.mt-card{min-width:0}
+.mt-card .mt-corpo{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mt-card .mt-tit{color:var(--sub);font-size:13px}
+.mt-card small{color:var(--sub);font-size:11.5px}
+.mt-card b.mt-sem{font-size:20px;color:var(--sub);font-weight:500}
+.mt-card .mt-carregando{color:var(--sub);font-size:13px;min-height:40px}
+.mt-card .mt-erro{color:var(--err-txt);font-size:12.5px}
+.mt-delta{font-size:12px;color:var(--sub)}.mt-delta.bom{color:var(--ok-txt)}.mt-delta.ruim{color:var(--lar-txt)}
+.mt-svg{display:block;width:100%;height:80px;margin-top:6px;color:var(--verde);overflow:visible}
+.mt-eixo{display:flex;justify-content:space-between;gap:6px;color:var(--sub);font-size:11px}
+.mt-barras,.mt-lista{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+.mt-barras li{display:grid;grid-template-columns:minmax(60px,38%) 1fr auto;align-items:center;gap:8px}
+.mt-barras .mt-bn,.mt-lista .mt-ln{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--texto)}
+.mt-barras .mt-bt{height:8px;border-radius:4px;background:var(--sel);overflow:hidden}
+.mt-barras .mt-bt i{display:block;height:100%;background:var(--verde);border-radius:4px}
+.mt-barras .mt-bv,.mt-lista .mt-lv{color:var(--sub);font-variant-numeric:tabular-nums}
+.mt-lista li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--borda);padding-bottom:4px}
+.mt-lista li:last-child{border-bottom:0}
+.mt-pizza{display:flex;align-items:center;gap:12px;margin-top:6px}
+.mt-pizza svg{flex:0 0 84px;width:84px;height:84px}
+.mt-pizza ul{list-style:none;margin:0;padding:0;font-size:12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.mt-pizza li{display:flex;align-items:center;gap:6px;min-width:0}.mt-pizza li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-vazio{color:var(--sub);font-size:12.5px;margin-top:6px}
+.rs-cards.mt-edit .rs-card{position:relative;cursor:grab;outline:1px dashed var(--borda);padding-top:40px}
+.rs-cards.mt-edit .rs-card.mt-oculto{opacity:.45}
+.rs-cards.mt-edit .rs-card.mt-arrasto{opacity:.3}
+.rs-cards.mt-edit .rs-card.mt-alvo{outline:2px solid var(--verde)}
+.mt-ctl{position:absolute;top:6px;right:6px;left:6px;display:flex;justify-content:flex-end;gap:2px;flex-wrap:wrap}
+.mt-ctl button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:8px;background:var(--sel);color:var(--texto);cursor:pointer;padding:0}
+.mt-ctl button:disabled{opacity:.35;cursor:default}
+.mt-ctl button:not(:disabled):hover{color:var(--verde)}
+.mt-ctl .mt-ctl-oc{margin-right:auto;align-self:center;font-size:11px;color:var(--sub);padding-left:2px}
+#mt-dlg{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(0,0,0,.5);padding:16px}
+#mt-dlg[hidden]{display:none}
+.mt-dlg{background:var(--painel);color:var(--texto);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);width:min(640px,100%);max-height:min(88vh,760px);display:flex;flex-direction:column;overflow:hidden}
+.mt-cab{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}
+.mt-cab h3{margin:0;font-size:17px;font-weight:600;flex:1}
+.mt-x{border:0;background:transparent;color:var(--sub);cursor:pointer;width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
+.mt-x:hover{background:var(--sel)}
+.mt-passos{list-style:none;display:flex;gap:4px;margin:0;padding:0 16px 10px;overflow-x:auto;font-size:12px;color:var(--sub)}
+.mt-passos li{white-space:nowrap;padding:3px 8px;border-radius:10px;background:var(--sel)}
+.mt-passos li[aria-current]{background:var(--verde);color:#fff}
+.mt-dlg-corpo{padding:4px 16px 12px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px}
+.mt-dlg-corpo h4{margin:8px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.3px;color:var(--sub)}
+.mt-dlg-corpo p{margin:0;color:var(--sub);font-size:13.5px}
+.mt-dlg-corpo label.mt-campo{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--sub)}
+.mt-dlg-corpo select,.mt-dlg-corpo input[type=text],.mt-dlg-corpo input[type=date],.mt-dlg-corpo input[type=number]{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--texto);min-height:38px;min-width:0}
+.mt-op{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--borda);border-radius:10px;cursor:pointer}
+.mt-op:hover{background:var(--sel)}.mt-op:has(input:checked){border-color:var(--verde);box-shadow:inset 0 0 0 1px var(--verde)}
+.mt-op input{margin-top:3px;accent-color:var(--verde)}
+.mt-op span{display:flex;flex-direction:column;gap:2px;min-width:0}.mt-op b{font-weight:500;font-size:14px}.mt-op small{color:var(--sub);font-size:12.5px}
+.mt-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mt-filtro{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;align-items:center}
+@media (max-width:520px){.mt-filtro{grid-template-columns:1fr 1fr}.mt-filtro>:nth-child(3){grid-column:1/2}}
+.mt-filtro button,.mt-mais{border:1px solid var(--borda);background:var(--painel);color:var(--texto);border-radius:8px;min-height:36px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:13px}
+.mt-mais{align-self:flex-start}
+.mt-check{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--texto)}
+.mt-check input{accent-color:var(--verde);width:18px;height:18px}
+.mt-modelos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.mt-modelo{border:1px solid var(--borda);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.mt-modelo b{font-weight:600;font-size:14px}.mt-modelo small{color:var(--sub);font-size:12.5px;flex:1}
+.mt-modelo .mt-mod-est{font-size:12px;color:var(--sub)}
+.mt-modelo[hidden],.mt-rodape[hidden]{display:none}
+.mt-modelo .pill{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:34px}
+.mt-modelo button:disabled{opacity:.5;cursor:default}
+.mt-previa-box{border-top:1px solid var(--borda);padding-top:10px}
+.mt-previa-box .rs-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.mt-aviso{color:var(--err-txt);font-size:13px;min-height:1em}
+.mt-rodape{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--borda)}
+.mt-rodape button{min-height:38px;padding:0 16px;border-radius:19px;border:1px solid var(--borda);background:var(--painel);color:var(--texto);cursor:pointer;font:inherit;font-size:14px}
+.mt-rodape button[hidden]{display:none}
+@media (max-width:520px){#mt-dlg{padding:0;place-items:end stretch}.mt-dlg{width:100%;max-height:92vh;border-radius:14px 14px 0 0}}
+@media (prefers-reduced-motion:reduce){.rs-cards.mt-edit .rs-card{transition:none}}
+</style>
+<script>
+/* [metricas 10/12] Início com métricas personalizadas: arrumar os cards (ordem, ocultar), "+ Nova métrica" passo a passo
+   com modelos prontos. O navegador só escolhe opções do catálogo; o servidor (metricas.py) confere e calcula. */
+(function(){
+  if(typeof LUC !== "object" || typeof renderResumo !== "function") return;
+  const ICS = {"plus": '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    "eye-off": '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+    "rotate-ccw": '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    "layout-dashboard": '<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>'};
+  for(const k in ICS) if(!LUC[k]) LUC[k] = ICS[k];
+
+  const MT = {cat: null, layout: null, ok: null, falhou: 0, carregando: null, editando: false, rascunho: null, res: {}, obs: null, arrasto: ""};
+  const CORES = ["#00a884", "#53bdeb", "#ffb02e", "#b3a6ff", "#ff7a7a", "#8696a0"];
+  const fmtN = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 2}), fmtP = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 1});
+  const fmtR = new Intl.NumberFormat("pt-BR", {style: "currency", currency: "BRL"});
+  const conta = () => String(window.__WA_ACCOUNT_ID || "");
+  const chaveCard = c => c.tipo === "padrao" ? c.chave : c.id;
+  const novoId = () => "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const fonteDe = id => ((MT.cat && MT.cat.fontes) || []).find(f => f.id === id);
+  const NUM = ["numero", "dinheiro", "duracao"];
+  const ehTempo = cfg => !!(MT.cat && cfg && MT.cat.agrupar_tempo[cfg.agrupar_por]);
+
+  function fmtV(v, tipo){ if(v === null || v === undefined) return "—";
+    if(tipo === "dinheiro") return fmtR.format(v);
+    if(tipo === "percentual") return fmtP.format(v) + "%";
+    if(tipo === "duracao"){ const s = Math.round(v); if(s < 60) return s + " s"; if(s < 3600) return Math.round(s / 60) + " min";
+      const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h + " h" + (m ? " " + m + " min" : ""); }
+    return fmtN.format(v); }
+
+  // ---------- dados ----------
+  async function carregarBase(forcar){
+    if(!forcar && MT.cat && MT.layout) return true;
+    if(!forcar && MT.ok === false && Date.now() - MT.falhou < 60000) return false;
+    if(MT.carregando) return MT.carregando;
+    MT.carregando = (async () => { try {
+        const [c, l] = await Promise.all([get("/api/metricas/catalogo"), get("/api/metricas/painel")]);
+        if(!c || !c.success || !l || !l.success) throw new Error("metricas");
+        MT.cat = c; MT.layout = l.cards || []; MT.ok = true; return true;
+      } catch(e){ if(!MT.cat){ MT.ok = false; MT.falhou = Date.now(); } return !!MT.cat; }
+      finally { MT.carregando = null; } })();
+    return MT.carregando; }
+  function calc(cfg){ const k = conta() + "|" + JSON.stringify(cfg), x = MT.res[k];
+    if(x && Date.now() - x.t < 60000) return x.p;
+    const p = post("/api/metricas/calcular/" + encodeURIComponent(cfg.fonte), cfg);
+    MT.res[k] = {t: Date.now(), p};
+    p.catch(() => { if(MT.res[k] && MT.res[k].p === p) delete MT.res[k]; });
+    return p; }
+
+  // ---------- desenho dos cards ----------
+  function delta(r){ const a = r.anterior, v = r.valor; if(a === null || a === undefined || v === null) return "";
+    if(!a) return `<small class="mt-delta">antes: ${esc(fmtV(a, r.tipo_valor))}</small>`;
+    const d = (v - a) / Math.abs(a) * 100; if(Math.abs(d) < 0.05) return `<small class="mt-delta">igual ao período anterior</small>`;
+    const melhor = r.tipo_valor === "duracao" ? d < 0 : d > 0;
+    return `<small class="mt-delta ${melhor ? "bom" : "ruim"}">${d > 0 ? "▲" : "▼"} ${fmtP.format(Math.abs(d))}% vs. período anterior (${esc(fmtV(a, r.tipo_valor))})</small>`; }
+  function eixo(s, tipo, max){ return `<div class="mt-eixo" aria-hidden="true"><span>${esc(s[0].rotulo)}</span><span>máx. ${esc(fmtV(max, tipo))}</span><span>${esc(s[s.length - 1].rotulo)}</span></div>`; }
+  function linha(s, tipo, tit){ const nums = s.map(x => x.valor).filter(v => v !== null && v !== undefined);
+    if(nums.length < 2) return barras(s, tipo, true, tit);
+    const max = Math.max(...nums), min = Math.min(0, ...nums), W = 300, H = 80, n = s.length;
+    const X = i => i * W / (n - 1), Y = v => (H - 3 - ((v - min) / ((max - min) || 1)) * (H - 6)).toFixed(1);
+    let d = "", pen = false;
+    s.forEach((p, i) => { if(p.valor === null || p.valor === undefined){ pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + " " + Y(p.valor); pen = true; });
+    const dicas = s.map((p, i) => `<rect x="${Math.max(0, X(i) - W / n / 2).toFixed(1)}" y="0" width="${(W / n).toFixed(1)}" height="${H}" fill="transparent"><title>${esc(p.rotulo)}: ${esc(fmtV(p.valor, tipo))}</title></rect>`).join("");
+    return `<svg class="mt-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(tit + ": gráfico de linha de " + s[0].rotulo + " a " + s[n - 1].rotulo + ", máximo " + fmtV(max, tipo))}"><line x1="0" x2="${W}" y1="${Y(min)}" y2="${Y(min)}" stroke="currentColor" stroke-opacity=".2" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${dicas}</svg>${eixo(s, tipo, max)}`; }
+  function barras(s, tipo, tempo, tit){ const max = Math.max(0, ...s.map(x => x.valor || 0)) || 1;
+    if(tempo){ const W = 300, H = 80, n = s.length, w = W / n;
+      return `<svg class="mt-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(tit + ": barras de " + s[0].rotulo + " a " + s[n - 1].rotulo + ", máximo " + fmtV(max, tipo))}">${s.map((p, i) => { const h = Math.max(0, (p.valor || 0) / max * (H - 2));
+        return `<rect x="${(i * w + w * .15).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${Math.max(.5, w * .7).toFixed(1)}" height="${h.toFixed(1)}" fill="currentColor"><title>${esc(p.rotulo)}: ${esc(fmtV(p.valor, tipo))}</title></rect>`; }).join("")}</svg>${eixo(s, tipo, max)}`; }
+    return `<ul class="mt-barras" aria-label="${esc(tit)}">${s.slice(0, 8).map(p => `<li><span class="mt-bn" title="${esc(p.rotulo)}">${esc(p.rotulo)}</span><span class="mt-bt" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, (p.valor || 0) / max * 100)).toFixed(1)}%"></i></span><span class="mt-bv">${esc(fmtV(p.valor, tipo))}</span></li>`).join("")}</ul>`; }
+  function pizza(s, tipo, tit){ const itens = s.filter(p => (p.valor || 0) > 0).slice(0, 6), tot = itens.reduce((a, p) => a + p.valor, 0);
+    if(!tot) return `<div class="mt-vazio">Nada no período.</div>`;
+    let acc = 0; const fatias = itens.map((p, i) => { const pct = p.valor / tot * 100, o = 25 - acc; acc += pct;
+      return `<circle cx="21" cy="21" r="15.915" fill="none" stroke="${CORES[i % CORES.length]}" stroke-width="7" stroke-dasharray="${pct.toFixed(2)} ${(100 - pct).toFixed(2)}" stroke-dashoffset="${o.toFixed(2)}"><title>${esc(p.rotulo)}: ${esc(fmtV(p.valor, tipo))} (${fmtP.format(pct)}%)</title></circle>`; }).join("");
+    return `<div class="mt-pizza"><svg viewBox="0 0 42 42" role="img" aria-label="${esc(tit + ": pizza")}">${fatias}</svg><ul>${itens.map((p, i) => `<li><svg width="10" height="10" aria-hidden="true"><rect width="10" height="10" rx="2" fill="${CORES[i % CORES.length]}"/></svg><span title="${esc(p.rotulo)}">${esc(p.rotulo)} · ${esc(fmtV(p.valor, tipo))} (${fmtP.format(p.valor / tot * 100)}%)</span></li>`).join("")}</ul></div>`; }
+  function lista(s, tipo, tit){ return `<ol class="mt-lista" aria-label="${esc(tit)}">${s.slice(0, 5).map(p => `<li><span class="mt-ln" title="${esc(p.rotulo)}">${esc(p.rotulo)}</span><span class="mt-lv">${esc(fmtV(p.valor, tipo))}</span></li>`).join("")}</ol>`; }
+  function desenho(c, r){ const tit = `<span class="mt-tit">${esc(c.titulo)}</span>`;
+    if(r.sem_dados) return `<b class="mt-sem">sem dados</b>${tit}<small>Ainda não há registros nesta fonte.</small>`;
+    const per = `<small>${esc((r.periodo && r.periodo.rotulo) || "")}${r.parcial ? " · resultado parcial" : ""}${r.aviso ? " · " + esc(r.aviso) : ""}</small>`;
+    let cab = `<b>${esc(fmtV(r.valor, r.tipo_valor))}</b>${tit}`;
+    if(r.tipo_valor === "percentual" && r.base !== undefined) cab += `<small>${esc(fmtN.format(r.parte || 0))} de ${esc(fmtN.format(r.base || 0))}</small>`;
+    cab += delta(r);
+    const s = r.serie || [], tempo = ehTempo(c.config);
+    if(c.visual === "numero" || !s.length) return cab + per;
+    if(c.visual === "linha") return cab + (tempo ? linha(s, r.tipo_valor, c.titulo) : barras(s, r.tipo_valor, false, c.titulo)) + per;
+    if(c.visual === "barras") return cab + barras(s, r.tipo_valor, tempo, c.titulo) + per;
+    if(c.visual === "pizza") return cab + pizza(s, r.tipo_valor, c.titulo) + per;
+    return cab + lista(tempo ? s.slice().reverse() : s, r.tipo_valor, c.titulo) + per; }
+  function desenhoErro(c, e){ return `<span class="mt-tit">${esc(c.titulo)}</span><span class="mt-erro" role="status">${esc((e && e.message && !/^\d+$/.test(e.message)) ? e.message : "Não foi possível calcular agora.")}</span>`; }
+  const sigCard = c => JSON.stringify([c.titulo, c.visual, c.tamanho, c.config, conta()]);
+  function pintarCard(el, c){ const sig = sigCard(c); el.dataset.sig = sig; el.setAttribute("role", "group"); el.setAttribute("aria-label", c.titulo);
+    let corpo = el.querySelector(":scope > .mt-corpo"); if(!corpo){ corpo = document.createElement("div"); corpo.className = "mt-corpo"; corpo.setAttribute("aria-live", "polite"); el.appendChild(corpo); }
+    corpo.innerHTML = `<span class="mt-tit">${esc(c.titulo)}</span><span class="mt-carregando">Calculando…</span>`;
+    calc(c.config).then(r => { if(el.dataset.sig === sig) corpo.innerHTML = desenho(c, r); },
+      e => { if(el.dataset.sig === sig) corpo.innerHTML = desenhoErro(c, e); }); }
+
+  // ---------- arrumação na tela ----------
+  function idPadrao(el){
+    if(el.dataset.filtro === "__espera") return "esperando";
+    if(el.dataset.acao === "naolidas") return "naolidas";
+    if(el.classList.contains("fu-sr-card")) return "lembretes";
+    if(el.classList.contains("auto-pagos")) return "pagos";
+    if(el.dataset.cdAbrir === "1") return "cadencias";
+    if(el.dataset.cdAbrir === "paradas") return "paradas";
+    const t = (el.querySelector("span") || el).textContent || "";
+    if(/recebidas hoje/.test(t)) return "recebidas";
+    if(/enviadas hoje/.test(t)) return "enviadas";
+    return ""; }
+  const atuais = () => MT.editando ? MT.rascunho : (MT.layout || []);
+  function controles(el, c, ix, n){ let ctl = el.querySelector(":scope > .mt-ctl");
+    const marca = [ix, n, !!c.oculto, c.titulo].join("|"); if(ctl && ctl.dataset.marca === marca) return;
+    if(!ctl){ ctl = document.createElement("div"); ctl.className = "mt-ctl"; ctl.setAttribute("role", "toolbar"); el.prepend(ctl); }
+    const nome = esc(c.titulo || ""), b = (a, ic, rot, dis) => `<button type="button" data-mt="${a}" aria-label="${rot}: ${nome}" title="${rot}"${dis ? " disabled" : ""}>${luc(ic, 16)}</button>`;
+    ctl.setAttribute("aria-label", "Arrumar " + (c.titulo || "card"));
+    ctl.innerHTML = (c.oculto ? `<span class="mt-ctl-oc">oculto</span>` : "") + b("subir", "chevron-up", "Mover para antes", ix <= 0) + b("descer", "chevron-down", "Mover para depois", ix >= n - 1)
+      + b("ocultar", c.oculto ? "eye" : "eye-off", c.oculto ? "Mostrar" : "Ocultar", false)
+      + (c.tipo === "metrica" ? b("editar", "pencil", "Editar", false) + b("duplicar", "copy", "Duplicar", false) + b("remover", "trash-2", "Remover", false) : "");
+    ctl.dataset.marca = marca; }
+  function barra(box, grade){ let b = box.querySelector(":scope > .mt-barra"); if(!b){ b = document.createElement("div"); b.className = "mt-barra"; grade.before(b); }
+    const modo = MT.editando ? "1" : "0"; if(b.dataset.modo === modo) return; b.dataset.modo = modo;
+    b.innerHTML = MT.editando
+      ? `<span class="mt-dica">Arraste os cards ou use as setas. O olho esconde ou mostra.</span><button type="button" class="pill" data-mt="restaurar">${luc("rotate-ccw", 14)}<span>Restaurar padrão</span></button><button type="button" class="pill" data-mt="nova">${luc("plus", 14)}<span>Nova métrica</span></button><button type="button" class="pill" data-mt="cancelar">Cancelar</button><button type="button" class="pill mt-pri" data-mt="salvar">${luc("check", 14)}<span>Salvar</span></button>`
+      : `<button type="button" class="pill" data-mt="personalizar" aria-label="Personalizar os cards do Início">${luc("layout-dashboard", 14)}<span>Personalizar</span></button><button type="button" class="pill" data-mt="nova">${luc("plus", 14)}<span>Nova métrica</span></button>`; }
+  function arrumar(){ const box = document.querySelector("#msgs .resumo"), grade = box && box.querySelector(".rs-cards");
+    if(!grade || !MT.ok || !MT.layout) return;
+    const cards = atuais(), pos = {}; cards.forEach((c, i) => { pos[chaveCard(c)] = i; });
+    grade.querySelectorAll(":scope > .mt-card").forEach(el => { if(pos[el.dataset.mid] === undefined) el.remove(); });
+    for(const c of cards){ if(c.tipo !== "metrica") continue;
+      let el = [...grade.querySelectorAll(":scope > .mt-card")].find(x => x.dataset.mid === c.id);
+      if(!el){ el = document.createElement("div"); el.className = "rs-card mt-card"; el.dataset.mid = c.id; grade.appendChild(el); }
+      if(el.dataset.sig !== sigCard(c)) pintarCard(el, c);
+      el.classList.toggle("mt-m", c.tamanho === "m"); el.classList.toggle("mt-g", c.tamanho === "g"); }
+    const presentes = [];
+    [...grade.children].forEach(el => { if(!el.classList.contains("rs-card")) return;
+      if(!el.dataset.mid){ const id = idPadrao(el); if(id) el.dataset.mid = id; }
+      const ix = el.dataset.mid !== undefined ? pos[el.dataset.mid] : undefined, c = ix === undefined ? null : cards[ix];
+      el.style.order = ix === undefined ? 500 : ix;
+      el.classList.toggle("mt-oculto", !!(c && c.oculto)); el.classList.toggle("mt-esc", !!(c && c.oculto) && !MT.editando);
+      el.draggable = MT.editando && !!c;
+      if(c) presentes.push(ix); });
+    [...grade.children].forEach(el => { if(!el.classList.contains("rs-card")) return; const ix = pos[el.dataset.mid];
+      if(MT.editando && ix !== undefined){ const vis = presentes.slice().sort((a, b) => a - b), k = vis.indexOf(ix); controles(el, cards[ix], k, vis.length); }
+      else el.querySelectorAll(":scope > .mt-ctl").forEach(x => x.remove()); });
+    grade.classList.toggle("mt-edit", MT.editando);
+    barra(box, grade);
+    if(!MT.obs || MT.obs.alvo !== grade){ if(MT.obs) MT.obs.disconnect(); let fila = 0;
+      MT.obs = new MutationObserver(() => { if(fila) return; fila = requestAnimationFrame(() => { fila = 0; arrumar(); }); });
+      MT.obs.alvo = grade; MT.obs.observe(grade, {childList: true}); } }
+  async function mtPintar(){ if(st.jid || !document.querySelector("#msgs .resumo")) return; if(!(await carregarBase())) return; arrumar(); }
+  const rr0 = window.renderResumo;
+  window.renderResumo = async function(){ const r = await rr0.apply(this, arguments); try { await mtPintar(); } catch(e){} return r; };
+
+  // ---------- personalizar ----------
+  const limpar = c => c.tipo === "padrao" ? {id: c.id, tipo: "padrao", chave: c.chave, titulo: c.titulo, oculto: !!c.oculto}
+    : {id: c.id, tipo: "metrica", titulo: c.titulo, config: c.config, visual: c.visual, tamanho: c.tamanho, oculto: !!c.oculto};
+  async function salvarCards(cards, msg){ const r = await post("/api/metricas/painel", {acao: "salvar", cards: cards.map(limpar)});
+    MT.layout = r.cards || []; if(msg) toast(msg, "ok"); return r; }
+  function entrar(){ MT.rascunho = (MT.layout || []).map(c => Object.assign({}, c)); MT.editando = true; arrumar();
+    const b = document.querySelector("#msgs .mt-barra [data-mt=salvar]"); if(b) b.focus(); }
+  function sair(){ MT.editando = false; MT.rascunho = null; arrumar(); const b = document.querySelector("#msgs .mt-barra [data-mt=personalizar]"); if(b) b.focus(); }
+  function presentesNaTela(){ const g = document.querySelector("#msgs .resumo .rs-cards"); return new Set(g ? [...g.querySelectorAll(":scope > .rs-card")].map(el => el.dataset.mid).filter(Boolean) : []); }
+  function mover(chave, dir){ const L = MT.rascunho, i = L.findIndex(c => chaveCard(c) === chave); if(i < 0) return;
+    const vis = presentesNaTela(); let j = i + dir; while(j >= 0 && j < L.length && !vis.has(chaveCard(L[j]))) j += dir;
+    if(j < 0 || j >= L.length) return; const [c] = L.splice(i, 1); L.splice(j, 0, c); arrumar();
+    const el = [...document.querySelectorAll("#msgs .rs-cards > .rs-card")].find(x => x.dataset.mid === chave);
+    const bt = el && (el.querySelector(`[data-mt=${dir < 0 ? "subir" : "descer"}]:not(:disabled)`) || el.querySelector("[data-mt=ocultar]")); if(bt) bt.focus(); }
+  async function acao(a, bt){ const el = bt.closest(".rs-card"), chave = el && el.dataset.mid;
+    const L = MT.rascunho, i = L ? L.findIndex(c => chaveCard(c) === chave) : -1;
+    try {
+      if(a === "personalizar"){ if(await carregarBase()) entrar(); return; }
+      if(a === "nova"){ if(await carregarBase()) abrirConstrutor(null); return; }
+      if(a === "cancelar"){ sair(); return; }
+      if(a === "salvar"){ bt.disabled = true; try { await salvarCards(MT.rascunho, "Início salvo"); sair(); } finally { bt.disabled = false; } return; }
+      if(a === "restaurar"){ if(!confirm("Voltar o Início ao padrão? As métricas que você criou serão apagadas.")) return;
+        const r = await post("/api/metricas/painel", {acao: "restaurar"}); MT.layout = r.cards || []; sair(); toast("Início voltou ao padrão", "ok"); return; }
+      if(i < 0) return;
+      if(a === "subir" || a === "descer"){ mover(chave, a === "subir" ? -1 : 1); return; }
+      if(a === "ocultar"){ L[i] = Object.assign({}, L[i], {oculto: !L[i].oculto}); arrumar(); const b2 = el.querySelector("[data-mt=ocultar]"); if(b2) b2.focus(); return; }
+      if(a === "remover"){ L.splice(i, 1); arrumar(); toast("Métrica removida. Clique em Salvar para confirmar.", ""); return; }
+      if(a === "duplicar"){ L.splice(i + 1, 0, Object.assign({}, L[i], {id: novoId(), titulo: (L[i].titulo + " (cópia)").slice(0, 60)})); arrumar(); return; }
+      if(a === "editar"){ abrirConstrutor(L[i]); return; }
+    } catch(e){ toast(e.message || "Não foi possível salvar.", "erro"); } }
+  const msgs = $("#msgs");
+  msgs.addEventListener("click", e => { if(st.jid || !e.target.closest) return; const box = e.target.closest(".resumo"); if(!box) return;
+    const b = e.target.closest("[data-mt]"); if(b && !b.closest(".mt-previa-box")){ e.stopPropagation(); e.preventDefault(); acao(b.dataset.mt, b); return; }
+    if(MT.editando && e.target.closest(".rs-cards")){ e.stopPropagation(); e.preventDefault(); } }, true);
+  msgs.addEventListener("keydown", e => { if(MT.editando && !st.jid && e.target.closest && e.target.closest(".rs-cards") && !e.target.closest(".mt-ctl") && (e.key === "Enter" || e.key === " ")) e.stopPropagation(); }, true);
+  msgs.addEventListener("dragstart", e => { if(!MT.editando) return; const el = e.target.closest && e.target.closest(".rs-cards > .rs-card"); if(!el || !el.dataset.mid) return;
+    MT.arrasto = el.dataset.mid; el.classList.add("mt-arrasto"); try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", MT.arrasto); } catch(x){} });
+  msgs.addEventListener("dragover", e => { if(!MT.editando || !MT.arrasto) return; const el = e.target.closest && e.target.closest(".rs-cards > .rs-card"); if(!el) return;
+    e.preventDefault(); document.querySelectorAll("#msgs .mt-alvo").forEach(x => { if(x !== el) x.classList.remove("mt-alvo"); }); if(el.dataset.mid !== MT.arrasto) el.classList.add("mt-alvo"); });
+  msgs.addEventListener("drop", e => { if(!MT.editando || !MT.arrasto) return; const el = e.target.closest && e.target.closest(".rs-cards > .rs-card"); if(!el) return; e.preventDefault();
+    const L = MT.rascunho, de = L.findIndex(c => chaveCard(c) === MT.arrasto), para = L.findIndex(c => chaveCard(c) === el.dataset.mid);
+    if(de >= 0 && para >= 0 && de !== para){ const [c] = L.splice(de, 1); L.splice(para, 0, c); arrumar(); } });
+  msgs.addEventListener("dragend", () => { MT.arrasto = ""; document.querySelectorAll("#msgs .mt-arrasto, #msgs .mt-alvo").forEach(x => x.classList.remove("mt-arrasto", "mt-alvo")); });
+
+  // ---------- "+ Nova métrica": passo a passo ----------
+  const PASSOS = ["Modelos prontos", "O que medir", "Como contar", "Filtro e período", "Visual", "Nome"];
+  const dlg = document.createElement("div"); dlg.id = "mt-dlg"; dlg.hidden = true;
+  dlg.innerHTML = `<div class="mt-dlg" role="dialog" aria-modal="true" aria-labelledby="mt-dlg-tit"><div class="mt-cab"><h3 id="mt-dlg-tit">Nova métrica</h3><button type="button" class="mt-x" data-b="fechar" aria-label="Fechar">${luc("x", 18)}</button></div>
+    <ol class="mt-passos" aria-label="Etapas"></ol><div class="mt-dlg-corpo" id="mt-dlg-corpo"></div>
+    <div class="mt-rodape"><button type="button" data-b="voltar">Voltar</button><button type="button" class="mt-pri" data-b="proximo">Próximo</button></div></div>`;
+  document.body.appendChild(dlg);
+  const corpoDlg = dlg.querySelector("#mt-dlg-corpo");
+  let B = null, focoAntes = null, tPrevia = 0;
+  const precisaCampo = m => !["contagem", "percentual"].includes(m);
+  function camposPara(f, medida){ return (f ? f.campos : []).filter(c => medida === "distintos" ? !NUM.includes(c.tipo) : precisaCampo(medida) ? NUM.includes(c.tipo) : true); }
+  function medidasPara(f){ return Object.keys(MT.cat.medidas).filter(m => !precisaCampo(m) || camposPara(f, m).length); }
+  function abrirConstrutor(card){ focoAntes = document.activeElement;
+    const c = card ? card.config : {};
+    B = {passo: card ? 1 : 0, editId: card ? card.id : "", fonte: c.fonte || "", medida: c.medida || "contagem", campo: c.campo || "",
+      filtros: (c.filtros || []).map(x => Object.assign({}, x)), parte: (c.parte || []).map(x => Object.assign({}, x)),
+      periodo: c.periodo || "30d", de: c.de || "", ate: c.ate || "", comparar: !!c.comparar, agrupar_por: c.agrupar_por || "nenhum",
+      acumulado: !!c.acumulado, visual: card ? card.visual : "numero", tamanho: card ? card.tamanho : "p", titulo: card ? card.titulo : "", tituloMexido: !!card, oculto: card ? !!card.oculto : false};
+    dlg.querySelector("#mt-dlg-tit").textContent = card ? "Editar métrica" : "Nova métrica";
+    dlg.hidden = false; pintarPasso(); }
+  function fechar(){ dlg.hidden = true; B = null; clearTimeout(tPrevia); corpoDlg.replaceChildren(); if(focoAntes && focoAntes.isConnected) focoAntes.focus(); }
+  function opcoes(lista, atual){ return lista.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(atual) ? " selected" : ""}>${esc(t)}</option>`).join(""); }
+  function linhasFiltro(nome, f){ const L = B[nome];
+    return L.map((x, i) => { const campo = f.campos.find(c => c.id === x.campo) || f.campos[0], num = NUM.includes(campo.tipo);
+      const ops = Object.entries(MT.cat.operadores).filter(([k]) => num ? k !== "contem" : !["maior", "menor"].includes(k));
+      const val = campo.opcoes ? `<select data-fk="valor" aria-label="Valor">${opcoes([["", "escolha…"], ...campo.opcoes.map(o => [o, o])], x.valor)}</select>`
+        : `<input type="${num ? "number" : "text"}" data-fk="valor" maxlength="100" value="${esc(x.valor || "")}" placeholder="${campo.tipo === "duracao" ? "minutos" : num ? "número" : "texto"}" aria-label="Valor${campo.tipo === "duracao" ? " em minutos" : ""}">`;
+      return `<div class="mt-filtro" data-lista="${nome}" data-i="${i}"><select data-fk="campo" aria-label="Campo">${opcoes(f.campos.map(c => [c.id, c.rotulo]), campo.id)}</select>
+        <select data-fk="op" aria-label="Comparação">${opcoes(ops, x.op || "igual")}</select>${val}
+        <button type="button" data-b="tirar" aria-label="Tirar esta condição">${luc("x", 14)}</button></div>`; }).join("")
+      + (L.length < ((MT.cat.limites || {}).filtros || 5) ? `<button type="button" class="mt-mais" data-b="mais" data-lista="${nome}">${luc("plus", 14)}${L.length ? "Mais uma condição" : nome === "parte" ? "Escolher a parte" : "Adicionar filtro"}</button>` : ""); }
+  function cfgDe(){ const f = fonteDe(B.fonte), c = {fonte: B.fonte, medida: B.medida};
+    if(precisaCampo(B.medida)) c.campo = B.campo;
+    const ok = x => x.campo && String(x.valor ?? "").trim() !== "";
+    const fl = B.filtros.filter(ok); if(fl.length) c.filtros = fl.map(x => ({campo: x.campo, op: x.op || "igual", valor: String(x.valor)}));
+    if(B.medida === "percentual") c.parte = B.parte.filter(ok).map(x => ({campo: x.campo, op: x.op || "igual", valor: String(x.valor)}));
+    if(f && f.data){ c.periodo = B.periodo; if(B.periodo === "personalizado"){ c.de = B.de; c.ate = B.ate; } if(B.comparar) c.comparar = true; }
+    if(B.agrupar_por && B.agrupar_por !== "nenhum") c.agrupar_por = B.agrupar_por;
+    if(B.acumulado && ["dia", "semana", "mes"].includes(B.agrupar_por) && ["contagem", "soma"].includes(B.medida)) c.acumulado = true;
+    return c; }
+  function tituloSugerido(){ const f = fonteDe(B.fonte); if(!f) return ""; const campo = f.campos.find(c => c.id === B.campo);
+    const base = B.medida === "contagem" ? f.rotulo : B.medida === "percentual" ? "% de " + f.rotulo : MT.cat.medidas[B.medida].split(" (")[0] + " · " + (campo ? campo.rotulo : f.rotulo);
+    return base.slice(0, 60); }
+  function erroPasso(){ const f = fonteDe(B.fonte);
+    if(B.passo >= 1 && !f) return "Escolha o que medir.";
+    if(B.passo >= 2 && precisaCampo(B.medida) && !camposPara(f, B.medida).some(c => c.id === B.campo)) return "Escolha o campo.";
+    if(B.passo >= 2 && B.medida === "percentual" && !B.parte.some(x => x.campo && String(x.valor ?? "").trim())) return "Diga qual parte conta no percentual.";
+    if(B.passo >= 3 && f.data && B.periodo === "personalizado" && (!B.de || !B.ate)) return "Escolha as datas do período.";
+    if(B.passo >= 5 && !B.titulo.trim()) return "Dê um nome para a métrica.";
+    return ""; }
+  function pintarPasso(focoSel){ const f = fonteDe(B.fonte), p = B.passo, ini = B.editId ? 1 : 0;
+    dlg.querySelector(".mt-passos").innerHTML = PASSOS.map((t, i) => i < ini ? "" : `<li${i === p ? ' aria-current="step"' : ""}>${i - ini + 1}. ${esc(t)}</li>`).join("");
+    dlg.querySelector("[data-b=voltar]").hidden = p <= ini; dlg.querySelector(".mt-rodape").hidden = p === 0;
+    const prox = dlg.querySelector("[data-b=proximo]"); prox.hidden = p === 0; prox.textContent = p === 5 ? (B.editId ? "Salvar alterações" : "Salvar") : "Próximo";
+    let h = "";
+    if(p === 0){ const ms = MT.cat.modelos || [];
+      h = `<p>Escolha um modelo pronto (1 clique) ou monte a sua métrica do zero. Só aparecem modelos com dados neste número.</p><div class="mt-modelos">${ms.map(m => `<div class="mt-modelo" data-mod="${esc(m.id)}"><b>${esc(m.titulo)}</b><small>${esc(m.descricao)}</small><span class="mt-mod-est" role="status">Conferindo os dados…</span><button type="button" class="pill mt-pri" data-b="usar" data-mod="${esc(m.id)}" disabled>${luc("plus", 14)} Adicionar</button></div>`).join("")}</div>
+        <p class="mt-mod-nada" hidden>Nenhum modelo pronto tem dados ainda.</p><button type="button" class="mt-mais" data-b="zero">${luc("pencil", 14)}Montar do zero</button>`; }
+    else if(p === 1){ const grupos = {}; MT.cat.fontes.forEach(x => { (grupos[x.grupo] = grupos[x.grupo] || []).push(x); });
+      h = `<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend style="padding:0;color:var(--sub);font-size:13.5px">O que você quer medir?</legend>${Object.entries(grupos).map(([g, fs]) => `<h4>${esc(g)}</h4>${fs.map(x => `<label class="mt-op"><input type="radio" name="mt-fonte" value="${esc(x.id)}"${x.id === B.fonte ? " checked" : ""}><span><b>${esc(x.rotulo)}</b><small>${esc(x.descricao)}${x.escopo === "empresa" ? " · vale para a empresa toda" : ""}</small></span></label>`).join("")}`).join("")}</fieldset>`; }
+    else if(p === 2){ const ms = medidasPara(f), cs = camposPara(f, B.medida);
+      h = `<p>${esc(f.rotulo)}: como contar?</p><label class="mt-campo">Forma de contar<select data-k="medida">${opcoes(ms.map(m => [m, MT.cat.medidas[m]]), B.medida)}</select></label>`
+        + (precisaCampo(B.medida) ? `<label class="mt-campo">Campo<select data-k="campo">${opcoes([["", "escolha…"], ...cs.map(c => [c.id, c.rotulo + (c.tipo === "duracao" ? " (tempo)" : "")])], B.campo)}</select></label>` : "")
+        + (B.medida === "percentual" ? `<h4>Qual parte do total conta?</h4><p>Percentual = parte ÷ total × 100. Ex.: Situação é igual a Ganha.</p>${linhasFiltro("parte", f)}` : ""); }
+    else if(p === 3){ const tempos = f.data ? Object.entries(MT.cat.agrupar_tempo) : [], cats = f.campos.filter(c => !NUM.includes(c.tipo)).map(c => [c.id, "Por " + c.rotulo.toLowerCase()]);
+      h = `<h4>Filtros (opcional)</h4><p>Conte só o que combina com estas condições.</p>${linhasFiltro("filtros", f)}`
+        + (f.data ? `<h4>Período</h4><label class="mt-campo">Período (${esc(f.data)})<select data-k="periodo">${opcoes(Object.entries(MT.cat.periodos), B.periodo)}</select></label>`
+          + (B.periodo === "personalizado" ? `<div class="mt-grade"><label class="mt-campo">De<input type="date" data-k="de" value="${esc(B.de)}"></label><label class="mt-campo">Até<input type="date" data-k="ate" value="${esc(B.ate)}"></label></div>` : "")
+          + (B.periodo !== "tudo" ? `<label class="mt-check"><input type="checkbox" data-k="comparar"${B.comparar ? " checked" : ""}>Comparar com o período anterior</label>` : "")
+          : `<p>Esta fonte mostra a situação de agora (sem período).</p>`)
+        + `<h4>Separar por (opcional)</h4><label class="mt-campo">Separar o resultado<select data-k="agrupar_por">${opcoes([["nenhum", "Não separar"], ...tempos, ...cats], B.agrupar_por)}</select></label>`; }
+    else if(p === 4){ const sep = B.agrupar_por !== "nenhum";
+      h = `<h4>Visual</h4><div class="mt-grade" role="radiogroup" aria-label="Visual">${Object.entries(MT.cat.visuais).map(([v, t]) => `<label class="mt-op"><input type="radio" name="mt-visual" value="${v}"${v === B.visual ? " checked" : ""}><span><b>${esc(t)}</b></span></label>`).join("")}</div>`
+        + (!sep ? `<p>Dica: linha, barras, pizza e lista precisam de "Separar por" no passo anterior. Sem isso, aparece só o número.</p>` : "")
+        + `<h4>Tamanho</h4><div class="mt-grade" role="radiogroup" aria-label="Tamanho">${Object.entries(MT.cat.tamanhos).map(([v, t]) => `<label class="mt-op"><input type="radio" name="mt-tam" value="${v}"${v === B.tamanho ? " checked" : ""}><span><b>${esc(t)}</b></span></label>`).join("")}</div>`
+        + (["dia", "semana", "mes"].includes(B.agrupar_por) && ["contagem", "soma"].includes(B.medida) ? `<label class="mt-check"><input type="checkbox" data-k="acumulado"${B.acumulado ? " checked" : ""}>Somar acumulado (cada ponto soma os anteriores)</label>` : "")
+        + `<div class="mt-previa-box"><h4>Prévia</h4><div class="rs-cards" id="mt-previa"></div></div>`; }
+    else { if(!B.tituloMexido && !B.titulo) B.titulo = tituloSugerido();
+      h = `<label class="mt-campo">Nome da métrica<input type="text" data-k="titulo" maxlength="60" value="${esc(B.titulo)}" autocomplete="off"></label><div class="mt-previa-box"><h4>Prévia</h4><div class="rs-cards" id="mt-previa"></div></div>`; }
+    corpoDlg.innerHTML = h + `<p class="mt-aviso" role="alert"></p>`;
+    if(p === 0) sondarModelos();
+    if(p >= 4) previa();
+    const foco = (focoSel && corpoDlg.querySelector(focoSel)) || corpoDlg.querySelector("input:checked, select, input, button:not([disabled])"); if(foco) foco.focus(); }
+  async function sondarModelos(){ const ms = MT.cat.modelos || []; let vistos = 0, feitos = 0;
+    const fim = () => { if(++feitos === ms.length && !vistos){ const n = corpoDlg.querySelector(".mt-mod-nada"); if(n) n.hidden = false; } };
+    if(!ms.length) fim();
+    ms.forEach(m => { const el = corpoDlg.querySelector(`.mt-modelo[data-mod="${CSS.escape(m.id)}"]`), cfg = m.cards[0].config;
+      calc(cfg).then(r => { if(!el || !el.isConnected) return;
+        if(r.sem_dados){ el.hidden = true; fim(); return; }
+        vistos++; el.querySelector(".mt-mod-est").textContent = "Agora: " + fmtV(r.valor, r.tipo_valor) + (r.periodo && r.periodo.rotulo ? " · " + r.periodo.rotulo.toLowerCase() : "");
+        el.querySelector("[data-b=usar]").disabled = false; fim(); },
+      e => { if(!el || !el.isConnected) return; if(e && e.status === 403){ el.hidden = true; fim(); return; }
+        vistos++; el.querySelector(".mt-mod-est").textContent = "Não deu para conferir os dados agora."; el.querySelector("[data-b=usar]").disabled = false; fim(); }); }); }
+  function previa(){ clearTimeout(tPrevia); tPrevia = setTimeout(() => { const box = corpoDlg.querySelector("#mt-previa"); if(!box || !B) return;
+      const card = {id: "previa", tipo: "metrica", titulo: B.titulo || tituloSugerido(), config: cfgDe(), visual: B.visual, tamanho: B.tamanho};
+      const el = document.createElement("div"); el.className = "rs-card mt-card" + (B.tamanho === "p" ? "" : " mt-g"); box.replaceChildren(el); pintarCard(el, card); }, 300); }
+  async function guardar(cards, msg){
+    if(MT.editando){ cards.forEach(c => { const i = MT.rascunho.findIndex(x => x.id === c.id); if(i >= 0) MT.rascunho[i] = c; else MT.rascunho.push(c); });
+      arrumar(); toast(msg + ". Clique em Salvar para guardar o Início.", "ok"); return; }
+    const L = (MT.layout || []).slice(); cards.forEach(c => { const i = L.findIndex(x => x.id === c.id); if(i >= 0) L[i] = c; else L.push(c); });
+    await salvarCards(L, msg); arrumar(); }
+  async function avancar(bt){ const aviso = corpoDlg.querySelector(".mt-aviso"), erro = erroPasso();
+    if(erro){ aviso.textContent = erro; return; }
+    if(B.passo < 5){ B.passo++; pintarPasso(); return; }
+    const card = {id: B.editId || novoId(), tipo: "metrica", titulo: B.titulo.trim().slice(0, 60), config: cfgDe(), visual: B.visual, tamanho: B.tamanho, oculto: B.oculto};
+    bt.disabled = true;
+    try { await guardar([card], B.editId ? "Métrica alterada" : "Métrica criada"); fechar(); }
+    catch(e){ aviso.textContent = e.message || "Não foi possível salvar."; } finally { bt.disabled = false; } }
+  dlg.addEventListener("click", async e => { const t = e.target; if(t === dlg){ fechar(); return; }
+    const b = t.closest("[data-b]"); if(!b || !B) return; const a = b.dataset.b, f = fonteDe(B.fonte);
+    if(a === "fechar"){ fechar(); return; }
+    if(a === "voltar"){ B.passo = Math.max(B.editId ? 1 : 0, B.passo - 1); pintarPasso(); return; }
+    if(a === "proximo"){ avancar(b); return; }
+    if(a === "zero"){ B.passo = 1; pintarPasso(); return; }
+    if(a === "usar"){ const m = (MT.cat.modelos || []).find(x => x.id === b.dataset.mod); if(!m) return; b.disabled = true;
+      try { await guardar(m.cards.map(c => ({id: novoId(), tipo: "metrica", titulo: c.titulo, config: c.config, visual: c.visual, tamanho: c.tamanho, oculto: false})), "Modelo adicionado"); fechar(); }
+      catch(err){ b.disabled = false; const av = corpoDlg.querySelector(".mt-aviso"); if(av) av.textContent = err.message || "Não foi possível adicionar."; } return; }
+    if(a === "mais"){ const nome = b.dataset.lista, c0 = f.campos.find(c => c.opcoes) || f.campos[0]; B[nome].push({campo: c0.id, op: "igual", valor: ""}); pintarPasso(`.mt-filtro[data-lista="${nome}"][data-i="${B[nome].length - 1}"] [data-fk="campo"]`); return; }
+    if(a === "tirar"){ const r = b.closest(".mt-filtro"); B[r.dataset.lista].splice(+r.dataset.i, 1); pintarPasso(); return; } });
+  function mudou(e, estrutural){ const t = e.target; if(!B) return; const f = fonteDe(B.fonte);
+    if(t.name === "mt-fonte"){ if(B.fonte !== t.value){ B.fonte = t.value; B.medida = "contagem"; B.campo = ""; B.filtros = []; B.parte = []; B.agrupar_por = "nenhum"; B.acumulado = false;
+        const nf = fonteDe(B.fonte); B.periodo = nf && nf.data ? "30d" : "tudo"; B.comparar = false; if(!B.tituloMexido) B.titulo = ""; } return; }
+    if(t.name === "mt-visual"){ B.visual = t.value; previa(); return; }
+    if(t.name === "mt-tam"){ B.tamanho = t.value; previa(); return; }
+    const fk = t.dataset.fk;
+    if(fk){ const r = t.closest(".mt-filtro"), x = B[r.dataset.lista][+r.dataset.i]; x[fk] = t.value;
+      if(fk === "campo"){ x.valor = ""; x.op = "igual"; if(estrutural) pintarPasso(`.mt-filtro[data-lista="${r.dataset.lista}"][data-i="${r.dataset.i}"] [data-fk="campo"]`); } return; }
+    const k = t.dataset.k; if(!k) return;
+    if(t.type === "checkbox") B[k] = t.checked; else B[k] = t.value;
+    if(k === "titulo"){ B.tituloMexido = true; previa(); return; }
+    if(k === "medida"){ if(!camposPara(f, B.medida).some(c => c.id === B.campo)) B.campo = ""; if(B.medida === "percentual" && !B.parte.length){ const c0 = f.campos.find(c => c.opcoes) || f.campos[0]; B.parte.push({campo: c0.id, op: "igual", valor: ""}); } if(!B.tituloMexido) B.titulo = ""; }
+    if(k === "campo" && !B.tituloMexido) B.titulo = "";
+    if(estrutural && ["medida", "periodo", "agrupar_por"].includes(k)) pintarPasso(`[data-k="${k}"]`);
+    if(k === "acumulado") previa(); }
+  dlg.addEventListener("change", e => mudou(e, true));
+  dlg.addEventListener("input", e => { if(e.target.matches("input[type=text], input[type=number]")) mudou(e, false); });
+  dlg.addEventListener("keydown", e => { if(dlg.hidden) return;
+    if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); fechar(); return; }
+    if(e.key === "Enter" && e.target.matches && e.target.matches("input[type=text]") && B && B.passo === 5){ e.preventDefault(); avancar(dlg.querySelector("[data-b=proximo]")); return; }
+    if(e.key !== "Tab") return; const fs = [...dlg.querySelectorAll("button:not([disabled]):not([hidden]), input, select")].filter(x => x.offsetParent !== null);
+    if(!fs.length) return; const a = fs[0], z = fs[fs.length - 1];
+    if(e.shiftKey && document.activeElement === a){ e.preventDefault(); z.focus(); } else if(!e.shiftKey && document.activeElement === z){ e.preventDefault(); a.focus(); } });
+  if(document.querySelector("#msgs .resumo")) mtPintar();
+})();
+</script>
 </body>
 </html>
