@@ -87,6 +87,14 @@ tr:last-child td { border-bottom:0 }
 .erro-box { border-radius:10px; padding:9px 12px; background:var(--erro-fundo); color:var(--erro); font-size:.88rem; margin:8px 0 }
 .status { min-height:1.3em; font-size:.88rem; color:var(--suave) }
 .status.erro { color:var(--erro) }
+#oa-area .status.erro:empty { display:none }
+.discreto { margin-top:12px }
+.discreto > summary { font-size:.84rem; color:var(--suave); cursor:pointer; width:max-content; max-width:100% }
+.oa-cfg { display:grid; gap:6px; margin-top:10px; overflow-wrap:anywhere }
+.oa-cfg h3 { font-size:.98rem }
+.oa-cfg ol { margin:0; padding-left:20px; display:grid; gap:4px }
+.oa-cfg a { color:var(--verde) }
+.oa-cfg label.campo { margin-top:4px }
 .lista { display:grid; gap:10px }
 .item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; padding:13px 15px }
 .item h3 { font-size:1rem }
@@ -601,17 +609,17 @@ function abrirConexao(x) {
   $('dlg-conexao').showModal();
 }
 $('dc-escolha').addEventListener('click', e => { const b = e.target.closest('[data-plat]'); if (!b) return; $('dc-escolha').hidden = true; $('dc-campos').hidden = false; $('dc-salvar').hidden = false; camposConexao(b.dataset.plat, null); });
+// Configuração única do app de cada plataforma: no máximo 3 passos curtos ({site} vira o link).
 const OA_AJUDA = {
   meta: { onde: 'developers.facebook.com/apps', url: 'https://developers.facebook.com/apps/',
-    passos: ['Entre em developers.facebook.com/apps e crie um app do tipo "Empresa" (ou abra o que você já tem).', 'Adicione o produto "Login do Facebook para Empresas" (ou "Login do Facebook").', 'Em "Configurações do login", cole o endereço de retorno abaixo em "URIs de redirecionamento OAuth válidos".', 'Em Configurações do app > Básico, copie o ID do app e a Chave secreta do app e cole aqui.'],
-    nota: 'Para anunciantes que não são você, o Meta exige a Análise do app (permissão ads_read) e a verificação da empresa.' },
-  google: { onde: 'console.cloud.google.com/apis/credentials', url: 'https://console.cloud.google.com/apis/credentials',
-    passos: ['No Google Cloud, ative a "Google Ads API" no seu projeto.', 'Em "Tela de permissão OAuth", preencha o app e publique-o (em modo de teste o acesso vence em 7 dias).', 'Em Credenciais, crie um "ID do cliente OAuth" do tipo "Aplicativo da Web" e cole o endereço de retorno abaixo em "URIs de redirecionamento autorizados".', 'Copie o ID do cliente e a chave secreta. O token de desenvolvedor fica em Google Ads > Ferramentas > Central de API.'],
-    nota: 'O token de desenvolvedor do Google Ads precisa ser aprovado pelo Google.' },
+    passos: ['Em {site}, crie um app do tipo "Empresa" e adicione o "Login do Facebook para Empresas".', 'Nas configurações do login, cole o endereço abaixo em "URIs de redirecionamento OAuth válidos".', 'Em Configurações do app > Básico, copie o ID do app e a Chave secreta e cole aqui.'],
+    nota: 'Para anúncios de clientes, a Meta pede a Análise do app.' },
+  google: { onde: 'console.cloud.google.com', url: 'https://console.cloud.google.com/apis/credentials',
+    passos: ['Em {site}, ative a "Google Ads API" e publique a tela de permissão OAuth.', 'Em Credenciais, crie um "ID do cliente OAuth" (Aplicativo da Web) e cole o endereço abaixo em "URIs de redirecionamento autorizados".', 'Copie o ID e a chave secreta. O token de desenvolvedor fica no Google Ads, em Ferramentas > Central de API.'] },
   linkedin: { onde: 'linkedin.com/developers/apps', url: 'https://www.linkedin.com/developers/apps',
-    passos: ['Entre em linkedin.com/developers/apps e crie (ou abra) o seu app.', 'Na aba "Products", peça o produto "Advertising API" e aguarde a aprovação.', 'Na aba "Auth", cole o endereço de retorno abaixo em "Authorized redirect URLs".', 'Copie o Client ID e o Primary Client Secret e cole aqui.'],
-    nota: 'Sem a aprovação do produto Advertising API pelo LinkedIn, o login não libera os dados de anúncios.' },
+    passos: ['Em {site}, crie um app e peça o produto "Advertising API".', 'Na aba "Auth", cole o endereço abaixo em "Authorized redirect URLs".', 'Copie o Client ID e o Primary Client Secret e cole aqui.'] },
 };
+const OA_VALOR = /^[A-Za-z0-9_\-.~:/+=]{6,512}$/;   // mesmo formato aceito pelo servidor
 const OA = { dados: null, erro: '' };
 async function carregarOauth() {
   OA.erro = '';
@@ -619,28 +627,44 @@ async function carregarOauth() {
   catch (e) { OA.dados = null; OA.erro = e.message; }
 }
 function oauthHTML(plat, x) {
-  const aj = OA_AJUDA[plat], pv = OA.dados?.provedores?.[plat];
+  const pv = OA.dados?.provedores?.[plat];
   if (!OA.dados) return `<div class="aviso">${esc(OA.erro || 'Carregando…')} O login automático não está disponível agora; use a opção avançada abaixo.</div>`;
-  const rotulo = pv.botao;
-  const uri = OA.dados.retorno;
-  const campos = pv.campos.map(c => `<label class="campo" style="margin-top:8px">${esc(c.rotulo)}
-      <input data-app="${c.chave}" type="password" autocomplete="new-password" spellcheck="false" placeholder="${c.publico ? 'Deixe em branco para manter (' + esc(c.publico) + ')' : ''}"></label>`).join('');
-  const passos = `<ol class="ajuda" style="margin:6px 0 8px 18px">${aj.passos.map(t => `<li>${esc(t)}</li>`).join('')}</ol>
-    <p class="ajuda">Endereço de retorno (Redirect URI) para colar na plataforma:</p>
-    <div class="grupo" style="margin:4px 0 8px"><input readonly id="oa-uri" value="${esc(uri)}" style="flex:1;min-width:0" aria-label="Endereço de retorno"><button type="button" id="oa-copiar">Copiar</button></div>
-    <p class="ajuda">${esc(aj.nota)}</p>`;
-  let topo;
-  if (x?.publico?.origem === 'oauth') topo = `<div class="aviso" style="background:var(--ok-fundo,transparent)">Conectada por login${x.publico.expira ? ' · acesso vale até ' + esc(new Date(Number(x.publico.expira) * 1000).toLocaleDateString('pt-BR')) : ''}.</div>`;
-  else topo = '';
-  let btn;
-  if (!OA.dados.pode_conectar) btn = `<div class="aviso">Só quem administra Configurações pode conectar.</div>`;
-  else if (!pv.configurado) btn = `<button type="button" class="primario" disabled aria-describedby="oa-expl">${esc(rotulo)}</button>
-      <p class="ajuda" id="oa-expl" style="margin-top:6px">${OA.dados.pode_configurar ? 'Falta cadastrar o app do ' + esc(pv.nome) + ' (passo a passo abaixo).' : 'O gestor ainda precisa cadastrar o app do ' + esc(pv.nome) + ' no painel.'}</p>`;
-  else btn = `<button type="button" class="primario" id="oa-entrar">${esc(x ? rotulo.replace('Entrar', 'Entrar de novo') : rotulo)}</button>`;
-  const cad = OA.dados.pode_configurar ? `<details ${pv.configurado ? '' : 'open'} style="margin-top:10px"><summary>${pv.configurado ? 'Dados do app do ' + esc(pv.nome) + ' (já cadastrados)' : 'Cadastrar o app do ' + esc(pv.nome)}</summary>
-      ${passos}${campos}
-      <div class="grupo" style="margin-top:8px"><button type="button" id="oa-salvar-app">Salvar dados do app</button>${pv.configurado ? '<button type="button" class="perigo" id="oa-remover-app">Remover</button>' : ''}</div></details>` : '';
-  return `${topo}${btn}<div id="oa-status" class="status" role="status"></div>${cad}`;
+  const rotulo = pv.botao, nome = esc(pv.nome);
+  const topo = x?.publico?.origem === 'oauth' ? `<div class="aviso" style="background:var(--ok-fundo,transparent)">Conectada por login${x.publico.expira ? ' · acesso vale até ' + esc(new Date(Number(x.publico.expira) * 1000).toLocaleDateString('pt-BR')) : ''}.</div>` : '';
+  const intro = `<p class="ajuda" style="margin-bottom:10px">Você entra na sua conta do ${nome} e escolhe as contas de anúncio.</p>`;
+  const st = '<div id="oa-status" class="status" role="status" style="margin-top:6px"></div>';
+  if (!OA.dados.pode_conectar) return `${topo}<div class="aviso">Só quem administra Configurações pode conectar.</div>`;
+  if (pv.configurado) {
+    const entrar = `<button type="button" class="primario" id="oa-entrar">${esc(x ? rotulo.replace('Entrar', 'Entrar de novo') : rotulo)}</button>`;
+    const app = OA.dados.pode_configurar ? `<details class="discreto" id="oa-app"><summary>Dados do app</summary>
+      <div class="oa-cfg">${oaCadastroHTML(plat, pv, false)}</div></details>` : '';
+    return `${topo}${intro}${entrar}${st}${app}`;
+  }
+  if (!OA.dados.pode_configurar) return `${topo}${intro}<button type="button" class="primario" disabled aria-describedby="oa-expl">${esc(rotulo)}</button>
+    <p class="ajuda" id="oa-expl" style="margin-top:6px">Peça ao gestor para ligar o login com ${nome}.</p>`;
+  return `${topo}${intro}<button type="button" class="primario" id="oa-abrir-cfg" aria-expanded="false" aria-controls="oa-cfg">${esc(rotulo)}</button>
+    <section class="oa-cfg" id="oa-cfg" hidden aria-labelledby="oa-cfg-tit">
+      <h3 id="oa-cfg-tit">Configuração única (feita uma vez)</h3>
+      ${oaCadastroHTML(plat, pv, true)}</section>${st}`;
+}
+// Passos, endereço de retorno e campos do app. primeira=true: botão "Salvar e entrar"; senão: Salvar/Remover.
+function oaCadastroHTML(plat, pv, primeira) {
+  const aj = OA_AJUDA[plat];
+  const site = `<a href="${esc(aj.url)}" target="_blank" rel="noopener noreferrer">${esc(aj.onde)}</a>`;
+  const passos = aj.passos.map(t => `<li>${esc(t).replace('{site}', site)}</li>`).join('');
+  const campos = pv.campos.map(c => `<label class="campo" for="oa-f-${c.chave}">${esc(c.rotulo)}</label>
+    <input id="oa-f-${c.chave}" data-app="${c.chave}" ${c.chave === 'client_id' ? 'type="text" autocomplete="off"' : 'type="password" autocomplete="new-password"'} spellcheck="false"
+      aria-describedby="oa-e-${c.chave}" placeholder="${c.publico ? 'Deixe em branco para manter (' + esc(c.publico) + ')' : ''}">
+    <p class="status erro" id="oa-e-${c.chave}"></p>`).join('');
+  const botoes = primeira
+    ? `<button type="button" class="primario" id="oa-salvar-entrar">Salvar e entrar</button>`
+    : `<button type="button" id="oa-salvar-app">Salvar</button><button type="button" class="perigo" id="oa-remover-app">Remover</button>`;
+  return `<ol class="ajuda">${passos}</ol>
+    <label class="campo" for="oa-uri">Endereço de retorno (Redirect URI)</label>
+    <div class="grupo"><input readonly id="oa-uri" value="${esc(OA.dados.retorno)}" style="flex:1;min-width:0"><button type="button" id="oa-copiar">Copiar</button></div>
+    ${campos}
+    ${aj.nota ? `<p class="ajuda">${esc(aj.nota)}</p>` : ''}
+    <div class="grupo" style="margin-top:4px">${botoes}</div>`;
 }
 async function camposConexao(plat, x, nomePadrao) {
   CX.plataforma = plat; const p = CX.plataformas[plat];
@@ -657,11 +681,51 @@ async function camposConexao(plat, x, nomePadrao) {
   await carregarOauth();
   if (CX.plataforma !== plat) return;
   $('dc-campos').innerHTML = `<div id="oa-area">${oauthHTML(plat, x)}</div>
-    <details id="oa-manual" style="margin-top:14px"><summary>Avançado: colar token manualmente</summary><div style="margin-top:10px">${manual}</div></details>`;
+    <details class="discreto" id="oa-manual" style="margin-top:14px"><summary>Avançado: colar token manualmente</summary><div style="margin-top:10px">${manual}</div></details>`;
   $('oa-manual').addEventListener('toggle', () => { $('dc-salvar').hidden = !$('oa-manual').open; ajustarAltura(); });
   ajustarAltura();
 }
 function oaMsg(t, erro) { const a = $('oa-status'); if (a) { a.textContent = t || ''; a.classList.toggle('erro', !!erro); } }
+async function oaIniciar(plat) {   // pede o endereço de login da plataforma e vai para lá
+  const d = await api('/api/marketing/oauth', { acao: 'iniciar', provedor: plat, id: CX.editando?.id || '', origem: location.origin });
+  (window.top || window).location.href = d.url;
+}
+function oaErroCampo(i, t) {
+  const p = $('oa-e-' + i.dataset.app); if (p) p.textContent = t || '';
+  if (t) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid');
+}
+// Valida e salva os dados do app. Erros ficam embaixo do campo; o que foi digitado continua lá.
+async function oaSalvarApp(plat, botao, texto) {
+  const pv = OA.dados.provedores[plat], ins = [...document.querySelectorAll('#oa-area [data-app]')];
+  const credenciais = {}; let primeiro = null;
+  oaMsg('');
+  ins.forEach(i => {
+    const v = i.value.trim(), c = pv.campos.find(k => k.chave === i.dataset.app);
+    credenciais[i.dataset.app] = v;
+    const erro = !v ? (c?.publico ? '' : 'Preencha este campo.') : OA_VALOR.test(v) ? '' : 'Cole o valor inteiro, sem espaços.';
+    oaErroCampo(i, erro); if (erro && !primeiro) primeiro = i;
+  });
+  if (primeiro) { ajustarAltura(); primeiro.focus(); return false; }
+  const rotulo = botao.textContent; botao.disabled = true; botao.textContent = texto; botao.setAttribute('aria-busy', 'true');
+  try {
+    const d = await api('/api/marketing/oauth/app', { acao: 'salvar', provedor: plat, credenciais });
+    OA.dados.provedores = d.provedores; return true;
+  } catch (er) {
+    const msg = er.message, c = pv.campos.find(k => msg.startsWith('Preencha: ' + k.rotulo) || msg.startsWith(k.rotulo + ':'));
+    const i = c && ins.find(k => k.dataset.app === c.chave);
+    if (i) { oaErroCampo(i, msg.startsWith('Preencha') ? 'Preencha este campo.' : msg.slice(c.rotulo.length + 1).trim()); i.focus(); }
+    else oaMsg(msg, true);
+    botao.disabled = false; botao.textContent = rotulo; botao.removeAttribute('aria-busy'); ajustarAltura();
+    return false;
+  }
+}
+$('dc-campos').addEventListener('keydown', e => {   // Enter num campo do app salva o app (não envia o formulário manual)
+  if (e.key !== 'Enter' || !e.target.matches('#oa-area input')) return;
+  e.preventDefault();
+  const b = e.target.closest('.oa-cfg')?.querySelector('#oa-salvar-entrar, #oa-salvar-app');
+  if (b && !b.disabled) b.click();
+});
+$('dc-campos').addEventListener('input', e => { if (e.target.matches('#oa-area [data-app][aria-invalid]')) oaErroCampo(e.target, ''); });
 $('dc-campos').addEventListener('click', async e => {
   const plat = CX.plataforma;
   if (e.target.closest('#oa-copiar')) {
@@ -671,17 +735,27 @@ $('dc-campos').addEventListener('click', async e => {
   }
   if (e.target.closest('#oa-entrar')) {
     const b = $('oa-entrar'); b.disabled = true; oaMsg('Abrindo a página de login…');
-    try {
-      const d = await api('/api/marketing/oauth', { acao: 'iniciar', provedor: plat, id: CX.editando?.id || '', origem: location.origin });
-      (window.top || window).location.href = d.url;
-    } catch (er) { oaMsg(er.message, true); b.disabled = false; }
+    try { await oaIniciar(plat); } catch (er) { oaMsg(er.message, true); b.disabled = false; }
+    return;
+  }
+  if (e.target.closest('#oa-abrir-cfg')) {   // app ainda não cadastrado: mostra a configuração única no lugar
+    const b = $('oa-abrir-cfg'); b.hidden = true; b.setAttribute('aria-expanded', 'true');
+    $('oa-cfg').hidden = false; ajustarAltura();
+    $('oa-cfg-tit').setAttribute('tabindex', '-1'); $('oa-cfg-tit').focus();
+    return;
+  }
+  if (e.target.closest('#oa-salvar-entrar')) {
+    const b = $('oa-salvar-entrar');
+    if (!await oaSalvarApp(plat, b, 'Salvando…')) return;
+    b.textContent = 'Abrindo o login…'; oaMsg('Dados do app salvos. Abrindo a página de login…');
+    try { await oaIniciar(plat); }
+    catch (er) { $('oa-area').innerHTML = oauthHTML(plat, CX.editando); oaMsg(er.message, true); ajustarAltura(); }
     return;
   }
   if (e.target.closest('#oa-salvar-app')) {
-    const credenciais = {}; document.querySelectorAll('#oa-area [data-app]').forEach(i => credenciais[i.dataset.app] = i.value.trim());
-    e.target.disabled = true; oaMsg('Salvando…');
-    try { const d = await api('/api/marketing/oauth/app', { acao: 'salvar', provedor: plat, credenciais }); OA.dados.provedores = d.provedores; $('oa-area').innerHTML = oauthHTML(plat, CX.editando); oaMsg('Dados do app salvos. Agora é só entrar.'); }
-    catch (er) { oaMsg(er.message, true); e.target.disabled = false; }
+    const b = $('oa-salvar-app');
+    if (!await oaSalvarApp(plat, b, 'Salvando…')) return;
+    $('oa-area').innerHTML = oauthHTML(plat, CX.editando); oaMsg('Dados do app salvos.'); ajustarAltura();
     return;
   }
   if (e.target.closest('#oa-remover-app')) {

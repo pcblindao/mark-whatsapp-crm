@@ -1,4 +1,8 @@
 [
+  {"id": "2026-12-10-i", "data": "2026-12-10", "titulo": "Conectar Meta, Google e LinkedIn mais simples",
+   "itens": ["A tela de conectar mostra só o botão Entrar com Facebook, Google ou LinkedIn, sem avisos em vermelho ao abrir.",
+             "Na primeira vez, o gestor vê 3 passos curtos, cola os dados do app e clica em Salvar e entrar.",
+             "Os dados do app e a opção de colar o token ficam guardados em links discretos, abertos só quando precisar."]},
   {"id": "2026-12-10-h", "data": "2026-12-10", "titulo": "Bloco Usuários do Mark removido",
    "itens": ["O botão Usuários do Mark saiu do menu lateral.",
              "O painel não envia mais a contagem diária de pessoas e números."]},
