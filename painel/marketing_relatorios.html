@@ -6,17 +6,17 @@
 <title>Marketing e relatórios · Mark WhatsApp CRM</title>
 <style>
 :root {
-  color-scheme: light; font: 15px/1.45 system-ui, sans-serif;
-  --fundo:#f2f6f3; --painel:#fff; --neutro:#f6f8f7; --texto:#172d23; --suave:#52675c;
-  --linha:#dbe6df; --verde:#10734f; --verde-forte:#086141; --verde-texto:#fff; --selecao:#e5f3eb;
-  --erro:#ad2b3e; --erro-fundo:#fbecee; --aviso:#6f5113; --aviso-fundo:#f8edd3; --sombra:#223b2810; --foco:#19845d;
-  --barra:#10734f;
+  color-scheme: light; font: 14px/1.45 "Segoe UI", Helvetica, Arial, sans-serif;
+  --fundo:#fff; --painel:#fff; --neutro:#f0f2f5; --texto:#111b21; --suave:#5a6872;
+  --linha:#e1e4e7; --verde:#008069; --verde-forte:#006e5a; --verde-hover:#006e5a; --verde-texto:#fff; --selecao:#f0f2f5;
+  --erro:#c5221f; --erro-fundo:#fdecea; --aviso:#8a5a00; --aviso-fundo:#fff4d6; --sombra:#0b141a14; --foco:#008069;
+  --barra:#00a884;
 }
 :root[data-tema=escuro] {
-  color-scheme:dark; --fundo:#121c17; --painel:#1a2821; --neutro:#202e26; --texto:#e8f2ec;
-  --suave:#b3c8bb; --linha:#35473d; --verde:#71cda5; --verde-forte:#9cdfbf; --verde-texto:#10271c;
-  --selecao:#284637; --erro:#ff9aac; --erro-fundo:#3d2329; --aviso:#f3d890; --aviso-fundo:#473d25; --sombra:#0003; --foco:#8bd6b5;
-  --barra:#71cda5;
+  color-scheme:dark; --fundo:#111b21; --painel:#182229; --neutro:#202c33; --texto:#e9edef;
+  --suave:#97a7b1; --linha:#2a3942; --verde:#00a884; --verde-forte:#06cf9c; --verde-hover:#008f72; --verde-texto:#fff;
+  --selecao:#2a3942; --erro:#f15c6d; --erro-fundo:#f15c6d1f; --aviso:#ffc24d; --aviso-fundo:#ffc24d1a; --sombra:#0005; --foco:#00a884;
+  --barra:#00a884;
 }
 * { box-sizing:border-box }
 body { margin:0; min-height:100vh; color:var(--texto); background:var(--fundo) }
@@ -26,15 +26,15 @@ h1,h2,h3,h4,p { margin:0 }
 button,select,input,textarea { font:inherit; color:inherit }
 button,select,input,textarea { border:1px solid var(--linha); border-radius:8px; background:var(--painel); padding:7px 11px; min-height:39px }
 button,select { cursor:pointer }
-button { font-weight:650 }
+button { font-weight:600 }
 button:hover:not(:disabled) { background:var(--selecao) }
 button:disabled { cursor:default; opacity:.55 }
 :focus-visible { outline:2px solid var(--foco); outline-offset:2px }
 .primario { background:var(--verde); border-color:var(--verde); color:var(--verde-texto) }
-.primario:hover:not(:disabled) { background:var(--verde-forte); border-color:var(--verde-forte) }
+.primario:hover:not(:disabled) { background:var(--verde-hover); border-color:var(--verde-hover) }
 .perigo { color:var(--erro) }
-.link { border:0; background:none; padding:0; min-height:0; color:var(--verde-forte); text-decoration:underline; font-weight:650 }
-.link:hover:not(:disabled) { background:none }
+.link { border:0; background:none; padding:0; min-height:0; color:var(--verde); text-decoration:none; font-weight:600 }
+.link:hover:not(:disabled) { background:none; text-decoration:underline }
 .pagina { max-width:1240px; margin:auto; padding:clamp(12px,2.6vw,32px) }
 html.cfg .pagina { padding:0 }
 .topo { display:flex; gap:12px; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; margin-bottom:16px }
