@@ -971,7 +971,7 @@ if (params.get('embed') === 'cfg') {
     ro.observe(d);
     new MutationObserver(() => {
       ajustarAltura();
-      if (d.open) requestAnimationFrame(() => { try { window.frameElement.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch {} });
+      if (d.open) requestAnimationFrame(() => { try { const fe = window.frameElement; const topo = fe.ownerDocument.querySelector('.tl-cfg-topo'); fe.style.scrollMarginTop = ((topo ? topo.getBoundingClientRect().height : 56) + 12) + 'px'; fe.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch {} });
     }).observe(d, { attributes: true, attributeFilter: ['open'] });
   });
 }
