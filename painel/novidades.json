@@ -1,7 +1,7 @@
 [
   {"id": "2026-12-10-r", "data": "2026-12-10", "titulo": "Cadências agora ficam em Automações",
-   "itens": ["Cadências saiu do menu de três pontinhos e virou uma aba dentro de Automações, ao lado de Fluxos.",
-             "Os atalhos do Início e os avisos de cadência parada abrem direto essa aba; o número vermelho de avisos aparece no botão Automações.",
+   "itens": ["Cadências e Programação em grupos saíram do menu de três pontinhos e viraram abas dentro de Automações, ao lado de Fluxos.",
+             "Os atalhos do Início e os avisos de cadência parada abrem direto a aba certa; o número vermelho de avisos aparece no botão Automações.",
              "Tudo continua igual: criar, editar, pausar e parar sozinha quando a pessoa responde."]},
   {"id": "2026-12-10-p", "data": "2026-12-10", "titulo": "Sino de novidades no topo", "itens": ["O card de Atualização agora tem um sino com o número de novidades que você ainda não viu.", "Quando sai algo novo, o sino balança e mostra o número; ao abrir, o aviso some.", "Novidades publicadas aparecem sozinhas, sem precisar recarregar a página."]},
   {"id": "2026-12-10-o", "data": "2026-12-10", "titulo": "Agendar não aceita mais data que já passou", "itens": ["Quando o resumo de uma conversa antiga sugere uma reunião numa data que já passou, o formulário troca pelo próximo horário livre e avisa.", "Se alguém escolher um horário passado, o botão Agendar mostra o aviso em vez de criar a reunião."]},

@@ -6169,8 +6169,8 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
 .camp-home-pausa{color:var(--erro)}
 .cp-err{color:var(--erro)}
 
-#camp-tela{background:rgba(0,0,0,.55);padding:0;z-index:9}
-#camp-tela .cp-caixa{background:var(--bg);color:var(--texto);width:min(1080px,100vw);height:min(94vh,100%);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#camp-tela .cp-corpo{flex:none;overflow:visible;padding:0}
+#camp-tela .cp-ed-bts{bottom:-32px;padding-bottom:32px;background:var(--sel)}
 .cp-cab{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--painel);border-bottom:1px solid var(--borda);flex:none;flex-wrap:wrap}
 .cp-cab .cp-x{order:-1}
 .cp-tit{display:flex;flex-direction:column;min-width:0;margin-right:auto}
@@ -6311,7 +6311,6 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
 @keyframes cp-gira{to{transform:rotate(360deg)}}
 .cp-chip.st-enviando svg.ic,.cp-ajuda svg.ic{animation:cp-gira 1.2s linear infinite}
 @media (max-width:700px){
-  #camp-tela .cp-caixa{width:100vw;height:100%;border-radius:0}
   .cp-cab{padding:10px 12px;gap:8px}
   .cp-tit h2{font-size:16px}
   .cp-pausa span{font-size:12.5px}
@@ -6330,6 +6329,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
   .cp-filtros select{flex:1 1 100%}
   .cp-g-sel input[data-hg]{order:3;flex-basis:100%}
   .cp-ed-bts{bottom:-16px}
+  #camp-tela .cp-ed-bts{bottom:-22px;padding-bottom:22px}
   .cp-ed-bts .pill{flex:1;justify-content:center}
   .cp-ed-bts .cp-prim{flex-basis:100%;order:3}
 }
@@ -6352,7 +6352,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
     "shuffle": "<path d=\"m18 14 4 4-4 4\"/> <path d=\"m18 2 4 4-4 4\"/> <path d=\"M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22\"/> <path d=\"M2 6h1.4c1.3 0 2.5.6 3.3 1.7l.5.7\"/> <path d=\"M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8\"/>",
     "loader": "<path d=\"M12 2v4\"/> <path d=\"m16.2 7.8 2.9-2.9\"/> <path d=\"M18 12h4\"/> <path d=\"m16.2 16.2 2.9 2.9\"/> <path d=\"M12 18v4\"/> <path d=\"m4.9 19.1 2.9-2.9\"/> <path d=\"M2 12h4\"/> <path d=\"m4.9 4.9 2.9 2.9\"/>"
   });
-  const CP = {dados: null, txt: "", aberta: false, aba: "campanhas", ed: null, sujo: false, hist: {cid: "", jid: "", status: ""}};
+  const CP = {dados: null, txt: "", aba: "campanhas", ed: null, sujo: false, hist: {cid: "", jid: "", status: ""}};
   window.CAMPANHAS = CP;
   const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   const EMOJIS_RAP = ["🔥", "✅", "💰", "💎", "⚔️", "🛡️", "🎮", "📢", "⭐", "🚀", "👉", "📌", "💬", "⚡", "🏆", "🎁", "🤝", "📲", "❗", "💯", "😎", "🙌", "👀", "🟢"];
@@ -6408,18 +6408,14 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
     if(ref) ref.insertAdjacentHTML("afterend", cab + corpo); else box.insertAdjacentHTML("beforeend", cab + corpo); }
   const rr0 = window.renderResumo; window.renderResumo = async function(){ const r = await rr0.apply(this, arguments); try { pintarHome(); } catch(e){} return r; };
   $("#msgs").addEventListener("click", e => { if(st.jid) return;
-    if(e.target.closest(".camp-home-nova")){ abrirTela(); novaCampanha({}); return; }
+    if(e.target.closest(".camp-home-nova")){ abrirTela(null, () => novaCampanha({})); return; }
     if(e.target.closest(".camp-home-abrir")){ abrirTela("hoje"); return; }
     if(e.target.closest(".camp-home-item")) abrirTela("hoje"); });
   $("#msgs").addEventListener("keydown", e => { if(!st.jid && e.key === "Enter" && e.target.closest(".camp-home-item")) abrirTela("hoje"); });
 
-  // ---------- menu principal (⋮) ----------
+  // ---------- atalho antigo (#bt-campanhas): saiu do ⋮ e agora abre em Automações › Programação em grupos ----------
   const btAbrir = document.createElement("button"); btAbrir.id = "bt-campanhas"; btAbrir.hidden = true; btAbrir.type = "button";
   btAbrir.addEventListener("click", () => abrirTela()); document.body.appendChild(btAbrir);
-  $("#bt-mais").addEventListener("click", () => { const m = $("#menu-mais"); if(!m.classList.contains("on") || m.querySelector('[data-alvo="#bt-campanhas"]')) return;
-    const html = `<button data-alvo="#bt-campanhas">${luc("megaphone", 18)}Programação em grupos</button>`, ref = m.querySelector('[data-alvo="#bt-integracoes"]') || m.querySelector('[data-alvo="#bt-cfg"]');
-    if(ref) ref.insertAdjacentHTML("beforebegin", html); else m.insertAdjacentHTML("beforeend", html);
-    const r = $("#bt-mais").getBoundingClientRect(); m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + "px"; });
 
   // ---------- menu ⌄ das minhas mensagens num grupo ----------
   $("#msgs").addEventListener("click", e => { const b = e.target.closest(".menu-bt"); if(!b) return;
@@ -6432,33 +6428,35 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
   $("#menu-msg").addEventListener("click", e => { if(!e.target.closest('[data-acao="campanha"]')) return;
     const m = st.porId && st.porId.get(alvoMenu); if(!m) return;
     const midia = ["image", "video"].includes(m.midia) ? {acao: "mensagem", msg: {jid: chatDe(m), id: m.id}, tipo: m.midia, nome: m.midia === "image" ? "Foto da mensagem" : "Vídeo da mensagem"} : null;
-    abrirTela(); novaCampanha({variacoes: [m.texto || ""], grupos: [st.jid], midia, nome: "Anúncio " + nomeG(st.jid).slice(0, 40)}); });
+    const ini = {variacoes: [m.texto || ""], grupos: [st.jid], midia, nome: "Anúncio " + nomeG(st.jid).slice(0, 40)};
+    abrirTela(null, () => novaCampanha(ini)); });
 
   // ---------- tela ----------
-  const tela = document.createElement("div"); tela.id = "camp-tela"; tela.className = "modal";
-  tela.setAttribute("role", "dialog"); tela.setAttribute("aria-modal", "true"); tela.setAttribute("aria-label", "Programação em grupos");
-  tela.innerHTML = `<div class="cp-caixa"><header class="cp-cab"><button type="button" class="bt cp-x" title="Fechar (Esc)">${luc("x", 22)}</button>
-    <div class="cp-tit"><small>Automações ›</small><h2>Programação em grupos</h2></div><span class="cp-status" id="cp-status"></span>
-    <label class="cp-pausa" title="Para todos os envios programados até você desligar"><input type="checkbox" id="cp-pausar"><i></i><span>Pausar tudo</span></label></header>
-    <div class="cp-corpo" id="cp-corpo"></div></div>`;
-  document.body.appendChild(tela);
-  function abrirTela(aba){ if(aba) CP.aba = aba; CP.aberta = true; CP.ed = null; tela.classList.add("on"); desenharTela(); carregar();
-    $("#menu-mais").classList.remove("on"); }
+  // a tela vive como aba de Automações (montada por window.abrirAutomacoes / pintar), não é mais modal
+  const tela = document.createElement("div"); tela.id = "camp-tela";
+  tela.innerHTML = `<div class="fx-inventario"><h2>Programação em grupos</h2><div class="fx-inventario-acoes"><span class="cp-status" id="cp-status"></span>
+    <label class="cp-pausa" title="Para todos os envios programados até você desligar"><input type="checkbox" id="cp-pausar"><i></i><span>Pausar tudo</span></label></div></div>
+    <div class="cp-corpo" id="cp-corpo"></div>`;
+  const corpoEl = tela.querySelector(".cp-corpo");
+  Object.defineProperty(CP, "aberta", {get: () => tela.isConnected && tela.getClientRects().length > 0});
+  function abrirTela(aba, depois){ $("#menu-mais").classList.remove("on");
+    if(CP.ed && CP.sujo && !confirm("Descartar as alterações desta campanha?")) depois = null; else { if(aba) CP.aba = aba; CP.ed = null; }
+    if(typeof window.abrirAutomacoes === "function") window.abrirAutomacoes("campanhas", depois); else toast("Abra Automações › Programação em grupos", "erro"); }
   CP.abrir = abrirTela;
-  function fecharTela(){ if(CP.ed && CP.sujo && !confirm("Descartar as alterações desta campanha?")) return; CP.aberta = false; CP.ed = null; tela.classList.remove("on"); }
-  tela.querySelector(".cp-x").addEventListener("click", fecharTela);
-  document.addEventListener("keydown", e => { if(e.key !== "Escape" || !CP.aberta) return; e.stopPropagation(); e.preventDefault();
-    if(CP.ed){ if(!CP.sujo || confirm("Descartar as alterações desta campanha?")){ CP.ed = null; desenharTela(); } } else fecharTela(); }, true);
-  $("#cp-pausar").addEventListener("change", async e => { const sim = e.target.checked;
+  CP.montar = host => { host.innerHTML = ""; host.appendChild(tela); desenharTela(); carregar(); };
+  // Esc no editor de campanha volta para a lista da aba (pergunta se há mudança); fora do editor, Automações cuida do Esc
+  document.addEventListener("keydown", e => { if(e.key !== "Escape" || !CP.aberta || !CP.ed) return; e.stopImmediatePropagation(); e.preventDefault();
+    if(!CP.sujo || confirm("Descartar as alterações desta campanha?")){ CP.ed = null; desenharTela(); } }, true);
+  tela.querySelector("#cp-pausar").addEventListener("change", async e => { const sim = e.target.checked;
     if(sim && !confirm("Pausar todos os envios programados? O que estiver na fila não sai.")){ e.target.checked = false; return; }
     try { await post("/api/campanhas", {acao: "pausar_tudo", sim}); toast(sim ? "Programação pausada" : "Programação retomada", "ok"); await carregar(); desenharCab(); }
     catch(err){ e.target.checked = !sim; toast(err.message, "erro"); } });
 
-  function desenharCab(){ const d = CP.dados, s = $("#cp-status"); if(!d){ s.textContent = ""; return; }
+  function desenharCab(){ const d = CP.dados, s = tela.querySelector("#cp-status"); if(!d){ s.textContent = ""; return; }
     const lig = !d.pausado_tudo; s.className = "cp-status " + (lig ? "on" : "off");
-    s.innerHTML = lig ? `${luc("circle-check", 14)}Ligada` : `${luc("pause", 14)}Pausada`; $("#cp-pausar").checked = !!d.pausado_tudo; }
+    s.innerHTML = lig ? `${luc("circle-check", 14)}Ligada` : `${luc("pause", 14)}Pausada`; tela.querySelector("#cp-pausar").checked = !!d.pausado_tudo; }
 
-  function desenharTela(){ desenharCab(); if(CP.ed) return; const corpo = $("#cp-corpo"), d = CP.dados;
+  function desenharTela(){ desenharCab(); if(CP.ed) return; const corpo = corpoEl, d = CP.dados;
     if(!d){ corpo.innerHTML = `<div class="cp-vazio">Carregando…</div>`; return; }
     const r = d.resumo, topo = corpo.scrollTop;
     corpo.innerHTML = `<div class="cp-stats">
@@ -6506,7 +6504,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
         ${chip(h.status, h.motivo)}${h.status === "erro" ? `<button type="button" class="pill" data-reenviar="${esc(h.chave)}" data-nome="${esc(nomeG(h.jid))}">${luc("refresh-cw", 14)}Reenviar agora</button>` : ""}</div>`).join("") || `<div class="cp-vazio">Nenhum envio nos últimos 7 dias com esses filtros.</div>`}</div>`; }
 
   // ações da tela
-  $("#cp-corpo").addEventListener("click", async e => { if(CP.ed) return; const t = e.target;
+  corpoEl.addEventListener("click", async e => { if(CP.ed) return; const t = e.target;
     const aba = t.closest("[data-aba]"); if(aba){ CP.aba = aba.dataset.aba; desenharTela(); return; }
     const a = t.closest("[data-a]"); if(a){ const k = a.dataset.a; if(k === "nova") novaCampanha({}); else if(k === "exportar") exportar(); else if(k === "importar") $("#cp-imp").click(); return; }
     const ed = t.closest("[data-ed]"); if(ed){ const c = CP.dados.campanhas.find(x => x.id === ed.dataset.ed); if(c) editarCampanha(c); return; }
@@ -6517,7 +6515,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
       try { await post("/api/campanhas", {acao: "apagar", id: c.id}); toast("Campanha apagada", "ok"); await carregar(); } catch(err){ toast(err.message, "erro"); } return; }
     const re = t.closest("[data-reenviar]"); if(re){ if(!confirm(`Reenviar agora só para o grupo "${re.dataset.nome}"?\n\nSe o erro foi de tempo esgotado, confira antes no grupo se a mensagem já não chegou.`)) return;
       re.disabled = true; try { await post("/api/campanhas", {acao: "reenviar", chave: re.dataset.reenviar}); toast("Reenvio na fila: sai em instantes", "ok"); await carregar(); } catch(err){ re.disabled = false; toast(err.message, "erro"); } } });
-  $("#cp-corpo").addEventListener("change", async e => { if(CP.ed) return; const t = e.target;
+  corpoEl.addEventListener("change", async e => { if(CP.ed) return; const t = e.target;
     if(t.matches("[data-tg]")){ const ligar = t.checked; t.disabled = true;
       try { await post("/api/campanhas", {acao: ligar ? "ativar" : "pausar", id: t.dataset.tg}); toast(ligar ? "Campanha ligada" : "Campanha pausada", "ok"); await carregar(); }
       catch(err){ t.checked = !ligar; toast(err.message, "erro"); } t.disabled = false; return; }
@@ -14037,6 +14035,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     else if(FX.view === "hist") pintarHist();
     else if(FX.view === "lembretes") abaLembretes();
     else if(FX.view === "cadencias") abaModulo(window.CADENCIAS);
+    else if(FX.view === "campanhas") abaModulo(window.CAMPANHAS);
     else if(FX.view === "modelos"){ ab.innerHTML = htmlModelos(); ligarModelos(); }
     else { ab.innerHTML = htmlLista(); ligarLista(); }
     escondeAntigos(); }
@@ -14106,7 +14105,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   function irConversa(jid){ fecharDlg2(); try { abrir(jid); } catch(e){ toast("Conversa não encontrada na lista", "erro"); } }
   const ENVIO0 = () => ({permitido: false, por_contato_horas: 24, por_hora: 5});
   // ---- espaço de trabalho: cabeçalho, abas e lista de fluxos ----
-  const ABAS = [["lista", "Fluxos", "list-checks"], ...(window.CADENCIAS ? [["cadencias", "Cadências", "calendar-clock"]] : []), ["lembretes", "Lembretes de reunião", "bell"], ["visao", "Visão geral", "zap"], ["agenda", "Próximos disparos", "calendar"], ["hist", "Histórico", "history"], ["modelos", "Modelos", "sparkles"]];
+  const ABAS = [["lista", "Fluxos", "list-checks"], ...(window.CADENCIAS ? [["cadencias", "Cadências", "calendar-clock"]] : []), ...(window.CAMPANHAS ? [["campanhas", "Programação em grupos", "megaphone"]] : []), ["lembretes", "Lembretes de reunião", "bell"], ["visao", "Visão geral", "zap"], ["agenda", "Próximos disparos", "calendar"], ["hist", "Histórico", "history"], ["modelos", "Modelos", "sparkles"]];
   const GAT_ICO = {mensagem: "message-circle", novo_contato: "user-round", etiqueta: "tag", sem_resposta: "hourglass", horario: "clock", vencimento: "calendar",
     vencida: "triangle-alert", pagamento: "wallet", comprovante: "file-check", orcamento: "file-text", etapa_crm: "git-branch", webhook: "link"};
   const ACAO_ICO = {etiqueta_por: "tag", etiqueta_tirar: "tag", rascunho: "file-pen", enviar: "send", aviso: "bell", tarefa: "check", oportunidade: "briefcase",
@@ -15061,7 +15060,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     const ac = FX.antigoEl || corpo.querySelector(".auto-cfg"); if(ac) marcarAntigas(ac);
     const orc = corpo.querySelector("#cfg-orcamento"); if(orc && m.orcamento){ const s = orc.closest(".cfg-sec"); if(s) s.hidden = true; } }
 
-  // ---- abrir Automações direto numa aba (Cadências: Início, avisos, conversa e o antigo #bt-cadencias) ----
+  // ---- abrir Automações direto numa aba (Cadências e Programação em grupos: Início, avisos, conversa e os antigos #bt-cadencias/#bt-campanhas) ----
   function mostrarAbaAtual(){ const b = sec() && sec().querySelector('.fx-abas [aria-selected="true"]'); if(b && b.scrollIntoView) b.scrollIntoView({block: "nearest", inline: "nearest"}); }
   window.abrirAutomacoes = async function(aba, depois){ aba = ABAS.some(a => a[0] === aba) ? aba : "lista";
     const d = document.getElementById("dlg2");
