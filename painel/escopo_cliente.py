@@ -18,6 +18,14 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 
+def _carregar_tenant():
+    spec = importlib.util.spec_from_file_location('mark_tenant_escopo', Path(__file__).with_name('tenant.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_tenant = _carregar_tenant()  # [saas] nomes do cliente; sem as variáveis de ambiente o texto não muda
 ROTA = '/api/ia/escopo-cliente'
 ROTA_PERGUNTA = '/api/ia/perguntar-conversa'
 PERGUNTA_MAX = 600
@@ -209,7 +217,7 @@ def trechos_da_busca(g, jid, pergunta, excluir):
                 (*jids, *('%' + t.replace('%', '').replace('_', '') + '%' for t in termos))):
             if str(mid) in excluir:
                 continue
-            achados.append(f"[{mid} | {str(hora or '')[:16]} | {'Marcos' if eu else 'Cliente'}] {(texto or '').strip()[:1200]}")
+            achados.append(f"[{mid} | {str(hora or '')[:16]} | {_tenant.rotulo('Marcos') if eu else 'Cliente'}] {(texto or '').strip()[:1200]}")
     return '\n'.join(reversed(achados))[:16000]
 
 
@@ -300,6 +308,7 @@ def responder_pergunta(g, jid, pergunta, historico, contato=None):
                  '"data": "AAAA-MM-DD", "hora": "HH:MM", "duracao_min": 30, "emails": ["..."], "observacoes": ""}}. '
                  'Em "resposta", escreva uma frase curta com o que será agendado (data, horário e de onde tirou) e diga que o '
                  'atendente confirma no cartão abaixo; nunca diga que já agendou.')
+    instrucao = _tenant.personalizar(instrucao)
     dados = {'hoje': f"{DIAS[agora.weekday()]}, {agora:%Y-%m-%d %H:%M}", 'contato': contato or {}, 'padroes': {'fuso': 'America/Sao_Paulo', 'duracao_min': 30},
              'pergunta': pergunta, 'conversa_anterior_com_a_ia': historico,
              'mensagens': conversa, 'trechos_que_citam_a_pergunta': extra}

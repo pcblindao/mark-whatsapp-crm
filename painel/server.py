@@ -86,6 +86,7 @@ HOSTS_OK = {f"localhost:{PORT}", f"127.0.0.1:{PORT}", f"[::1]:{PORT}"}
 # [vps] atrás do Nginx Proxy Manager: PAINEL_PROXY=painel.seudominio.com.br. O TLS fica com o proxy; o IP do
 # cliente vem do X-Forwarded-For (só quando a conexão chega de IP privado, isto é, do proxy no Docker).
 PROXY = (os.environ.get("PAINEL_PROXY") or "").strip().lower()
+import tenant as _tenant  # [saas] nomes do cliente por variável de ambiente (sem elas, os textos de sempre)
 ORIGENS_OK = {"http://" + h for h in HOSTS_OK}
 
 # ---------- acesso pela rede local: só IPs privados, com senha ----------
@@ -347,6 +348,35 @@ def _email_login_confere(email, cfg):
         return False
     salvo = normalizar_email_login(cfg.get("email_login"))
     return bool(salvo and _EMAIL_LOGIN.fullmatch(email)) and hmac.compare_digest(email.encode(), salvo.encode())
+
+
+def definir_email_login(email):
+    """[saas] Grava o e-mail de login em config.json. Devolve False se o e-mail for inválido."""
+    email = normalizar_email_login(email)
+    if not email or len(email) > 254 or not _EMAIL_LOGIN.fullmatch(email):
+        return False
+    with _editar_config_painel() as cfg:
+        cfg["email_login"] = email
+    return True
+
+
+def aplicar_env_inicial():
+    """[saas] Na partida: PAINEL_LOGIN_EMAIL vira o e-mail de login se ainda não há um;
+    MARK_ADMIN_SENHA_INICIAL vira a senha inicial se ainda não há senha. Devolve True se criou a senha."""
+    env_email = (os.environ.get("PAINEL_LOGIN_EMAIL") or "").strip()
+    if env_email and not normalizar_email_login(_cfg_painel().get("email_login")):
+        if not definir_email_login(env_email):
+            print("PAINEL_LOGIN_EMAIL inválido; ignorado.", flush=True)
+    if not _cfg_painel().get("senha_hash"):
+        inicial = os.environ.get("MARK_ADMIN_SENHA_INICIAL") or ""
+        if len(inicial) >= 8:
+            definir_senha(inicial)
+        else:
+            if inicial:
+                print("MARK_ADMIN_SENHA_INICIAL precisa ter pelo menos 8 caracteres; gerando uma senha aleatória.", flush=True)
+            definir_senha(gerar_senha())  # primeira vez: senha forte aleatória, anotada em ACESSO.txt
+        return True
+    return False
 
 
 def atualizar_acesso(dados):
@@ -1142,6 +1172,7 @@ def _contato_legal():
 
 
 CONTATO_LEGAL = _contato_legal()
+_OPERADOR_LEGAL = _tenant.operador("Marcos Roberto (mktcommarcos.com.br)")
 
 
 def _pagina_legal(titulo, corpo):
@@ -1150,12 +1181,12 @@ def _pagina_legal(titulo, corpo):
             "<nav><a href='/sobre'>Sobre</a> · <a href='/privacidade'>Política de Privacidade</a> · <a href='/termos'>Termos de Uso</a></nav></body></html>")
 PAGINAS_LEGAIS = {
  "/sobre": _pagina_legal("Mark CRM",
-  "<p>O Mark CRM é uma ferramenta de atendimento e gestão comercial usada por Marcos Roberto (mktcommarcos.com.br) para organizar conversas de WhatsApp, oportunidades de venda, cobranças, automações e agendamento de reuniões.</p>"
+  "<p>O Mark CRM é uma ferramenta de atendimento e gestão comercial usada por " + _OPERADOR_LEGAL + " para organizar conversas de WhatsApp, oportunidades de venda, cobranças, automações e agendamento de reuniões.</p>"
   "<p>O recurso de Agenda permite criar reuniões, enviar convites e lembretes aos contatos e, quando o usuário autoriza, criar esses eventos no próprio Google Agenda dele.</p>"
   "<p>Contato: " + CONTATO_LEGAL + "</p>"),
  "/privacidade": _pagina_legal("Política de Privacidade",
   "<p>Última atualização: dezembro de 2026.</p>"
-  "<h2>Quem somos</h2><p>Este aplicativo é operado por Marcos Roberto (mktcommarcos.com.br), contato: " + CONTATO_LEGAL + ".</p>"
+  "<h2>Quem somos</h2><p>Este aplicativo é operado por " + _OPERADOR_LEGAL + ", contato: " + CONTATO_LEGAL + ".</p>"
   "<h2>Dados que acessamos do Google</h2><p>Quando o usuário conecta o Google Agenda, o aplicativo solicita a permissão <code>calendar.events</code> para criar, atualizar e cancelar eventos de reunião na agenda do próprio usuário. Não lemos e-mails, arquivos nem outros dados da conta Google.</p>"
   "<h2>Como usamos</h2><p>Usamos esses dados exclusivamente para criar e gerenciar as reuniões agendadas pelo usuário dentro do painel, enviar o convite ao e-mail do convidado e gerar o link do Google Meet. Não vendemos, compartilhamos nem usamos esses dados para publicidade ou treinamento de modelos de inteligência artificial.</p>"
   "<h2>Armazenamento e segurança</h2><p>As credenciais de acesso (tokens) ficam armazenadas apenas no servidor do aplicativo, com acesso restrito. O uso das informações recebidas das APIs do Google segue a Política de Dados de Usuário dos Serviços de API do Google, incluindo os requisitos de Uso Limitado.</p>"
@@ -2010,12 +2041,17 @@ def api_midias(jid, tipo):
     return out[:300]
 
 
+def _backup_interno_ligado():
+    """[saas] PAINEL_BACKUP_INTERNO=0 desliga os zips diários feitos pelo próprio painel (o servidor faz o backup)."""
+    return (os.environ.get("PAINEL_BACKUP_INTERNO") or "").strip() != "0"
+
+
 def _backup_completo(pasta, dia):
     """Um .zip por dia com o que o estado JSON não cobre: figurinhas, mídias das campanhas, log de auditoria de envios,
     transcrições e gestão (cópias consistentes do SQLite), config do painel e o estado. Guarda 7 dias. Roda uma vez por dia."""
     import zipfile, sqlite3 as _sq3, tempfile
     destino = os.path.join(pasta, f"completo-{dia}.zip")
-    if os.path.exists(destino):
+    if os.path.exists(destino) or not _backup_interno_ligado():
         return
     raiz = os.path.dirname(AQUI)
     tmp = destino + ".parcial"
@@ -2064,6 +2100,8 @@ def _backup_completo(pasta, dia):
 def _backup():
     """Cópia diária do estado do painel (etiquetas, agendadas, respostas rápidas, fixadas...) — guarda 14 dias."""
     pasta = os.path.join(AQUI, "backups")
+    while not _backup_interno_ligado():
+        time.sleep(3600)  # [saas] desligado: a thread só espera (o laço blindado reiniciaria uma que terminasse)
     while True:
         try:
             os.makedirs(pasta, exist_ok=True)
@@ -2088,10 +2126,10 @@ def _backup():
 IA_MODELOS = {"claude": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"], "openai": ["gpt-5", "gpt-5-mini"],
               "qwen": ["qwen3.8-flash", "qwen3.7-plus", "deepseek-v4.1-flash", "qwen3.8-max"]}
 QWEN_BASE_URL = os.environ.get("PAINEL_QWEN_BASE_URL") or "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"  # Alibaba Model Studio (internacional), compatível com OpenAI
-IA_SISTEMA = ("Você ajuda o Marcos, dono de uma agência de marketing digital, a atender clientes pelo WhatsApp. "
+IA_SISTEMA = _tenant.personalizar("Você ajuda o Marcos, dono de uma agência de marketing digital, a atender clientes pelo WhatsApp. "
               "Responda sempre em português do Brasil, com o tom dele: direto, cordial e informal na medida certa. "
               "Nunca invente preços, prazos, links ou promessas que não estejam na conversa; quando faltar informação, "
-              "faça uma pergunta curta em vez de supor.")
+              "faça uma pergunta curta em vez de supor.", clausula_padrao=", dono de uma agência de marketing digital")
 
 
 def _ia_cfg():
@@ -2232,7 +2270,7 @@ def _transcricao(jid, n=40):
             continue
         t = m.get("texto") or m.get("transcricao") or ({"image": "[foto]", "video": "[vídeo]", "audio": "[áudio]", "document": "[documento " + (m.get("arquivo") or "") + "]", "sticker": "[figurinha]"}.get(m.get("midia"), ""))
         if t:
-            linhas.append(f"[{m['hora'][:16]}] {'Marcos' if m['eu'] else (m.get('remetente') or d['nome'])}: {t}")
+            linhas.append(f"[{m['hora'][:16]}] {_tenant.rotulo('Marcos') if m['eu'] else (m.get('remetente') or d['nome'])}: {t}")
     return d["nome"], "\n".join(linhas)
 
 
@@ -2270,8 +2308,11 @@ def ia_corrigir(dados):
         raise ErroEnvio("escreva a mensagem primeiro")
     if len(texto) > 4000:
         raise ErroEnvio("texto longo demais para corrigir (máx. 4000 caracteres)")
+    tom = ("Mantenha o tom e o jeito de escrever do Marcos: informal, frases curtas, gírias e expressões como mano, pow, tmj, pra, tá, né, blz ficam como estão. "
+           if not _tenant.saas_ativo() else
+           _tenant.personalizar("Mantenha o tom e o jeito de escrever do Marcos: gírias, expressões e nível de formalidade ficam como estão. "))
     instr = ("Corrija SOMENTE ortografia, acentuação, pontuação e concordância do texto entre <texto> e </texto>, em português do Brasil. "
-             "Mantenha o tom e o jeito de escrever do Marcos: informal, frases curtas, gírias e expressões como mano, pow, tmj, pra, tá, né, blz ficam como estão. "
+             + tom +
              "Não formalize, não troque palavras por sinônimos, não acrescente nem tire conteúdo, não acrescente emojis. "
              "Mantenha emojis, links, números, nomes e as quebras de linha que já existem. "
              "Abreviações que são só pressa de digitação podem ir por extenso (vc→você, n→não quando for negação, q→que, pq→porque ou por que, tb→também). "
@@ -2302,12 +2343,12 @@ def ia_acao(dados, acao):
     if acao == "sugerir":
         personalidade = str(dados.get("personalidade") or "").strip()[:1500]
         extra = str(dados.get("orientacao") or "").strip()[:500]
-        instr = ("Escreva a PRÓXIMA mensagem que o Marcos deve mandar, pronta para enviar: só o texto da mensagem, "
-                 "curta (1 a 4 frases), sem saudação repetida se a conversa já está em andamento, sem aspas e sem explicações."
+        instr = (_tenant.personalizar("Escreva a PRÓXIMA mensagem que o Marcos deve mandar, pronta para enviar: só o texto da mensagem, "
+                 "curta (1 a 4 frases), sem saudação repetida se a conversa já está em andamento, sem aspas e sem explicações.")
                  + (f" Estilo preferido do operador: {personalidade}" if personalidade else "")
-                 + (f" Orientação do Marcos: {extra}" if extra else ""))
+                 + (_tenant.personalizar(" Orientação do Marcos: ") + extra if extra else ""))
         return {"success": True, "texto": ia_chamar(instr, base, 1200)}
-    instr = ("Resuma a conversa para o Marcos em português, em tópicos curtos: 1) do que se trata; 2) o que o cliente pediu; "
+    instr = _tenant.personalizar("Resuma a conversa para o Marcos em português, em tópicos curtos: 1) do que se trata; 2) o que o cliente pediu; "
              "3) o que já foi combinado (valores, prazos, entregas); 4) o que está pendente e com quem; 5) próximo passo sugerido.")
     return {"success": True, "texto": ia_chamar(instr, base, 2000)}
 
@@ -2385,7 +2426,7 @@ def _briefing_contexto(jid):
                 texto = "[" + ("áudio não transcrito" if midia == "audio" else midia) + "]"
             if not texto:
                 continue
-            linha = (total_texto, str(mid), str(hora or "")[:16], "Marcos" if eu else "Cliente", texto[:1800])
+            linha = (total_texto, str(mid), str(hora or "")[:16], _tenant.rotulo("Marcos") if eu else "Cliente", texto[:1800])
             if total_texto < 20:
                 primeiras.append(linha)
             if _BRIEFING_RELEVANTE.search(texto):
@@ -2555,7 +2596,7 @@ def _briefing_gerar(jid, assinatura):
                      "quando algo importante depender de uma palavra incerta, diga em faltam que é preciso confirmar. "
                      "Não atribua conteúdo a um áudio não transcrito. "
                      "Priorize o pedido atual do cliente; distinga pedidos, "
-                     "hipóteses e decisões do Marcos. Não invente empresa, serviço, preço ou necessidade. "
+                     "hipóteses e decisões " + _tenant.personalizar("do Marcos") + ". Não invente empresa, serviço, preço ou necessidade. "
                      "Se um termo de setor precisar explicação, termo_publico pode conter apenas esse termo; "
                      "se uma empresa estiver identificada claramente, pode conter seu nome comercial e cidade. "
                      "Nunca coloque nome de pessoa, telefone, e-mail ou conteúdo privado em termo_publico. "
@@ -8893,6 +8934,8 @@ _sd_bc0 = _backup_completo
 
 
 def _backup_completo(pasta, dia):  # noqa: F811
+    if not _backup_interno_ligado():
+        return
     _sd_bc0(pasta, dia)
     if not os.path.exists(os.path.join(pasta, f"completo-{dia}.zip")):
         registrar("backup_erro", repetir=3600, classe="zip", etapa="zip_completo", dia=dia, erro="o zip do dia não foi criado")
@@ -9132,6 +9175,9 @@ _pa_cache = {"t": 0.0, "v": None}
 
 
 def _pa_confiavel():
+    # [saas] também liga por ambiente: PAINEL_PROXY_CONFIAVEL=1 ou CRM_PROXY_CONFIAVEL=1
+    if any((os.environ.get(n) or "").strip() == "1" for n in ("PAINEL_PROXY_CONFIAVEL", "CRM_PROXY_CONFIAVEL")):
+        return True
     return _cfg_painel().get("proxy_confiavel") is True
 
 
@@ -11472,7 +11518,7 @@ def _ac_contexto(jid, hora, n=25):
         texto = (conteudo or "").strip() or limpar_transcricao(transcrito)
         if not texto or texto.startswith("(falha"):
             continue
-        linhas.append(f"[{str(ts)[:16]}] {'Marcos' if eu else 'Cliente'}: {texto[:500]}")
+        linhas.append(f"[{str(ts)[:16]}] {_tenant.rotulo('Marcos') if eu else 'Cliente'}: {texto[:500]}")
         if len(linhas) >= n:
             break
     return "\n".join(reversed(linhas))
@@ -15870,8 +15916,15 @@ if __name__ == "__main__":
         registrar("senha_trocada", origem="terminal")
         print("Senha trocada. Veja", ACESSO_TXT)
         sys.exit(0)
-    if not _cfg_painel().get("senha_hash"):
-        definir_senha(gerar_senha())  # primeira vez: senha forte aleatória, anotada em ACESSO.txt
+    if "--definir-email" in sys.argv:
+        i = sys.argv.index("--definir-email")
+        if len(sys.argv) <= i + 1 or not definir_email_login(sys.argv[i + 1]):
+            print("Informe um e-mail válido: --definir-email nome@exemplo.com")
+            sys.exit(1)
+        registrar("email_login_definido", origem="terminal")
+        print("E-mail de login definido.")
+        sys.exit(0)
+    aplicar_env_inicial()
 
     CTX_TLS = None if PROXY else preparar_https()  # atrás do proxy o TLS é do NPM
     HTTPS_ATIVO = bool(CTX_TLS)
