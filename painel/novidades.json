@@ -1,4 +1,5 @@
 [
+  {"id": "2026-12-10-t", "data": "2026-12-10", "titulo": "Topo da conversa se ajusta a telas menores", "itens": ["Com a janela estreita ou com os Dados do contato abertos, os botões do topo viram só ícones e o nome do contato continua visível.", "Agendar mensagem e Marcar como lida continuam no menu ⋮ quando não cabem."]},
   {"id": "2026-12-10-l", "data": "2026-12-10", "titulo": "Início com métricas personalizadas",
    "itens": ["No Início, o botão Personalizar muda a ordem dos cards (arrastando ou pelas setas), esconde os que você não usa e volta ao padrão quando quiser.",
              "O botão Nova métrica monta um card novo passo a passo: o que medir, como contar, filtro e período, visual (número, linha, barras, pizza ou lista) e nome, com prévia ao vivo.",
