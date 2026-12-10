@@ -1481,6 +1481,7 @@ window.__waTrocaTela = function(nome){
     <button type="button" class="pill" id="aba-financeiro" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg><span>Financeiro</span></button>
     <button type="button" class="pill" id="aba-automacoes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg><span>Automações</span></button>
     <button type="button" class="pill" id="aba-marketing" aria-controls="marketing-modal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v4a2 2 0 0 0 2 2h4l3 4h2l-2-4 7 3V5L9 9H5a2 2 0 0 0-2 2zM9 9v8m12-7 2-1m-2 5 2 1"/></svg><span>Marketing</span></button>
+    <button type="button" class="pill" id="aba-relatorios" aria-controls="relatorios-modal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg><span>Relatórios</span></button>
     <button type="button" class="pill" id="aba-agentes" aria-controls="agentes-modal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4m-2 0h4M2 13v3m20-3v3M8 13h1m6 0h1m-6 4h4"/></svg><span>Agentes</span></button>
     <button type="button" class="pill" id="aba-mapas" aria-controls="mapas-modal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="9" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M8 12h4m0 0V5.5h4m-4 6.5v6.5h4"/></svg><span>Mapa mental</span></button>
     <button type="button" class="pill" id="aba-pergunte-ia" title="Pergunte à IA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg><span>Pergunte à IA</span></button>
@@ -11090,11 +11091,11 @@ function avisarCRM(conta){
   #dlg2.cfg-full .cfg-pag>.cfg-sec{padding:14px}
 }
 /* [telas-encaixadas 03/12] Configurações e Gestão na área da direita, coluna da esquerda à vista, Voltar fixo no topo */
-#crm-modal,#agenda-modal,#mapas-modal,#social-modal,#marketing-modal,#agentes-modal{position:fixed;inset:0;z-index:45;display:none}
+#crm-modal,#agenda-modal,#mapas-modal,#social-modal,#marketing-modal,#relatorios-modal,#agentes-modal{position:fixed;inset:0;z-index:45;display:none}
 #dlg2:not(.cfg-full){z-index:80!important}
-#crm-modal.on,#agenda-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#agentes-modal.on{display:flex;left:var(--nav-w,96px);top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
-#mapas-modal.on,#social-modal.on,#marketing-modal.on,#agentes-modal.on{flex-direction:column}
-#mapas-modal>header,#social-modal>header,#marketing-modal>header,#agentes-modal>header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--painel);border-bottom:1px solid var(--borda)}
+#crm-modal.on,#agenda-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#relatorios-modal.on,#agentes-modal.on{display:flex;left:var(--nav-w,96px);top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
+#mapas-modal.on,#social-modal.on,#marketing-modal.on,#relatorios-modal.on,#agentes-modal.on{flex-direction:column}
+#mapas-modal>header,#social-modal>header,#marketing-modal>header,#relatorios-modal>header,#agentes-modal>header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--painel);border-bottom:1px solid var(--borda)}
 #mapas-modal>header{gap:12px;padding:6px 14px}
 #mapas-modal>header strong{margin-right:auto;font-size:13px}
 #mapas-modal>header :is(a,button){display:inline-flex;align-items:center;gap:6px;padding:5px 9px;min-height:31px;text-decoration:none}
@@ -11108,6 +11109,8 @@ function avisarCRM(conta){
 .marketing-cartao .marketing-icone{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;background:var(--sel);color:var(--verde)}
 .marketing-cartao small{display:block;color:var(--sub);margin-top:3px;font-size:12px}
 #marketing-modal>iframe[hidden],.marketing-inicio[hidden]{display:none}
+#marketing-modal>.marketing-areas{overflow-x:auto}.marketing-areas button{white-space:nowrap}
+.mkc-sec iframe{display:block;width:100%;height:420px;border:0;background:transparent}
 .ia-uso-card{margin-bottom:14px;border:1px solid var(--borda);border-radius:13px;background:var(--painel);padding:12px 16px}
 .ia-uso-card summary{cursor:pointer;font-weight:700}
 .ia-uso-filtros,.ia-uso-kpis{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-block:12px}
@@ -11117,11 +11120,11 @@ function avisarCRM(conta){
 .ia-uso-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
 .ia-uso-ranks h5{margin:0 0 6px}.ia-uso-ranks ol{padding-left:22px;margin:0}
 .ia-uso-ranks li>div{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--borda)}
-#mapas-modal>iframe,#social-modal>iframe,#marketing-modal>iframe,#agentes-modal>iframe{flex:1;min-height:0;width:100%;border:0;background:var(--painel)}
+#mapas-modal>iframe,#social-modal>iframe,#marketing-modal>iframe,#relatorios-modal>iframe,#agentes-modal>iframe{flex:1;min-height:0;width:100%;border:0;background:var(--painel)}
 .cab-canais-sociais{display:flex}.cab-canais-sociais button{font-size:12px;padding:4px 9px;max-width:100%;white-space:normal;text-align:left}#esq.modo-agenda .cab-canais-sociais{display:none}
 #gestao-modal.on,#dlg2.cfg-full.on{left:var(--nav-w,96px);top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 @media (max-width:700px){
-  #agenda-modal.on,#crm-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#agentes-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}
+  #agenda-modal.on,#crm-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#relatorios-modal.on,#agentes-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}
   #agenda-modal header{flex-wrap:wrap;padding:10px 12px!important}
   #agenda-modal #ag-seletor{padding:8px 12px 0!important}
   #agenda-modal .agc-barra{padding:8px 12px}
@@ -12067,7 +12070,7 @@ function avisarCRM(conta){
     const GESTAO = [["estoque", "Produtos e serviços", "cfg-package"], ["financeiro", "Financeiro", "cfg-wallet"], ["fiscal", "Nota fiscal", "file-text"], ["consulta", "Consultar dados", "search"]];
 
     function grupoDe(sec){ const h = sec.querySelector("h4"); const t = semAcento(h ? h.textContent : "");
-      if(sec.classList.contains("canais-cfg")) return "canais"; if(sec.classList.contains("auto-cfg")) return "automacoes"; if(sec.classList.contains("crm-cfg")) return "crm"; if(sec.classList.contains("acc-cfg")) return "acessos"; if(sec.classList.contains("perfil-cfg")) return "perfil"; if(sec.classList.contains("ia-sec")) return "integracoes"; if(sec.classList.contains("sd-cfg")) return "sistema";
+      if(sec.classList.contains("canais-cfg")) return "canais"; if(sec.classList.contains("auto-cfg")) return "automacoes"; if(sec.classList.contains("crm-cfg")) return "crm"; if(sec.classList.contains("acc-cfg")) return "acessos"; if(sec.classList.contains("perfil-cfg")) return "perfil"; if(sec.classList.contains("ia-sec") || sec.classList.contains("mkc-sec")) return "integracoes"; if(sec.classList.contains("sd-cfg")) return "sistema";
       return (GRUPOS.find(g => g[4](t)) || GRUPOS[GRUPOS.length - 1])[0]; }
 
     function montar(){
@@ -12086,6 +12089,7 @@ function avisarCRM(conta){
           const ir = e.target.closest("[data-cfg-gestao]"); if(ir) irGestao(ir.dataset.cfgGestao); });
       }
       const pags = app.querySelector(".cfg-pags");
+      if(!corpo.querySelector(".mkc-sec") && !app.querySelector(".mkc-sec")) corpo.insertAdjacentHTML("beforeend", `<div class="cfg-sec mkc-sec"><h4>Conexões de anúncios e CRM</h4><iframe title="Conexões de anúncios e CRM" loading="lazy" src="/marketing/painel?v=conexoes&embed=cfg"></iframe></div>`);
       if(!corpo.querySelector(".ia-sec") && !app.querySelector(".ia-sec")) corpo.insertAdjacentHTML("beforeend", `<div class="cfg-sec ia-sec"><h4>IA do painel</h4><div class="ia-host"><p class="crmc-nota">Carregando…</p></div>
         <div class="crmc-rodape"><span class="crmc-erro" role="alert"></span><button type="button" class="pill crmc-salvar" data-ia="salvar">Salvar IA</button></div></div>`);
       if(!pags.querySelector('[data-pag="gestao"]')){ const g = document.createElement("section"); g.className = "cfg-pag"; g.dataset.pag = "gestao"; g.hidden = true;
@@ -12100,7 +12104,7 @@ function avisarCRM(conta){
           pags.insertBefore(p, depois || null); }
         p.appendChild(sec); }
       // dentro de cada área, o principal primeiro
-      const ORDEM = ["ia do painel", "aparencia", "avisos", "microfone", "automac", "orcamento", "acesso pela rede", "recuperacao", "api", "sistema"];
+      const ORDEM = ["ia do painel", "conexoes de anuncios", "aparencia", "avisos", "microfone", "automac", "orcamento", "acesso pela rede", "recuperacao", "api", "sistema"];
       const peso = sec => { if(sec.classList.contains("canais-cfg")) return 0; const t = semAcento(sec.querySelector("h4") ? sec.querySelector("h4").textContent : ""); const i = ORDEM.findIndex(o => t.includes(o)); return i < 0 ? 99 : i; };
       pags.querySelectorAll(".cfg-pag").forEach(p => { const ss = [...p.querySelectorAll(":scope > .cfg-sec")];
         const ord = ss.slice().sort((a, b) => peso(a) - peso(b)); if(ord.some((x, i) => x !== ss[i])) ord.forEach(x => p.appendChild(x)); });
@@ -12339,22 +12343,21 @@ function avisarCRM(conta){
     marketing.id='marketing-modal';marketing.setAttribute('aria-label','Marketing');marketing.setAttribute('aria-hidden','true');
     marketing.innerHTML=`<header><strong>Marketing</strong></header>
       <nav class="marketing-areas" aria-label="Seções de Marketing">
-        <button class="pill" type="button" data-marketing-area="inicio" aria-current="page">Visão geral</button>
+        <button class="pill" type="button" data-marketing-area="visao" aria-current="page">Visão geral</button>
+        <button class="pill" type="button" data-marketing-area="clientes">Clientes</button>
         <button class="pill" type="button" data-marketing-area="conteudo">Produção de conteúdo</button>
       </nav>
-      <section class="marketing-inicio" aria-labelledby="marketing-escolher"><h2 id="marketing-escolher">Ferramentas de Marketing</h2>
-        <button class="marketing-cartao" type="button" data-marketing-area="conteudo">
-          <span class="marketing-icone">${luc("file-text",22)}</span><span><strong>Produção de conteúdo</strong>
-            <small>Planeje, produza e organize seu conteúdo.</small></span>${luc("chevron-right",16)}
-        </button>
-      </section><iframe title="Produção de conteúdo" hidden></iframe>`;
+      <iframe data-area="visao" title="Visão geral do marketing" hidden></iframe>
+      <iframe data-area="clientes" title="Clientes atendidos" hidden></iframe>
+      <iframe data-area="conteudo" title="Produção de conteúdo" hidden></iframe>`;
     document.body.append(marketing);
-    const frameMarketing=marketing.querySelector('iframe');
-    const inicioMarketing=marketing.querySelector('.marketing-inicio');
+    const FONTE_MARKETING={visao:'/marketing/painel?v=visao',clientes:'/marketing/painel?v=clientes',conteudo:'/marketing'};
     const mostrarMarketing=area=>{
-      const conteudo=area==='conteudo';
-      if(conteudo&&!frameMarketing.getAttribute('src'))frameMarketing.src='/marketing';
-      inicioMarketing.hidden=conteudo;frameMarketing.hidden=!conteudo;
+      if(!FONTE_MARKETING[area])area='visao';
+      marketing.querySelectorAll(':scope>iframe').forEach(f=>{
+        const meu=f.dataset.area===area;f.hidden=!meu;
+        if(meu&&!f.getAttribute('src'))f.src=FONTE_MARKETING[area];
+      });
       marketing.querySelectorAll('.marketing-areas [data-marketing-area]').forEach(b=>{
         if(b.dataset.marketingArea===area)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
       });
@@ -12370,9 +12373,45 @@ function avisarCRM(conta){
     };
     botaoVoltar(marketing.querySelector('header'),'marketing-voltar',fecharMarketing);
     document.getElementById('aba-marketing').addEventListener('click',()=>{
-      if(!marketing.classList.contains('on')){marketingAntes=abaDeRetorno();mostrarMarketing('inicio');}
+      if(!marketing.classList.contains('on')){marketingAntes=abaDeRetorno();if(!marketing.querySelector(':scope>iframe:not([hidden])'))mostrarMarketing('visao');}
       marketing.classList.add('on');marketing.setAttribute('aria-hidden','false');
       selecionarSecaoPainel('aba-marketing');
+    });
+    const relModal=document.createElement('section');
+    relModal.id='relatorios-modal';relModal.setAttribute('aria-label','Relatórios');relModal.setAttribute('aria-hidden','true');
+    relModal.innerHTML='<header><strong>Relatórios</strong></header><iframe title="Relatórios de marketing e vendas"></iframe>';
+    document.body.append(relModal);
+    const relFrame=relModal.querySelector('iframe');
+    let relAntes;
+    const fecharRelatorios=()=>{
+      if(!relModal.classList.contains('on'))return;
+      relModal.classList.remove('on');relModal.setAttribute('aria-hidden','true');
+      if(abaAtiva()==='aba-relatorios')selecionarSecaoPainel(relAntes||'aba-conversas');
+    };
+    botaoVoltar(relModal.querySelector('header'),'relatorios-voltar',fecharRelatorios);
+    const abrirRelatorios=cliente=>{
+      if(!relModal.classList.contains('on'))relAntes=abaDeRetorno();
+      relModal.classList.add('on');relModal.setAttribute('aria-hidden','false');
+      if(!relFrame.getAttribute('src'))relFrame.src='/marketing/painel?v=relatorios'+(cliente?'&cliente='+encodeURIComponent(cliente):'');
+      else if(cliente)relFrame.contentWindow?.postMessage({tipo:'mk-cliente',cliente},location.origin);
+      selecionarSecaoPainel('aba-relatorios');
+    };
+    document.getElementById('aba-relatorios').addEventListener('click',()=>abrirRelatorios());
+    // telas de Marketing pedem: abrir relatório de um cliente, abrir as conexões ou preparar o texto na conversa (nunca envia)
+    window.addEventListener('message',e=>{
+      if(e.origin!==location.origin||!e.data||typeof e.data!=='object')return;
+      const origens=[relFrame.contentWindow,...[...marketing.querySelectorAll(':scope>iframe')].map(f=>f.contentWindow),
+        ...[...document.querySelectorAll('.mkc-sec iframe')].map(f=>f.contentWindow)];
+      if(!origens.includes(e.source))return;
+      if(e.data.tipo==='mk-ir'&&e.data.alvo==='relatorios'){fecharMarketing();abrirRelatorios(typeof e.data.cliente==='string'?e.data.cliente:'');}
+      else if(e.data.tipo==='mk-ir'&&e.data.alvo==='conexoes'){fecharMarketing();fecharRelatorios();
+        try{lsSet('painel.cfgArea','integracoes');}catch(_){}document.getElementById('bt-cfg')?.click();}
+      else if(e.data.tipo==='mk-rascunho'&&/^[0-9A-Za-z.:_-]+@[a-z.]+$/.test(e.data.jid||'')&&typeof e.data.texto==='string'){
+        fecharRelatorios();fecharMarketing();
+        document.getElementById('aba-conversas')?.click();abrir(e.data.jid);
+        setTimeout(()=>{const t=document.getElementById('texto');if(!t)return;
+          t.value=e.data.texto.slice(0,4000);t.dispatchEvent(new Event('input',{bubbles:true}));t.focus();},350);
+      }
     });
     const socialModal = document.createElement('section');
     socialModal.id = 'social-modal'; socialModal.setAttribute('aria-hidden', 'true');
@@ -13025,6 +13064,7 @@ function avisarCRM(conta){
         if(alvo.id !== 'aba-mapas') fecharMapas();
         if(alvo.id !== 'aba-agentes') fecharAgentes();
         if(alvo.id !== 'aba-marketing') fecharMarketing();
+        if(alvo.id !== 'aba-relatorios') fecharRelatorios();
         fecharSocial();
         if(d2.classList.contains('on') && d2.classList.contains('cfg-full')) (fecharDlg2.real || fecharDlg2)();
         fecharGestaoAoNavegar(alvo);
@@ -13058,6 +13098,7 @@ function avisarCRM(conta){
       if(agendaModal.classList.contains('on')) fecharAgenda();
       fecharMapas();
       fecharMarketing();
+      fecharRelatorios();
       if(alvo.id !== 'bt-canais-sociais') fecharSocial();
       if(d2.classList.contains('on') && d2.classList.contains('cfg-full') && alvo.id !== 'bt-cfg') (fecharDlg2.real || fecharDlg2)();
       fecharGestaoAoNavegar(alvo);
@@ -15075,6 +15116,8 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     const esconde = (sel, cond) => { if(cond) oc.push(sel); };
     esconde("#aba-mapas", !g && n.crm < 1);
     esconde("#aba-marketing", !g && n.campanhas < 1);
+    esconde("#aba-relatorios", !g && n.campanhas < 1);
+    esconde("#dlg2-corpo .mkc-sec", !g && n.configuracoes < 1 && n.campanhas < 1);
     esconde("#aba-agentes", !g);
     esconde("#bt-canais-sociais", !g && n.conversas < 1);
     esconde("#aba-estoque", n.estoque < 1); esconde("#aba-financeiro", n.financeiro < 1 && n.nota_fiscal < 1); esconde("#aba-contatos", n.contatos < 1);

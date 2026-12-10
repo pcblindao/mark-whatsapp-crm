@@ -108,6 +108,8 @@ _r("/social/retorno", LIVRE, 0, 0)
 _r("/conversas-sociais /api/social", "conversas", 1, 2)
 _r("/api/automacoes /api/cadencias", "automacoes", 1, 2)
 _r("/api/campanhas /marketing /api/marketing/conteudo", "campanhas", 1, 2)
+_r("/api/marketing/clientes /api/marketing/visao /api/relatorios", "campanhas", 1, 1)   # [marketing-relatorios] níveis finos no módulo
+_r("/marketing/painel /api/marketing/conexoes", ("campanhas", "configuracoes"), 1, 1)
 _r("/api/ia /api/ia/uso", "ia", 3, 3)
 _r("/api/ia/sugerir /api/ia/resumir /api/ia/resumir-audios /api/ia/resumo-geral /api/ia/briefing /api/ia/corrigir "
    "/api/ia/transcrever-audio /api/ia/escopo-cliente /api/ia/perguntar-conversa", "ia", 1, 1)

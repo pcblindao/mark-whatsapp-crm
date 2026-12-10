@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketing e relatórios · Mark WhatsApp CRM</title>
+<style>
+:root {
+  color-scheme: light; font: 15px/1.45 system-ui, sans-serif;
+  --fundo:#f2f6f3; --painel:#fff; --neutro:#f6f8f7; --texto:#172d23; --suave:#52675c;
+  --linha:#dbe6df; --verde:#10734f; --verde-forte:#086141; --verde-texto:#fff; --selecao:#e5f3eb;
+  --erro:#ad2b3e; --erro-fundo:#fbecee; --aviso:#6f5113; --aviso-fundo:#f8edd3; --sombra:#223b2810; --foco:#19845d;
+  --barra:#10734f;
+}
+:root[data-tema=escuro] {
+  color-scheme:dark; --fundo:#121c17; --painel:#1a2821; --neutro:#202e26; --texto:#e8f2ec;
+  --suave:#b3c8bb; --linha:#35473d; --verde:#71cda5; --verde-forte:#9cdfbf; --verde-texto:#10271c;
+  --selecao:#284637; --erro:#ff9aac; --erro-fundo:#3d2329; --aviso:#f3d890; --aviso-fundo:#473d25; --sombra:#0003; --foco:#8bd6b5;
+  --barra:#71cda5;
+}
+* { box-sizing:border-box }
+body { margin:0; min-height:100vh; color:var(--texto); background:var(--fundo) }
+.cfg body, html.cfg body { min-height:0; background:transparent }
+[hidden] { display:none!important }
+h1,h2,h3,h4,p { margin:0 }
+button,select,input,textarea { font:inherit; color:inherit }
+button,select,input,textarea { border:1px solid var(--linha); border-radius:8px; background:var(--painel); padding:7px 11px; min-height:39px }
+button,select { cursor:pointer }
+button { font-weight:650 }
+button:hover:not(:disabled) { background:var(--selecao) }
+button:disabled { cursor:default; opacity:.55 }
+:focus-visible { outline:2px solid var(--foco); outline-offset:2px }
+.primario { background:var(--verde); border-color:var(--verde); color:var(--verde-texto) }
+.primario:hover:not(:disabled) { background:var(--verde-forte); border-color:var(--verde-forte) }
+.perigo { color:var(--erro) }
+.link { border:0; background:none; padding:0; min-height:0; color:var(--verde-forte); text-decoration:underline; font-weight:650 }
+.link:hover:not(:disabled) { background:none }
+.pagina { max-width:1240px; margin:auto; padding:clamp(12px,2.6vw,32px) }
+html.cfg .pagina { padding:0 }
+.topo { display:flex; gap:12px; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; margin-bottom:16px }
+.topo h1 { font-size:clamp(21px,2.6vw,28px); letter-spacing:-.03em; line-height:1.15 }
+.topo p { color:var(--suave); margin-top:4px; max-width:70ch }
+.vistas { display:flex; gap:4px; padding:3px; background:var(--neutro); border:1px solid var(--linha); border-radius:10px; margin-bottom:16px; width:max-content; max-width:100% ; overflow-x:auto }
+.vistas button { min-height:32px; border-color:transparent; background:transparent; padding:4px 11px; white-space:nowrap }
+.vistas button[aria-current=page] { background:var(--selecao); color:var(--verde-forte) }
+html.embutido .vistas { display:none }
+.superficie { background:var(--painel); border:1px solid var(--linha); border-radius:14px; box-shadow:0 4px 16px var(--sombra) }
+.caixa { padding:16px }
+.grupo { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+.filtros { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end }
+label.campo { display:flex; flex-direction:column; gap:4px; font-size:.86rem; color:var(--suave); font-weight:600; min-width:0 }
+label.campo > input, label.campo > select, label.campo > textarea { color:var(--texto); font-weight:400; width:100% }
+.ajuda { font-size:.84rem; color:var(--suave) }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:14px 0 }
+.kpi { background:var(--painel); border:1px solid var(--linha); border-radius:12px; padding:12px 14px; min-width:0 }
+.kpi small { display:block; color:var(--suave); font-size:.8rem; font-weight:600 }
+.kpi b { display:block; font-size:1.35rem; letter-spacing:-.02em; font-variant-numeric:tabular-nums; margin-top:2px; overflow-wrap:anywhere }
+.kpi span { display:block; color:var(--suave); font-size:.78rem; margin-top:2px }
+table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums }
+th,td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--linha); vertical-align:top }
+th { font-size:.78rem; color:var(--suave); font-weight:650; background:var(--neutro) }
+td.n, th.n { text-align:right; white-space:nowrap }
+tr:last-child td { border-bottom:0 }
+.tabela { overflow-x:auto; border:1px solid var(--linha); border-radius:12px; background:var(--painel) }
+.chip { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--linha); border-radius:999px; padding:2px 9px; font-size:.8rem; background:var(--neutro); max-width:100% }
+.chip.ok { border-color:var(--verde); color:var(--verde-forte) }
+.chip.erro { border-color:var(--erro); color:var(--erro) }
+.vazio { text-align:center; padding:34px 18px; color:var(--suave) }
+.vazio b { display:block; color:var(--texto); font-size:1.08rem; margin-bottom:6px }
+.vazio p { max-width:56ch; margin:0 auto 14px }
+.aviso { border-radius:10px; padding:9px 12px; background:var(--aviso-fundo); color:var(--aviso); font-size:.88rem; margin:8px 0 }
+.erro-box { border-radius:10px; padding:9px 12px; background:var(--erro-fundo); color:var(--erro); font-size:.88rem; margin:8px 0 }
+.status { min-height:1.3em; font-size:.88rem; color:var(--suave) }
+.status.erro { color:var(--erro) }
+.lista { display:grid; gap:10px }
+.item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; padding:13px 15px }
+.item h3 { font-size:1rem }
+.item .sub { color:var(--suave); font-size:.86rem; margin-top:3px; overflow-wrap:anywhere }
+.item .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px }
+dialog { border:1px solid var(--linha); border-radius:14px; background:var(--painel); color:var(--texto); padding:0; width:min(560px,calc(100vw - 24px)); max-height:calc(100vh - 32px) }
+dialog::backdrop { background:#0007 }
+dialog form, dialog .corpo { padding:18px; display:grid; gap:12px }
+dialog h2 { font-size:1.15rem }
+dialog .rodape { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; padding-top:4px }
+.plataformas { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px }
+.plataformas button { text-align:left; padding:10px 12px; min-height:56px }
+.plataformas button small { display:block; font-weight:400; color:var(--suave); font-size:.8rem }
+.duas { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px }
+.seg { display:inline-flex; padding:3px; gap:3px; background:var(--neutro); border:1px solid var(--linha); border-radius:10px; flex-wrap:wrap }
+.seg button { min-height:33px; border-color:transparent; background:transparent; padding:4px 12px }
+.seg button[aria-pressed=true] { background:var(--painel); border-color:var(--linha); color:var(--verde-forte) }
+.rel-layout { display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:16px; align-items:start }
+.rel-hist h3 { font-size:.95rem; margin-bottom:8px }
+.rel-hist ul { list-style:none; margin:0; padding:0; display:grid; gap:4px }
+.rel-hist li button { width:100%; text-align:left; font-weight:500; border-color:transparent; background:transparent; padding:6px 8px; min-height:0; font-size:.86rem }
+.rel-hist li button small { display:block; color:var(--suave); font-size:.76rem }
+.rel-hist li button[aria-current=true] { background:var(--selecao) }
+.relatorio { margin-top:16px; display:grid; gap:16px }
+.relatorio > header { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:flex-start }
+.relatorio > header h2 { font-size:1.3rem; letter-spacing:-.02em }
+.relatorio > header p { color:var(--suave); font-size:.9rem; margin-top:3px }
+.secao h3 { font-size:1.05rem; margin-bottom:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.secao h4 { font-size:.9rem; margin:14px 0 6px; color:var(--suave) }
+.barras { display:grid; gap:6px }
+.barra { display:grid; grid-template-columns:minmax(90px,30%) minmax(0,1fr) auto; gap:8px; align-items:center; font-size:.86rem }
+.barra .trilho { height:10px; background:var(--neutro); border-radius:5px; overflow:hidden; border:1px solid var(--linha) }
+.barra .trilho i { display:block; height:100%; background:var(--barra) }
+.barra .nome { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.barra .val { font-variant-numeric:tabular-nums; color:var(--suave); white-space:nowrap }
+.analise { line-height:1.55 }
+.analise h4 { font-size:1rem; margin:12px 0 4px; color:var(--texto) }
+.analise ul { margin:4px 0; padding-left:20px }
+.duas-col { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px }
+.carregando { color:var(--suave); padding:20px 0 }
+@media (max-width:820px) { .rel-layout { grid-template-columns:minmax(0,1fr) } .rel-hist { order:2 } }
+@media print {
+  :root { --fundo:#fff; --painel:#fff; --neutro:#f4f6f5; --sombra:transparent }
+  body { background:#fff }
+  .nao-imprime, .vistas, .rel-hist, .topo, #rel-form { display:none!important }
+  .rel-layout { display:block }
+  .superficie { box-shadow:none }
+  .secao { break-inside:avoid }
+  .pagina { padding:0 }
+}
+</style>
+</head>
+<body>
+<main class="pagina">
+  <nav class="vistas" aria-label="Seções">
+    <button type="button" data-vista="visao">Visão geral</button>
+    <button type="button" data-vista="clientes">Clientes</button>
+    <button type="button" data-vista="relatorios">Relatórios</button>
+    <button type="button" data-vista="conexoes">Conexões</button>
+  </nav>
+
+  <!-- VISÃO GERAL -->
+  <section id="v-visao" hidden>
+    <div class="topo">
+      <div><h1>Visão geral</h1><p>Investimento e resultados dos anúncios de cada cliente no período.</p></div>
+      <div class="filtros">
+        <label class="campo">Período<select id="vg-periodo"></select></label>
+        <button type="button" id="vg-atualizar" title="Buscar de novo nas plataformas">Atualizar</button>
+      </div>
+    </div>
+    <div id="vg-status" class="status" role="status"></div>
+    <div id="vg-corpo"></div>
+  </section>
+
+  <!-- CLIENTES -->
+  <section id="v-clientes" hidden>
+    <div class="topo">
+      <div><h1>Clientes</h1><p>Os clientes que você atende e as contas de anúncio e CRM de cada um.</p></div>
+      <div class="grupo"><label class="grupo ajuda"><input type="checkbox" id="cl-arquivados" style="min-height:0"> Mostrar arquivados</label>
+        <button type="button" class="primario" id="cl-novo">Novo cliente</button></div>
+    </div>
+    <div id="cl-status" class="status" role="status"></div>
+    <div id="cl-lista" class="lista"></div>
+  </section>
+
+  <!-- RELATÓRIOS -->
+  <section id="v-relatorios" hidden>
+    <div class="topo">
+      <div><h1>Relatórios</h1><p>Junta as plataformas conectadas com os dados do painel. Exporte em PDF ou prepare o envio ao cliente.</p></div>
+    </div>
+    <div class="rel-layout">
+      <div>
+        <form id="rel-form" class="superficie caixa" novalidate>
+          <div class="duas">
+            <label class="campo">Cliente<select id="rf-cliente" required></select></label>
+            <label class="campo">Período<select id="rf-periodo"></select></label>
+          </div>
+          <div class="duas" id="rf-datas" hidden style="margin-top:10px">
+            <label class="campo">De<input type="date" id="rf-de"></label>
+            <label class="campo">Até<input type="date" id="rf-ate"></label>
+          </div>
+          <div style="margin-top:12px" class="grupo">
+            <span class="ajuda" id="rf-modelo-rot">Modelo</span>
+            <div class="seg" role="group" aria-labelledby="rf-modelo-rot" id="rf-modelo"></div>
+          </div>
+          <p class="ajuda" id="rf-modelo-desc" style="margin-top:6px"></p>
+          <div class="grupo" style="margin-top:12px;justify-content:space-between">
+            <label class="grupo ajuda" id="rf-ia-rot"><input type="checkbox" id="rf-ia" checked style="min-height:0"> Incluir análise da IA</label>
+            <button type="submit" class="primario" id="rf-gerar">Gerar relatório</button>
+          </div>
+          <div id="rf-status" class="status" role="status" style="margin-top:8px"></div>
+        </form>
+        <div id="rel-saida"></div>
+      </div>
+      <aside class="rel-hist superficie caixa nao-imprime">
+        <h3>Gerados antes</h3>
+        <ul id="rel-hist"></ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- CONEXÕES -->
+  <section id="v-conexoes" hidden>
+    <div class="topo">
+      <div><h1>Conexões de anúncios e CRM</h1><p>Conecte uma vez; depois ligue as contas a cada cliente em Marketing › Clientes. As chaves ficam criptografadas no servidor.</p></div>
+      <button type="button" class="primario" id="cx-nova">Nova conexão</button>
+    </div>
+    <div id="cx-status" class="status" role="status"></div>
+    <div id="cx-lista" class="lista"></div>
+  </section>
+</main>
+
+<dialog id="dlg-conexao" aria-labelledby="dc-tit">
+  <form method="dialog" id="dc-form" novalidate>
+    <h2 id="dc-tit">Nova conexão</h2>
+    <div id="dc-escolha" class="plataformas"></div>
+    <div id="dc-campos" hidden></div>
+    <div id="dc-status" class="status" role="status"></div>
+    <div class="rodape">
+      <button type="button" data-fechar>Cancelar</button>
+      <button type="submit" class="primario" id="dc-salvar" hidden>Salvar e testar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-cliente" aria-labelledby="dl-tit">
+  <form method="dialog" id="dl-form" novalidate>
+    <h2 id="dl-tit">Novo cliente</h2>
+    <label class="campo">Nome do cliente<input id="dl-nome" maxlength="100" required autocomplete="off"></label>
+    <label class="campo" id="dl-crm-rot">Cliente no CRM (opcional)<select id="dl-crm"></select>
+      <span class="ajuda">Ligar ao CRM permite preparar o envio do relatório na conversa dele.</span></label>
+    <label class="campo">Observações (opcional)<textarea id="dl-notas" rows="3" maxlength="2000"></textarea></label>
+    <div id="dl-contas" hidden>
+      <h3 style="font-size:.95rem;margin-bottom:6px">Contas ligadas</h3>
+      <div id="dl-vinculos" class="chips" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+      <div class="duas" style="margin-top:10px">
+        <label class="campo">Conexão<select id="dl-conexao"></select></label>
+        <label class="campo">Conta<select id="dl-recurso"></select></label>
+      </div>
+      <div class="grupo" style="margin-top:8px"><button type="button" id="dl-ligar">Ligar conta</button></div>
+    </div>
+    <div id="dl-status" class="status" role="status"></div>
+    <div class="rodape">
+      <button type="button" class="perigo" id="dl-arquivar" hidden>Arquivar</button>
+      <span style="flex:1"></span>
+      <button type="button" data-fechar>Fechar</button>
+      <button type="submit" class="primario" id="dl-salvar">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-confirma" aria-labelledby="cf-tit">
+  <div class="corpo">
+    <h2 id="cf-tit">Confirmar</h2>
+    <div id="cf-texto"></div>
+    <div class="rodape">
+      <button type="button" id="cf-nao">Cancelar</button>
+      <button type="button" class="primario" id="cf-sim">Confirmar</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const params = new URLSearchParams(location.search);
+const embutido = window.parent !== window;
+if (embutido) document.documentElement.classList.add('embutido');
+if (params.get('embed') === 'cfg') document.documentElement.classList.add('cfg');
+const temaSistema = matchMedia('(prefers-color-scheme: dark)');
+function aplicarTema() {
+  const tema = localStorage.getItem('painel.tema');
+  document.documentElement.dataset.tema = ['claro', 'escuro'].includes(tema) ? tema : (temaSistema.matches ? 'escuro' : 'claro');
+}
+aplicarTema();
+temaSistema.addEventListener('change', aplicarTema);
+window.addEventListener('storage', e => { if (e.key === 'painel.tema') aplicarTema(); });
+const contaAtiva = () => localStorage.getItem('painel.conta_ativa') || '__WA_ACCOUNT_ID__';
+
+async function api(caminho, pedido) {
+  const headers = { 'X-WhatsApp-Account-ID': contaAtiva() };
+  const op = { headers, cache: 'no-store' };
+  if (pedido) { headers['Content-Type'] = 'application/json'; headers['X-Painel'] = '1'; op.method = 'POST'; op.body = JSON.stringify(pedido); }
+  let r;
+  try { r = await fetch(caminho, op); } catch { throw new Error('Sem conexão com o painel. Tente novamente.'); }
+  const d = await r.json().catch(() => null);
+  if (!r.ok || !d?.success) throw new Error(d?.erro || 'Não foi possível concluir. Tente novamente.');
+  return d;
+}
+function status(id, msg, erro = false) { const a = $(id); a.textContent = msg || ''; a.classList.toggle('erro', !!erro); }
+
+// ---------- formatação
+let MOEDA = 'BRL';
+const fmtN = new Intl.NumberFormat('pt-BR');
+const fmtN2 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+const dinheiro = (v, moeda) => v == null ? '—' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: moeda || MOEDA }).format(v);
+const num = v => v == null ? '—' : fmtN.format(Math.round(v));
+const num2 = v => v == null ? '—' : fmtN2.format(v);
+const pct = v => v == null ? '—' : fmtN2.format(v) + '%';
+const dataBR = s => s ? s.split('-').reverse().join('/') : '';
+const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const isoDe = d => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 10); };
+const tempo = s => { if (s == null) return '—'; s = Math.round(s); if (s < 60) return s + ' s'; if (s < 3600) return Math.round(s / 60) + ' min'; const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h + ' h' + (m ? ' ' + m + ' min' : ''); };
+
+const PERIODOS = [
+  ['mes', 'Este mês'], ['mes_passado', 'Mês passado'], ['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'],
+  ['90', 'Últimos 90 dias'], ['ano', 'Este ano'], ['custom', 'Escolher datas'],
+];
+function faixa(chave) {
+  const h = new Date(); h.setHours(12, 0, 0, 0);
+  if (chave === 'mes') return [isoDe(new Date(h.getFullYear(), h.getMonth(), 1, 12)), isoDe(h)];
+  if (chave === 'mes_passado') return [isoDe(new Date(h.getFullYear(), h.getMonth() - 1, 1, 12)), isoDe(new Date(h.getFullYear(), h.getMonth(), 0, 12))];
+  if (chave === 'ano') return [isoDe(new Date(h.getFullYear(), 0, 1, 12)), isoDe(h)];
+  const n = Number(chave) || 30; const ini = new Date(h); ini.setDate(ini.getDate() - n + 1); return [isoDe(ini), isoDe(h)];
+}
+function preencherPeriodos(sel, comCustom) {
+  sel.innerHTML = PERIODOS.filter(p => comCustom || p[0] !== 'custom').map(([k, t]) => `<option value="${k}">${t}</option>`).join('');
+}
+
+// ---------- confirmação
+function confirmar(titulo, html, rotulo = 'Confirmar') {
+  return new Promise(res => {
+    const d = $('dlg-confirma'); $('cf-tit').textContent = titulo; $('cf-texto').innerHTML = html; $('cf-sim').textContent = rotulo;
+    const fim = v => { d.close(); $('cf-sim').onclick = $('cf-nao').onclick = null; res(v); };
+    $('cf-sim').onclick = () => fim(true); $('cf-nao').onclick = () => fim(false);
+    d.addEventListener('cancel', () => res(false), { once: true });
+    d.showModal();
+  });
+}
+document.addEventListener('click', e => { const f = e.target.closest('[data-fechar]'); if (f) f.closest('dialog').close(); });
+
+// ---------- navegação entre vistas
+let vista = params.get('v') || 'visao';
+const iniciadas = new Set();
+function mostrar(v) {
+  if (!['visao', 'clientes', 'relatorios', 'conexoes'].includes(v)) v = 'visao';
+  vista = v;
+  for (const s of ['visao', 'clientes', 'relatorios', 'conexoes']) $('v-' + s).hidden = s !== v;
+  document.querySelectorAll('.vistas [data-vista]').forEach(b => { if (b.dataset.vista === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (!iniciadas.has(v)) { iniciadas.add(v); ({ visao: carregarVisao, clientes: carregarClientes, relatorios: iniciarRelatorios, conexoes: carregarConexoes })[v](); }
+}
+document.querySelector('.vistas').addEventListener('click', e => { const b = e.target.closest('[data-vista]'); if (b) mostrar(b.dataset.vista); });
+// pede ao painel para abrir outra tela; fora do painel troca de vista aqui mesmo
+function irPara(alvo, extra = {}) {
+  if (embutido) { try { window.parent.postMessage({ tipo: 'mk-ir', alvo, ...extra }, location.origin); return; } catch {} }
+  if (alvo === 'relatorios' && extra.cliente) params.set('cliente', extra.cliente);
+  mostrar(alvo);
+}
+
+// ---------- VISÃO GERAL
+preencherPeriodos($('vg-periodo'), false);
+let seqVisao = 0;
+async function carregarVisao(atualizar = false) {
+  const [de, ate] = faixa($('vg-periodo').value), seq = ++seqVisao;
+  status('vg-status', atualizar ? 'Buscando nas plataformas…' : 'Carregando…');
+  $('vg-atualizar').disabled = true;
+  try {
+    const d = await api(`/api/marketing/visao?${new URLSearchParams({ de, ate, ...(atualizar ? { atualizar: '1' } : {}) })}`);
+    if (seq !== seqVisao) return;
+    status('vg-status', `${dataBR(d.de)} a ${dataBR(d.ate)}`);
+    desenharVisao(d);
+  } catch (e) { if (seq === seqVisao) { status('vg-status', e.message, true); $('vg-corpo').innerHTML = ''; } }
+  finally { if (seq === seqVisao) $('vg-atualizar').disabled = false; }
+}
+function desenharVisao(d) {
+  const c = $('vg-corpo');
+  if (!d.clientes.length) {
+    c.innerHTML = `<div class="superficie vazio"><b>Nenhum cliente com contas ligadas</b>
+      <p>Conecte o Meta Ads, Google Ads, LinkedIn ou GoHighLevel e ligue as contas de cada cliente. Os números aparecem aqui.</p>
+      <div class="grupo" style="justify-content:center"><button type="button" class="primario" data-ir="clientes">Cadastrar clientes</button>
+      <button type="button" data-ir="conexoes">Ver conexões</button></div></div>`;
+    return;
+  }
+  const moedas = new Set(d.clientes.flatMap(x => x.moedas)); const m = moedas.size === 1 ? [...moedas][0] : 'BRL';
+  c.innerHTML = `<div class="kpis">
+      <div class="kpi"><small>Investido</small><b>${dinheiro(d.total.gasto, m)}</b>${moedas.size > 1 ? '<span>moedas diferentes somadas</span>' : ''}</div>
+      <div class="kpi"><small>Resultados</small><b>${num(d.total.resultados)}</b><span>leads e conversas iniciadas</span></div>
+      <div class="kpi"><small>Custo por resultado</small><b>${dinheiro(d.total.custo_resultado, m)}</b></div>
+      <div class="kpi"><small>Clientes</small><b>${num(d.clientes.length)}</b>${d.sem_contas ? `<span>${d.sem_contas} sem contas ligadas</span>` : ''}</div></div>
+    <div class="tabela"><table><thead><tr><th>Cliente</th><th>Contas</th><th class="n">Investido</th><th class="n">Resultados</th><th class="n">Custo/resultado</th><th class="n">Cliques</th><th></th></tr></thead><tbody>
+    ${d.clientes.map(x => `<tr><td><b>${esc(x.nome)}</b>${x.erros.length ? `<div class="ajuda" style="color:var(--erro)">${esc(x.erros[0])}</div>` : ''}</td>
+      <td>${x.plataformas.map(p => `<span class="chip">${esc(p)}</span>`).join(' ')}</td>
+      <td class="n">${x.tem_anuncios ? dinheiro(x.gasto, x.moedas[0]) : '—'}</td><td class="n">${x.tem_anuncios ? num(x.resultados) : '—'}</td>
+      <td class="n">${x.tem_anuncios ? dinheiro(x.custo_resultado, x.moedas[0]) : '—'}</td><td class="n">${x.tem_anuncios ? num(x.cliques) : '—'}</td>
+      <td class="n"><button type="button" class="link" data-relatorio="${esc(x.id)}">Relatório</button></td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="ajuda" style="margin-top:8px">Resultados = leads + conversas iniciadas (Meta), conversões (Google) e leads + conversões (LinkedIn). Os números ficam guardados por 30 minutos; use Atualizar para buscar de novo.</p>`;
+}
+$('vg-periodo').addEventListener('change', () => carregarVisao());
+$('vg-atualizar').addEventListener('click', () => carregarVisao(true));
+document.addEventListener('click', e => {
+  const r = e.target.closest('[data-relatorio]'); if (r) irPara('relatorios', { cliente: r.dataset.relatorio });
+  const i = e.target.closest('[data-ir]'); if (i) { if (i.dataset.ir === 'conexoes') irPara('conexoes'); else mostrar(i.dataset.ir); }
+});
+
+// ---------- CLIENTES
+const CL = { clientes: [], conexoes: [], crm: [], perm: {}, atual: null };
+async function carregarClientes() {
+  status('cl-status', 'Carregando…');
+  try {
+    const d = await api('/api/marketing/clientes' + ($('cl-arquivados').checked ? '?arquivados=1' : ''));
+    Object.assign(CL, { clientes: d.clientes, conexoes: d.conexoes, crm: d.crm_clientes, perm: d.permissoes });
+    status('cl-status', ''); desenharClientes();
+  } catch (e) { status('cl-status', e.message, true); }
+}
+function desenharClientes() {
+  $('cl-novo').hidden = !CL.perm.clientes_editar;
+  const l = $('cl-lista'), outros = CL.clientes.filter(c => !c.empresa);
+  const cartao = c => `<article class="superficie item"><div><h3>${esc(c.nome)}${c.arquivado ? ' <span class="chip">arquivado</span>' : ''}</h3>
+      <div class="sub">${c.empresa ? 'Suas próprias contas, para relatórios da sua empresa.' : c.vinculos.length ? `${c.vinculos.length} conta(s) ligada(s)` : 'Nenhuma conta ligada ainda.'}</div>
+      ${c.vinculos.length ? `<div class="chips">${c.vinculos.map(v => `<span class="chip ${v.status === 'erro' ? 'erro' : ''}" title="${esc(v.conexao_nome)}">${esc(v.plataforma_nome)} · ${esc(v.recurso_nome)}</span>`).join('')}</div>` : ''}</div>
+    <div class="grupo"><button type="button" class="link" data-relatorio="${esc(c.id)}">Relatório</button>
+      ${CL.perm.clientes_editar ? `<button type="button" data-editar="${esc(c.id)}">${c.empresa ? 'Ligar contas' : 'Editar'}</button>` : ''}</div></article>`;
+  l.innerHTML = (outros.length ? '' : `<div class="superficie vazio"><b>Cadastre o primeiro cliente</b><p>Cada cliente pode ter contas do Meta Ads, Google Ads, LinkedIn e uma subconta do GoHighLevel. Depois é só gerar o relatório.</p>
+      ${CL.perm.clientes_editar ? '<button type="button" class="primario" data-novo>Novo cliente</button>' : ''}</div>`) + outros.map(cartao).join('') + cartao(CL.clientes[0]);
+  if (!CL.conexoes.length) l.insertAdjacentHTML('afterbegin', `<div class="aviso">Ainda não há conexões. Conecte as plataformas em Configurações › Integrações para ligar as contas. <button type="button" class="link" data-ir="conexoes">Abrir conexões</button></div>`);
+}
+$('cl-arquivados').addEventListener('change', carregarClientes);
+$('cl-novo').addEventListener('click', () => abrirCliente(null));
+$('cl-lista').addEventListener('click', e => {
+  if (e.target.closest('[data-novo]')) abrirCliente(null);
+  const ed = e.target.closest('[data-editar]'); if (ed) abrirCliente(CL.clientes.find(c => c.id === ed.dataset.editar));
+});
+function abrirCliente(c) {
+  CL.atual = c; const emp = c?.empresa;
+  $('dl-tit').textContent = emp ? 'Minha empresa' : c ? 'Editar cliente' : 'Novo cliente';
+  $('dl-nome').value = c?.nome || ''; $('dl-nome').closest('label').hidden = emp;
+  $('dl-notas').value = c?.notas || ''; $('dl-notas').closest('label').hidden = emp;
+  $('dl-crm-rot').hidden = emp || !CL.crm.length;
+  $('dl-crm').innerHTML = '<option value="">Não ligar</option>' + CL.crm.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}${x.empresa && x.empresa !== x.nome ? ' · ' + esc(x.empresa) : ''}</option>`).join('');
+  $('dl-crm').value = c?.crm_cliente_id || '';
+  $('dl-salvar').hidden = emp; $('dl-arquivar').hidden = !c || emp;
+  $('dl-arquivar').textContent = c?.arquivado ? 'Restaurar' : 'Arquivar';
+  status('dl-status', c || emp ? '' : 'Salve o cliente para ligar as contas.');
+  desenharVinculos(); $('dlg-cliente').showModal();
+  if (!emp) $('dl-nome').focus();
+}
+function desenharVinculos() {
+  const c = CL.atual; $('dl-contas').hidden = !c;
+  if (!c) return;
+  $('dl-vinculos').innerHTML = c.vinculos.length ? c.vinculos.map(v => `<span class="chip">${esc(v.plataforma_nome)} · ${esc(v.recurso_nome)}
+    <button type="button" class="link" style="text-decoration:none" data-desligar="${esc(v.id)}" aria-label="Desligar ${esc(v.recurso_nome)}">✕</button></span>`).join('') : '<span class="ajuda">Nenhuma conta ligada.</span>';
+  const cons = CL.conexoes.filter(x => x.recursos.length);
+  $('dl-conexao').innerHTML = cons.length ? cons.map(x => `<option value="${esc(x.id)}">${esc(x.plataforma_nome)} · ${esc(x.nome)}</option>`).join('') : '<option value="">Nenhuma conexão com contas</option>';
+  $('dl-conexao').disabled = $('dl-ligar').disabled = !cons.length; trocarConexao();
+}
+function trocarConexao() {
+  const x = CL.conexoes.find(k => k.id === $('dl-conexao').value), ja = new Set((CL.atual?.vinculos || []).map(v => v.conexao_id + '|' + v.recurso_id));
+  const rs = (x?.recursos || []).filter(r => !ja.has(x.id + '|' + r.id));
+  $('dl-recurso').innerHTML = rs.length ? rs.map(r => `<option value="${esc(r.id)}">${esc(r.nome)}</option>`).join('') : '<option value="">Todas já ligadas</option>';
+  $('dl-recurso').disabled = !rs.length; $('dl-ligar').disabled = !rs.length;
+}
+$('dl-conexao').addEventListener('change', trocarConexao);
+$('dl-ligar').addEventListener('click', async () => {
+  $('dl-ligar').disabled = true; status('dl-status', 'Ligando…');
+  try {
+    const d = await api('/api/marketing/clientes', { acao: 'vincular', id: CL.atual.id, conexao_id: $('dl-conexao').value, recurso_id: $('dl-recurso').value });
+    CL.atual = d.cliente; status('dl-status', 'Conta ligada.'); desenharVinculos(); atualizarListaCliente(d.cliente);
+  } catch (e) { status('dl-status', e.message, true); $('dl-ligar').disabled = false; }
+});
+$('dl-vinculos').addEventListener('click', async e => {
+  const b = e.target.closest('[data-desligar]'); if (!b) return;
+  try { const d = await api('/api/marketing/clientes', { acao: 'desvincular', id: CL.atual.id, vinculo_id: b.dataset.desligar });
+    CL.atual = d.cliente; desenharVinculos(); atualizarListaCliente(d.cliente); status('dl-status', 'Conta desligada.'); }
+  catch (er) { status('dl-status', er.message, true); }
+});
+function atualizarListaCliente(c) { const i = CL.clientes.findIndex(x => x.id === c.id); if (i >= 0) CL.clientes[i] = c; else CL.clientes.push(c); desenharClientes(); }
+$('dl-form').addEventListener('submit', async e => {
+  e.preventDefault(); const nome = $('dl-nome').value.trim();
+  if (!nome) { status('dl-status', 'Preencha o nome do cliente.', true); $('dl-nome').focus(); return; }
+  const crm = CL.crm.find(x => x.id === $('dl-crm').value);
+  $('dl-salvar').disabled = true; status('dl-status', 'Salvando…');
+  try {
+    const d = await api('/api/marketing/clientes', { acao: 'salvar', id: CL.atual?.id || '', nome, notas: $('dl-notas').value, crm_cliente_id: crm?.id || '', jid: crm?.jid || '' });
+    const novo = !CL.atual; CL.atual = d.cliente; atualizarListaCliente(d.cliente); desenharVinculos();
+    $('dl-tit').textContent = 'Editar cliente'; $('dl-arquivar').hidden = false;
+    status('dl-status', novo ? 'Cliente salvo. Agora ligue as contas dele.' : 'Alterações salvas.');
+  } catch (er) { status('dl-status', er.message, true); }
+  finally { $('dl-salvar').disabled = false; }
+});
+$('dl-arquivar').addEventListener('click', async () => {
+  const c = CL.atual, arquivar = !c.arquivado;
+  if (arquivar && !await confirmar('Arquivar cliente?', `<p><b>${esc(c.nome)}</b> sai das listas e da visão geral. As contas ligadas e os relatórios continuam guardados e dá para restaurar.</p>`, 'Arquivar')) return;
+  try { await api('/api/marketing/clientes', { acao: arquivar ? 'arquivar' : 'restaurar', id: c.id }); $('dlg-cliente').close(); carregarClientes(); }
+  catch (e) { status('dl-status', e.message, true); }
+});
+
+// ---------- CONEXÕES
+const CX = { conexoes: [], plataformas: {}, perm: {}, editando: null, plataforma: '' };
+async function carregarConexoes() {
+  status('cx-status', 'Carregando…');
+  try { const d = await api('/api/marketing/conexoes'); Object.assign(CX, { conexoes: d.conexoes, plataformas: d.plataformas, perm: d.permissoes });
+    status('cx-status', ''); desenharConexoes(); }
+  catch (e) { status('cx-status', e.message, true); }
+}
+const quando = t => t ? new Date(t * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca';
+function desenharConexoes() {
+  $('cx-nova').hidden = !CX.perm.conexoes_editar;
+  const l = $('cx-lista');
+  if (!CX.conexoes.length) {
+    l.innerHTML = `<div class="superficie vazio"><b>Nenhuma plataforma conectada</b><p>Conecte o Meta Ads, GoHighLevel, Google Ads ou LinkedIn Ads. Uma conexão do Meta pode trazer as contas de anúncio de vários clientes.</p>
+      ${CX.perm.conexoes_editar ? '<button type="button" class="primario" data-nova>Nova conexão</button>' : '<p class="ajuda">Peça a quem administra Configurações para conectar.</p>'}</div>`;
+  } else {
+    l.innerHTML = CX.conexoes.map(x => `<article class="superficie item"><div>
+      <h3>${esc(x.nome)} <span class="chip ${x.status === 'ok' ? 'ok' : x.status === 'erro' ? 'erro' : ''}">${x.status === 'ok' ? 'Conectada' : x.status === 'erro' ? 'Com erro' : 'Não testada'}</span></h3>
+      <div class="sub">${esc(x.plataforma_nome)} · ${x.recursos.length} ${esc((CX.plataformas[x.plataforma]?.recurso || 'conta').toLowerCase())}(s) · testada ${quando(x.testado)}</div>
+      ${x.erro ? `<div class="${x.status === 'erro' ? 'erro-box' : 'aviso'}">${esc(x.erro)}</div>` : ''}</div>
+      ${CX.perm.conexoes_editar ? `<div class="grupo"><button type="button" data-testar="${x.id}">Testar</button><button type="button" data-editarcx="${x.id}">Editar</button>
+        <button type="button" class="perigo" data-excluir="${x.id}">Remover</button></div>` : ''}</article>`).join('');
+  }
+  if (CX.perm.conexoes_editar) l.insertAdjacentHTML('beforeend', `<p class="ajuda">Google Ads e LinkedIn Ads só funcionam com acesso aprovado pelas plataformas (token de desenvolvedor no Google; programa de API de marketing no LinkedIn). No Meta, o token precisa da permissão ads_read nas contas dos clientes.</p>`);
+  ajustarAltura();
+}
+$('cx-nova').addEventListener('click', () => abrirConexao(null));
+$('cx-lista').addEventListener('click', async e => {
+  if (e.target.closest('[data-nova]')) return abrirConexao(null);
+  const t = e.target.closest('[data-testar]'), ed = e.target.closest('[data-editarcx]'), ex = e.target.closest('[data-excluir]');
+  if (ed) return abrirConexao(CX.conexoes.find(x => x.id === ed.dataset.editarcx));
+  if (t) { t.disabled = true; t.textContent = 'Testando…';
+    try { const d = await api('/api/marketing/conexoes', { acao: 'testar', id: t.dataset.testar }); trocarCx(d.conexao); status('cx-status', d.conexao.status === 'ok' ? 'Conexão funcionando.' : 'A conexão respondeu com erro.', d.conexao.status !== 'ok'); }
+    catch (er) { status('cx-status', er.message, true); t.disabled = false; t.textContent = 'Testar'; } }
+  if (ex) { const x = CX.conexoes.find(k => k.id === ex.dataset.excluir);
+    if (!await confirmar('Remover conexão?', `<p><b>${esc(x.nome)}</b> será removida e as contas dela deixam de estar ligadas aos clientes. Os relatórios já gerados continuam guardados.</p>`, 'Remover')) return;
+    try { await api('/api/marketing/conexoes', { acao: 'excluir', id: x.id }); CX.conexoes = CX.conexoes.filter(k => k.id !== x.id); desenharConexoes(); status('cx-status', 'Conexão removida.'); }
+    catch (er) { status('cx-status', er.message, true); } }
+});
+function trocarCx(c) { const i = CX.conexoes.findIndex(x => x.id === c.id); if (i >= 0) CX.conexoes[i] = c; else CX.conexoes.push(c); desenharConexoes(); }
+function abrirConexao(x) {
+  CX.editando = x; $('dc-tit').textContent = x ? 'Editar conexão' : 'Nova conexão'; status('dc-status', '');
+  $('dc-escolha').hidden = !!x; $('dc-campos').hidden = !x; $('dc-salvar').hidden = !x;
+  $('dc-escolha').innerHTML = Object.entries(CX.plataformas).map(([k, p]) => `<button type="button" data-plat="${k}">${esc(p.nome)}<small>${k === 'meta' ? 'Facebook e Instagram' : k === 'ghl' ? 'CRM e agenda' : k === 'google' ? 'Pesquisa, YouTube, Display' : 'Anúncios B2B'}</small></button>`).join('');
+  if (x) camposConexao(x.plataforma, x);
+  $('dlg-conexao').showModal();
+}
+$('dc-escolha').addEventListener('click', e => { const b = e.target.closest('[data-plat]'); if (!b) return; $('dc-escolha').hidden = true; $('dc-campos').hidden = false; $('dc-salvar').hidden = false; camposConexao(b.dataset.plat, null); });
+function camposConexao(plat, x) {
+  CX.plataforma = plat; const p = CX.plataformas[plat];
+  $('dc-tit').textContent = (x ? 'Editar ' : 'Conectar ') + p.nome;
+  $('dc-campos').innerHTML = `<p class="ajuda" style="margin-bottom:10px">${esc(p.ajuda)}</p>
+    <label class="campo">Nome desta conexão<input id="dc-nome" maxlength="80" value="${esc(x?.nome || p.nome)}" autocomplete="off"></label>
+    ${p.campos.map(c => `<label class="campo" style="margin-top:10px">${esc(c.rotulo)}${c.obrigatorio ? ' *' : ''}
+      <input data-cred="${c.chave}" ${c.secreto ? 'type="password" autocomplete="new-password"' : 'autocomplete="off"'} spellcheck="false"
+        value="${!c.secreto && x ? esc(x.publico[c.chave] || '') : ''}" placeholder="${c.secreto && x ? 'Deixe em branco para manter (' + esc(x.publico[c.chave] || '••••') + ')' : c.chave === 'versao' ? (plat === 'google' ? 'v27' : 'automática') : ''}"></label>`).join('')}`;
+  setTimeout(() => $('dc-nome').focus(), 0);
+}
+$('dc-form').addEventListener('submit', async e => {
+  e.preventDefault(); const credenciais = {};
+  document.querySelectorAll('#dc-campos [data-cred]').forEach(i => credenciais[i.dataset.cred] = i.value.trim());
+  $('dc-salvar').disabled = true; status('dc-status', 'Salvando e testando a conexão…');
+  try {
+    const d = await api('/api/marketing/conexoes', { acao: 'salvar', id: CX.editando?.id || '', plataforma: CX.plataforma, nome: $('dc-nome').value, credenciais });
+    trocarCx(d.conexao);
+    if (d.conexao.status === 'ok') { $('dlg-conexao').close(); status('cx-status', `${d.conexao.nome}: conectada com ${d.conexao.recursos.length} conta(s).`); }
+    else { CX.editando = d.conexao; status('dc-status', 'Salvo, mas o teste falhou: ' + d.conexao.erro, true); }
+  } catch (er) { status('dc-status', er.message, true); }
+  finally { $('dc-salvar').disabled = false; }
+});
+
+// ---------- RELATÓRIOS
+const RL = { clientes: [], perm: {}, modelo: 'completo', hist: [], atual: null };
+const MODELO_DESC = {
+  marketing: 'Anúncios: investimento, alcance, cliques, leads, custo por resultado e os detalhes por campanha, público e posicionamento.',
+  vendas: 'Vendas: contatos novos, oportunidades por etapa, ganhos e perdas, agendamentos e pagamentos. Na sua empresa, inclui conversas, CRM e financeiro do painel.',
+  completo: 'Marketing e vendas juntos, com o custo real por venda cruzando anúncios e CRM.',
+};
+preencherPeriodos($('rf-periodo'), true);
+$('rf-periodo').value = 'mes_passado';
+function datasDoPeriodo() { const k = $('rf-periodo').value; $('rf-datas').hidden = k !== 'custom'; if (k !== 'custom') { const [a, b] = faixa(k); $('rf-de').value = a; $('rf-ate').value = b; } }
+$('rf-periodo').addEventListener('change', datasDoPeriodo);
+function desenharModelos(modelos) {
+  $('rf-modelo').innerHTML = Object.entries(modelos).map(([k, t]) => `<button type="button" data-modelo="${k}" aria-pressed="${k === RL.modelo}">${esc(t)}</button>`).join('');
+  $('rf-modelo-desc').textContent = MODELO_DESC[RL.modelo] || '';
+}
+$('rf-modelo').addEventListener('click', e => { const b = e.target.closest('[data-modelo]'); if (!b) return; RL.modelo = b.dataset.modelo;
+  $('rf-modelo').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); $('rf-modelo-desc').textContent = MODELO_DESC[RL.modelo]; });
+async function iniciarRelatorios() {
+  datasDoPeriodo(); status('rf-status', 'Carregando…');
+  try {
+    const d = await api('/api/relatorios'); Object.assign(RL, { clientes: d.clientes, perm: d.permissoes, hist: d.historico });
+    $('rf-cliente').innerHTML = d.clientes.map(c => `<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');
+    const pedido = params.get('cliente'); if (pedido && d.clientes.some(c => c.id === pedido)) $('rf-cliente').value = pedido;
+    desenharModelos(d.modelos); desenharHistorico();
+    $('rf-ia-rot').hidden = !RL.perm.ia; if (!RL.perm.ia) $('rf-ia').checked = false;
+    status('rf-status', '');
+  } catch (e) { status('rf-status', e.message, true); }
+}
+function selecionarCliente(id) { if (RL.clientes.some(c => c.id === id)) $('rf-cliente').value = id; }
+window.addEventListener('message', e => { if (e.origin === location.origin && e.data?.tipo === 'mk-cliente') { if (iniciadas.has('relatorios')) selecionarCliente(e.data.cliente); else params.set('cliente', e.data.cliente); } });
+function desenharHistorico() {
+  const nomes = Object.fromEntries(RL.clientes.map(c => [c.id, c.nome]));
+  $('rel-hist').innerHTML = RL.hist.length ? RL.hist.map(h => `<li><button type="button" data-hist="${h.id}" aria-current="${RL.atual?.id === h.id}">${esc(nomes[h.cliente_id] || 'Cliente removido')} · ${esc(h.modelo[0].toUpperCase() + h.modelo.slice(1))}
+      <small>${dataBR(h.de)} a ${dataBR(h.ate)} · gerado ${quando(h.criado)}</small></button></li>`).join('') : '<li class="ajuda">Os relatórios gerados ficam aqui.</li>';
+}
+$('rel-hist').addEventListener('click', async e => { const b = e.target.closest('[data-hist]'); if (!b) return;
+  status('rf-status', 'Abrindo…'); try { const d = await api('/api/relatorios?id=' + b.dataset.hist); RL.atual = d.relatorio; desenharRelatorio(d.relatorio); desenharHistorico(); status('rf-status', ''); } catch (er) { status('rf-status', er.message, true); } });
+$('rel-form').addEventListener('submit', async e => {
+  e.preventDefault(); const de = $('rf-de').value, ate = $('rf-ate').value;
+  if (!de || !ate) { status('rf-status', 'Escolha as datas do período.', true); return; }
+  if (de > ate) { status('rf-status', 'A data inicial é depois da final.', true); return; }
+  $('rf-gerar').disabled = true; status('rf-status', $('rf-ia').checked ? 'Buscando os dados e escrevendo a análise… pode levar até um minuto.' : 'Buscando os dados nas plataformas…');
+  $('rel-saida').innerHTML = '<div class="carregando">Montando o relatório…</div>';
+  try {
+    const d = await api('/api/relatorios', { acao: 'gerar', cliente_id: $('rf-cliente').value, de, ate, modelo: RL.modelo, ia: $('rf-ia').checked });
+    RL.atual = d.relatorio; desenharRelatorio(d.relatorio); status('rf-status', 'Relatório pronto.');
+    RL.hist.unshift({ id: d.relatorio.id, cliente_id: d.relatorio.cliente.id, de, ate, modelo: d.relatorio.modelo, criado: d.relatorio.gerado }); desenharHistorico();
+  } catch (er) { status('rf-status', er.message, true); $('rel-saida').innerHTML = ''; }
+  finally { $('rf-gerar').disabled = false; }
+});
+
+function kpi(rotulo, valor, sub) { return `<div class="kpi"><small>${esc(rotulo)}</small><b>${valor}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`; }
+function barras(linhas, campo, fmt) {
+  const ls = (linhas || []).filter(x => x[campo] > 0); if (!ls.length) return '<p class="ajuda">Sem dados.</p>';
+  const max = Math.max(...ls.map(x => x[campo]));
+  return `<div class="barras">${ls.slice(0, 10).map(x => `<div class="barra"><span class="nome" title="${esc(x.nome)}">${esc(x.nome)}</span><span class="trilho"><i style="width:${Math.max(2, x[campo] / max * 100).toFixed(1)}%"></i></span><span class="val">${fmt(x[campo])}</span></div>`).join('')}</div>`;
+}
+function tabelaAnuncios(linhas, moeda, comLeads = true) {
+  if (!linhas?.length) return '<p class="ajuda">Sem dados no período.</p>';
+  return `<div class="tabela"><table><thead><tr><th>Nome</th><th class="n">Investido</th><th class="n">Impressões</th><th class="n">Cliques</th><th class="n">CTR</th><th class="n">CPC</th><th class="n">Resultados</th><th class="n">Custo/res.</th></tr></thead><tbody>
+    ${linhas.map(x => `<tr><td>${esc(x.nome)}</td><td class="n">${dinheiro(x.gasto, moeda)}</td><td class="n">${num(x.impressoes)}</td><td class="n">${num(x.cliques)}</td><td class="n">${pct(x.ctr)}</td><td class="n">${dinheiro(x.cpc, moeda)}</td><td class="n">${num2(x.resultados)}</td><td class="n">${dinheiro(x.custo_resultado, moeda)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function secaoFonte(f) {
+  if (!f.ok) return `<section class="superficie caixa secao"><h3>${esc(f.plataforma_nome)} · ${esc(f.recurso)}</h3><div class="erro-box">${esc(f.erro)}</div></section>`;
+  const d = f.dados, t = d.total || {}, m = t.moeda;
+  if (f.plataforma === 'ghl') {
+    const o = d.oportunidades, a = d.agendamentos, p = d.pagamentos;
+    return `<section class="superficie caixa secao"><h3>GoHighLevel · ${esc(f.recurso)}</h3>
+      <div class="kpis">${d.contatos_novos != null ? kpi('Contatos novos', num(d.contatos_novos)) : ''}
+        ${o ? kpi('Oportunidades novas', num(o.criadas), dinheiro(o.valor_criadas)) + kpi('Vendas ganhas', num(o.ganhas), dinheiro(o.valor_ganho)) + kpi('Perdidas', num(o.perdidas), dinheiro(o.valor_perdido)) : ''}
+        ${a ? kpi('Agendamentos', num(a.total), Object.entries(a.por_status || {}).map(([k, v]) => `${k}: ${v}`).join(' · ')) : ''}
+        ${p ? kpi('Pagamentos recebidos', dinheiro(p.valor), num(p.qtd) + ' pagamento(s)') : ''}</div>
+      ${o?.abertas_por_etapa?.length ? `<h4>Oportunidades abertas por etapa</h4>${barras(o.abertas_por_etapa, 'qtd', num)}` : ''}
+      ${(d.avisos || []).map(x => `<div class="aviso">${esc(x)}</div>`).join('')}</section>`;
+  }
+  const meta = f.plataforma === 'meta';
+  return `<section class="superficie caixa secao"><h3>${esc(f.plataforma_nome)} · ${esc(f.recurso)}</h3>
+    <div class="kpis">${kpi('Investido', dinheiro(t.gasto, m))}${t.alcance != null ? kpi('Alcance', num(t.alcance), 'frequência ' + num2(t.frequencia)) : ''}
+      ${kpi('Impressões', num(t.impressoes), 'CPM ' + dinheiro(t.cpm, m))}${kpi('Cliques', num(t.cliques), 'CTR ' + pct(t.ctr) + ' · CPC ' + dinheiro(t.cpc, m))}
+      ${meta ? kpi('Leads', num(t.leads), 'custo ' + dinheiro(t.custo_lead, m)) + kpi('Conversas iniciadas', num(t.conversas)) : ''}
+      ${t.conversoes != null ? kpi('Conversões', num2(t.conversoes)) : ''}
+      ${kpi('Custo por resultado', dinheiro(t.custo_resultado, m))}
+      ${t.compras ? kpi('Compras', num(t.compras), dinheiro(t.receita, m)) : ''}${t.roas ? kpi('ROAS', num2(t.roas) + 'x') : ''}</div>
+    ${d.campanhas ? `<h4>Campanhas</h4>${tabelaAnuncios(d.campanhas, m)}` : ''}
+    ${d.conjuntos ? `<h4>Conjuntos de anúncios</h4>${tabelaAnuncios(d.conjuntos.slice(0, 10), m)}` : ''}
+    ${d.anuncios ? `<h4>Anúncios com mais investimento</h4>${tabelaAnuncios(d.anuncios.slice(0, 10), m)}` : ''}
+    ${(d.idade || d.genero || d.regiao || d.posicionamento || d.dispositivos) ? `<div class="duas-col">
+      ${d.idade ? `<div><h4>Investimento por idade</h4>${barras(d.idade, 'gasto', v => dinheiro(v, m))}</div>` : ''}
+      ${d.genero ? `<div><h4>Investimento por gênero</h4>${barras(d.genero, 'gasto', v => dinheiro(v, m))}</div>` : ''}
+      ${d.regiao ? `<div><h4>Regiões</h4>${barras(d.regiao, 'gasto', v => dinheiro(v, m))}</div>` : ''}
+      ${d.posicionamento ? `<div><h4>Posicionamentos</h4>${barras(d.posicionamento, 'gasto', v => dinheiro(v, m))}</div>` : ''}
+      ${d.dispositivos ? `<div><h4>Dispositivos</h4>${barras(d.dispositivos, 'gasto', v => dinheiro(v, m))}</div>` : ''}</div>` : ''}
+    ${(d.avisos || []).map(x => `<div class="aviso">${esc(x)}</div>`).join('')}</section>`;
+}
+function analiseHTML(t) {
+  const linhas = String(t).split('\n'); let html = '', lista = false;
+  const fecha = () => { if (lista) { html += '</ul>'; lista = false; } };
+  const neg = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  for (const l of linhas) { const s = l.trim(); if (!s) { fecha(); continue; }
+    if (/^#{1,4}\s/.test(s)) { fecha(); html += `<h4>${neg(s.replace(/^#+\s*/, ''))}</h4>`; }
+    else if (/^[-*•]\s/.test(s)) { if (!lista) { html += '<ul>'; lista = true; } html += `<li>${neg(s.slice(2))}</li>`; }
+    else { fecha(); html += `<p>${neg(s)}</p>`; } }
+  fecha(); return html;
+}
+function desenharRelatorio(r) {
+  const a = r.anuncios, cx = r.crm_externo, cz = r.cruzado, it = r.interno;
+  MOEDA = a?.moedas?.length === 1 ? a.moedas[0] : 'BRL';
+  const temAnuncios = (r.fontes || []).some(f => f.plataforma !== 'ghl');
+  let h = `<article class="relatorio"><header><div><h2>${esc(r.cliente.nome)} · Relatório de ${esc(r.modelo_nome.toLowerCase())}</h2>
+      <p>${dataBR(r.de)} a ${dataBR(r.ate)} · gerado em ${quando(r.gerado)}</p></div>
+      <div class="grupo nao-imprime"><button type="button" id="rel-pdf">Exportar PDF</button>
+        ${RL.perm.enviar && r.cliente.id !== 'empresa' ? `<button type="button" id="rel-enviar">Enviar ao cliente</button>` : ''}
+        ${RL.perm.clientes_editar ? `<button type="button" class="perigo" id="rel-excluir">Apagar</button>` : ''}</div></header>`;
+  h += (r.avisos || []).map(x => `<div class="aviso">${esc(x)}</div>`).join('');
+  if (r.analise) h += `<section class="superficie caixa secao"><h3>Análise</h3><div class="analise">${analiseHTML(r.analise)}</div><p class="ajuda" style="margin-top:8px">Escrita pela IA a partir dos números abaixo. Confira antes de enviar.</p></section>`;
+  if (a && temAnuncios) h += `<section class="superficie caixa secao"><h3>Resumo dos anúncios</h3><div class="kpis">
+      ${kpi('Investido', dinheiro(a.gasto))}${kpi('Impressões', num(a.impressoes))}${kpi('Cliques', num(a.cliques), 'CTR ' + pct(a.ctr))}
+      ${kpi('Resultados', num2(a.resultados), 'leads, conversas e conversões')}${kpi('Custo por resultado', dinheiro(a.custo_resultado))}
+      ${a.roas ? kpi('ROAS', num2(a.roas) + 'x', dinheiro(a.receita) + ' em vendas atribuídas') : ''}</div></section>`;
+  if (cz && (cz.vendas != null || cz.contatos != null)) h += `<section class="superficie caixa secao"><h3>Custo real</h3><div class="kpis">
+      ${cz.contatos != null ? kpi('Custo por contato novo no CRM', dinheiro(cz.custo_contato), num(cz.contatos) + ' contatos') : ''}
+      ${cz.vendas != null ? kpi('Custo por venda', dinheiro(cz.custo_venda), num(cz.vendas) + ' venda(s) no CRM') : ''}</div>
+      <p class="ajuda">Investimento em anúncios dividido pelo que entrou de fato no CRM no mesmo período.</p></section>`;
+  if (cx) h += `<section class="superficie caixa secao"><h3>Vendas no CRM do cliente</h3><div class="kpis">${kpi('Contatos novos', num(cx.contatos_novos))}${kpi('Vendas', num(cx.vendas))}${kpi('Valor vendido', dinheiro(cx.valor_vendas))}</div></section>`;
+  if (it) {
+    const cv = it.conversas, cr = it.crm, fi = it.financeiro;
+    if (cv) h += `<section class="superficie caixa secao"><h3>Conversas no WhatsApp</h3><div class="kpis">${kpi('Conversas novas', num(cv.novas))}${kpi('Pessoas que escreveram', num(cv.atendidas))}
+      ${kpi('Mensagens recebidas', num(cv.recebidas))}${kpi('Mensagens enviadas', num(cv.enviadas))}
+      ${cv.tempo_resposta ? kpi('Tempo de resposta (mediana)', tempo(cv.tempo_resposta.mediana_seg), `últimos ${cv.tempo_resposta.dias} dias, horário de atendimento`) : ''}</div></section>`;
+    if (cr) h += `<section class="superficie caixa secao"><h3>CRM do painel</h3><div class="kpis">${kpi('Oportunidades novas', num(cr.oportunidades_novas), dinheiro(cr.valor_novas))}
+      ${kpi('Vendas', num(cr.vendas), dinheiro(cr.valor_vendas))}${kpi('Perdidas', num(cr.perdidas), dinheiro(cr.valor_perdido))}
+      ${kpi('Taxa de conversão', cr.conversao == null ? '—' : pct(cr.conversao * 100), 'ganhas ÷ (ganhas + perdidas)')}${kpi('Ticket médio', dinheiro(cr.ticket_medio))}
+      ${kpi('Em aberto', num(cr.abertas), dinheiro(cr.valor_aberto))}</div>
+      <div class="duas-col">${cr.origem.length ? `<div><h4>Origem dos clientes novos</h4>${barras(cr.origem, 'qtd', num)}</div>` : ''}
+        ${cr.motivos_perda.length ? `<div><h4>Motivos de perda</h4>${barras(cr.motivos_perda, 'qtd', num)}</div>` : ''}</div>
+      <p class="ajuda">Vendas e perdas contam pela data da última alteração da oportunidade.</p></section>`;
+    if (fi) h += `<section class="superficie caixa secao"><h3>Financeiro (pelo que foi pago)</h3><div class="kpis">${kpi('Entradas', dinheiro(fi.entradas))}${kpi('Saídas', dinheiro(fi.saidas))}${kpi('Saldo', dinheiro(fi.saldo))}</div>
+      ${fi.categorias.length ? `<h4>Entradas por categoria</h4>${barras(fi.categorias, 'entradas', v => dinheiro(v))}` : ''}</section>`;
+    h += (it.avisos || []).map(x => `<div class="aviso">${esc(x)}</div>`).join('');
+  }
+  h += (r.fontes || []).map(secaoFonte).join('');
+  if (!(r.fontes || []).length && !it) h += `<div class="superficie vazio"><b>Sem dados para mostrar</b><p>Ligue as contas deste cliente em Marketing › Clientes e gere de novo.</p></div>`;
+  h += '</article>';
+  $('rel-saida').innerHTML = h;
+  $('rel-pdf').addEventListener('click', () => { const t = document.title; document.title = r.titulo; window.print(); document.title = t; });
+  $('rel-enviar')?.addEventListener('click', () => enviarAoCliente(r));
+  $('rel-excluir')?.addEventListener('click', async () => {
+    if (!await confirmar('Apagar relatório?', '<p>O relatório sai da lista de gerados. Os dados das plataformas não mudam.</p>', 'Apagar')) return;
+    try { await api('/api/relatorios', { acao: 'excluir', id: r.id }); RL.hist = RL.hist.filter(x => x.id !== r.id); RL.atual = null; $('rel-saida').innerHTML = ''; desenharHistorico(); status('rf-status', 'Relatório apagado.'); }
+    catch (e) { status('rf-status', e.message, true); }
+  });
+  $('rel-saida').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function textoResumo(r) {
+  const a = r.anuncios, cz = r.cruzado, cx = r.crm_externo;
+  const l = [`*Relatório de ${r.modelo_nome.toLowerCase()} · ${dataBR(r.de)} a ${dataBR(r.ate)}*`, ''];
+  if (a && a.gasto) { l.push(`Investimento: ${dinheiro(a.gasto)}`, `Impressões: ${num(a.impressoes)} · Cliques: ${num(a.cliques)}`, `Resultados: ${num2(a.resultados)} · Custo por resultado: ${dinheiro(a.custo_resultado)}`); }
+  if (cx) l.push(`Contatos novos: ${num(cx.contatos_novos)} · Vendas: ${num(cx.vendas)} (${dinheiro(cx.valor_vendas)})`);
+  if (cz?.custo_venda) l.push(`Custo por venda: ${dinheiro(cz.custo_venda)}`);
+  if (r.analise) { const res = r.analise.split(/\n##\s/)[0].replace(/^##\s*Resumo\s*/i, '').trim(); if (res) l.push('', res.replace(/^[-*]\s/gm, '• ')); }
+  l.push('', 'O relatório completo segue em PDF.');
+  return l.join('\n');
+}
+async function enviarAoCliente(r) {
+  const cli = RL.clientes.find(c => c.id === r.cliente.id) || r.cliente;
+  if (!cli.jid) { await confirmar('Cliente sem conversa ligada', '<p>Ligue este cliente a um cliente do CRM que tenha WhatsApp (Marketing › Clientes › Editar) para preparar o envio. Você também pode exportar o PDF e mandar por onde preferir.</p>', 'Entendi'); return; }
+  const texto = textoResumo(r);
+  const ok = await confirmar('Preparar envio ao cliente?', `<p>Vou abrir a conversa de <b>${esc(cli.nome)}</b> com este resumo já escrito. <b>Nada é enviado</b> até você revisar e clicar em Enviar. Exporte o PDF antes, para anexar.</p>
+    <pre style="white-space:pre-wrap;background:var(--neutro);border:1px solid var(--linha);border-radius:10px;padding:10px;font:inherit;font-size:.86rem;max-height:220px;overflow:auto">${esc(texto)}</pre>`, 'Abrir conversa');
+  if (!ok) return;
+  if (embutido) window.parent.postMessage({ tipo: 'mk-rascunho', jid: cli.jid, texto }, location.origin);
+  else { await navigator.clipboard?.writeText(texto).catch(() => {}); status('rf-status', 'Resumo copiado. Abra a conversa no painel e cole.'); }
+}
+
+// ---------- altura automática dentro de Configurações
+function ajustarAltura() { if (params.get('embed') === 'cfg' && window.frameElement) window.frameElement.style.height = Math.max(260, document.documentElement.scrollHeight + 4) + 'px'; }
+if (params.get('embed') === 'cfg') { new ResizeObserver(ajustarAltura).observe(document.body); }
+
+mostrar(vista);
+</script>
+</body>
+</html>

@@ -15731,6 +15731,12 @@ _marketing_mod = _crm_import.module_from_spec(_marketing_spec)
 _marketing_spec.loader.exec_module(_marketing_mod)
 _marketing_mod.instalar(Handler, globals())
 
+# [marketing-relatorios] Conexões (Meta, GHL, Google, LinkedIn), clientes atendidos e relatórios
+_mkrel_spec = _crm_import.spec_from_file_location("mark_marketing_relatorios", os.path.join(AQUI, "marketing_relatorios.py"))
+_mkrel_mod = _crm_import.module_from_spec(_mkrel_spec)
+_mkrel_spec.loader.exec_module(_mkrel_mod)
+_mkrel_mod.instalar(Handler, globals())
+
 _escopo_spec = _crm_import.spec_from_file_location("mark_escopo_cliente", os.path.join(AQUI, "escopo_cliente.py"))
 _escopo_mod = _crm_import.module_from_spec(_escopo_spec)
 _escopo_spec.loader.exec_module(_escopo_mod)
