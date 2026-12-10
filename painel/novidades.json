@@ -1,4 +1,7 @@
 [
+  {"id": "2026-12-10-g", "data": "2026-12-10", "titulo": "Ajustes no Número 2 e nas Configurações",
+   "itens": ["No Número 2, o seu nome e foto voltam a aparecer no canto da tela.",
+             "As Configurações não travam mais quando a última área aberta fica guardada de um jeito estranho: a área Canais volta a aparecer."]},
   {"id": "2026-12-10-f", "data": "2026-12-10", "titulo": "Marketing: Entrar com Facebook, Google e LinkedIn",
    "itens": ["Em Configurações > Integrações, ao conectar Meta, Google ou LinkedIn, agora há o botão Entrar com ... no lugar de colar o token.",
              "O gestor cadastra uma vez o app de cada plataforma (ID e chave secreta); a tela mostra o passo a passo e o endereço de retorno com botão de copiar.",

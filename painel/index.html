@@ -12201,7 +12201,7 @@ function avisarCRM(conta){
       if(menu.dataset.chave !== chave){ menu.dataset.chave = chave;
         menu.innerHTML = presentes.map(g => `<button type="button" data-cfg-grupo="${g[0]}">${luc(g[2], 18)}<span>${g[1]}</span></button>`).join(""); }
       // a área escolhida (clique agora, ou a última guardada) vale assim que ela existir; os blocos chegam aos poucos
-      const tem = id => id && pags.querySelector(`[data-pag="${id}"]`);
+      const tem = id => typeof id === "string" && /^[a-z0-9_-]+$/.test(id) && pags.querySelector(`[data-pag="${id}"]`);
       const pref = app.dataset.escolhido || lsGet("painel.cfgArea", "geral");
       mostrar(tem(pref) ? pref : tem(app.dataset.atual) ? app.dataset.atual : (presentes[0] || [])[0]);
     }
