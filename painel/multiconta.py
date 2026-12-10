@@ -97,6 +97,10 @@ def install(handler_class, context):
         # [canais 03/12] A tela Canais fala com todos os números: é do painel central, nunca de um worker.
         if path.startswith("/api/canais"):
             return original[method](self)
+        # [metricas] catálogo, arrumação do Início e fontes da empresa (Gestão, calendário) ficam no painel central.
+        central_metricas = context.get("_metricas_central")
+        if central_metricas and path.startswith("/api/metricas/") and central_metricas(path):
+            return original[method](self)
         if path in ("/api/login", "/api/contas") or not path.startswith("/api/"):
             return original[method](self)
         query_ids = parse_qs(urlsplit(self.path).query).get("account_id", [])

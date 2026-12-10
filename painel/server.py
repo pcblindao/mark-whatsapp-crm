@@ -15794,6 +15794,12 @@ _agentes_mod = _crm_import.module_from_spec(_agentes_spec)
 _agentes_spec.loader.exec_module(_agentes_mod)
 _agentes_ciclo = _agentes_mod.instalar(Handler, globals())
 
+# [metricas 10/12] Início com métricas personalizadas: catálogo fechado, cálculo e arrumação por pessoa (metricas.py)
+_metricas_spec = _crm_import.spec_from_file_location("mark_metricas", os.path.join(AQUI, "metricas.py"))
+_metricas_mod = _crm_import.module_from_spec(_metricas_spec)
+_metricas_spec.loader.exec_module(_metricas_mod)
+_metricas_mod.instalar(Handler, globals())   # antes do multiconta: as rotas da empresa ficam no painel central
+
 _multi_spec = _crm_import.spec_from_file_location("mark_multiconta", os.path.join(AQUI, "multiconta.py"))
 _multi_mod = _crm_import.module_from_spec(_multi_spec)
 _multi_spec.loader.exec_module(_multi_mod)
@@ -15818,6 +15824,8 @@ _acessos_spec = _crm_import.spec_from_file_location("mark_acessos", os.path.join
 _acessos_mod = _crm_import.module_from_spec(_acessos_spec)
 _acessos_spec.loader.exec_module(_acessos_mod)
 _acessos_mod.instalar(Handler, globals())   # tem de ser o último a mexer em Handler.portaria / do_GET / do_POST
+# [metricas] só acrescenta uma recusa depois da portaria do acessos (métricas "só o meu" fora do número principal)
+_metricas_mod.instalar_portaria(Handler, globals())
 # ---------- fim [acessos 03/12] ----------
 
 # [usuarios] o CRM e a ficha na conversa recebem a lista de usuários para o campo Responsável

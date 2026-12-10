@@ -1,4 +1,9 @@
 [
+  {"id": "2026-12-10-l", "data": "2026-12-10", "titulo": "Início com métricas personalizadas",
+   "itens": ["No Início, o botão Personalizar muda a ordem dos cards (arrastando ou pelas setas), esconde os que você não usa e volta ao padrão quando quiser.",
+             "O botão Nova métrica monta um card novo passo a passo: o que medir, como contar, filtro e período, visual (número, linha, barras, pizza ou lista) e nome, com prévia ao vivo.",
+             "Modelos prontos com 1 clique: conversas por dia, tempo de primeira resposta, atendimento resolvido, funil de vendas, conversão do funil e receita recebida no mês. Só aparecem os que têm dados.",
+             "Quando ainda não há registros, o card mostra sem dados em vez de 0. Cada pessoa vê só o que a função dela permite, e as métricas funcionam também no Número 2."]},
   {"id": "2026-12-10-j", "data": "2026-12-10", "titulo": "Entrar com Facebook sem cadastrar app",
    "itens": ["Instalações novas entram com Facebook, Google ou LinkedIn usando o app do painel central, sem cadastrar app próprio.",
              "O acesso é trocado entre os servidores: a chave do app e o token não passam pelo navegador.",
