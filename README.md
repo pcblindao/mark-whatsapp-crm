@@ -1,4 +1,4 @@
-# Mark WhatsApp CRM
+# Mark CRM
 
 **WhatsApp, CRM, estoque e financeiro no seu próprio servidor.**
 
@@ -338,8 +338,8 @@ As issues também servem para relatar erros e enviar sugestões. Elas são **pú
 
 ## Autoria, créditos e licença
 
-**Marcos Roberto**, criador do Mark WhatsApp CRM.
+**Marcos Roberto**, criador do Mark CRM.
 
 A ponte deriva do [whatsapp-mcp](https://github.com/lharries/whatsapp-mcp), de Luke Harries; a licença original está em [`licenses/whatsapp-mcp-MIT.txt`](licenses/whatsapp-mcp-MIT.txt). As dependências mantêm suas próprias licenças.
 
-O código original do Mark WhatsApp CRM tem uso gratuito, conforme a [LICENSE](LICENSE).
+O código original do Mark CRM tem uso gratuito, conforme a [LICENSE](LICENSE).

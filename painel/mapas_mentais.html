@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mapa mental · Mark WhatsApp CRM</title>
+<title>Mapa mental · Mark CRM</title>
 <style>
 :root{font:14px/1.4 system-ui,sans-serif;color-scheme:light;--papel:#f6f8f6;--painel:#fff;--texto:#162922;--ajuda:#52655c;--borda:#dce5df;--marca:#087650;--marca-txt:#fff;--hover:#edf5ef;--grade:#cbd9d0;--erro:#a6283d}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--papel:#101a16;--painel:#18251e;--texto:#e4efe8;--ajuda:#adc2b5;--borda:#33463b;--marca:#55c69b;--marca-txt:#0b2b1d;--hover:#23372d;--grade:#34483d;--erro:#ff9ba8}}
@@ -1129,7 +1129,7 @@ async function mostrarBiblioteca(focar=true){
     dados.lixeira=false;$('filtrar-mapas').value='';
     if($('janela').open)$('janela').close();
     painel('',false);ocupar(null);
-    document.title='Mapa mental · Mark WhatsApp CRM';
+    document.title='Mapa mental · Mark CRM';
     const url=new URL(location.href);
     if(url.searchParams.has('mapa')){
       url.searchParams.delete('mapa');history.replaceState(history.state,'',url);
@@ -2545,7 +2545,7 @@ async function iniciar(){
     if(token){
       const d=await api('?partilha='+encodeURIComponent(token));ocupar(d.mapa);document.title=d.mapa.titulo+' · Mapa mental';
     }else{
-      document.title='Mapa mental · Mark WhatsApp CRM';
+      document.title='Mapa mental · Mark CRM';
       await listar();
       await abrirMapa(mapa);
     }

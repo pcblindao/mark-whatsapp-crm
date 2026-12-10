@@ -7,7 +7,7 @@
 <!-- O CSP de verdade vem no cabeçalho da resposta (com hash do script, sem 'unsafe-inline', e frame-ancestors).
      Este <meta> é rede de apoio: só as diretivas que não dependem de hash, para não derrubar a página. -->
 <meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'self'; base-uri 'none'; object-src 'none'; frame-src 'self'; worker-src 'none'">
-<title>Mark WhatsApp CRM</title>
+<title>Mark CRM</title>
 <style id="fonte-emoji">
 /* Noto Color Emoji (Google Fonts) local: o Windows 10 não tem os emojis novos (ex.: 🩷) */
 @font-face {
@@ -1558,7 +1558,7 @@ window.__waTrocaTela = function(nome){
     <div id="fila-barra" hidden aria-live="polite"></div>
     <div id="busca-conv" hidden><input id="bc-txt" type="search" placeholder="Pesquisar nesta conversa" autocomplete="off"><span id="bc-cont"></span>
       <button class="bt" id="bc-ant" title="Anterior (Enter)">▲</button><button class="bt" id="bc-prox" title="Próxima (Shift+Enter)">▼</button><button class="bt" id="bc-x" title="Fechar (Esc)">✕</button></div>
-    <div id="msgs"><div class="vazio inicial"><svg width="220" height="140" viewBox="0 0 220 140" aria-hidden="true"><rect x="20" y="18" width="150" height="96" rx="8" fill="var(--painel)" stroke="var(--borda)" stroke-width="2"/><rect x="32" y="30" width="126" height="72" rx="4" fill="var(--sel)"/><rect x="6" y="114" width="178" height="8" rx="4" fill="var(--borda)"/><rect x="150" y="44" width="52" height="88" rx="9" fill="var(--painel)" stroke="var(--borda)" stroke-width="2"/><circle cx="176" cy="122" r="3" fill="var(--borda)"/><rect x="44" y="44" width="62" height="12" rx="6" fill="var(--ele)"/><rect x="70" y="64" width="74" height="12" rx="6" fill="var(--eu)"/><rect x="44" y="84" width="48" height="12" rx="6" fill="var(--ele)"/><rect x="158" y="58" width="30" height="8" rx="4" fill="var(--eu)"/><rect x="162" y="72" width="32" height="8" rx="4" fill="var(--ele)"/></svg><h2>Painel WhatsApp</h2><p>Escolha uma conversa à esquerda para ler e responder. As mensagens chegam aqui em tempo real.</p><small>🔒 Tudo roda no seu computador</small></div></div>
+    <div id="msgs"><div class="vazio inicial"><svg width="220" height="140" viewBox="0 0 220 140" aria-hidden="true"><rect x="20" y="18" width="150" height="96" rx="8" fill="var(--painel)" stroke="var(--borda)" stroke-width="2"/><rect x="32" y="30" width="126" height="72" rx="4" fill="var(--sel)"/><rect x="6" y="114" width="178" height="8" rx="4" fill="var(--borda)"/><rect x="150" y="44" width="52" height="88" rx="9" fill="var(--painel)" stroke="var(--borda)" stroke-width="2"/><circle cx="176" cy="122" r="3" fill="var(--borda)"/><rect x="44" y="44" width="62" height="12" rx="6" fill="var(--ele)"/><rect x="70" y="64" width="74" height="12" rx="6" fill="var(--eu)"/><rect x="44" y="84" width="48" height="12" rx="6" fill="var(--ele)"/><rect x="158" y="58" width="30" height="8" rx="4" fill="var(--eu)"/><rect x="162" y="72" width="32" height="8" rx="4" fill="var(--ele)"/></svg><h2>Mark CRM</h2><p>Escolha uma conversa à esquerda para ler e responder. As mensagens chegam aqui em tempo real.</p><small>🔒 Tudo roda no seu computador</small></div></div>
     <button id="pilula" hidden title="Ir para o fim">↓</button>
     <div id="resp"><div class="cit"><b id="resp-quem"></b><div id="resp-txt"></div></div><button class="bt" id="resp-x" title="Cancelar resposta">✕</button></div>
     <div id="mencao-pop" hidden></div><div id="emoji-pop" hidden></div><div id="rapida-pop" hidden></div>
@@ -2869,7 +2869,7 @@ function desenharFavicon(n){ try {
 let faviconAnt = -1;
 function processarNaoLidas(){
   const conta = st.chats.filter(contaNaoLida).length; // como o WhatsApp Web: nº de conversas
-  { const t = (conta ? `(${conta}) ` : "") + "Painel WhatsApp"; if(document.title !== t) document.title = t; }
+  { const t = (conta ? `(${conta}) ` : "") + "Mark CRM"; if(document.title !== t) document.title = t; }
   if(conta !== faviconAnt){ faviconAnt = conta; desenharFavicon(conta); }
   const atual = new Map(st.chats.map(c => [c.jid, c.naolidas || 0]));
   if(naoLidasAnt){ const novas = st.chats.filter(c => (c.naolidas || 0) > (naoLidasAnt.get(c.jid) || 0));

@@ -304,7 +304,7 @@ def preparar_https():
             refazer = True
     if refazer:  # IP do PC mudou ou certificado perto de vencer: gera outro (a CA continua a mesma)
         k = ec.generate_private_key(ec.SECP256R1())
-        c = (x509.CertificateBuilder().subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Painel WhatsApp")]))
+        c = (x509.CertificateBuilder().subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Mark CRM")]))
              .issuer_name(ca_c.subject).public_key(k.public_key()).serial_number(x509.random_serial_number())
              .not_valid_before(agora - datetime.timedelta(days=1)).not_valid_after(agora + datetime.timedelta(days=397))
              .add_extension(x509.SubjectAlternativeName([x509.DNSName(n) for n in sorted(nomes)] + [x509.IPAddress(_ip.ip_address(i)) for i in sorted(ips)]), critical=False)
@@ -1094,7 +1094,7 @@ def avatar_completo(jid):
 
 
 PAGINA_LOGIN = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Entrar · Painel WhatsApp</title><style>
+<title>Entrar · Mark CRM</title><style>
 :root{--f:#efeae2;--c:#fff;--t:#111b21;--s:#667781;--v:#008069;--e:#d93025}
 @media (prefers-color-scheme:dark){:root{--f:#0b141a;--c:#202c33;--t:#e9edef;--s:#8696a0;--v:#00a884;--e:#f15c6d}}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--f);color:var(--t);font:15px/1.4 "Segoe UI",Helvetica,Arial,sans-serif;padding:16px}
@@ -1103,7 +1103,7 @@ h1{font-size:20px;margin:0 0 4px}p{color:var(--s);margin:0 0 18px;font-size:14px
 input{width:100%;padding:12px 14px;border:1px solid rgba(127,127,127,.4);border-radius:10px;background:transparent;color:var(--t);font:inherit;font-size:16px;margin-bottom:12px}
 button{width:100%;padding:12px;border:0;border-radius:24px;background:var(--v);color:#fff;font:inherit;font-weight:600;cursor:pointer}
 #erro{color:var(--e);font-size:13.5px;min-height:20px;margin:-4px 0 8px}</style></head><body>
-<form id="f" method="post" action="/api/login"><h1>🔒 Painel WhatsApp</h1><p>Entre com a senha. Se preferir, preencha também o e-mail cadastrado.</p>
+<form id="f" method="post" action="/api/login"><h1>🔒 Mark CRM</h1><p>Entre com a senha. Se preferir, preencha também o e-mail cadastrado.</p>
 <label for="email">E-mail</label>
 <input id="email" name="username" type="email" autocomplete="username" maxlength="254" required>
 <label for="senha">Senha</label>
@@ -1146,11 +1146,11 @@ CONTATO_LEGAL = _contato_legal()
 
 def _pagina_legal(titulo, corpo):
     return ("<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-            "<title>" + titulo + " · Painel WhatsApp CRM</title><style>" + _LEGAL_CSS + "</style></head><body><h1>" + titulo + "</h1>" + corpo +
+            "<title>" + titulo + " · Mark CRM</title><style>" + _LEGAL_CSS + "</style></head><body><h1>" + titulo + "</h1>" + corpo +
             "<nav><a href='/sobre'>Sobre</a> · <a href='/privacidade'>Política de Privacidade</a> · <a href='/termos'>Termos de Uso</a></nav></body></html>")
 PAGINAS_LEGAIS = {
- "/sobre": _pagina_legal("Painel WhatsApp CRM",
-  "<p>O Painel WhatsApp CRM é uma ferramenta de atendimento e gestão comercial usada por Marcos Roberto (mktcommarcos.com.br) para organizar conversas de WhatsApp, oportunidades de venda, cobranças, automações e agendamento de reuniões.</p>"
+ "/sobre": _pagina_legal("Mark CRM",
+  "<p>O Mark CRM é uma ferramenta de atendimento e gestão comercial usada por Marcos Roberto (mktcommarcos.com.br) para organizar conversas de WhatsApp, oportunidades de venda, cobranças, automações e agendamento de reuniões.</p>"
   "<p>O recurso de Agenda permite criar reuniões, enviar convites e lembretes aos contatos e, quando o usuário autoriza, criar esses eventos no próprio Google Agenda dele.</p>"
   "<p>Contato: " + CONTATO_LEGAL + "</p>"),
  "/privacidade": _pagina_legal("Política de Privacidade",
@@ -1163,7 +1163,7 @@ PAGINAS_LEGAIS = {
   "<h2>Contato</h2><p>" + CONTATO_LEGAL + "</p>"),
  "/termos": _pagina_legal("Termos de Uso",
   "<p>Última atualização: dezembro de 2026.</p>"
-  "<p>O Painel WhatsApp CRM é fornecido para uso comercial e interno de seus usuários autorizados. O usuário é responsável pelo conteúdo das mensagens, convites e dados que cadastra e pelo cumprimento da legislação aplicável, incluindo a LGPD.</p>"
+  "<p>O Mark CRM é fornecido para uso comercial e interno de seus usuários autorizados. O usuário é responsável pelo conteúdo das mensagens, convites e dados que cadastra e pelo cumprimento da legislação aplicável, incluindo a LGPD.</p>"
   "<p>O serviço é oferecido no estado em que se encontra, sem garantia de disponibilidade ininterrupta. O acesso pode ser suspenso em caso de uso indevido. Dúvidas: " + CONTATO_LEGAL + ".</p>"),
 }
 UPLOADS = os.path.join(AQUI, "uploads")

@@ -237,7 +237,7 @@ class Agendamento:
             end_dt = start_dt + timedelta(minutes=int(reuniao.get("duracao_min") or 30))
             body = {
                 "summary": reuniao["titulo"],
-                "description": reuniao.get("observacoes") or f"Reunião agendada via Mark WhatsApp CRM ({reuniao.get('contato_nome') or reuniao.get('jid')})",
+                "description": reuniao.get("observacoes") or f"Reunião agendada via Mark CRM ({reuniao.get('contato_nome') or reuniao.get('jid')})",
                 "start": {"dateTime": start_dt.isoformat(), "timeZone": "America/Sao_Paulo"},
                 "end": {"dateTime": end_dt.isoformat(), "timeZone": "America/Sao_Paulo"},
             }

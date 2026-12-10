@@ -40,8 +40,8 @@ func envU32(name string, def uint32) uint32 {
 
 func configurarHistoricoCompleto() {
 	store.DeviceProps.RequireFullSync = proto.Bool(true)
-	// Aparece como "Chrome (Mark WhatsApp CRM)" em Aparelhos conectados.
-	store.DeviceProps.Os = proto.String("Mark WhatsApp CRM")
+	// Aparece como "Chrome (Mark CRM)" em Aparelhos conectados.
+	store.DeviceProps.Os = proto.String("Mark CRM")
 	store.DeviceProps.PlatformType = waCompanionReg.DeviceProps_CHROME.Enum()
 	hc := store.DeviceProps.HistorySyncConfig
 	if hc == nil {

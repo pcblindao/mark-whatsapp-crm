@@ -22,6 +22,6 @@ if ! grep -Eq '^PAINEL_LOGIN_EMAIL=.+@.+' .env; then
 fi
 docker compose config --quiet
 docker compose up -d --build
-echo 'Mark WhatsApp CRM iniciado. Consulte "docker compose logs" e o README.'
+echo 'Mark CRM iniciado. Consulte "docker compose logs" e o README.'
 echo 'Acesso inicial por túnel SSH: ssh -L 8780:127.0.0.1:8780 usuario@IP_DA_VPS'
 echo 'Abra https://localhost:8780. Senha: docker compose exec crm cat /data/WhatsApp-Assistente/painel/ACESSO.txt'

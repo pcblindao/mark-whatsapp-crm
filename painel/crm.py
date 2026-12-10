@@ -1,4 +1,4 @@
-"""CRM do Mark WhatsApp CRM. Persistência transacional e integração autenticada."""
+"""CRM do Mark CRM. Persistência transacional e integração autenticada."""
 import json, os, sqlite3, uuid, re, math, copy
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone

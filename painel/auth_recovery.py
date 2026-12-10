@@ -135,7 +135,7 @@ def _send(email, token=None):
     sender = os.environ.get("PAINEL_SMTP_FROM", saved.get("smtp_from", "")).strip()
     public = os.environ.get("PAINEL_PUBLIC_URL", saved.get("public_url", "")).rstrip("/")
     msg = EmailMessage()
-    msg["Subject"] = "Teste de envio do painel WhatsApp" if token is None else "Redefinição de senha do painel WhatsApp"
+    msg["Subject"] = "Teste de envio do Mark CRM" if token is None else "Redefinição de senha do Mark CRM"
     msg["From"] = sender
     msg["To"] = email
     msg["Date"] = formatdate(localtime=True)
