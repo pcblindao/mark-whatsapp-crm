@@ -385,7 +385,7 @@ $('vg-periodo').addEventListener('change', () => carregarVisao());
 $('vg-atualizar').addEventListener('click', () => carregarVisao(true));
 document.addEventListener('click', e => {
   const r = e.target.closest('[data-relatorio]'); if (r) irPara('relatorios', { cliente: r.dataset.relatorio });
-  const i = e.target.closest('[data-ir]'); if (i) { if (i.dataset.ir === 'conexoes') irPara('conexoes'); else mostrar(i.dataset.ir); }
+  const i = e.target.closest('[data-ir]'); if (i) irPara(i.dataset.ir);
 });
 
 // ---------- CLIENTES

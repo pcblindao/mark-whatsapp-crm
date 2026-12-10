@@ -12404,6 +12404,8 @@ function avisarCRM(conta){
         ...[...document.querySelectorAll('.mkc-sec iframe')].map(f=>f.contentWindow)];
       if(!origens.includes(e.source))return;
       if(e.data.tipo==='mk-ir'&&e.data.alvo==='relatorios'){fecharMarketing();abrirRelatorios(typeof e.data.cliente==='string'?e.data.cliente:'');}
+      else if(e.data.tipo==='mk-ir'&&e.data.alvo==='clientes'){fecharRelatorios();
+        if(!marketing.classList.contains('on'))document.getElementById('aba-marketing').click();mostrarMarketing('clientes');}
       else if(e.data.tipo==='mk-ir'&&e.data.alvo==='conexoes'){fecharMarketing();fecharRelatorios();
         try{lsSet('painel.cfgArea','integracoes');}catch(_){}document.getElementById('bt-cfg')?.click();}
       else if(e.data.tipo==='mk-rascunho'&&/^[0-9A-Za-z.:_-]+@[a-z.]+$/.test(e.data.jid||'')&&typeof e.data.texto==='string'){
