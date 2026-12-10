@@ -15833,6 +15833,16 @@ _acessos_mod.instalar(Handler, globals())   # tem de ser o último a mexer em Ha
 # [metricas] só acrescenta uma recusa depois da portaria do acessos (métricas "só o meu" fora do número principal)
 _metricas_mod.instalar_portaria(Handler, globals())
 # ---------- fim [acessos 03/12] ----------
+# ---------- [log-atividades 10/12] Configurações > Log de atividades ----------
+# Instalado depois de acessos.py: é o envoltório mais externo de do_GET/do_POST e lê a pessoa em self._ac_quem.
+try:
+    _log_atv_spec = _crm_import.spec_from_file_location("mark_log_atividades", os.path.join(AQUI, "log_atividades.py"))
+    _log_atv_mod = _crm_import.module_from_spec(_log_atv_spec)
+    _log_atv_spec.loader.exec_module(_log_atv_mod)
+    _log_atv_mod.instalar(Handler, globals())
+except Exception as _e:
+    print("[log-atividades] desativado:", type(_e).__name__, _e, flush=True)
+# ---------- fim [log-atividades 10/12] ----------
 
 # [usuarios] o CRM e a ficha na conversa recebem a lista de usuários para o campo Responsável
 def _com_usuarios(funcao):

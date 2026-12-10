@@ -72,6 +72,7 @@ Criado por **Marcos Roberto**. Distribuição gratuita. A VPS, o domínio e os s
 - Login com e-mail e senha, recuperação de senha por e-mail (com o seu SMTP).
 - Usuários com permissão separada para estoque e financeiro.
 - Chaves de API por módulo e webhooks assinados.
+- Log de atividades (Configurações > Log de atividades): quem fez o quê e quando, com busca, filtros e exportação em CSV, só para o gestor. Não guarda senhas, chaves nem o texto das mensagens; mantém 90 dias.
 - Tema claro, escuro ou automático.
 
 ## Requisitos

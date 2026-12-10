@@ -1,4 +1,8 @@
 [
+  {"id": "2026-12-10-q", "data": "2026-12-10", "titulo": "Log de atividades nas Configurações",
+   "itens": ["Em Configurações > Log de atividades, o gestor vê tudo o que foi feito no painel: quem fez, o quê, onde e quando.",
+             "Dá para buscar, filtrar por pessoa, área, período ou só erros, e exportar a lista em CSV.",
+             "Senhas, chaves e o texto das mensagens nunca são guardados no log; o histórico fica por 90 dias."]},
   {"id": "2026-12-10-r", "data": "2026-12-10", "titulo": "Cadências agora ficam em Automações",
    "itens": ["Cadências e Programação em grupos saíram do menu de três pontinhos e viraram abas dentro de Automações, ao lado de Fluxos.",
              "Os atalhos do Início e os avisos de cadência parada abrem direto a aba certa; o número vermelho de avisos aparece no botão Automações.",

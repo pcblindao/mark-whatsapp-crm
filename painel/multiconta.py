@@ -46,6 +46,7 @@ def install(handler_class, context):
                 conn.putheader("Origin", "http://" + target.netloc)
                 conn.putheader("X-Painel", "1")
                 conn.putheader("X-WhatsApp-Account-ID", account_id)
+                conn.putheader("X-Painel-Repasse", "1")  # [log-atividades] o central já anotou a ação
                 conn.putheader("Content-Length", self.headers.get("Content-Length") or "0")
             conn.endheaders()
             if self.command == "POST":
