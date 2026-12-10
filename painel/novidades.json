@@ -1,4 +1,8 @@
 [
+  {"id": "2026-12-10-v", "data": "2026-12-10", "titulo": "Pergunte à IA conhece o Mark CRM",
+   "itens": ["Pergunte à IA agora explica como usar o painel: diz em qual menu fica cada função e os passos para chegar lá.",
+             "Quando o Mark CRM ainda não tem uma função, ela avisa em vez de inventar, e sugere a opção mais parecida que existe.",
+             "Novas sugestões na tela inicial da IA, como \"Onde configuro cadências?\" e \"Como conecto o Meta Ads?\"."]},
   {"id": "2026-12-10-s", "data": "2026-12-10", "titulo": "Início organizado: você escolhe o que acompanhar",
    "itens": ["O Início agora começa vazio: escolha o que quer acompanhar numa galeria separada por tema (Atendimento, Tarefas do dia, Vendas, Financeiro e Automações) ou use a sugestão padrão com 1 clique.",
              "O botão Adicionar ao Início abre a galeria e a criação de métrica personalizada, que agora explica cada passo com exemplos e mostra em frases simples o que o card vai medir.",
