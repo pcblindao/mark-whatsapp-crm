@@ -46,10 +46,11 @@ services:
       PAINEL_ACCOUNT_BACKENDS_JSON: ${PAINEL_ACCOUNT_BACKENDS_JSON:-{}}
       PAINEL_ACCOUNT_NAMES_JSON: ${PAINEL_ACCOUNT_NAMES_JSON:-{}}
     volumes:
-      - /srv/markcloud/apps/markcrm/tenants/${SLUG}/data:/data
+      - ./data:/data
     networks:
       - tenant
     mem_limit: ${MEM_LIMIT:-1g}
+    memswap_limit: ${MEM_LIMIT:-1g}
     cpus: ${CPUS:-0.5}
     pids_limit: 512
     security_opt:

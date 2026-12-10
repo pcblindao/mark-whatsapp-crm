@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # markctl - gerencia clientes (tenants) do Mark CRM nesta VPS.
 set -euo pipefail
+umask 077
 
-RAIZ=/srv/markcloud/apps/markcrm
+RAIZ=/srv/markcloud/markcrm
 EDGE=/srv/markcloud/edge
 CONF=/etc/markcloud/markcrm.conf
 [ -f "$CONF" ] && . "$CONF"
 BASE_DOMAIN="${BASE_DOMAIN:-crm.markcloud.com.br}"
+PROVISIONAL_DOMAIN="${PROVISIONAL_DOMAIN:-}"
+MAX_TENANTS="${MAX_TENANTS:-2}"
 TENANTS="$RAIZ/tenants"
 SITES="$EDGE/sites/markcrm"
 MODELOS="$RAIZ/templates"
@@ -14,6 +17,8 @@ REGISTRO="$RAIZ/registro.tsv"
 LOG="$RAIZ/logs/markctl.log"
 SMTP_CONF=/etc/markcloud/smtp.conf
 EXPORTS="$RAIZ/exports"
+BACKUPS="$RAIZ/backups"
+TLS_ALLOWED="$EDGE/tls-allowed"
 RESERVADOS=" admin www api status demo mail app suporte site "
 
 log() { mkdir -p "$RAIZ/logs"; printf '%s %s\n' "$(date -Is)" "$*" >> "$LOG"; }
@@ -22,15 +27,17 @@ die() { echo "Erro: $*" >&2; exit 1; }
 uso() {
   cat <<USO
 Uso: markctl <comando> [args]
-  novo <slug> --plano P --email E --empresa "Nome" [--numeros N] [--armazenamento-extra N]
+  novo <slug> --plano P --email E --empresa "Nome" [--numeros N] [--armazenamento-extra N] [--provisorio]
                                                       cria um cliente (N numeros WhatsApp; extra em blocos de 10 GB)
   listar                                              lista clientes
   suspender <slug>                                    para o cliente e mostra pagina de suspensao
   reativar <slug>                                     volta a operar
   excluir <slug> --confirmar <slug>                   remove (cliente deve estar suspenso)
   exportar <slug> [--online]                          gera tar.zst em $EXPORTS
+  backup <slug>                                      gera uma cópia diária separada das exportações
   logs <slug> [-f] [-n N]                             logs do container
   uso                                                 consumo (docker stats + disco)
+  status                                              saúde do Caddy, clientes, disco e memória
   atualizar <versao> <slug>|--todos                   troca a imagem (demo primeiro)
   email-teste <destino>                               testa o SMTP configurado
   sincronizar-rede                                    reconecta o Caddy as redes mk-*
@@ -42,6 +49,9 @@ validar_slug() {
   [[ "$1" =~ ^[a-z][a-z0-9-]{2,30}$ ]] || die "slug invalido (use ^[a-z][a-z0-9-]{2,30}\$)"
 }
 existe() { [ -d "$TENANTS/$1" ] && [ -f "$TENANTS/$1/tenant.env" ]; }
+validar_dominio() {
+  [[ "$1" =~ ^[a-z0-9-]+([.][a-z0-9-]+)+$ ]] || die "domínio inválido"
+}
 exigir() { validar_slug "$1"; existe "$1" || die "cliente '$1' nao existe"; }
 
 dc() { # dc <slug> <args...>
@@ -50,14 +60,18 @@ dc() { # dc <slug> <args...>
 }
 envget() { grep -m1 "^$2=" "$TENANTS/$1/tenant.env" | cut -d= -f2-; }
 envset() { # envset slug CHAVE valor
-  local f="$TENANTS/$1/tenant.env"
-  if grep -q "^$2=" "$f"; then
-    local tmp; tmp="$(mktemp)"
-    awk -v k="$2" -v v="$3" 'BEGIN{FS=OFS="="} $1==k{print k "=" v; next} {print}' "$f" > "$tmp"
-    cat "$tmp" > "$f"; rm -f "$tmp"
-  else
-    echo "$2=$3" >> "$f"
-  fi
+  local f="$TENANTS/$1/tenant.env" tmp linha achou=0
+  tmp="$(mktemp "$f.XXXXXX")"
+  while IFS= read -r linha || [ -n "$linha" ]; do
+    if [[ "$linha" == "$2="* ]]; then
+      printf '%s=%s\n' "$2" "$3"
+      achou=1
+    else
+      printf '%s\n' "$linha"
+    fi
+  done < "$f" > "$tmp"
+  [ "$achou" -eq 1 ] || printf '%s=%s\n' "$2" "$3" >> "$tmp"
+  mv -f "$tmp" "$f"
 }
 
 smtp_get() { # Lê chave simples=valor sem executar conteúdo de configuração.
@@ -69,6 +83,7 @@ smtp_get() { # Lê chave simples=valor sem executar conteúdo de configuração.
 smtp_apply() { # smtp_apply slug; credenciais nunca entram no log.
   local slug="$1" host port user password sender name
   [ -f "$SMTP_CONF" ] || return 0
+  [ "$(stat -c '%a' "$SMTP_CONF")" = 600 ] || die "ajuste o SMTP para chmod 600"
   host="$(smtp_get SMTP_HOST)"; port="$(smtp_get SMTP_PORT)"; user="$(smtp_get SMTP_USER)"
   password="$(smtp_get SMTP_PASSWORD)"; sender="$(smtp_get SMTP_FROM)"; name="$(smtp_get SMTP_FROM_NAME)"
   [ -n "$host" ] || return 0
@@ -102,30 +117,75 @@ estado() { awk -F'\t' -v s="$1" '$1==s{print $7}' "$REGISTRO" 2>/dev/null | head
 
 caddy_ativo() { docker inspect -f '{{.State.Running}}' caddy 2>/dev/null | grep -q true; }
 caddy_reload() {
-  caddy_ativo || die "container caddy nao esta rodando"
+  caddy_ativo || { echo "Caddy não está rodando." >&2; return 1; }
   docker exec caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null
 }
 caddy_conectar() {
-  caddy_ativo || return 0
-  docker network connect "mk-$1" caddy 2>/dev/null || true
+  local rede="mk-$1" membros
+  membros="$(docker network inspect "$rede" --format '{{range .Containers}}{{println .Name}}{{end}}')" || return 1
+  grep -Fxq caddy <<< "$membros" || docker network connect "$rede" caddy
+}
+
+dominios_cliente() {
+  local normal provisorio
+  normal="$(envget "$1" CRM_DOMAIN || true)"
+  provisorio="$(envget "$1" PROVISIONAL_HOST || true)"
+  printf '%s\n' "${normal:-$1.$BASE_DOMAIN}"
+  [ -z "$provisorio" ] || printf '%s\n' "$provisorio"
+}
+
+enderecos_cliente() {
+  local dominio enderecos=()
+  while read -r dominio; do
+    validar_dominio "$dominio"
+    enderecos+=("$dominio")
+  done < <(dominios_cliente "$1")
+  local lista
+  printf -v lista '%s, ' "${enderecos[@]}"
+  printf '%s\n' "${lista%, }"
+}
+
+tls_cliente() {
+  local dominio
+  while read -r dominio; do
+    validar_dominio "$dominio"
+    case "$2" in
+      permitir) install -m 644 /dev/null "$TLS_ALLOWED/$dominio" ;;
+      revogar) rm -f "$TLS_ALLOWED/$dominio" ;;
+    esac
+  done < <(dominios_cliente "$1")
 }
 
 site_ativo() {
+  local enderecos
+  enderecos="$(enderecos_cliente "$1")"
+  tls_cliente "$1" permitir
   cat > "$SITES/$1.caddy" <<SITE
-$1.$BASE_DOMAIN {
+$enderecos {
+	tls {
+		on_demand
+	}
 	encode zstd gzip
 	request_body {
 		max_size 250MB
 	}
 	reverse_proxy crm-$1:8780 {
 		flush_interval -1
+		header_up -X-Real-IP
+		header_up -Forwarded
 	}
 }
 SITE
 }
 site_suspenso() {
+  local enderecos
+  enderecos="$(enderecos_cliente "$1")"
+  tls_cliente "$1" permitir
   cat > "$SITES/$1.caddy" <<SITE
-$1.$BASE_DOMAIN {
+$enderecos {
+	tls {
+		on_demand
+	}
 	handle_errors {
 		rewrite * /suspenso.html
 		file_server {
@@ -172,10 +232,39 @@ PY
 
 limpar() { printf '%s' "$1" | tr -d '"$\\`#\r\n' ; }
 
-cmd_novo() {
+verificar_lotacao() {
+  local ativos=0
+  [[ "$MAX_TENANTS" =~ ^[1-9][0-9]{0,2}$ ]] || die "MAX_TENANTS inválido"
+  if [ -f "$REGISTRO" ]; then
+    ativos="$(awk -F'\t' 'NR>1 && $7=="ativo" {n++} END {print n+0}' "$REGISTRO")"
+  fi
+  [ "$ativos" -lt "$MAX_TENANTS" ] || die "capacidade configurada atingida ($MAX_TENANTS clientes ativos)"
+}
+
+reverter_novo() {
+  local slug="$1" dir="$TENANTS/$1"
+  if [ -f "$SITES/$slug.caddy" ]; then
+    rm -f "$SITES/$slug.caddy"
+    caddy_reload || true
+  fi
+  if [ -f "$dir/tenant.env" ]; then
+    tls_cliente "$slug" revogar
+    dc "$slug" down >/dev/null 2>&1 || true
+  fi
+  docker network disconnect "mk-$slug" caddy >/dev/null 2>&1 || true
+  docker network rm "mk-$slug" >/dev/null 2>&1 || true
+  if [ -d "$dir" ]; then
+    local falha
+    falha="$(mktemp -d "$RAIZ/.falha-$slug.XXXXXX")"
+    mv -- "$dir" "$falha/"
+    echo "Arquivos da tentativa mantidos em $falha." >&2
+  fi
+}
+
+cmd_novo() (
   [ $# -ge 1 ] || die "informe o slug"
   local slug="$1"; shift
-  local plano="" email="" empresa="" numeros=1 armaz=0
+  local plano="" email="" empresa="" numeros=1 armaz=0 provisorio=0
   while [ $# -gt 0 ]; do
     case "$1" in
       --plano) plano="${2:-}"; shift 2 ;;
@@ -183,16 +272,20 @@ cmd_novo() {
       --empresa) empresa="${2:-}"; shift 2 ;;
       --numeros) numeros="${2:-}"; shift 2 ;;
       --armazenamento-extra) armaz="${2:-}"; shift 2 ;;
+      --provisorio) provisorio=1; shift ;;
       *) die "opcao desconhecida: $1" ;;
     esac
   done
   validar_slug "$slug"
+  [[ "$slug" != *- ]] || die "o slug não pode terminar com hífen"
   [[ "$RESERVADOS" == *" $slug "* ]] && die "slug reservado"
-  existe "$slug" && die "cliente ja existe"
+  [ ! -e "$TENANTS/$slug" ] && [ ! -e "$SITES/$slug.caddy" ] || die "cliente já existe"
+  verificar_lotacao
   [ -n "$plano" ] && [ -n "$email" ] && [ -n "$empresa" ] || die "--plano, --email e --empresa sao obrigatorios"
   [[ "$email" =~ ^[^[:space:]@\"\$\\]+@[^[:space:]@\"\$\\]+\.[^[:space:]@\"\$\\]+$ ]] || die "e-mail invalido"
   [[ "$numeros" =~ ^[1-9][0-9]{0,2}$ ]] || die "--numeros deve ser inteiro >= 1"
   [[ "$armaz" =~ ^[0-9]{1,3}$ ]] || die "--armazenamento-extra deve ser inteiro >= 0 (blocos de 10 GB)"
+  armaz=$((10#$armaz))
   local mem cpus
   mem="$(plano_get "$plano" mem_limit)" || die "plano desconhecido: $plano"
   cpus="$(plano_get "$plano" cpus)"
@@ -212,12 +305,21 @@ cmd_novo() {
   fi
   [ -n "$versao" ] || die "nenhuma imagem mark-crm:<versao> encontrada (docker build ...)"
 
-  local chave senha dominio dir
+  local chave senha dominio dir alias=""
   chave="$(openssl rand -hex 32)"
-  senha="$(openssl rand -base64 24 | tr -d '/+=\n' | cut -c1-16)"
+  senha="$(openssl rand -hex 16)"
   dominio="$slug.$BASE_DOMAIN"
+  validar_dominio "$dominio"
+  if [ "$provisorio" -eq 1 ]; then
+    validar_dominio "$PROVISIONAL_DOMAIN"
+    alias="$slug.$PROVISIONAL_DOMAIN"
+    [ "$alias" != "$dominio" ] || die "o domínio provisório tem de ser diferente do principal"
+  fi
   dir="$TENANTS/$slug"
 
+  trap 'rc=$?; if [ "$rc" -ne 0 ]; then reverter_novo "$slug"; fi' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
   mkdir -p "$dir/data"
   install -m 644 "$MODELOS/compose.tenant.yaml" "$dir/compose.yaml"
   : > "$dir/tenant.env"; chmod 600 "$dir/tenant.env"
@@ -232,6 +334,7 @@ cmd_novo() {
     linha="${linha//@ARMAZ@/$armaz}"
     linha="${linha//@DISCO@/$disco}"
     linha="${linha//@DOMINIO@/$dominio}"
+    linha="${linha//@PROVISORIO@/$alias}"
     linha="${linha//@CHAVE@/$chave}"
     linha="${linha//@EMAIL@/$(limpar "$email")}"
     linha="${linha//@SENHA@/$senha}"
@@ -243,35 +346,27 @@ cmd_novo() {
 
   docker network create "mk-$slug" >/dev/null
   caddy_conectar "$slug"
-  if ! dc "$slug" up -d; then
-    dc "$slug" down 2>/dev/null || true
-    docker network rm "mk-$slug" >/dev/null 2>&1 || true
-    die "falha ao subir o container (arquivos mantidos em $dir)"
-  fi
-
-  site_ativo "$slug"
-  if ! caddy_reload; then
-    rm -f "$SITES/$slug.caddy"
-    die "Caddy recusou a configuracao"
-  fi
+  dc "$slug" up -d
 
   if ! aguardar_login "$slug" 90; then
     log "novo $slug FALHOU login nao respondeu"
     die "o painel nao respondeu 200 em /login em 90s (veja: markctl logs $slug)"
   fi
   rm -f "$dir/data/WhatsApp-Assistente/painel/ACESSO.txt"
+  site_ativo "$slug"
+  caddy_reload
 
   [ -f "$REGISTRO" ] || printf 'slug\tcriado_em\tplano\temail\tempresa\tversao\testado\tnumeros\tarmaz_extra_10gb\tmensal\n' > "$REGISTRO"
   printf '%s\t%s\t%s\t%s\t%s\t%s\tativo\t%s\t%s\t%s\n' "$slug" "$(date -Is)" "$plano" "$(limpar "$email")" "$(limpar "$empresa" | tr '\t' ' ')" "$versao" "$numeros" "$armaz" "$total" >> "$REGISTRO"
-  log "novo $slug plano=$plano numeros=$numeros armaz_extra=$armaz mensal=$total versao=$versao email=$email"
+  trap - EXIT
+  log "novo $slug plano=$plano numeros=$numeros armaz_extra=$armaz mensal=$total versao=$versao"
 
   echo "Cliente criado."
   echo "  URL:   https://$dominio"
+  [ -z "$alias" ] || echo "  URL provisória: https://$alias"
   echo "  Mensalidade: R\$ $total ($numeros numero(s), $disco GB)"
-  echo "  E-mail: $email"
-  echo "  Senha inicial: $senha   (peca para trocar no primeiro acesso)"
-  echo "O primeiro acesso ao HTTPS pode levar alguns segundos enquanto o certificado e emitido."
-}
+  echo "  Credenciais iniciais: $dir/tenant.env (somente root)"
+)
 
 cmd_listar() {
   [ -f "$REGISTRO" ] || { echo "Nenhum cliente."; return 0; }
@@ -295,6 +390,7 @@ cmd_suspender() {
 cmd_reativar() {
   [ $# -eq 1 ] || die "uso: reativar <slug>"
   exigir "$1"
+  if [ "$(estado "$1" || true)" != ativo ]; then verificar_lotacao; fi
   caddy_conectar "$1"
   dc "$1" up -d
   site_ativo "$1"; caddy_reload
@@ -303,24 +399,50 @@ cmd_reativar() {
   echo "Cliente $1 reativado."
 }
 
-cmd_exportar() {
-  [ $# -ge 1 ] || die "uso: exportar <slug> [--online]"
-  local slug="$1" online=0; shift
-  [ "${1:-}" = "--online" ] && online=1
+gerar_copia() (
+  slug="$1"; online="$2"; pasta="$3"
   exigir "$slug"
-  mkdir -p "$EXPORTS"; chmod 700 "$EXPORTS"
-  local out="$EXPORTS/$slug-$(date +%Y%m%d-%H%M%S).tar.zst" parou=0
-  # Por padrao para o container por instantes para os bancos SQLite ficarem consistentes.
-  if [ "$online" -eq 0 ] && [ "$(docker inspect -f '{{.State.Running}}' "crm-$slug" 2>/dev/null)" = true ]; then
-    dc "$slug" stop; parou=1
+  install -d -m 700 "$pasta"
+  out="$pasta/$slug-$(date -u +%Y%m%d-%H%M%S-%N).tar.zst"
+  temporario="$(mktemp "$pasta/.parcial.XXXXXX")"
+  parou=0
+  trap '
+    if [ "$parou" -eq 1 ]; then dc "$slug" start >&2 || echo "Falha ao religar $slug após o backup." >&2; fi
+    rm -f -- "$temporario"
+  ' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  if [ "$online" -eq 0 ]; then
+    rodando="$(docker ps --filter "name=^/crm-$slug$" --format '{{.Names}}')"
+    if [ -n "$rodando" ]; then
+      parou=1
+      dc "$slug" stop >&2
+    fi
   fi
-  local rc=0
-  tar --zstd -C "$TENANTS" -cf "$out" "$slug/data" "$slug/tenant.env" || rc=$?
-  [ "$parou" -eq 1 ] && dc "$slug" start
-  [ "$rc" -eq 0 ] || die "falha ao gerar o arquivo"
-  chmod 600 "$out"
+  tar --zstd -C "$TENANTS" -cf "$temporario" "$slug/data" "$slug/tenant.env" "$slug/compose.yaml"
+  if [ "$parou" -eq 1 ]; then
+    dc "$slug" start >&2
+    parou=0
+  fi
+  mv -f -- "$temporario" "$out"
   log "exportar $slug -> $out"
   echo "$out"
+)
+
+cmd_exportar() {
+  if [ "$#" -eq 1 ]; then
+    gerar_copia "$1" 0 "$EXPORTS"
+  elif [ "$#" -eq 2 ] && [ "$2" = --online ]; then
+    gerar_copia "$1" 1 "$EXPORTS"
+  else
+    die "uso: exportar <slug> [--online]"
+  fi
+}
+
+cmd_backup() {
+  [ $# -eq 1 ] || die "uso: backup <slug>"
+  exigir "$1"
+  gerar_copia "$1" 0 "$BACKUPS/$1"
 }
 
 cmd_excluir() {
@@ -328,11 +450,12 @@ cmd_excluir() {
   local slug="$1"
   exigir "$slug"
   [ "$(estado "$slug")" = suspenso ] || die "suspenda o cliente antes (markctl suspender $slug)"
-  local arq; arq="$(cmd_exportar "$slug" | tail -n 1)"
+  local arq; arq="$(cmd_exportar "$slug")"
   echo "Copia final: $arq"
   dc "$slug" down 2>/dev/null || true
   docker network disconnect "mk-$slug" caddy 2>/dev/null || true
   docker network rm "mk-$slug" >/dev/null 2>&1 || true
+  tls_cliente "$slug" revogar
   rm -f "$SITES/$slug.caddy"; caddy_reload
   rm -rf "${TENANTS:?}/$slug"
   reg_del "$slug"; log "excluir $slug (copia $arq)"
@@ -369,6 +492,44 @@ cmd_uso() {
   echo
   df -h "$RAIZ" | tail -n 1
   free -h | sed -n '1,3p'
+}
+
+saude_container() {
+  docker inspect -f '{{.State.Status}}/{{if .State.Health}}{{.State.Health.Status}}{{else}}sem-checagem{{end}}' "$1" 2>/dev/null || echo ausente
+}
+
+cmd_status() {
+  local falha=0 c disco livre total disponivel swap_total swap_livre situacao nome
+  c="$(saude_container caddy)"
+  printf 'Caddy: %s\n' "$c"
+  [[ "$c" == running/healthy ]] || falha=1
+
+  disco="$(df -P "$RAIZ" | awk 'END {gsub(/%/, "", $5); print $5}')"
+  livre="$(df -hP "$RAIZ" | awk 'END {print $4}')"
+  read -r total disponivel swap_total swap_livre < <(awk '
+    /^MemTotal:/ {total=$2} /^MemAvailable:/ {disp=$2}
+    /^SwapTotal:/ {st=$2} /^SwapFree:/ {sf=$2}
+    END {print total/1024, disp/1024, st/1024, sf/1024}
+  ' /proc/meminfo | awk '{printf "%d %d %d %d\n", $1, $2, $3, $4}')
+  printf 'Disco: %s%% ocupado, %s livres\n' "$disco" "$livre"
+  printf 'RAM: %s de %s MiB disponíveis | Swap: %s de %s MiB usados\n' \
+    "$disponivel" "$total" "$((swap_total - swap_livre))" "$swap_total"
+  [ "$disco" -lt 80 ] || { echo "Atenção: disco em 80% ou mais."; falha=1; }
+  [ "$disponivel" -ge 768 ] || { echo "Atenção: menos de 768 MiB de RAM disponível."; falha=1; }
+
+  if [ ! -f "$REGISTRO" ]; then
+    echo "Clientes: nenhum registrado"
+    return "$falha"
+  fi
+  while IFS=$'\t' read -r nome situacao; do
+    c="$(saude_container "crm-$nome")"
+    printf '%s: %s, %s\n' "$nome" "$situacao" "$c"
+    case "$situacao:$c" in
+      ativo:running/healthy|suspenso:exited/*|suspenso:created/*|suspenso:ausente) ;;
+      *) falha=1 ;;
+    esac
+  done < <(awk -F'\t' 'NR>1 {print $1 "\t" $7}' "$REGISTRO")
+  return "$falha"
 }
 
 atualizar_um() { # atualizar_um versao slug -> 0 ok
@@ -468,21 +629,27 @@ cmd_atualizar() {
 }
 
 cmd_sincronizar_rede() {
-  local n
+  local n falhas=0
   caddy_ativo || die "caddy nao esta rodando"
   for n in $(docker network ls --format '{{.Name}}' | grep '^mk-' || true); do
-    docker network connect "$n" caddy 2>/dev/null || true
+    caddy_conectar "${n#mk-}" || falhas=1
   done
+  [ "$falhas" -eq 0 ] || die "falha ao reconectar uma ou mais redes"
   echo "Redes sincronizadas."
 }
 
 cmd_caddy_reiniciar() {
-  docker compose -f "$EDGE/compose.yaml" up -d --force-recreate
+  docker compose --env-file /etc/markcloud/edge.conf -f "$EDGE/compose.yaml" up -d --force-recreate --wait
   cmd_sincronizar_rede
 }
 
 [ $# -ge 1 ] || { uso; exit 1; }
 c="$1"; shift
+case "$c" in
+  novo|suspender|reativar|excluir|atualizar|exportar|backup|sincronizar-rede|caddy-reiniciar)
+    exec 9>/run/lock/markcloud-markcrm.lock
+    flock 9 ;;
+esac
 case "$c" in
   novo) cmd_novo "$@" ;;
   listar) cmd_listar ;;
@@ -490,8 +657,10 @@ case "$c" in
   reativar) cmd_reativar "$@" ;;
   excluir) cmd_excluir "$@" ;;
   exportar) cmd_exportar "$@" ;;
+  backup) cmd_backup "$@" ;;
   logs) cmd_logs "$@" ;;
   uso) cmd_uso ;;
+  status) cmd_status "$@" ;;
   atualizar) cmd_atualizar "$@" ;;
   email-teste) cmd_email_teste "$@" ;;
   sincronizar-rede) cmd_sincronizar_rede ;;

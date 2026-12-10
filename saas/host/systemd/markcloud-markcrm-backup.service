@@ -1,0 +1,12 @@
+[Unit]
+Description=Backup por cliente do Mark CRM
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/backup-markcrm
+UMask=0077
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

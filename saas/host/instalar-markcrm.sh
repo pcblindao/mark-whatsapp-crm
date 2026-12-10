@@ -10,22 +10,34 @@ fi
 
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SAAS="$(dirname "$AQUI")"
-APP=/srv/markcloud/apps/markcrm
+APP=/srv/markcloud/markcrm
+LEGADO=/srv/markcloud/apps/markcrm
 EDGE=/srv/markcloud/edge
 SITES="$EDGE/sites/markcrm"
 
 [ -f "$EDGE/compose.yaml" ] || { echo "Rode antes: sudo bash saas/host/bootstrap-vps.sh" >&2; exit 1; }
 
 echo "==> Diretorios do Mark CRM"
-mkdir -p "$APP"/{tenants,site,releases,logs,exports,templates} "$SITES" /etc/markcloud
-chmod 755 "$APP"
-chmod 700 "$APP/tenants" "$APP/exports"
+install -d -m 755 "$APP" "$APP/site" "$SITES" /etc/markcloud
+# Os Compose antigos ainda podem apontar para o caminho anterior dos dados.
+if [ -d "$LEGADO" ]; then
+  for nome in tenants releases logs exports templates registro.tsv; do
+    if [ -e "$LEGADO/$nome" ] && [ ! -L "$LEGADO/$nome" ]; then
+      [ ! -e "$APP/$nome" ] || { echo "Migração ambígua para $nome." >&2; exit 1; }
+      mv "$LEGADO/$nome" "$APP/$nome"
+      ln -s "../../markcrm/$nome" "$LEGADO/$nome"
+    fi
+  done
+fi
+install -d -m 700 "$APP"/{tenants,logs,exports,backups} /etc/markcloud
+chmod 755 /etc/markcloud
+install -d -m 755 "$APP"/{releases,templates}
 
 echo "==> /etc/markcloud/markcrm.conf"
 if [ ! -f /etc/markcloud/markcrm.conf ]; then
-  echo 'BASE_DOMAIN=crm.markcloud.com.br' > /etc/markcloud/markcrm.conf
-  chmod 640 /etc/markcloud/markcrm.conf
+  (umask 077; printf 'BASE_DOMAIN=crm.markcloud.com.br\n# PROVISIONAL_DOMAIN=189-24-18-60.sslip.io\n' > /etc/markcloud/markcrm.conf)
 fi
+chmod 600 /etc/markcloud/markcrm.conf
 # shellcheck disable=SC1091
 . /etc/markcloud/markcrm.conf
 BASE_DOMAIN="${BASE_DOMAIN:-crm.markcloud.com.br}"
@@ -35,6 +47,15 @@ install -m 644 "$SAAS/tenant/compose.tenant.yaml" "$APP/templates/compose.tenant
 install -m 644 "$SAAS/tenant/tenant.env.template" "$APP/templates/tenant.env.template"
 install -m 644 "$SAAS/planos.json"                "$APP/templates/planos.json"
 install -m 755 "$SAAS/bin/markctl" /usr/local/bin/markctl
+install -m 755 "$AQUI/backup-markcrm.sh" /usr/local/sbin/backup-markcrm
+if [ ! -f /etc/markcloud/backup-markcrm.conf ]; then
+  install -m 600 "$AQUI/backup-markcrm.conf.example" /etc/markcloud/backup-markcrm.conf
+fi
+chmod 600 /etc/markcloud/backup-markcrm.conf
+install -m 644 "$AQUI/markcloud-markcrm.logrotate" /etc/logrotate.d/markcloud-markcrm
+install -m 644 "$AQUI"/systemd/markcloud-markcrm-* /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now markcloud-markcrm-backup.timer markcloud-markcrm-status.timer
 
 echo "==> Site de apresentacao ($BASE_DOMAIN)"
 mkdir -p "$EDGE/produtos"
@@ -52,8 +73,8 @@ echo "==> Recarregando o Caddy"
 if docker inspect -f '{{.State.Running}}' caddy 2>/dev/null | grep -q true; then
   docker exec caddy caddy reload --config /etc/caddy/Caddyfile
 else
-  docker compose -f "$EDGE/compose.yaml" up -d
+  docker compose --env-file /etc/markcloud/edge.conf -f "$EDGE/compose.yaml" up -d --wait
 fi
-/usr/local/bin/markctl sincronizar-rede || true
+/usr/local/bin/markctl sincronizar-rede
 
 echo "Pronto. Coloque a pagina de apresentacao em $APP/site e crie clientes com: markctl novo"

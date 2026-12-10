@@ -1,72 +1,50 @@
-# Arquitetura da MarkCloud (VPS)
+# Arquitetura da VPS MarkCloud
 
-## Para o dono (visao simples)
-
-Uma unica VPS "markcloud" atende todos os produtos da marca. Na frente fica o **Caddy**,
-um porteiro compartilhado: ele recebe todo o trafego da internet, cuida do cadeado HTTPS
-(certificados gratuitos e automaticos) e entrega cada visitante ao produto certo.
-Cada produto fica em sua propria pasta e cada cliente do Mark CRM roda em uma "caixa"
-(container) separada: o que acontece com um cliente nao afeta os outros.
+O Caddy recebe o tráfego da internet e encaminha cada domínio ao produto certo. Cada cliente do Mark CRM tem um container, uma rede Docker e dados próprios. A VPS, o disco e o Caddy são compartilhados.
 
 ```mermaid
-flowchart TB
-  Internet((Internet)) --> UFW["VPS markcloud - firewall: so portas 22, 80, 443"]
-  UFW --> Caddy["Caddy (edge compartilhado, HTTPS)"]
-  Caddy --> Site["Mark CRM: site de apresentacao<br/>crm.markcloud.com.br"]
-  Caddy --> C1["Mark CRM: cliente 1<br/>crm-slug1"]
-  Caddy --> C2["Mark CRM: cliente 2<br/>crm-slug2"]
-  Caddy --> CN["Mark CRM: cliente N"]
-  Caddy -.-> Futuro["Produtos futuros<br/>(apps/produto + sites/produto)"]
+flowchart LR
+    Internet --> Caddy["Caddy · HTTPS"]
+    Caddy --> Site["Site público do Mark CRM"]
+    Caddy --> ClienteA["Rede e container do cliente A"]
+    Caddy --> ClienteB["Rede e container do cliente B"]
+    Caddy --> Produto["Rede do outro produto"]
+    ClienteA --> Backup["Cópias separadas por cliente"]
+    ClienteB --> Backup
 ```
 
-Oferta comercial atual: **Plano Mark CRM 1 WhatsApp R$ 97/mes**; WhatsApp adicional
-**+R$ 47/mes**; armazenamento adicional **+R$ 29,90/mes a cada 10 GB**.
+## Quantos clientes cabem
 
-### Como adicionar um novo produto (3 passos)
+- **Comece com 2 clientes ativos de uso leve**, com 1 WhatsApp cada, na VPS de 1 vCPU e 3,8 GiB de RAM. A conta é de até 1 GiB de RAM e 0,5 CPU por cliente. Os dois tetos de CPU somam uma CPU inteira, então picos simultâneos podem deixar o painel lento. A estimativa precisa de teste com o uso real. O cliente de teste conta nesse limite enquanto estiver ativo.
+- **Reserve espaço para o servidor e os backups.** A VPS tem 2 GiB de swap, usados como margem para o sistema. Cada container do CRM tem limite combinado de RAM e swap de 1 GiB. Espaço de disco do plano é uma referência comercial. Confira o consumo e as cópias com `markctl uso` e `markctl status`.
+- **Suba para 2 vCPU/8 GiB** antes de ativar o terceiro cliente ou se, no horário de pico, houver CPU acima de 70% por 15 minutos, menos de 768 MiB de RAM disponíveis com frequência ou lentidão percebida. Reavalie `MAX_TENANTS` em `/etc/markcloud/markcrm.conf` após medir o novo servidor. O status avisa com disco a partir de 80%.
+- **Separe em duas VPS** quando outro produto for importante o suficiente para precisar de manutenção independente ou quando um cliente concentrar a carga. Mova o cliente junto com os dados, configuração e domínio. Valide a restauração e o login antes de mudar o DNS.
 
-1. Crie a pasta `/srv/markcloud/apps/<produto>/` (com `site/` se tiver pagina estatica) e, se precisar, `/etc/markcloud/<produto>.conf`.
-2. Suba o(s) container(s) do produto, ligados a rede `edge` (ou a uma rede propria que o Caddy tambem acesse), sem publicar portas.
-3. Crie `/srv/markcloud/edge/sites/<produto>/<nome>.caddy` com o dominio e o `reverse_proxy` (ou `root * /srv/apps/<produto>/site` + `file_server`) e recarregue: `docker exec caddy caddy reload --config /etc/caddy/Caddyfile`.
+## Pastas e HTTPS
 
-Ideal: um script `saas/host/instalar-<produto>.sh` (como `instalar-markcrm.sh`) que faz tudo isso de forma repetivel.
-
-### Capacidade
-
-VPS de 1 vCPU / 4 GB: cerca de **4 a 6 clientes com 1 WhatsApp** cada (cada container usa ate 1 GB
-e 0,5 CPU; ha 2 GB de swap como margem). Acompanhe com `markctl uso`. Caminho de upgrade:
-subir a VPS (2 vCPU / 8 GB dobra a folga sem mudar nada, so reiniciar), depois separar produtos
-ou clientes grandes em outra VPS com o mesmo bootstrap.
-
-### Backups
-
-`markctl exportar <slug>` gera um `.tar.zst` por cliente em `/srv/markcloud/apps/markcrm/exports/`
-(para o container por instantes, para os bancos ficarem consistentes). Copie esses arquivos para
-fora da VPS (outro servidor ou armazenamento de objetos) com frequencia, e ative tambem o
-snapshot do provedor. Teste a restauracao de vez em quando.
-
-### Seguranca
-
-- Firewall `ufw` liberando apenas 22 (SSH), 80 e 443; `fail2ban` e atualizacoes automaticas ligados.
-- Nenhuma porta de container e publicada: so o Caddy escuta na internet.
-- Cada cliente tem rede propria (`mk-<slug>`), dados proprios, senha e chave aleatorias; containers sem privilegios (`cap_drop: ALL`).
-
-## Secao tecnica
-
-```
-/etc/markcloud/edge.conf          ACME_EMAIL
-/etc/markcloud/markcrm.conf       BASE_DOMAIN=crm.markcloud.com.br
+```text
 /srv/markcloud/
-  edge/                           compose project "markcloud-edge", container "caddy", rede "edge"
-    compose.yaml  Caddyfile       (import produtos/*.caddy -> cada um importa sites/<produto>/*.caddy)
-    errors/suspenso.html          pagina compartilhada de conta suspensa
-    sites/<produto>/*.caddy       um subdiretorio por produto
-  apps/                           montado no Caddy como /srv/apps (somente leitura)
-    markcrm/
-      tenants/<slug>/             compose.yaml, tenant.env, data/
-      site/  releases/  logs/  exports/  templates/  registro.tsv
+  edge/                        Caddy, regras por produto e lista de domínios autorizados
+  markcrm/
+    site/                      arquivos públicos, montados no Caddy só para leitura
+    tenants/<slug>/            Compose, configuração privada e dados do cliente
+    backups/<slug>/            cópias diárias
+    exports/                   exportações manuais e finais
+    releases/  logs/  templates/  registro.tsv
+  <outro-produto>/             instalação própria
 ```
 
-- Host generico: `sudo bash saas/host/bootstrap-vps.sh` (pacotes, ufw, swap, Docker, rede `edge`, Caddy).
-- Produto: `sudo bash saas/host/instalar-markcrm.sh` (pastas, `markcrm.conf`, `markctl`, modelos, `sites/markcrm/_site.caddy`, reload). Ambos idempotentes.
-- Tenants: container `crm-<slug>`, rede `mk-<slug>`, label `markcloud.app=markcrm`. O `markctl` grava `sites/markcrm/<slug>.caddy` e o Caddy e conectado a cada `mk-<slug>` (`markctl sincronizar-rede` apos recriar o Caddy).
-- Planos/precos em `saas/planos.json`; `markctl novo` aceita `--numeros N` e `--armazenamento-extra N` (blocos de 10 GB), grava no `registro.tsv` e em `tenant.env` e calcula a mensalidade.
+O site usa `crm.markcloud.com.br` e os clientes usam `<slug>.crm.markcloud.com.br`. O Caddy emite o certificado de um cliente quando o navegador entra no endereço pela primeira vez. Antes de emitir, ele consulta um endpoint interno que confere o domínio completo registrado pelo `markctl` na pasta `edge/tls-allowed/`. O DNS precisa apontar para a VPS, com 80 e 443 acessíveis. A página provisória em `https://crm.189-24-18-60.sslip.io` segue em `sites/markcrm/_provisorio.caddy` durante a ativação do domínio. [HTTPS sob demanda do Caddy](https://caddyserver.com/docs/automatic-https)
+
+Cada produto tem um arquivo em `edge/produtos/`, que importa `sites/<produto>/*.caddy`. As redes dedicadas do CRM são `mk-<slug>`. O Caddy é conectado a essas redes e à rede `edge`. Em uma recriação, `markctl caddy-reiniciar` reconecta as redes do CRM. Outros produtos podem usar a mesma infraestrutura seguindo [Produto novo](PRODUTO_NOVO.md).
+
+## Segurança e acompanhamento
+
+- UFW nas portas TCP 22, 80 e 443. SSH aceita chave, com Fail2ban para tentativas repetidas. O Ubuntu instala correções automaticamente e deixa o reinício para uma janela de manutenção. Confira a necessidade de reinício em `/var/run/reboot-required`. [Atualizações automáticas do Ubuntu](https://ubuntu.com/server/docs/how-to/software/automatic-updates/)
+- Apenas o Caddy publica portas de containers. Cada CRM roda como usuário sem privilégios adicionais, com limite de processos. Credenciais do cliente e configurações privadas ficam no servidor com permissão `0600`.
+- Os logs dos containers têm até três arquivos de 10 MiB cada. O `logrotate` gira o log do `markctl` e conserva sete rotações. [Rotação de logs no Docker](https://docs.docker.com/engine/logging/configure/)
+- `markctl status` mostra saúde do Caddy e dos clientes, disco, RAM e swap. A checagem roda a cada cinco minutos e registra o resultado no servidor. `markctl uso` detalha o consumo por cliente.
+
+## Backups
+
+O agendamento roda às 03h de Brasília. Para cada cliente, salva dados, configuração e Compose em um `.tar.zst` privado, com retenção local de sete dias. O container é desligado durante a cópia e volta em seguida para manter os bancos SQLite consistentes. A duração cresce com a quantidade de dados. O envio externo começa desligado. Configure o destino em `/etc/markcloud/backup-markcrm.conf` depois de escolher onde guardar as cópias. O [guia de operação](README.md) descreve a verificação e restauração.

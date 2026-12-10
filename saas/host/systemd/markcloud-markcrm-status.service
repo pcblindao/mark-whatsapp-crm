@@ -1,0 +1,7 @@
+[Unit]
+Description=Checagem de saúde do Mark CRM e da VPS
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/markctl status

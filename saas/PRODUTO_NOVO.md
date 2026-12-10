@@ -1,0 +1,9 @@
+# Incluir outro produto na MarkCloud
+
+1. Crie `/srv/markcloud/<produto>/`. Use `site/` para arquivos públicos, `tenants/<slug>/data/` para dados de clientes e `/etc/markcloud/<produto>.conf` para configuração privada. Restrinja segredos a `0600`. Crie um instalador `saas/host/instalar-<produto>.sh` se o produto precisar de várias etapas.
+2. No Compose do produto, defina limites de RAM, CPU e logs e uma checagem de saúde. Use uma rede Docker por cliente, por exemplo `<produto>-<slug>`, e nomes de containers exclusivos. Conecte o Caddy às redes às quais ele precisa encaminhar tráfego. Inclua a reconexão no procedimento de recriação do Caddy. Deixe as portas do produto sem publicação no host.
+3. Crie `/srv/markcloud/edge/produtos/<produto>.caddy` com a linha `import /etc/caddy/sites/<produto>/*.caddy`. Coloque os domínios e destinos em `/srv/markcloud/edge/sites/<produto>/`. Para site estático, adicione no Compose do Caddy uma montagem somente leitura de `/srv/markcloud/<produto>/site` para `/srv/apps/<produto>/site`. Aponte o DNS para a VPS e valide com `docker exec caddy caddy validate --config /etc/caddy/Caddyfile`.
+4. Recarregue regras com `docker exec caddy caddy reload --config /etc/caddy/Caddyfile`. Se mudou montagens, use `markctl caddy-reiniciar` e reconecte as redes específicas do novo produto. Confirme HTTPS com certificado válido e teste o caminho pelo qual o cliente entra.
+5. Registre consumo esperado, cópia diária e procedimento de restauração antes de receber clientes. O agendamento de backup do Mark CRM cobre somente os seus próprios clientes.
+
+Para domínios conhecidos, o certificado automático comum do Caddy é suficiente. Se o novo produto usar `on_demand`, liste apenas os nomes completos dos clientes válidos em `/srv/markcloud/edge/tls-allowed/` e remova o arquivo ao desativar o domínio.
