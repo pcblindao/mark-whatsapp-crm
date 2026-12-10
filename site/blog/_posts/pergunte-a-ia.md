@@ -5,6 +5,7 @@ categoria: IA
 data: 2026-12-10
 imagem: ia
 alt: Exemplo fictício da IA explicando onde encontrar Cadências no painel.
+capa: Use o | Pergunte à IA
 relacionados: inicio-quadros-metricas, automacao-lembrete
 ---
 O **Pergunte à IA** responde dentro do painel. Ele ajuda a encontrar uma função e a consultar dados de áreas como conversas, CRM, estoque e financeiro.

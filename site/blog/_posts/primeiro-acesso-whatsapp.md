@@ -5,6 +5,7 @@ categoria: Primeiros passos
 data: 2026-12-10
 imagem: whatsapp
 alt: Exemplo de uma tela de conexão com símbolo ilustrativo no lugar do QR Code.
+capa: Conecte seu | WhatsApp
 relacionados: cadastrar-equipe, organizar-conversas
 ---
 Tenha em mãos o endereço do seu painel, os dados do seu acesso e o celular com o WhatsApp da empresa. Se for um número novo, a administração do servidor precisa prepará-lo antes de aparecer no painel.

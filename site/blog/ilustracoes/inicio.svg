@@ -1,13 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 352">
+<svg xmlns="http://www.w3.org/2000/svg" class="mockup" viewBox="0 0 680 352">
 <title>Início · exemplo fictício</title><style>
-:root{--surface:#fff;--field:#f0f2f5;--ink:#111b21;--sub:#5a6872;
+.mockup{--surface:#fff;--field:#f0f2f5;--ink:#111b21;--sub:#5a6872;
 --rule:#e1e4e7;--green:#00735e;--tint:#d9fdd3;--edge:#a6dec9;--canvas:#d8e9e2}
-@media(prefers-color-scheme:dark){:root{--surface:#111b21;--field:#202c33;
+.mockup[data-tema=escuro]{--surface:#111b21;--field:#202c33;--ink:#e9edef;
+--sub:#adbac2;--rule:#314149;--green:#75e3be;--tint:#153f34;--edge:#286257;--canvas:#132d29}
+@media(prefers-color-scheme:dark){.mockup{--surface:#111b21;--field:#202c33;
 --ink:#e9edef;--sub:#adbac2;--rule:#314149;--green:#75e3be;--tint:#153f34;--edge:#286257;--canvas:#132d29}}
-text{font-family:Segoe UI,Arial,sans-serif;fill:var(--ink)}
+.mockup text{font-family:Segoe UI,Arial,sans-serif;fill:var(--ink)}
 .canvas{fill:var(--canvas)}.surface{fill:var(--surface);stroke:var(--rule)}
 .field{fill:var(--field)}.tint{fill:var(--tint);stroke:var(--edge)}
-.green{fill:var(--green)}.sub{fill:var(--sub)}
+.mockup .green{fill:var(--green)}.mockup .sub{fill:var(--sub)}
 </style>
 <rect x="0" y="0" width="680" height="352" rx="0" class="canvas"/>
 <rect x="32" y="28" width="616" height="296" rx="20" class="surface"/>

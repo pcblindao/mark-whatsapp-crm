@@ -18,17 +18,27 @@ PANELS = {
                ("Conversas do dia|18", "Primeira resposta|12 min", "Resolvidas|9")),
     "agenda": ("Agenda e Financeiro", "Rotina da oficina", "Visão do dia",
                ("AGENDA|Entrega do serviço|Quinta • 14h", "FINANCEIRO|A receber|R$ 280,00")),
+    "perdas": ("Acompanhamento de vendas", "Revisão dos orçamentos", "Exemplo da semana",
+               ("Em aberto|Mesa sob medida", "Sem retorno|Balcão da loja", "Próxima ação|Combinar prazo")),
+    "agendamentos": ("Agenda de atendimento", "Semana de teste", "Visão semanal",
+                     ("Conversas|Em triagem", "Horários|A confirmar", "Agenda|Confirmados")),
+    "campanhas": ("Campanhas e funil", "Origem da conversa", "Revisar funil",
+                  ("ANÚNCIO|Aula experimental", "CRM|Horário marcado", "RESULTADO|Venda concluída")),
+    "custo": ("Planejamento de custos", "IA no atendimento", "Revisar proposta",
+              ("Implantação|Configuração", "Mensalidade|Uso da IA", "Equipe|Tempo de revisão")),
 }
 
 STYLE = """
-:root{--surface:#fff;--field:#f0f2f5;--ink:#111b21;--sub:#5a6872;
+.mockup{--surface:#fff;--field:#f0f2f5;--ink:#111b21;--sub:#5a6872;
 --rule:#e1e4e7;--green:#00735e;--tint:#d9fdd3;--edge:#a6dec9;--canvas:#d8e9e2}
-@media(prefers-color-scheme:dark){:root{--surface:#111b21;--field:#202c33;
+.mockup[data-tema=escuro]{--surface:#111b21;--field:#202c33;--ink:#e9edef;
+--sub:#adbac2;--rule:#314149;--green:#75e3be;--tint:#153f34;--edge:#286257;--canvas:#132d29}
+@media(prefers-color-scheme:dark){.mockup{--surface:#111b21;--field:#202c33;
 --ink:#e9edef;--sub:#adbac2;--rule:#314149;--green:#75e3be;--tint:#153f34;--edge:#286257;--canvas:#132d29}}
-text{font-family:Segoe UI,Arial,sans-serif;fill:var(--ink)}
+.mockup text{font-family:Segoe UI,Arial,sans-serif;fill:var(--ink)}
 .canvas{fill:var(--canvas)}.surface{fill:var(--surface);stroke:var(--rule)}
 .field{fill:var(--field)}.tint{fill:var(--tint);stroke:var(--edge)}
-.green{fill:var(--green)}.sub{fill:var(--sub)}
+.mockup .green{fill:var(--green)}.mockup .sub{fill:var(--sub)}
 """
 
 
@@ -41,10 +51,14 @@ def label(x, y, value, size=17, weight=600, kind=""):
             f'class="{kind}">{escape(value)}</text>')
 
 
-def illustration(key):
+def illustration(key, frame=None):
     heading, subject, action, items = PANELS[key]
+    canvas = '<svg xmlns="http://www.w3.org/2000/svg" class="mockup" viewBox="0 0 680 352"'
+    if frame:
+        x, y, w, h = frame
+        canvas += f' x="{x}" y="{y}" width="{w}" height="{h}" data-tema="escuro"'
     parts = [
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 352">',
+        canvas + ">",
         f'<title>{escape(heading)} · exemplo fictício</title><style>{STYLE}</style>',
         box(0, 0, 680, 352, "canvas", 0),
         box(32, 28, 616, 296, "surface", 20),

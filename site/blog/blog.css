@@ -32,7 +32,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tag{color:var(--verde-txt);font-size:.8rem;font-weight:750;letter-spacing:.08em;text-transform:uppercase}
 .intro .tag,.article-head .tag{margin-bottom:11px}
 .feature{display:grid;text-decoration:none;color:var(--texto);overflow:hidden;background:var(--painel);border:1px solid var(--borda);border-radius:18px;box-shadow:var(--sombra)}
-.feature img,.card img{width:100%;aspect-ratio:680/352}
+.feature img,.card img,.related img{width:100%;aspect-ratio:1200/630}
 .feature span{padding:16px 20px;font-weight:700}
 .feature:hover span,.card:hover h2{text-decoration:underline;text-underline-offset:.18em}
 .filters{display:grid;gap:13px;background:var(--painel);border:1px solid var(--borda);border-radius:16px;padding:20px}
@@ -74,7 +74,12 @@ figcaption{font-size:.88rem;color:var(--sub);margin-top:8px}
 .prose li+li{margin-top:7px}
 .tips{padding:17px;background:var(--sel);border-radius:var(--r)}
 .related{max-width:810px;margin:30px auto}
-.related ul{padding-left:21px}
+.related ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;padding:0;list-style:none}
+.related a{display:block;height:100%;background:var(--painel);border:1px solid var(--borda);border-radius:var(--r);overflow:hidden;text-decoration:none;color:var(--texto)}
+.related a:hover span{text-decoration:underline;text-underline-offset:.2em}
+.related span{display:block;padding:12px 14px;font-weight:700}
+.tutorial-illustration,.article-video{margin:20px 0}
+.tutorial-illustration img{width:100%;border-radius:var(--r)}
 .cta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;background:var(--painel);border:1px solid var(--borda);border-radius:16px;padding:23px;margin-block:24px 35px}
 .cta p{font-size:1.13rem;font-weight:700}
 .cta a,.support{background:#00735e;color:#fff;border-radius:var(--r-pill);text-decoration:none;font-weight:750}
@@ -106,7 +111,6 @@ figcaption{font-size:.88rem;color:var(--sub);margin-top:8px}
   .support{position:static}
 }
 
-.card-video img{object-fit:cover}
 .channel,.author{display:flex;align-items:center;gap:16px;background:var(--painel);border:1px solid var(--borda);border-radius:16px;padding:22px}
 .channel{justify-content:space-between;flex-wrap:wrap;margin:0 0 26px}
 .channel p,.author p{color:var(--sub);margin-top:4px}

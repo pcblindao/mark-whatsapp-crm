@@ -5,6 +5,7 @@ categoria: Automações
 data: 2026-12-10
 imagem: automacao
 alt: Fluxo fictício com gatilho de cliente sem resposta, condição de etiqueta e aviso no painel.
+capa: Automatize | seus lembretes
 relacionados: organizar-conversas, agenda-financeiro
 ---
 Neste exemplo, o painel avisa a equipe quando um cliente passa 24 horas sem responder a um orçamento. O aviso ajuda a equipe a lembrar do retorno.

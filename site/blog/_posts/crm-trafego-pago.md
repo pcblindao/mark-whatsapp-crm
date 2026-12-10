@@ -5,6 +5,9 @@ categoria: Marketing
 categoria_extra: CRM
 data: 2026-12-10
 video: BYTTCrHVtkI
+capa: CRM e | tráfego pago
+imagem: campanhas
+alt: Exemplo fictício do caminho de um anúncio até a venda.
 relacionados: montar-funil-vendas, inicio-quadros-metricas
 ---
 O relatório de anúncios mostra o que aconteceu com a campanha. O funil acompanha o que a equipe fez depois que a conversa chegou. Juntar as duas visões ajuda a entender se o gargalo está no anúncio, na resposta inicial ou na proposta.

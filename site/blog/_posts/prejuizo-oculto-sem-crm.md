@@ -4,6 +4,9 @@ descricao: Descubra onde sua empresa perde oportunidades entre a primeira conver
 categoria: CRM
 data: 2026-12-10
 video: TW5Ij1PrOck
+capa: O custo de | ficar sem CRM
+imagem: perdas
+alt: Quadro fictício com orçamentos em aberto e próximos passos.
 relacionados: montar-funil-vendas, organizar-conversas
 ---
 Uma venda pode se perder mesmo quando o cliente recebeu a primeira resposta. Basta a proposta ficar no WhatsApp sem data para retorno. O trabalho já aconteceu, mas ninguém sabe quem deve dar o próximo passo. Um CRM ajuda a manter esse acompanhamento visível para a equipe.

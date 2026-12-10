@@ -5,6 +5,7 @@ categoria: Primeiros passos
 data: 2026-12-10
 imagem: equipe
 alt: Exemplo de cadastro de acesso com função Atendente e permissão para o número da loja.
+capa: Cadastre | sua equipe
 relacionados: primeiro-acesso-whatsapp, organizar-conversas
 ---
 Cada pessoa da equipe pode ter seu próprio login. Você pode cadastrar usuários sem limite e decidir o que cada pessoa pode acessar. Neste exemplo, vamos criar um acesso para quem cuida das mensagens da loja.

@@ -5,6 +5,9 @@ categoria: CRM
 categoria_extra: IA
 data: 2026-12-10
 video: d8DC00twzKk
+capa: CRM com IA | e agendamentos
+imagem: agendamentos
+alt: Agenda fictícia com conversas em triagem e horários a confirmar.
 relacionados: pergunte-a-ia, agenda-financeiro
 ---
 O vídeo apresenta um caso real anunciado como **24 para 89 agendamentos em um mês**. Use o caso para identificar o que medir no seu próprio atendimento. O resultado citado pertence ao caso do vídeo.

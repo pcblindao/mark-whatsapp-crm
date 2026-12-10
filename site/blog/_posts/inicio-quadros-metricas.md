@@ -5,6 +5,7 @@ categoria: Primeiros passos
 data: 2026-12-10
 imagem: inicio
 alt: Quadro fictício Atendimento com blocos de conversas do dia e primeira resposta.
+capa: Personalize | seu Início
 relacionados: montar-funil-vendas, pergunte-a-ia
 ---
 Cada pessoa monta o próprio **Início**. Um quadro para atendimento ajuda a equipe a ver o que pede ação. Outro para vendas ajuda a acompanhar o funil sem misturar as duas rotinas na mesma tela.
