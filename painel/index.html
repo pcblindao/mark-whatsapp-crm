@@ -15374,6 +15374,19 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 .cn-lin small{color:var(--sub);font-size:12.5px;margin-top:2px}
 .cn-lin .tag{flex:none;font-size:12px;color:var(--sub);background:var(--sel);border-radius:999px;padding:2px 10px}
 .cn-erro{color:var(--err-txt);font-size:13px}
+/* [whatsapp-oficial 10/12] */
+.of-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 14px}
+.of-form label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--sub);min-width:0}
+.of-form label b{color:var(--texto);font-weight:600;font-size:13px}
+.of-form small{font-size:12px;color:var(--sub)}
+.canais-cfg .of-form input{border:1px solid var(--borda);background:var(--painel);width:100%}
+.canais-cfg .of-form input[aria-invalid=true]{border-color:var(--err-txt)}
+.of-form .cn-erro{font-size:12.5px}
+.of-copiar{display:flex;gap:6px;align-items:center;min-width:0}
+.of-copiar input{flex:1 1 auto;font-family:ui-monospace,Consolas,monospace;font-size:12.5px!important}
+.of-copiar .cn-btn{flex:none}
+.of-ev{max-height:280px;overflow:auto}
+.of-ev small{overflow-wrap:anywhere}
 @media(max-width:700px){
   .cn-topo{flex-wrap:wrap}.cn-estado{order:3}
   .cn-qr .img{width:100%;max-width:240px;height:auto;aspect-ratio:1}
@@ -15418,10 +15431,11 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     "qr-code": '<rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/>',
     "unlink": '<path d="m18.84 12.25 1.72-1.71h-.02a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71"/><path d="m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71"/><line x1="8" x2="8" y1="2" y2="5"/><line x1="2" x2="5" y1="8" y2="8"/><line x1="16" x2="16" y1="19" y2="22"/><line x1="19" x2="22" y1="16" y2="16"/>',
     "eye-off": '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
-    "plus": '<path d="M5 12h14"/><path d="M12 5v14"/>', "pencil": null};
+    "plus": '<path d="M5 12h14"/><path d="M12 5v14"/>', "pencil": null,
+    "badge-check": '<path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/>'};
   for(const k in ICO) if(ICO[k] && !LUC[k]) LUC[k] = ICO[k];
-  const CANAIS_UI = [{id: "whatsapp", nome: "WhatsApp", icone: "message-square-text", secoes: ["conexao", "sync", "mensagens", "avisos"]}];
-  const SEC_TIT = {conexao: "Conexão e números", sync: "Sincronização do histórico", mensagens: "Mensagens", avisos: "Avisos"};
+  const CANAIS_UI = [{id: "whatsapp", nome: "WhatsApp", icone: "message-square-text", secoes: ["conexao", "oficial", "sync", "mensagens", "avisos"]}];
+  const SEC_TIT = {conexao: "Conexão e números", oficial: "API oficial do WhatsApp (Meta)", sync: "Sincronização do histórico", mensagens: "Mensagens", avisos: "Avisos"};
   const C = {d: null, lista: null, aba: "whatsapp", conf: null, sig: "", erro: "", timer: 0, ocupado: {}, qrt: 0};
   const sec = k => document.querySelector(`#dlg2-corpo .canais-cfg[data-cn-sec="${k}"]`);
   const aberto = () => { const d2 = document.getElementById("dlg2"); const p = document.querySelector('#dlg2-corpo [data-pag="canais"]'); return !!(d2 && d2.classList.contains("on") && p && !p.hidden); };
@@ -15435,6 +15449,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   // ---------- chamadas ----------
   async function carregar(forcar){
     try {
+      carregarOficial(forcar);
       const d = await get("/api/canais/whatsapp"); C.erro = "";
       const sig = JSON.stringify(d.numeros.map(n => [n.id, n.nome, n.estado, n.numero, n.oculto, n.padrao, n.stats, n.hist, n.sync, n.pessoas, n.qr]));
       const mudou = sig !== C.sig || forcar; C.d = d; C.sig = sig; if(mudou) pintar();
@@ -15570,6 +15585,119 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
       <div class="cn-lin"><span>Avisar cliente sem resposta depois de<small>Vale só neste aparelho.</small></span><select data-cn-espera aria-label="Avisar cliente sem resposta"><option value="60">1 hora</option><option value="120">2 horas</option><option value="240">4 horas</option><option value="0">Não avisar</option></select></div>`;
   }
 
+  // ---------- [whatsapp-oficial 10/12] API oficial (Meta): cadastro, teste, recebimento ----------
+  const O = {d: null, erro: "", negado: false, form: null, conf: null, ocupado: {}, sig: ""};
+  const QUAL = {GREEN: ["ok", "Alta"], YELLOW: ["amb", "Média"], RED: ["err", "Baixa"]};
+  async function carregarOficial(forcar){
+    try { const d = await get("/api/canais/oficial"); O.erro = ""; O.negado = false;
+      const sig = JSON.stringify(d.numeros); const mudou = forcar || sig !== O.sig; O.d = d; O.sig = sig; if(mudou) pintarOficial(forcar); }
+    catch(e){ if(e.message === "login") return; if(e.message === "403") O.negado = true; else O.erro = "Não foi possível carregar a API oficial (" + e.message + ")."; pintarOficial(true); }
+  }
+  async function agirOficial(corpo, ok){
+    const k = (corpo.id || "novo") + ":" + corpo.acao; if(O.ocupado[k]) return; O.ocupado[k] = 1; pintarOficial(true);
+    try { const r = await post("/api/canais/oficial", corpo);
+      if(corpo.acao === "salvar") O.form = null; else if(corpo.acao === "excluir") O.conf = null;
+      if(r.status === "erro") toast("Salvo, mas o teste falhou: " + (r.erro || "veja o cartão"), "erro"); else if(ok) toast(ok, "ok");
+      await carregarOficial(true); return r; }
+    catch(e){ if(corpo.acao === "salvar" && O.form) O.form.erro = e.message; else if(corpo.acao === "excluir" && O.conf) O.conf.erro = e.message; else toast(e.message, "erro"); }
+    finally { delete O.ocupado[k]; pintarOficial(true); }
+  }
+  const urlGancho = n => location.origin + (O.d ? O.d.gancho : "/webhook/whatsapp/") + n.id;
+  function copiarHtml(rot, valor, dica){
+    return `<label>${rot}<span class="of-copiar"><input type="text" readonly value="${esc(valor)}" aria-label="${esc(rot)}">${`<button type="button" class="cn-btn" data-of="copiar" data-of-valor="${esc(valor)}">${luc("copy", 15)}Copiar</button>`}</span>${dica ? `<small>${dica}</small>` : ""}</label>`;
+  }
+  function formOficial(){
+    const f = O.form, ed = !!f.id, n = ed && O.d ? O.d.numeros.find(x => x.id === f.id) : null, pub = (n && n.publico) || {};
+    const er = k => f.campos && f.campos[k] ? `<span class="cn-erro" id="of-er-${k}">${esc(f.campos[k])}</span>` : "";
+    const inv = k => f.campos && f.campos[k] ? `aria-invalid="true" aria-describedby="of-er-${k}"` : "";
+    const ocup = O.ocupado[(f.id || "novo") + ":salvar"];
+    return `<div class="cn-conf of-wrap" data-of-form><b>${ed ? "Editar " + esc(n ? n.nome : "número") : "Conectar um número da API oficial"}</b>
+      <div class="of-form">
+        <label><b>Nome no painel</b><input type="text" maxlength="40" data-of-campo="nome" value="${esc(f.nome)}" placeholder="Ex.: Atendimento oficial" ${inv("nome")}>${er("nome")}</label>
+        <label><b>ID do número de telefone</b><input type="text" inputmode="numeric" maxlength="25" data-of-campo="phone_id" value="${esc(f.phone_id)}" placeholder="Phone number ID" ${inv("phone_id")}><small>Meta → WhatsApp → Configuração da API</small>${er("phone_id")}</label>
+        <label><b>ID da conta WhatsApp Business</b><input type="text" inputmode="numeric" maxlength="25" data-of-campo="waba_id" value="${esc(f.waba_id)}" placeholder="WhatsApp Business Account ID" ${inv("waba_id")}><small>Necessário para ligar o recebimento e ver os modelos</small>${er("waba_id")}</label>
+        <label><b>Token de acesso permanente</b><input type="password" autocomplete="new-password" data-of-campo="token" value="${esc(f.token)}" placeholder="${ed && pub.token ? "Em branco = manter " + esc(pub.token) : "Token do usuário do sistema"}" ${inv("token")}><small>Gerado em Configurações do negócio → Usuários do sistema</small>${er("token")}</label>
+        <label><b>Chave secreta do app</b><input type="password" autocomplete="new-password" data-of-campo="app_secret" value="${esc(f.app_secret)}" placeholder="${ed && pub.app_secret ? "Em branco = manter " + esc(pub.app_secret) : "App secret"}" ${inv("app_secret")}><small>Meta for Developers → seu app → Configurações → Básico</small>${er("app_secret")}</label>
+      </div>
+      <span class="cn-nota" style="margin:0">O token e a chave ficam guardados criptografados no servidor e não voltam para a tela. Ao salvar, o painel já testa a conexão com a Meta. Nada é enviado a clientes.</span>
+      ${f.erro ? `<div class="cn-erro" role="alert">${esc(f.erro)}</div>` : ""}
+      <div class="cn-bts"><button type="button" class="pri" data-of="salvar" ${ocup ? "disabled" : ""}>${luc("check", 15)}${ocup ? "Salvando e testando…" : "Salvar e testar"}</button><button type="button" data-of="cancelar">${luc("x", 15)}Cancelar</button></div></div>`;
+  }
+  function cartaoOficial(n){
+    const i = n.info || {}, [cls, rot] = n.status === "ok" ? ["ok", "Conectado"] : n.status === "erro" ? ["err", "Com erro"] : ["amb", "Não testado"];
+    const q = QUAL[i.qualidade];
+    const ocup = a => O.ocupado[n.id + ":" + a] ? "disabled" : "";
+    const recebe = n.waba_id ? (i.recebimento ? `<span>${luc("check", 14)} Recebimento ligado</span>` : `<span class="cn-erro">Recebimento desligado</span>`) : `<span>Recebimento: falta o ID da conta</span>`;
+    const meta = `<div class="cn-meta">${q ? `<span>Qualidade: <b class="cn-chip ${q[0]}" style="margin:0">${q[1]}</b></span>` : ""}${i.modelos !== undefined ? `<span>${luc("list-checks", 14)} ${fmtN(i.modelos_aprovados)} de ${fmtN(i.modelos)} modelos aprovados</span>` : ""}${recebe}<span>${luc("clock", 14)} Último aviso da Meta: ${n.ultimo_evento ? esc(quando(n.ultimo_evento)) : "nenhum ainda"}</span><span>${luc("message-square-text", 14)} ${fmtN(n.mensagens)} ${n.mensagens === 1 ? "mensagem recebida" : "mensagens recebidas"}</span></div>`;
+    const verif = n.verificado ? `<span class="cn-nota" style="margin:0">${luc("check", 14)} A Meta confirmou este endereço em ${esc(quando(n.verificado))}.</span>` : `<span class="cn-nota" style="margin:0">Ainda não confirmado. Na Meta: <b>WhatsApp → Configuração → Webhook → Editar</b>, cole os dois campos abaixo, clique em <b>Verificar e salvar</b> e depois assine o campo <b>messages</b>.</span>`;
+    const gancho = `<details class="cn-passos"${n.verificado ? "" : " open"}><summary>${luc("zap", 14)} Webhook (para receber mensagens)</summary><div class="cn-conf" style="margin-top:8px">${verif}
+      <div class="of-form">${copiarHtml("Endereço de retorno (Callback URL)", urlGancho(n))}${copiarHtml("Código de verificação (Verify token)", n.verificacao)}</div>
+      <div class="cn-bts"><button type="button" data-of="novo_codigo" ${ocup("novo_codigo")}>${luc("refresh-cw", 15)}Gerar outro código</button></div></div></details>`;
+    const ev = (n.eventos || []).length ? `<details class="cn-passos"><summary>${luc("history", 14)} Últimos avisos recebidos</summary><div class="of-ev">${n.eventos.map(e => `<div class="cn-lin"><span>${e.tipo === "mensagem" ? `Mensagem de ${esc(e.nome || fone(e.de))}` : `Status: ${esc(e.situacao)} para ${esc(fone(e.de))}`}<small>${esc(e.tipo === "mensagem" ? e.texto : e.texto || "")}</small></span><span class="tag">${esc(quando(e.quando))}</span></div>`).join("")}</div></details>` : "";
+    const c = O.conf && O.conf.id === n.id ? `<div class="cn-conf perigo of-wrap"><b>Remover ${esc(n.nome)} do painel?</b><span>O painel apaga o token, a chave e os avisos guardados deste número e para de receber pelo webhook. <b>Na Meta nada muda:</b> o número continua ativo lá.</span>
+      <label>Para confirmar, digite o nome: ${esc(n.nome)}<input type="text" data-of-campo="confirmacao" value="${esc(O.conf.txt)}" autocomplete="off"></label>${O.conf.erro ? `<div class="cn-erro" role="alert">${esc(O.conf.erro)}</div>` : ""}
+      <div class="cn-bts"><button type="button" class="perigo" data-of="excluir_ok" ${O.conf.txt.trim().toLowerCase() === n.nome.trim().toLowerCase() && !O.ocupado[n.id + ":excluir"] ? "" : "disabled"}>${luc("trash-2", 15)}Remover</button><button type="button" data-of="conf_nao">${luc("x", 15)}Cancelar</button></div></div>` : "";
+    let b = `<button type="button" class="${n.status === "ok" ? "" : "pri"}" data-of="testar" ${ocup("testar")}>${luc("refresh-cw", 15)}${O.ocupado[n.id + ":testar"] ? "Testando…" : "Testar conexão"}</button>`;
+    if(n.waba_id && !i.recebimento) b += `<button type="button" class="${n.status === "ok" ? "pri" : ""}" data-of="assinar" ${ocup("assinar")}>${luc("zap", 15)}Ligar recebimento</button>`;
+    b += `<button type="button" data-of="editar">${luc("pencil", 15)}Editar</button><button type="button" class="perigo" data-of="excluir">${luc("trash-2", 15)}Remover</button>`;
+    return `<div class="cn-num" data-of-id="${esc(n.id)}">
+      <div class="cn-topo"><span class="cn-av">${luc("badge-check", 22)}</span>
+        <div class="cn-id"><b title="${esc(n.nome)}">${esc(n.nome)}<span class="cn-chip">API oficial</span></b><small>${i.numero ? esc(i.numero) + (i.nome_verificado ? " · " + esc(i.nome_verificado) : "") : "ID do número " + esc(n.phone_id)}</small></div>
+        <span class="cn-estado ${cls}"><i></i>${rot}</span></div>
+      ${meta}${n.erro ? `<div class="cn-erro" role="alert">${esc(n.erro)}</div>` : ""}${gancho}${ev}${c}
+      ${O.form && O.form.id === n.id ? formOficial() : `<div class="cn-bts">${b}</div>`}</div>`;
+  }
+  function htmlOficial(){
+    if(O.negado) return `<p class="cn-nota">Só o gestor configura a API oficial do WhatsApp.</p>`;
+    if(O.erro) return `<p class="cn-erro" role="alert">${esc(O.erro)}</p><div class="cn-bts"><button type="button" data-of="recarregar">${luc("refresh-cw", 15)}Tentar de novo</button></div>`;
+    if(!O.d) return `<p class="cn-nota">Carregando…</p>`;
+    const nums = O.d.numeros;
+    return `<p class="cn-nota">Conecte um número pela <b>API oficial da Meta</b> (WhatsApp Business Platform): funciona sem celular e sem QR Code e é o caminho para envios com modelos aprovados. Um número da API oficial não pode estar ao mesmo tempo no aplicativo do WhatsApp. Por enquanto esta área cadastra, testa e recebe os avisos da Meta; as conversas dele ainda não entram na tela Conversas.</p>
+      ${nums.map(cartaoOficial).join("")}
+      ${O.form && !O.form.id ? formOficial() : `<div class="cn-bts"><button type="button" class="${nums.length ? "" : "pri"}" data-of="novo">${luc("plus", 15)}Conectar número da API oficial</button></div>`}
+      <details class="cn-passos"><summary>${luc("list-checks", 14)} Onde pegar esses dados na Meta</summary><ol>
+        <li><b>Crie o app.</b> Em developers.facebook.com → Meus apps → Criar app → tipo <b>Empresa</b>, e adicione o produto <b>WhatsApp</b>.</li>
+        <li><b>Adicione o número.</b> Em WhatsApp → Configuração da API, adicione e verifique o número. Ali aparecem o <b>ID do número de telefone</b> e o <b>ID da conta do WhatsApp Business</b>.</li>
+        <li><b>Gere o token permanente.</b> Em business.facebook.com → Configurações do negócio → Usuários do sistema, crie um usuário administrador, dê acesso ao app e à conta do WhatsApp e gere um token com as permissões <b>whatsapp_business_management</b> e <b>whatsapp_business_messaging</b>.</li>
+        <li><b>Copie a chave secreta.</b> No app: Configurações → Básico → <b>Chave secreta do app</b>.</li>
+        <li><b>Salve aqui e ligue o webhook.</b> Clique em Salvar e testar, depois copie o endereço e o código do cartão para a Meta e use <b>Ligar recebimento</b>.</li></ol></details>`;
+  }
+  function pintarOficial(forcar){
+    const s = sec("oficial"); if(!s || C.aba !== "whatsapp") return;
+    if(!forcar && (O.form || O.conf) && s.querySelector(".of-wrap")) return;   // não apaga o que a pessoa está digitando
+    s.innerHTML = `<h4>${SEC_TIT.oficial}</h4>` + htmlOficial();
+  }
+  function cliqueOficial(b){
+    const a = b.dataset.of, id = (b.closest("[data-of-id]") || {dataset: {}}).dataset.ofId, n = id && O.d ? O.d.numeros.find(x => x.id === id) : null;
+    if(a === "recarregar"){ O.erro = ""; pintarOficial(true); carregarOficial(true); return; }
+    if(a === "copiar"){ const v = b.dataset.ofValor; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast("Copiado", "ok"), () => { const i = b.parentElement.querySelector("input"); i.select(); toast("Selecionei o texto: use Ctrl+C", "ok"); }); return; }
+    if(a === "novo"){ O.form = {id: "", nome: "", phone_id: "", waba_id: "", token: "", app_secret: ""}; O.conf = null; pintarOficial(true); const i = document.querySelector('[data-of-campo="nome"]'); if(i) i.focus(); return; }
+    if(a === "editar" && n){ O.form = {id: n.id, nome: n.nome, phone_id: n.phone_id, waba_id: n.waba_id, token: "", app_secret: ""}; O.conf = null; pintarOficial(true); return; }
+    if(a === "cancelar"){ O.form = null; pintarOficial(true); return; }
+    if(a === "conf_nao"){ O.conf = null; pintarOficial(true); return; }
+    if(a === "excluir" && n){ O.conf = {id: n.id, txt: ""}; O.form = null; pintarOficial(true); return; }
+    if(a === "excluir_ok" && n){ agirOficial({acao: "excluir", id: n.id, confirmacao: O.conf.txt}, n.nome + " saiu do painel"); return; }
+    if(a === "testar" && n){ agirOficial({acao: "testar", id: n.id}, "Teste concluído"); return; }
+    if(a === "assinar" && n){ agirOficial({acao: "assinar", id: n.id}, "Recebimento ligado. Falta confirmar o webhook na Meta, se ainda não fez."); return; }
+    if(a === "novo_codigo" && n){ agirOficial({acao: "novo_codigo", id: n.id}, "Código novo gerado. Atualize-o também na Meta."); return; }
+    if(a === "salvar" && O.form){
+      const f = O.form, c = {}; f.erro = "";
+      if(!f.nome.trim()) c.nome = "Dê um nome para reconhecer o número.";
+      if(!/^\d{5,25}$/.test(f.phone_id.replace(/\D/g, ""))) c.phone_id = "Cole o ID do número (só dígitos).";
+      if(f.waba_id.trim() && !/^\d{5,25}$/.test(f.waba_id.replace(/\D/g, ""))) c.waba_id = "Só dígitos.";
+      if(!f.id && !f.token.trim()) c.token = "Cole o token de acesso.";
+      if(!f.id && !f.app_secret.trim()) c.app_secret = "Cole a chave secreta do app.";
+      f.campos = c;
+      if(Object.keys(c).length){ pintarOficial(true); const i = document.querySelector(`[data-of-campo="${Object.keys(c)[0]}"]`); if(i) i.focus(); return; }
+      agirOficial({acao: "salvar", id: f.id, nome: f.nome, phone_id: f.phone_id, waba_id: f.waba_id, token: f.token, app_secret: f.app_secret}, f.id ? "Alterações salvas e testadas" : "Número salvo e testado");
+    }
+  }
+  function digitarOficial(t){
+    const k = t.dataset.ofCampo;
+    if(k === "confirmacao" && O.conf){ O.conf.txt = t.value; const ok = t.closest(".cn-conf").querySelector('[data-of="excluir_ok"]'); const n = O.d && O.d.numeros.find(x => x.id === O.conf.id); if(ok && n) ok.disabled = t.value.trim().toLowerCase() !== n.nome.trim().toLowerCase(); return; }
+    if(O.form && k in O.form){ O.form[k] = t.value; if(O.form.campos && O.form.campos[k]){ delete O.form.campos[k]; t.removeAttribute("aria-invalid"); const e = document.getElementById("of-er-" + k); if(e) e.remove(); } }
+  }
+
   // ---------- montagem ----------
   function abasHtml(){
     return `<div class="cn-abas" role="tablist" aria-label="Canais">${CANAIS_UI.map(c => `<button type="button" role="tab" class="${C.aba === c.id ? "on" : ""}" aria-selected="${C.aba === c.id}" data-cn-aba="${c.id}">${luc(c.icone, 16)}${c.nome}</button>`).join("")}
@@ -15582,6 +15710,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     const foco = document.activeElement; const refoco = foco && foco.closest && foco.closest(".canais-cfg") && /INPUT|SELECT/.test(foco.tagName) ? {sel: foco.matches("[data-cn-txt]") ? "[data-cn-txt]" : foco.matches("[data-cn-meses]") ? "[data-cn-meses]" : foco.matches("[data-cn-conv]") ? "[data-cn-conv]" : null, conta: (foco.closest("[data-cn-conta]") || {dataset: {}}).dataset.cnConta, pos: foco.selectionStart} : null;
     const H = {conexao: htmlConexao, sync: htmlSync, mensagens: htmlMensagens, avisos: htmlAvisos};
     for(const k of CANAIS_UI.find(c => c.id === C.aba).secoes){
+      if(k === "oficial"){ pintarOficial(false); continue; }
       const s = sec(k); if(!s) continue;
       s.innerHTML = `<h4>${SEC_TIT[k]}</h4>` + H[k](C.d);
     }
@@ -15601,6 +15730,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   function ligar(corpo){
     corpo.addEventListener("click", e => {
       const ab = e.target.closest("[data-cn-aba]"); if(ab && ab.closest(".canais-cfg")){ C.aba = ab.dataset.cnAba; document.querySelectorAll("#dlg2-corpo .canais-cfg[data-cn-sec=abas] .cn-abas button").forEach(b => { const on = b.dataset.cnAba === C.aba; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); }); pintar(); return; }
+      const bo = e.target.closest("[data-of]"); if(bo && bo.closest(".canais-cfg")){ cliqueOficial(bo); return; }
       const b = e.target.closest("[data-cn]"); if(!b || !b.closest(".canais-cfg")) return;
       const id = (b.closest("[data-cn-conta]") || {dataset: {}}).dataset.cnConta, n = num(id), a = b.dataset.cn;
       if(a === "acessos"){ const m = document.querySelector('#dlg2-corpo [data-cfg-grupo="acessos"], .cfg-menu [data-cfg-grupo="acessos"]'); if(m) m.click(); return; }
@@ -15629,7 +15759,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
         else if(c.tipo === "puxar") agir({conta: id, acao: "sync_iniciar", meses: c.meses, conversas: c.conv}, "Sincronização começou");
       }
     });
-    corpo.addEventListener("input", e => { const t = e.target; if(!t.closest(".canais-cfg") || !C.conf) return;
+    corpo.addEventListener("input", e => { const t = e.target; if(t.matches && t.matches("[data-of-campo]") && t.closest(".canais-cfg")){ digitarOficial(t); return; } if(!t.closest(".canais-cfg") || !C.conf) return;
       if(t.matches("[data-cn-txt]")){ C.conf.txt = t.value; const c = t.closest(".cn-conf"); const ok = c && c.querySelector('[data-cn="conf-ok"]');
         if(ok){ const n = num(C.conf.conta); ok.disabled = C.conf.tipo === "desvincular" ? t.value !== "DESVINCULAR" : C.conf.tipo === "ocultar" ? t.value.trim().toLowerCase() !== (n ? n.nome : "").trim().toLowerCase() : !t.value.trim(); } }
       else if(t.matches("[data-cn-meses]")) C.conf.meses = t.value; else if(t.matches("[data-cn-conv]")) C.conf.conv = t.value; });
@@ -15647,7 +15777,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     if(corpo.querySelector(".canais-cfg")) return;
     try { const r = await fetch("/api/canais", {cache: "no-store"}); if(!r.ok) return; const j = await r.json(); if(!j || !j.success) return; } catch(e){ return; }
     if(document.getElementById("dlg2-tit").textContent !== "Configurações" || corpo.querySelector(".canais-cfg")) return;
-    C.d = null; C.sig = ""; C.conf = null; C.aba = "whatsapp";
+    C.d = null; C.sig = ""; C.conf = null; C.aba = "whatsapp"; O.form = null; O.conf = null; O.sig = "";
     corpo.insertAdjacentHTML("beforeend", `<div class="cfg-sec canais-cfg" data-cn-sec="abas"></div>` +
       CANAIS_UI[0].secoes.map(k => `<div class="cfg-sec canais-cfg" data-cn-sec="${k}"><h4>${SEC_TIT[k]}</h4><p class="cn-nota">Carregando…</p></div>`).join(""));
     await carregar(true);

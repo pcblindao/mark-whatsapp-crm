@@ -37,6 +37,7 @@ Criado por **Marcos Roberto**. Distribuição gratuita. A VPS, o domínio e os s
 - Mensagens agendadas, rascunhos para aprovação e fila de downloads de documentos.
 - Programação de mensagens em grupos, sequências de retorno e acompanhamento de orçamento. São envios automáticos: só funcionam quando você cria e liga.
 - Indicadores de tempo de resposta, clientes esperando retorno e relatório do dia.
+- **API oficial da Meta** (WhatsApp Business Platform), em *Configurações > Canais > WhatsApp*: cadastro do número, teste da conexão, webhook com assinatura conferida e registro das mensagens e status recebidos. Token e chave secreta ficam criptografados no servidor.
 
 ### CRM
 
@@ -281,6 +282,7 @@ docker compose exec crm tail -n 60 /data/bridge.log
 - Estoque com um depósito por produto e quantidades inteiras; sem estorno de movimento nem ligação automática entre estoque e financeiro.
 - Financeiro sem edição de lançamento, estorno de baixa, contas bancárias, recorrência ou exportação. Não substitui contabilidade nem emite nota fiscal.
 - Webhooks de estoque e financeiro disparam para operações feitas pela API, não pelas telas.
+- Números da API oficial da Meta já são cadastrados, testados e recebem os avisos, mas as conversas deles ainda não aparecem na tela Conversas e o painel ainda não envia por eles.
 - A instalação Docker configura **um** número. O uso de [vários números](docs/MULTI-CONTA.md) está em homologação e exige configuração manual.
 - O cadastro de agentes de atendimento automático ainda não existe.
 - A instalação foi testada com Docker em Linux x86_64. Outras arquiteturas não foram verificadas.

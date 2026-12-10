@@ -1,4 +1,9 @@
 [
+  {"id": "2026-12-10-e", "data": "2026-12-10", "titulo": "WhatsApp: estrutura para a API oficial da Meta",
+   "itens": ["Em Configurações > Canais > WhatsApp há a nova área API oficial do WhatsApp (Meta).",
+             "Ali o gestor cadastra o número oficial, testa a conexão e vê qualidade, modelos aprovados e se o recebimento está ligado.",
+             "Cada número ganha o endereço e o código do webhook para colar na Meta; as mensagens que chegam ficam registradas.",
+             "Próximo passo: as conversas desse número entrarem na tela Conversas e o envio pelo painel."]},
   {"id": "2026-12-10-d", "data": "2026-12-10", "titulo": "Novo bloco Usuários do Mark",
    "itens": ["No menu lateral, o gestor vê quantas cópias do Mark WhatsApp estão rodando e quantas pessoas e números usam cada uma.",
              "Cada cópia avisa uma vez por dia e manda só contagens e a versão: nada de conversas, contatos ou e-mails.",

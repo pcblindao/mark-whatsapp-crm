@@ -15773,6 +15773,12 @@ _umark_mod = _crm_import.module_from_spec(_umark_spec)
 _umark_spec.loader.exec_module(_umark_mod)
 _umark_mod.instalar(Handler, globals())
 
+# [whatsapp-oficial 10/12] Canais > WhatsApp > API oficial (Meta): cadastro, teste, recebimento (webhook)
+_wofi_spec = _crm_import.spec_from_file_location("mark_whatsapp_oficial", os.path.join(AQUI, "whatsapp_oficial.py"))
+_wofi_mod = _crm_import.module_from_spec(_wofi_spec)
+_wofi_spec.loader.exec_module(_wofi_mod)
+_wofi_mod.instalar(Handler, globals())
+
 _escopo_spec = _crm_import.spec_from_file_location("mark_escopo_cliente", os.path.join(AQUI, "escopo_cliente.py"))
 _escopo_mod = _crm_import.module_from_spec(_escopo_spec)
 _escopo_spec.loader.exec_module(_escopo_mod)
