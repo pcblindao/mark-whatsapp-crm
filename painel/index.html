@@ -4870,8 +4870,11 @@ $("#texto").addEventListener("paste", e => { const fs = [...(e.clipboardData && 
 // todo caminho que mexe na caixa (digitar, enviar, menção, resposta rápida, rascunho da IA) passa por aqui
 function ajustarTexto(){ const t = $("#texto"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 160) + "px"; botoesCompositor();
   if(st.jid) rascSet(st.jid, t.value); }
-function botoesCompositor(){ const tem = $("#texto").value.trim() || st.anexos.length;
-  $("#bt-enviar").hidden = !tem; $("#bt-mic").hidden = !!tem; }
+// com anexo e sem texto aparecem os dois: Enviar manda só o anexo; o microfone grava um áudio que vai logo depois do anexo
+function botoesCompositor(){ const txt = !!$("#texto").value.trim(), anx = st.anexos.length > 0;
+  $("#bt-enviar").hidden = !txt && !anx; $("#bt-mic").hidden = txt;
+  $("#bt-mic").title = anx ? "Gravar áudio para mandar junto com o anexo" : "Gravar mensagem de voz";
+  $("#rec-enviar").title = anx ? "Enviar o anexo e o áudio" : "Enviar"; }
 $("#texto").addEventListener("input", ajustarTexto);
 $("#texto").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey && !e.isComposing && !(window.enterNovaLinha && enterNovaLinha())){ e.preventDefault(); enviarTudo(); } });
 $("#bt-enviar").onclick = enviarTudo;
@@ -4941,6 +4944,7 @@ $("#rec-descartar").onclick = cancelarGravacao;
 $("#rec-enviar").onclick = () => {
   if(!blobVoz || !st.jid) return;
   const ext = (blobVoz.type || "").includes("ogg") ? ".ogg" : ".webm";
+  if(st.anexos.length) enviarTudo(); // anexo primeiro, o áudio vai logo em seguida
   enfileirar(novoPendente({arquivo: blobVoz, nome: "voz" + ext, tipo: "voz", temMidia: true, icone: "🎤", texto: ""}));
   cancelarGravacao();
 };
@@ -15211,6 +15215,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 #conv.c-ap #compositor #texto{order:-1;flex:1 1 100%;min-width:0;margin-bottom:4px}
 #conv.c-ap #compositor .bt{width:38px;height:38px;flex:0 0 auto}
 #conv.c-ap #compositor #bt-mic,#conv.c-ap #compositor #bt-enviar{margin-left:auto}
+#conv.c-ap #compositor #bt-enviar:not([hidden])+#bt-mic{margin-left:0}
 #conv.c-ap > .cab{gap:4px}
 #conv.c-ap > .cab .cab-tit{min-width:64px;flex:1 1 auto}
 #conv.c-ap > .cab #bt-agendadas:not([hidden]){width:40px;height:40px;min-height:0;padding:0;border-radius:50%;justify-content:center;border-color:transparent;flex:0 0 auto}
