@@ -1,0 +1,116 @@
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--texto);
+  font: 1rem/1.5 var(--fonte);
+}
+a { color: var(--verde-txt); }
+:focus-visible { outline: 3px solid var(--verde-txt); outline-offset: 3px; }
+.pagina {
+  min-height: 100vh;
+  padding: 32px 18px 96px;
+  background: radial-gradient(ellipse at top, color-mix(in srgb, var(--verde) 17%, transparent), transparent 58%);
+}
+.cartao {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: clamp(18px, 5vw, 36px);
+  background: var(--painel);
+  border: 1px solid var(--borda);
+  border-radius: 24px;
+  box-shadow: var(--sombra);
+}
+.marca { display: table; margin: 0 auto 22px; }
+.marca img { display: block; max-width: 100%; object-fit: contain; }
+h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2rem); line-height: 1.14; letter-spacing: -.025em; }
+p { margin: 0; }
+.introducao { color: var(--sub); margin: 10px 0 24px; }
+.grupo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
+.campo { margin: 0 0 14px; min-width: 0; }
+label { display: block; margin: 0 0 5px; font-weight: 650; }
+input:not([type=checkbox]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 1px solid var(--mudo);
+  border-radius: var(--r-campo);
+  color: var(--texto);
+  background: var(--painel);
+  font: inherit;
+}
+input[aria-invalid=true], .endereco:has(input[aria-invalid=true]) { border-color: var(--err-txt); }
+.endereco {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--mudo);
+  border-radius: var(--r-campo);
+}
+.endereco:focus-within { outline: 3px solid var(--verde-txt); outline-offset: 3px; }
+.endereco input:focus-visible { outline: none; }
+.endereco input:not([type=checkbox]) { border: 0; flex: 1 1 auto; }
+.endereco span { padding-right: 9px; font-size: .75rem; color: var(--sub); white-space: nowrap; }
+.aceite { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 10px; }
+.aceite input { width: 18px; height: 18px; accent-color: var(--verde); margin: 3px 0 0; }
+.aceite label { font-weight: 400; margin: 0; }
+.ajuda, .erro, .mensagem { margin-top: 5px; font-size: .88rem; }
+.ajuda { color: var(--sub); }
+.erro, .mensagem { color: var(--err-txt); }
+.erro:empty, .mensagem:empty, .ajuda:empty { display: none; }
+.mensagem { margin-bottom: 12px; }
+[data-disponivel=true] { color: var(--ok-txt); }
+.botao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 15px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: #008069;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.botao:hover { background: #006b58; }
+button:disabled { cursor: default; opacity: .68; }
+.texto-botao { display: block; padding: 7px 0; border: 0; background: none; color: var(--verde-txt); font: inherit; text-decoration: underline; cursor: pointer; }
+.rodape { margin: 16px auto 0; color: var(--sub); text-align: center; font-size: .94rem; }
+.aviso { padding: 12px; margin-bottom: 18px; background: var(--sel); color: var(--amb-txt); border-radius: var(--r); }
+.total { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-top: 1px solid var(--borda); padding: 16px 0; }
+.total output { color: var(--verde-txt); font-size: 1.45rem; font-weight: 700; text-align: right; }
+.suporte {
+  position: fixed;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  width: 56px;
+  height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 50%;
+  background: #008069;
+  color: #fff;
+  box-shadow: var(--menu-sombra);
+  text-decoration: none;
+  font-size: .63rem;
+  font-weight: 700;
+}
+.suporte:hover { background: #006b58; }
+
+@media (max-width: 700px) {
+  body { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100vh; height: 100dvh; overflow: hidden; }
+  .pagina { min-height: 0; overflow-y: auto; padding: 15px 12px; }
+  .suporte-faixa { height: calc(68px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 460px) {
+  .grupo { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,10 @@
+[Unit]
+Description=Verifica os prazos de teste do Mark CRM a cada 5 minutos
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00
+Persistent=true
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

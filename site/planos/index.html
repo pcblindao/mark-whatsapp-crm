@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Escolha seu plano | Mark CRM</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/tokens.css">
+  <link rel="stylesheet" href="/assets/cadastro.css">
+  <script src="/assets/cadastro-planos.js" defer></script>
+</head>
+<body>
+  <main class="pagina">
+    <div class="cartao">
+      <a class="marca" href="/" aria-label="Mark CRM, página inicial">
+        <img src="/assets/logo.svg" alt="Mark CRM by MarkCloud" width="200" height="44">
+      </a>
+      <p id="fim-teste" class="aviso" hidden>Seu teste de 24 horas terminou. Assine para voltar a acessar o painel.</p>
+      <h1>Escolha seu plano</h1>
+      <p class="introducao">Essencial inclui 1 WhatsApp e 5 GB por R$ 97,00 por mês.</p>
+      <form id="planos" method="post">
+        <div class="campo">
+          <label for="conta">Endereço da sua empresa</label>
+          <div class="endereco">
+            <input id="conta" name="conta" autocomplete="organization" autocapitalize="none" spellcheck="false" placeholder="minha-empresa" required pattern="[a-z][a-z0-9\-]{1,29}[a-z0-9]" maxlength="31" aria-describedby="ajuda-conta">
+            <span aria-hidden="true">.crm.markcloud.com.br</span>
+          </div>
+          <p class="ajuda" id="ajuda-conta">Use o mesmo endereço que escolheu no cadastro.</p>
+        </div>
+        <p class="ajuda" id="acesso-assinatura" role="status"></p>
+        <button type="button" class="texto-botao" id="enviar-link" hidden>Confirmar acesso por e-mail</button>
+        <div class="grupo">
+          <div class="campo">
+            <label for="whatsapp_extra">WhatsApps adicionais</label>
+            <input id="whatsapp_extra" name="whatsapp_extra" type="number" inputmode="numeric" min="0" max="998" value="0" required aria-describedby="preco-whatsapp">
+            <p class="ajuda" id="preco-whatsapp">R$ 47,00 por número/mês.</p>
+          </div>
+          <div class="campo">
+            <label for="armazenamento_extra">Blocos extras de 10 GB</label>
+            <input id="armazenamento_extra" name="armazenamento_extra" type="number" inputmode="numeric" min="0" max="999" value="0" required aria-describedby="preco-disco">
+            <p class="ajuda" id="preco-disco">R$ 29,90 por bloco/mês.</p>
+          </div>
+        </div>
+        <div class="grupo">
+          <div class="campo">
+            <label for="pagador_nome">Nome do pagador</label>
+            <input id="pagador_nome" name="pagador_nome" minlength="2" maxlength="100" autocomplete="name" required>
+          </div>
+          <div class="campo">
+            <label for="cpf_cnpj">CPF ou CNPJ do pagador</label>
+            <input id="cpf_cnpj" name="cpf_cnpj" minlength="11" maxlength="18" inputmode="numeric" autocomplete="off" required aria-describedby="ajuda-pagador">
+            <p class="ajuda" id="ajuda-pagador">Os dados do pagador seguem para o Asaas para emitir a fatura.</p>
+          </div>
+        </div>
+        <div class="total">
+          <span>Total mensal</span>
+          <output id="total" for="whatsapp_extra armazenamento_extra" aria-live="polite">R$ 97,00</output>
+        </div>
+        <div class="campo aceite">
+          <input type="checkbox" id="aceite_mensal" name="aceite_mensal" required>
+          <label for="aceite_mensal">Concordo com o valor mensal acima.</label>
+        </div>
+        <p class="mensagem" id="mensagem-planos" role="status"></p>
+        <button class="botao" type="submit" disabled>Assinar</button>
+      </form>
+      <p class="rodape"><a href="/entrar/">Voltar para o acesso</a></p>
+    </div>
+  </main>
+  <div class="suporte-faixa">
+  <a class="suporte" href="https://wa.me/5511970530923?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20no%20Mark%20CRM" target="_blank" rel="noopener noreferrer" aria-label="Falar com o suporte no WhatsApp">
+    <img src="/assets/cadastro-suporte.svg" alt="" width="25" height="25"><span>Suporte</span>
+  </a>
+</div>
+</body>
+</html>
