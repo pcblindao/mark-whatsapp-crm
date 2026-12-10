@@ -1,0 +1,22 @@
+/* Identidade visual do Mark CRM: tokens copiados do painel (painel/index.html :root,
+   tema escuro por prefers-color-scheme ou data-tema="escuro", e painel/server.py PAGINA_LOGIN).
+   Como no painel: claro por padrao, escuro quando o sistema pede ou data-tema="escuro". */
+:root{
+  --bg:#eae6df;--painel:#fff;--borda:#e1e4e7;--texto:#111b21;--sub:#5a6872;
+  --ok-txt:#047857;--amb-txt:#8a5a00;--lar-txt:#a33c00;--err-txt:#c5221f;--lemb-txt:#5b45e0;--lemb-bg:#5b45e0;
+  --mudo:#5f6e76;--estrela:#8f6200;--verde:#008069;--verde2:#25d366;--verde-txt:#00735e;
+  --eu:#d9fdd3;--ele:#fff;--sel:#f0f2f5;--fundo-conv:#efeae2;--link:#027eb5;--erro:#d93025;
+  --sombra:0 1px .5px rgba(11,20,26,.13);--menu-sombra:0 2px 5px rgba(11,20,26,.26),0 2px 10px rgba(11,20,26,.16);
+  --fonte:"Segoe UI",Helvetica,Arial,sans-serif;
+  --r:12px;--r-campo:10px;--r-peq:8px;--r-pill:999px;
+  color-scheme:light}
+:root[data-tema=escuro]{
+  --bg:#0c1317;--painel:#111b21;--borda:#222d34;--texto:#e9edef;--sub:#97a7b1;
+  --ok-txt:#25d366;--amb-txt:#ffc24d;--lar-txt:#ff9d5c;--err-txt:#f15c6d;--lemb-txt:#b3a6ff;--lemb-bg:#5b45e0;
+  --mudo:#5f6e76;--estrela:#e6a700;--verde:#00a884;--verde-txt:#21c19a;
+  --eu:#005c4b;--ele:#202c33;--sel:#2a3942;--fundo-conv:#0b141a;--link:#53bdeb;--erro:#f15c6d;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-tema=claro]){
+  --bg:#0c1317;--painel:#111b21;--borda:#222d34;--texto:#e9edef;--sub:#97a7b1;
+  --ok-txt:#25d366;--amb-txt:#ffc24d;--lar-txt:#ff9d5c;--err-txt:#f15c6d;--lemb-txt:#b3a6ff;
+  --estrela:#e6a700;--verde:#00a884;--verde-txt:#21c19a;
+  --eu:#005c4b;--ele:#202c33;--sel:#2a3942;--fundo-conv:#0b141a;--link:#53bdeb;--erro:#f15c6d;color-scheme:dark}}

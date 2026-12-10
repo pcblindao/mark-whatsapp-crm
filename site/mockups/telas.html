@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8">
+<html lang="pt-BR" data-tema="escuro"><head><meta charset="utf-8">
 <title>Telas ilustrativas do Mark CRM (dados fictícios)</title>
 <!-- Mockups fiéis ao visual do painel, com DADOS 100% FICTÍCIOS. Abrir com #conversas, #funil, #inicio, #ia, #automacoes, #agenda, #financeiro, #estoque, #marketing -->
+<link rel="stylesheet" href="../assets/tokens.css">
 <style>
-:root{--bg:#0c1317;--painel:#111b21;--borda:#222d34;--texto:#e9edef;--sub:#97a7b1;--verde:#00a884;--verde2:#25d366;--eu:#005c4b;--ele:#202c33;--sel:#2a3942;--fundo:#0b141a;--link:#53bdeb;--amb:#ffc24d;--err:#f15c6d;--rox:#b3a6ff}
+:root{--fundo:var(--fundo-conv);--verde2:var(--ok-txt);--amb:var(--amb-txt);--err:var(--err-txt);--rox:var(--lemb-txt)}
 *{box-sizing:border-box}
 html,body{margin:0;width:1440px;height:900px;overflow:hidden;background:var(--bg);color:var(--texto);font:14px/1.4 "Segoe UI",Helvetica,Arial,sans-serif}
 .tela{display:none;width:1440px;height:900px}
@@ -17,7 +18,7 @@ nav .ver{margin-top:auto;font-size:10px;color:var(--sub)}
 main{display:flex;flex-direction:column;min-width:0;height:900px}
 .topo{height:60px;flex:none;display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--borda);background:var(--painel)}
 .topo h1{font-size:20px;margin:0;font-weight:600}
-.btn{display:inline-block;background:var(--verde);color:#04251e;font-weight:600;border-radius:8px;padding:8px 14px;font-size:13px}
+.btn{display:inline-block;background:var(--verde);color:#fff;font-weight:600;border-radius:999px;padding:8px 16px;font-size:13px}
 .btn.o{background:transparent;color:var(--texto);border:1px solid var(--borda)}
 .sp{margin-left:auto;display:flex;gap:8px;align-items:center}
 .tabs{display:flex;gap:4px;padding:10px 24px 0;border-bottom:1px solid var(--borda);background:var(--painel)}
@@ -29,7 +30,7 @@ main{display:flex;flex-direction:column;min-width:0;height:900px}
 .big{font-size:34px;font-weight:700;letter-spacing:-.5px}
 .ok{color:var(--verde2)}.am{color:var(--amb)}.er{color:var(--err)}.sb{color:var(--sub)}
 .pill{display:inline-block;font-size:11px;padding:2px 9px;border-radius:99px;background:var(--sel);color:var(--sub)}
-.pill.g{background:#0b3d33;color:var(--verde2)}.pill.a{background:#40330e;color:var(--amb)}.pill.r{background:#4a1c24;color:var(--err)}.pill.p{background:#2a2459;color:var(--rox)}
+.pill.g{background:color-mix(in srgb,var(--verde) 16%,transparent);color:var(--verde2)}.pill.a{background:color-mix(in srgb,var(--amb-txt) 16%,transparent);color:var(--amb)}.pill.r{background:color-mix(in srgb,var(--err-txt) 16%,transparent);color:var(--err)}.pill.p{background:color-mix(in srgb,var(--lemb-txt) 18%,transparent);color:var(--rox)}
 .av{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;color:#fff;font-size:15px}
 table{width:100%;border-collapse:collapse}
 th{text-align:left;font-size:12px;color:var(--sub);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--borda)}
@@ -40,18 +41,18 @@ td{padding:11px 12px;border-bottom:1px solid var(--borda)}
 .busca{flex:1;background:var(--sel);border-radius:8px;padding:9px 12px;color:var(--sub)}
 .fil{display:flex;gap:6px;padding:10px 14px}
 .fil span{padding:4px 12px;border-radius:99px;background:var(--sel);font-size:12px;color:var(--sub)}
-.fil .at{background:#0b3d33;color:var(--verde2)}
+.fil .at{background:color-mix(in srgb,var(--verde) 16%,transparent);color:var(--verde2)}
 .it{display:flex;gap:12px;padding:11px 14px;border-bottom:1px solid var(--borda)}
 .it.at{background:var(--sel)}
 .it b{display:block}.it small{color:var(--sub);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 .it .h{margin-left:auto;text-align:right;font-size:11px;color:var(--sub)}
-.it .n{display:inline-block;background:var(--verde);color:#04251e;border-radius:99px;min-width:20px;padding:0 6px;font-weight:700;margin-top:4px}
+.it .n{display:inline-block;background:var(--verde);color:#fff;border-radius:99px;min-width:20px;padding:0 6px;font-weight:700;margin-top:4px}
 .chat{background:var(--fundo);display:flex;flex-direction:column;min-width:0}
 .chat .cab{background:var(--painel);padding:10px 18px;display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--borda);height:60px}
 .msgs{flex:1;padding:22px 40px;display:flex;flex-direction:column;gap:8px;overflow:hidden;background-image:radial-gradient(#ffffff08 1px,transparent 1px);background-size:22px 22px}
 .m{max-width:62%;padding:8px 12px;border-radius:10px;background:var(--ele);align-self:flex-start}
 .m small{display:block;text-align:right;color:#ffffff90;font-size:10px;margin-top:2px}
-.rasc{align-self:flex-end;max-width:62%;border:1px dashed var(--verde);border-radius:10px;padding:10px 12px;background:#00a88418}
+.rasc{align-self:flex-end;max-width:62%;border:1px dashed var(--verde);border-radius:10px;padding:10px 12px;background:color-mix(in srgb,var(--verde) 10%,transparent)}
 .rasc .t{font-size:11px;color:var(--verde2);font-weight:600;margin-bottom:4px}
 .caixa{background:var(--painel);padding:12px 18px;display:flex;gap:10px;align-items:center;border-top:1px solid var(--borda)}
 .dir{background:var(--painel);border-left:1px solid var(--borda);padding:16px;display:flex;flex-direction:column;gap:12px}
@@ -81,13 +82,13 @@ td{padding:11px 12px;border-bottom:1px solid var(--borda)}
 .ag .hr{font-size:11px;color:var(--sub);padding:4px 8px}
 .ev{position:absolute;left:5px;right:5px;border-radius:8px;padding:6px 8px;font-size:12px;border-left:4px solid;z-index:2;overflow:hidden}
 .ev b{display:block}
-.ev.v{background:#0b3d33;border-color:var(--verde2)}.ev.a{background:#40330e;border-color:var(--amb)}.ev.p{background:#2a2459;border-color:var(--rox)}.ev.b{background:#10344a;border-color:var(--link)}
+.ev.v{background:color-mix(in srgb,var(--verde) 16%,transparent);border-color:var(--verde2)}.ev.a{background:color-mix(in srgb,var(--amb-txt) 16%,transparent);border-color:var(--amb)}.ev.p{background:color-mix(in srgb,var(--lemb-txt) 18%,transparent);border-color:var(--rox)}.ev.b{background:#10344a;border-color:var(--link)}
 .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .g2{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
 </style></head><body>
 <script>
 const NAV=[["Início","⌂"],["Conversas","✉"],["CRM","◔"],["Contatos","☰"],["Agenda","▦"],["Produtos","▣"],["Financeiro","$"],["Automações","↯"],["Marketing","◎"],["Relatórios","▤"],["Agentes","☺"],["Pergunte à IA","✦"],["Config.","⚙"]];
-const LOGO='<svg class="lg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#00a884"/><path d="M14 46V20l18 18 18-18v26" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const LOGO='<svg class="lg" viewBox="0 0 64 64"><path d="M20 4h24c9.4 0 16 6.6 16 16v20c0 9.4-6.6 16-16 16H26L10 60l3-16.4C8 41 4 36 4 30V20C4 10.6 10.6 4 20 4z" fill="#00a884"/><path d="M18 40V25.5l14 12 14-12V40" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="47" cy="17" r="4.5" fill="#fff"/></svg>';
 function nav(at){return '<nav>'+LOGO+NAV.map(n=>`<a class="${n[0]==at?'at':''}"><i>${n[1]}</i>${n[0]}</a>`).join('')+'<div class="ver">Mark CRM</div></nav>'}
 const cor=["#00a884","#5b45e0","#c2410c","#0e7490","#be185d","#4d7c0f","#b45309"];
 function av(n,i){return `<div class="av" style="background:${cor[i%7]}">${n.split(' ').map(x=>x[0]).slice(0,2).join('')}</div>`}
@@ -115,7 +116,7 @@ return `<section class="tela" id="funil">${nav("CRM")}<main><div class="topo"><h
 T.inicio=()=>{const bars=[40,62,55,78,70,92,64];
 return `<section class="tela" id="inicio">${nav("Início")}<main><div class="topo"><h1>Início</h1><span class="sb">Seu painel, do seu jeito</span><span class="sp"><span class="btn o">Organizar</span><span class="btn">+ Adicionar ao Início</span></span></div><div class="corpo">
 <div class="g4"><div class="card"><h3>Conversas hoje</h3><div class="big">47</div><span class="ok">▲ 12% vs. ontem</span></div><div class="card"><h3>Sem resposta há +2 h</h3><div class="big am">5</div><span class="sb">3 com orçamento aberto</span></div><div class="card"><h3>Oportunidades abertas</h3><div class="big">18</div><span class="sb">R$ 12.870 no funil</span></div><div class="card"><h3>A receber esta semana</h3><div class="big ok">R$ 6.340</div><span class="er">2 vencidas</span></div></div>
-<div class="g2" style="margin-top:16px"><div class="card"><h3>Conversas por dia</h3><svg viewBox="0 0 560 220" width="100%" height="240">${bars.map((b,i)=>`<rect x="${20+i*76}" y="${200-b*2}" width="48" height="${b*2}" rx="6" fill="${i==5?'#25d366':'#00a884'}" opacity="${i==5?1:.7}"/><text x="${44+i*76}" y="216" fill="#97a7b1" font-size="12" text-anchor="middle">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'][i]}</text>`).join('')}</svg></div>
+<div class="g2" style="margin-top:16px"><div class="card"><h3>Conversas por dia</h3><svg viewBox="0 0 560 220" width="100%" height="240">${bars.map((b,i)=>`<rect x="${20+i*76}" y="${200-b*2}" width="48" height="${b*2}" rx="6" fill="${i==5?'#00a884':'#00a884'}" opacity="${i==5?1:.7}"/><text x="${44+i*76}" y="216" fill="#97a7b1" font-size="12" text-anchor="middle">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'][i]}</text>`).join('')}</svg></div>
 <div class="card"><h3>Tarefas do dia</h3>${[["Retornar para Carlos Menezes","10:00",1],["Cobrar Mercado Boa Compra","11:30",1],["Enviar proposta Barbearia","14:00",0],["Conferir comprovante da Ana","16:00",0]].map(t=>`<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--borda)"><span class="pill ${t[2]?'a':''}">${t[1]}</span>${t[0]}</div>`).join('')}</div></div>
 <div class="g2" style="margin-top:16px;grid-template-columns:1fr 1fr"><div class="card"><h3>Oportunidades por etapa do funil</h3>${[["Novo contato",30,"#5f6e76"],["Em conversa",58,"#0e7490"],["Proposta",42,"#b45309"],["Negociação",35,"#5b45e0"],["Ganho",70,"#00a884"]].map(r=>`<div style="display:flex;align-items:center;gap:10px;margin:9px 0"><span style="width:110px" class="sb">${r[0]}</span><div style="height:14px;border-radius:7px;width:${r[1]*4}px;background:${r[2]}"></div></div>`).join('')}</div>
 <div class="card"><h3>Resumo de IA das últimas 24 h</h3><p style="margin:6px 0">32 conversas novas, 9 pedidos de orçamento e 2 clientes aguardando retorno. O Mercado Boa Compra confirmou o pedido semanal.</p><span class="pill g">Atendimento</span> <span class="pill p">Vendas</span></div></div></div></main></section>`};
