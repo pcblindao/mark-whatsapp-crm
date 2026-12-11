@@ -128,6 +128,17 @@ class CadastroTest(unittest.TestCase):
         self.agora += DIA - 15 * MINUTO
         self.assertTrue(self.app.disponivel(self.dados["slug"], self.ip)["disponivel"])
 
+    def test_capacidade_do_servidor_impede_novo_teste_quando_lotado(self):
+        capacidade = self.app.config.dados / "capacidade.json"
+        with patch("servico.CAPACIDADE", capacidade):
+            capacidade.write_text('{"ativos": 2, "limite": 2}', encoding="utf-8")
+            with self.assertRaises(ErroCadastro) as falha:
+                self.iniciar()
+            self.assertEqual(falha.exception.status, 409)
+            self.assertEqual(self.smtp.mensagens, [])
+            capacidade.write_text('{"ativos": 1, "limite": 2}', encoding="utf-8")
+            self.assertIn("token", self.iniciar())
+
     def test_captcha_vinculado_ao_ip_consumido_e_expira(self):
         dados = self.dados | self.captcha()
         with self.assertRaises(ErroCadastro):

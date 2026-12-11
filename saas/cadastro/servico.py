@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import json
 import re
 import secrets
 import sqlite3
@@ -20,6 +21,7 @@ VIDA_CODIGO = 15 * MINUTO
 INTERVALO_REENVIO = MINUTO
 PENDENTE = "pendente"
 LOTADO = "Os testes estão ocupados agora. Fale com a gente pelo WhatsApp: 5511970530923."
+CAPACIDADE = Path("/var/lib/markcloud-entrada-indice/capacidade.json")
 
 def daqui_a_12_meses(agora):
     data = datetime.fromtimestamp(agora, timezone.utc)
@@ -132,10 +134,9 @@ class Cadastro:
         ativos = conn.execute(
             "SELECT COUNT(*) FROM cadastros WHERE estado IN ('criando', 'teste')",
         ).fetchone()[0]
-        capacidade = Path("/var/lib/markcloud-entrada-indice/capacidade.json")
         lotado = False
-        if capacidade.is_file():
-            valores = json.loads(capacidade.read_text(encoding="utf-8"))
+        if CAPACIDADE.is_file():
+            valores = json.loads(CAPACIDADE.read_text(encoding="utf-8"))
             lotado = valores["ativos"] >= valores["limite"]
         if lotado or ativos >= self.config.max_testes:
             raise ErroCadastro(409, LOTADO)
