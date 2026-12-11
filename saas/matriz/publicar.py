@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Publica os campos do registro de operação que o dono da matriz precisa."""
+import argparse
+import csv
+import json
+import os
+import re
+import tempfile
+from pathlib import Path
+
+
+APP = Path("/srv/markcloud/markcrm")
+CONFIG = Path("/etc/markcloud/markcrm-matriz.conf")
+SAIDA = APP / "matriz" / "catalogo"
+SLUG = re.compile(r"[a-z](?:[a-z0-9-]{1,29}[a-z0-9])", re.ASCII)
+DOMINIO = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+", re.ASCII)
+
+
+def catalogo(registro, matriz, dominio):
+    if not SLUG.fullmatch(matriz) or not DOMINIO.fullmatch(dominio):
+        raise ValueError("Slug da matriz ou domínio inválido.")
+    with registro.open(encoding="utf-8", newline="") as arquivo:
+        linhas = csv.DictReader(arquivo, delimiter="\t")
+        campos = ("slug", "empresa", "estado", "plano")
+        if not linhas.fieldnames or any(campo not in linhas.fieldnames for campo in campos):
+            raise ValueError("Registro de clientes inválido.")
+        clientes = []
+        achou_matriz = False
+        for linha in linhas:
+            slug = linha["slug"]
+            if slug == matriz:
+                achou_matriz = True
+            elif SLUG.fullmatch(slug or ""):
+                clientes.append({campo: linha[campo] or "" for campo in campos})
+    if not achou_matriz:
+        raise ValueError("A conta matriz precisa estar no registro da instalação.")
+    clientes.sort(key=lambda linha: (linha["empresa"].casefold(), linha["slug"]))
+    return {"matriz": matriz, "dominio": dominio, "clientes": clientes}
+
+
+def publicar(registro, matriz, dominio, destino=SAIDA):
+    dados = catalogo(registro, matriz, dominio)
+    destino.mkdir(parents=True, exist_ok=True)
+    temporario = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", dir=destino, encoding="utf-8", delete=False) as arquivo:
+            temporario = Path(arquivo.name)
+            json.dump(dados, arquivo, ensure_ascii=False)
+            os.fchmod(arquivo.fileno(), 0o640)
+            os.fchown(arquivo.fileno(), 0, 10001)
+        temporario.replace(destino / "clientes.json")
+    finally:
+        if temporario is not None:
+            temporario.unlink(missing_ok=True)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", type=Path, default=CONFIG)
+    args = parser.parse_args()
+    if not args.config.exists():
+        return
+    config = json.loads(args.config.read_text(encoding="utf-8"))
+    publicar(APP / "registro.tsv", config["matriz"], config["dominio"])
+
+
+if __name__ == "__main__":
+    main()

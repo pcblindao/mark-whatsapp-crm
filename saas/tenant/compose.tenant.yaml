@@ -48,6 +48,7 @@ services:
       PAINEL_ACCOUNT_NAMES_JSON: ${PAINEL_ACCOUNT_NAMES_JSON:-{}}
     volumes:
       - ./data:/data
+      - ${MARK_SAAS_MATRIZ_CATALOGO:-./sem-matriz}:/run/markcrm-matriz:ro
     networks:
       - tenant
     mem_limit: ${MEM_LIMIT:-1g}
