@@ -1,8 +1,9 @@
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from servico import Handler
+from indexar import email_id
 
 
 class RotaDoPainelTest(unittest.TestCase):
@@ -27,4 +28,27 @@ class RotaDoPainelTest(unittest.TestCase):
         controle.sessao.return_value = None
         handler.responder.reset_mock()
         handler.do_GET()
+        self.assertEqual(handler.responder.call_args.args[0], 401)
+
+    def test_link_de_cliente_restringe_login_sem_substituir_autenticacao(self):
+        handler = Handler.__new__(Handler)
+        controle = Mock()
+        controle.chave = b"chave-ficticia"
+        email = "teste@example.invalid"
+        digest = email_id(controle.chave, email)
+        outra = {"emails": [digest], "teste": False, "empresa": "Outra loja"}
+        alvo = {"emails": [digest], "teste": False, "empresa": "Loja escolhida"}
+        controle.indice.return_value = {"outra-loja": outra, "loja-alvo": alvo}
+        handler.server = SimpleNamespace(controle=controle)
+        handler.concluir = Mock()
+        handler.responder = Mock()
+        dados = {"email": email, "senha": "senha-ficticia", "conta": "loja-alvo"}
+        with patch("servico.painel", return_value="nativa-ficticia") as painel:
+            handler.login(dados, "192.0.2.2")
+            painel.assert_called_once_with(alvo, "/api/login", "192.0.2.2", {"email": email, "senha": "senha-ficticia"})
+            handler.concluir.assert_called_once_with("loja-alvo", "nativa-ficticia")
+        handler.concluir.reset_mock()
+        with patch("servico.painel", return_value=None):
+            handler.login(dados, "192.0.2.2")
+        handler.concluir.assert_not_called()
         self.assertEqual(handler.responder.call_args.args[0], 401)
