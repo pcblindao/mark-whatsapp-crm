@@ -30,6 +30,8 @@ Ponte central (para instalações sem app próprio):
 Variáveis: MARK_PONTE_OAUTH=1 liga o papel de ponte; MARK_PONTE_OAUTH_URL é a ponte usada ('' desliga).
 Nunca envia mensagem a ninguém.
 """
+import saas_matriz
+
 import base64
 import hashlib
 import hmac
@@ -630,8 +632,8 @@ def instalar(Handler, g):
             return 3
         return g['_acessos_mod'].nivel(quem, area)
 
-    def gestor(quem):
-        return bool(quem) and (quem['tipo'] == 'dono' or bool(quem.get('gestor')))
+    def configura_plataforma(req):
+        return saas_matriz.autoriza_pagina(*req._sessao_matriz())
 
     def autor(quem):
         return 'dono' if quem and quem['tipo'] == 'dono' else 'p:' + str(((quem or {}).get('pessoa') or {}).get('id', ''))
@@ -785,7 +787,7 @@ def instalar(Handler, g):
                 raise PermissionError('Seu perfil não pode ver as conexões.')
             origem = origem_valida((parse_qs(u.query).get('origem') or [''])[0])
             return responder(self, {'success': True, 'provedores': base.apps(origem), 'retorno': origem + RETORNO,
-                                    'pode_configurar': gestor(quem), 'pode_conectar': nivel(quem, 'configuracoes') >= 3})
+                                    'pode_configurar': configura_plataforma(self), 'pode_conectar': nivel(quem, 'configuracoes') >= 3})
         except (OSError, ValueError, sqlite3.Error) as e:
             return erro(self, e)
 
@@ -815,8 +817,8 @@ def instalar(Handler, g):
                 raise ValueError('Pedido inválido.')
             acao = d.get('acao')
             if caminho == API_APP:
-                if not gestor(quem):
-                    raise PermissionError('Só o gestor cadastra o app de login das plataformas.')
+                if not configura_plataforma(self):
+                    raise PermissionError('Apenas o dono da matriz pode configurar o app da plataforma.')
                 if acao == 'salvar':
                     base.salvar_app(d.get('provedor'), d.get('credenciais'))
                     g['registrar']('mkoauth_app_salvo', provedor=str(d.get('provedor'))[:12])

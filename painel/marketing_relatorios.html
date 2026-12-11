@@ -38,8 +38,12 @@ button:disabled { cursor:default; opacity:.55 }
 .pagina { max-width:1240px; margin:auto; padding:clamp(12px,2.6vw,32px) }
 html.cfg .pagina { padding:0; max-width:none }
 html.cfg #v-conexoes .topo h1 { display:none }
-.plat-grade { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; margin-bottom:14px }
+.plat-grade { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:10px; margin-bottom:14px }
 .plat { display:flex; gap:12px; align-items:center; padding:12px; border:1px solid var(--linha); border-radius:10px; background:var(--painel) }
+.plat-grade .plat { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; padding:14px }
+.plat-grade .plat-txt b { white-space:nowrap }
+.plat-grade .plat-txt small { margin-top:3px }
+.plat-grade .plat-txt .erro { color:var(--erro) }
 .plat.ligada { border-color:var(--verde) }
 .plat-ico { flex:none; width:36px; height:36px; border-radius:9px; display:grid; place-items:center; color:#fff; font-weight:700; font-size:13px }
 .plat-ico.meta { background:#0866ff } .plat-ico.google { background:#ea4335 } .plat-ico.linkedin { background:#0a66c2 } .plat-ico.ghl { background:#5b45e0 }
@@ -89,7 +93,17 @@ tr:last-child td { border-bottom:0 }
 .erro-box { border-radius:10px; padding:9px 12px; background:var(--erro-fundo); color:var(--erro); font-size:.88rem; margin:8px 0 }
 .status { min-height:1.3em; font-size:.88rem; color:var(--suave) }
 .status.erro { color:var(--erro) }
-#oa-area .status.erro:empty { display:none }
+#oa-area { display:grid; gap:12px }
+#oa-area .aviso, #oa-area .discreto { margin:0 }
+#oa-area .oa-login { width:100%; min-height:44px; display:flex; justify-content:center; align-items:center; gap:8px }
+#oa-area .oa-facebook { background:#0866dd; border-color:#0866dd; color:white }
+#oa-area .oa-facebook:hover:not(:disabled) { background:#0758bc }
+.oa-etapas { margin:0; padding:10px 12px; list-style:none; display:flex; flex-wrap:wrap; gap:8px 14px; border-radius:8px; background:var(--neutro); color:var(--suave); font-size:.86rem }
+.oa-etapas li { display:flex; align-items:center; gap:5px }
+.oa-etapas span { border:1px solid var(--linha); background:var(--painel); border-radius:50%; width:21px; height:21px; display:grid; place-items:center; font-weight:600 }
+.oa-etapas [aria-current=step] { color:var(--verde-forte); font-weight:650 }
+#oa-manual { padding-top:12px; border-top:1px solid var(--linha) }
+#oa-area .status:empty, #dc-status:empty { display:none }
 .discreto { margin-top:12px }
 .discreto > summary { font-size:.84rem; color:var(--suave); cursor:pointer; width:max-content; max-width:100% }
 .oa-cfg { display:grid; gap:6px; margin-top:10px; overflow-wrap:anywhere }
@@ -142,7 +156,8 @@ dialog .rodape { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap
 .carregando { color:var(--suave); padding:20px 0 }
 @media (max-width:820px) { .rel-layout { grid-template-columns:minmax(0,1fr) } .rel-hist { order:2 } }
 @media (max-width:430px) {
-  #dlg-conexao { width:calc(100vw - 20px); max-width:none; padding:16px; }
+  #cx-lista .item { grid-template-columns:minmax(0,1fr) }
+  #dlg-conexao { width:calc(100vw - 20px); max-width:none; }
   #dlg-conexao .rodape { flex-wrap:wrap; }
   #dlg-conexao .rodape button { flex:1 1 120px; }
   .oa-cfg ol { padding-left:18px; }
@@ -583,12 +598,14 @@ async function carregarConexoes() {
 }
 const quando = t => t ? new Date(t * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca';
 function desenharConexoes() {
-  const sub = { meta: 'Facebook e Instagram', google: 'Pesquisa, YouTube e Display', linkedin: 'Anúncios B2B', ghl: 'GoHighLevel: CRM e agenda' };
   const sigla = { meta: 'M', google: 'G', linkedin: 'in', ghl: 'HL' };
   $('cx-plats').innerHTML = ['meta', 'google', 'linkedin', 'ghl'].filter(k => CX.plataformas[k]).map(k => {
-    const n = CX.conexoes.filter(x => x.plataforma === k).length;
+    const registros = CX.conexoes.filter(x => x.plataforma === k);
+    const n = registros.filter(x => x.status === 'ok').length;
+    const falha = registros.some(x => x.status === 'erro');
+    const estado = n ? 'Conectado' : falha ? 'Com erro' : registros.length ? 'Não testado' : 'Não conectado';
     return `<div class="plat${n ? ' ligada' : ''}"><span class="plat-ico ${k}" aria-hidden="true">${sigla[k]}</span>
-      <div class="plat-txt"><b>${esc(CX.plataformas[k].nome)}</b><small>${n ? `<span class="ok">✓ ${n} conectada${n > 1 ? 's' : ''}</span>` : sub[k]}</small></div>
+      <div class="plat-txt"><b>${esc(CX.plataformas[k].nome)}</b><small><span class="${n ? 'ok' : falha ? 'erro' : ''}">${estado}</span></small></div>
       ${CX.perm.conexoes_editar ? `<button type="button" class="${n ? '' : 'primario'}" data-plat-nova="${k}" aria-label="Conectar ${esc(CX.plataformas[k].nome)}">${n ? 'Adicionar' : 'Conectar'}</button>` : ''}</div>`;
   }).join('');
   const l = $('cx-lista');
@@ -602,8 +619,11 @@ function desenharConexoes() {
       ${CX.perm.conexoes_editar ? `<div class="grupo"><button type="button" data-testar="${x.id}">Testar</button>${x.plataforma === 'meta' ? `<button type="button" data-meta-wizard="${x.id}">Trocar conta/pixel</button>` : ''}<button type="button" data-editarcx="${x.id}">Editar</button>
         <button type="button" class="perigo" data-excluir="${x.id}">Remover</button></div>` : ''}</article>`).join('');
   }
-  if (CX.perm.conexoes_editar) l.insertAdjacentHTML('beforeend', `<p class="ajuda">O jeito mais fácil é clicar em Conectar e usar "Entrar com Facebook / Google / LinkedIn". Google Ads e LinkedIn Ads só funcionam com acesso aprovado pelas plataformas (token de desenvolvedor no Google; produto Advertising API no LinkedIn). No Meta, o acesso precisa da permissão ads_read nas contas dos clientes.</p>`);
   ajustarAltura();
+}
+function etapasMeta(atual = 0) {
+  return `<ol class="oa-etapas" aria-label="Etapas após o login">${['BM', 'Conta de anúncios', 'Pixel'].map((nome, i) =>
+    `<li${atual === i + 1 ? ' aria-current="step"' : ''}><span aria-hidden="true">${i + 1}</span>${nome}</li>`).join('')}</ol>`;
 }
 async function abrirMetaWizard(conexao) {
   let passo = 1, bms = [], contas = [], pixels = [], escolha = {};
@@ -613,7 +633,7 @@ async function abrirMetaWizard(conexao) {
     const chave = passo === 1 ? 'business_id' : passo === 2 ? 'conta_id' : 'pixel_id';
     const nome = passo === 1 ? 'business_nome' : passo === 2 ? 'conta_nome' : 'pixel_nome';
     $('dc-tit').textContent = 'Conectar Meta Ads'; $('dc-escolha').hidden = true; $('dc-salvar').hidden = true; $('dc-campos').hidden = false;
-    $('dc-campos').innerHTML = `<div class="meta-wizard"><p class="ajuda">Passo ${passo} de 3 · ${esc(titulo)}</p><label class="campo">Buscar<input id="meta-busca" autocomplete="off" placeholder="Digite para filtrar"></label><div id="meta-itens" class="plataformas"></div><div id="meta-status" class="status" role="status"></div><div class="grupo" style="margin-top:12px"><button type="button" id="meta-voltar" ${passo === 1 ? 'disabled' : ''}>Voltar</button><span style="flex:1"></span><button type="button" class="primario" id="meta-avancar" disabled>Continuar</button></div></div>`;
+    $('dc-campos').innerHTML = `<div class="meta-wizard">${etapasMeta(passo)}<p class="ajuda">Passo ${passo} de 3 · ${esc(titulo)}</p><label class="campo">Buscar<input id="meta-busca" autocomplete="off" placeholder="Digite para filtrar"></label><div id="meta-itens" class="plataformas"></div><div id="meta-status" class="status" role="status"></div><div class="grupo" style="margin-top:12px"><button type="button" id="meta-voltar" ${passo === 1 ? 'disabled' : ''}>Voltar</button><span style="flex:1"></span><button type="button" class="primario" id="meta-avancar" disabled>Continuar</button></div></div>`;
     const list = () => { const f = $('meta-busca').value.trim().toLowerCase(); $('meta-itens').innerHTML = itens.filter(x => !f || `${x.nome} ${x.id}`.toLowerCase().includes(f)).map(x => `<button type="button" data-meta-id="${esc(x.id)}"><b>${esc(x.nome)}</b><small>${esc(x.id)}</small></button>`).join('') || '<p class="ajuda">Nenhum item encontrado.</p>'; };
     list(); $('meta-busca').oninput = list; $('meta-itens').onclick = e => { const b=e.target.closest('[data-meta-id]'); if(!b)return; escolha[chave]=b.dataset.metaId; escolha[nome]=b.querySelector('b').textContent; $('meta-itens').querySelectorAll('button').forEach(x=>x.classList.toggle('selecionado',x===b)); $('meta-avancar').disabled=false; };
     $('meta-voltar').onclick = () => { passo--; render(); };
@@ -647,7 +667,7 @@ $('dc-escolha').addEventListener('click', e => { const b = e.target.closest('[da
 // Configuração única do app de cada plataforma: no máximo 3 passos curtos ({site} vira o link).
 const OA_AJUDA = {
   meta: { onde: 'developers.facebook.com/apps', url: 'https://developers.facebook.com/apps/',
-    passos: ['Em {site}, crie um app do tipo "Empresa" e adicione o "Login do Facebook para Empresas".', 'Nas configurações do login, cole o endereço abaixo em "URIs de redirecionamento OAuth válidos".', 'Em Configurações do app > Básico, copie o ID do app e a Chave secreta e cole aqui.'],
+    passos: ['Abra seu app em {site} e acesse Configurações do app › Básico.', 'Copie o ID e a chave secreta do app para os campos abaixo.', 'Em Login do Facebook para Empresas, confira se o endereço de retorno abaixo está autorizado.'],
     nota: 'Para anúncios de clientes, a Meta pede a Análise do app.' },
   google: { onde: 'console.cloud.google.com', url: 'https://console.cloud.google.com/apis/credentials',
     passos: ['Em {site}, ative a "Google Ads API" e publique a tela de permissão OAuth.', 'Em Credenciais, crie um "ID do cliente OAuth" (Aplicativo da Web) e cole o endereço abaixo em "URIs de redirecionamento autorizados".', 'Copie o ID e a chave secreta. O token de desenvolvedor fica no Google Ads, em Ferramentas > Central de API.'] },
@@ -661,28 +681,23 @@ async function carregarOauth() {
   try { OA.dados = await api('/api/marketing/oauth?origem=' + encodeURIComponent(location.origin)); }
   catch (e) { OA.dados = null; OA.erro = e.message; }
 }
+function botaoLogin(plat, pv, id) {
+  const meta = plat === 'meta';
+  const icone = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 22v-9h3l.5-3H14V8.1c0-.9.3-1.6 1.7-1.6H18V3.6a25 25 0 0 0-2.6-.2C12.7 3.4 11 5 11 8v2H8v3h3v9z"/></svg>';
+  return `<button type="button" id="${id}" class="primario oa-login${meta ? ' oa-facebook' : ''}">${meta ? icone : ''}${meta ? 'Continuar com Facebook' : esc(pv.botao)}</button>`;
+}
 function oauthHTML(plat, x) {
   const pv = OA.dados?.provedores?.[plat];
-  if (!OA.dados) return `<div class="aviso">${esc(OA.erro || 'Carregando…')} O login automático não está disponível agora; use a opção avançada abaixo.</div>`;
-  const rotulo = plat === 'meta' ? 'Continuar com Facebook' : pv.botao, nome = esc(pv.nome);
-  const topo = ['oauth', 'ponte'].includes(x?.publico?.origem) ?`<div class="aviso" style="background:var(--ok-fundo,transparent)">Conectada por login${x.publico.expira ? ' · acesso vale até ' + esc(new Date(Number(x.publico.expira) * 1000).toLocaleDateString('pt-BR')) : ''}.</div>` : '';
-  const intro = `<p class="ajuda" style="margin-bottom:10px">Você entra na sua conta do ${nome}. Depois, escolhe a BM, a conta de anúncios e o pixel/conjunto de dados em telas simples.</p>`;
-  const st = '<div id="oa-status" class="status" role="status" style="margin-top:6px"></div>';
-  if (!OA.dados.pode_conectar) return `${topo}<div class="aviso">Só quem administra Configurações pode conectar.</div>`;
-  if (pv.configurado || pv.ponte) {   // app próprio ou login pelo painel central: o botão já entra
-    const entrar = `<button type="button" class="primario" id="oa-entrar">${esc(x ? rotulo.replace('Entrar', 'Entrar de novo') : rotulo)}</button>`;
-    const app = !OA.dados.pode_configurar ? '' : pv.configurado
-      ? `<details class="discreto" id="oa-app"><summary>Configuração da plataforma (matriz)</summary><div class="oa-cfg"><p class="ajuda">O app central está configurado. Os clientes não precisam ver ID, chave ou endereço de retorno.</p>${oaCadastroHTML(plat, pv, false)}</div></details>`
-      : `<details class="discreto" id="oa-app"><summary>Configuração da plataforma (somente matriz)</summary><div class="oa-cfg"><p class="ajuda">Cadastre o app MKT PAINEL uma única vez. A chave fica criptografada no servidor e nunca é exibida ou enviada ao cliente.</p>${oaCadastroHTML(plat, pv, true)}</div></details>`;
-    return `${topo}${intro}${entrar}${st}${app}`;
+  if (!pv) return `<div class="erro-box" role="alert">${esc(OA.erro || 'Não foi possível carregar a conexão.')}</div><button type="button" id="oa-recarregar">Tentar novamente</button>`;
+  const topo = ['oauth', 'ponte'].includes(x?.publico?.origem) ? `<p class="ajuda">Conexão cadastrada por login${x.publico.expira ? ' · acesso válido até ' + esc(new Date(Number(x.publico.expira) * 1000).toLocaleDateString('pt-BR')) : ''}.</p>` : '';
+  const st = '<div id="oa-status" class="status" role="status"></div>';
+  if (!OA.dados.pode_conectar) return `${topo}<p class="ajuda">Peça a quem administra as conexões para continuar.</p>`;
+  if (pv.configurado || pv.ponte) {
+    const app = OA.dados.pode_configurar ? `<details class="discreto" id="oa-app"><summary>Configuração da plataforma</summary><div class="oa-cfg">${oaCadastroHTML(plat, pv, !pv.configurado)}</div></details>` : '';
+    return `${topo}${botaoLogin(plat, pv, 'oa-entrar')}${st}${plat === 'meta' ? '<p class="ajuda">Após o login, escolha o gerenciador de negócios (BM), a conta e o pixel.</p>' + etapasMeta() : ''}${app}`;
   }
-  if (!OA.dados.pode_configurar) return `${topo}${intro}<div class="aviso" role="status">Conexão com a Meta em preparação. O administrador da plataforma ainda precisa configurar o app central.</div>`;
-  return `${topo}${intro}<div class="aviso" role="status">Conexão com a Meta em preparação. O administrador da plataforma ainda precisa configurar o app central.</div>
-    <button type="button" class="primario" id="oa-abrir-cfg" aria-expanded="false" aria-controls="oa-cfg">Configurar a plataforma</button>
-    <section class="oa-cfg" id="oa-cfg" hidden aria-labelledby="oa-cfg-tit">
-      <h3 id="oa-cfg-tit">Configuração da plataforma (somente matriz)</h3>
-      <p class="ajuda">Esta área é exibida apenas para quem administra a plataforma. O cliente final usa somente “Continuar com Facebook”.</p>
-      ${oaCadastroHTML(plat, pv, true)}</section>${st}`;
+  if (!OA.dados.pode_configurar) return `${topo}<p role="status">A conexão com ${esc(pv.nome)} ainda não foi liberada. Fale com o suporte.</p>`;
+  return `${topo}<section class="oa-cfg" aria-labelledby="oa-cfg-tit"><h3 id="oa-cfg-tit">Configure o app do ${esc(pv.nome)}</h3>${oaCadastroHTML(plat, pv, true)}</section>${st}`;
 }
 // Passos, endereço de retorno e campos do app. primeira=true: botão "Salvar e entrar"; senão: Salvar/Remover.
 function oaCadastroHTML(plat, pv, primeira) {
@@ -694,7 +709,7 @@ function oaCadastroHTML(plat, pv, primeira) {
       aria-describedby="oa-e-${c.chave}" placeholder="${c.publico ? 'Deixe em branco para manter (' + esc(c.publico) + ')' : ''}">
     <p class="status erro" id="oa-e-${c.chave}"></p>`).join('');
   const botoes = primeira
-    ? `<button type="button" class="primario" id="oa-salvar-entrar">Salvar e entrar</button>`
+    ? botaoLogin(plat, pv, 'oa-salvar-entrar')
     : `<button type="button" id="oa-salvar-app">Salvar</button><button type="button" class="perigo" id="oa-remover-app">Remover</button>`;
   return `<ol class="ajuda">${passos}</ol>
     <label class="campo" for="oa-uri">Endereço de retorno (Redirect URI)</label>
@@ -712,14 +727,23 @@ async function camposConexao(plat, x, nomePadrao) {
     ${p.campos.map(c => `<label class="campo" style="margin-top:10px">${esc(c.rotulo)}${c.obrigatorio ? ' *' : ''}
       <input data-cred="${c.chave}" ${c.secreto ? 'type="password" autocomplete="new-password"' : 'autocomplete="off"'} spellcheck="false"
         value="${!c.secreto && x ? esc(x.publico[c.chave] || '') : ''}" placeholder="${c.secreto && x ? 'Deixe em branco para manter (' + esc(x.publico[c.chave] || '••••') + ')' : c.chave === 'versao' ? (plat === 'google' ? 'v27' : 'automática') : ''}"></label>`).join('')}`;
-  if (!oauth) { $('dc-campos').innerHTML = manual; setTimeout(() => $('dc-nome').focus(), 0); return; }
+  if (!oauth) { $('dc-campos').innerHTML = manual; setTimeout(() => $('dc-nome')?.focus(), 0); return; }
   $('dc-salvar').hidden = true;
   $('dc-campos').innerHTML = '<p class="ajuda">Carregando…</p>';
   await carregarOauth();
   if (CX.plataforma !== plat) return;
   $('dc-campos').innerHTML = `<div id="oa-area">${oauthHTML(plat, x)}</div>
-    <details class="discreto" id="oa-manual" style="margin-top:14px"><summary>Avançado: colar token manualmente</summary><div style="margin-top:10px">${manual}</div></details>`;
-  $('oa-manual').addEventListener('toggle', () => { $('dc-salvar').hidden = !$('oa-manual').open; ajustarAltura(); });
+    <details class="discreto" id="oa-manual" style="margin-top:14px"><summary>Avançado: colar token manualmente</summary><div style="margin-top:10px"></div></details>`;
+  if ($('dlg-conexao').open && document.activeElement === document.body)
+    ($('oa-entrar') || $('oa-f-client_id') || $('oa-manual').querySelector('summary')).focus();
+  const avancado = $('oa-manual');
+  avancado.addEventListener('toggle', () => {
+    if (!avancado.isConnected) return;
+    const corpo = avancado.querySelector('div');
+    if (avancado.open && !corpo.childElementCount) corpo.innerHTML = manual;
+    $('dc-salvar').hidden = !avancado.open;
+    ajustarAltura();
+  });
   ajustarAltura();
 }
 function oaMsg(t, erro) { const a = $('oa-status'); if (a) { a.textContent = t || ''; a.classList.toggle('erro', !!erro); } }
@@ -743,7 +767,7 @@ async function oaSalvarApp(plat, botao, texto) {
     oaErroCampo(i, erro); if (erro && !primeiro) primeiro = i;
   });
   if (primeiro) { ajustarAltura(); primeiro.focus(); return false; }
-  const rotulo = botao.textContent; botao.disabled = true; botao.textContent = texto; botao.setAttribute('aria-busy', 'true');
+  const rotulo = botao.innerHTML; botao.disabled = true; botao.textContent = texto; botao.setAttribute('aria-busy', 'true');
   try {
     const d = await api('/api/marketing/oauth/app', { acao: 'salvar', provedor: plat, credenciais });
     OA.dados.provedores = d.provedores; return true;
@@ -752,7 +776,7 @@ async function oaSalvarApp(plat, botao, texto) {
     const i = c && ins.find(k => k.dataset.app === c.chave);
     if (i) { oaErroCampo(i, msg.startsWith('Preencha') ? 'Preencha este campo.' : msg.slice(c.rotulo.length + 1).trim()); i.focus(); }
     else oaMsg(msg, true);
-    botao.disabled = false; botao.textContent = rotulo; botao.removeAttribute('aria-busy'); ajustarAltura();
+    botao.disabled = false; botao.innerHTML = rotulo; botao.removeAttribute('aria-busy'); ajustarAltura();
     return false;
   }
 }
@@ -772,15 +796,15 @@ $('dc-campos').addEventListener('click', async e => {
     e.target.textContent = 'Copiado'; setTimeout(() => { if (e.target.isConnected) e.target.textContent = 'Copiar'; }, 2000); return;
   }
   if (e.target.closest('#oa-entrar')) {
-    const b = $('oa-entrar'); b.disabled = true; oaMsg('Abrindo a página de login…');
-    try { await oaIniciar(plat); } catch (er) { oaMsg(er.message, true); b.disabled = false; }
+    const b = $('oa-entrar'); b.disabled = true; b.setAttribute('aria-busy', 'true'); oaMsg('Abrindo a página de login…');
+    try { await oaIniciar(plat); } catch (er) { if (b.isConnected) { oaMsg(er.message, true); b.disabled = false; b.removeAttribute('aria-busy'); b.focus(); } }
     return;
   }
-  if (e.target.closest('#oa-abrir-cfg')) {   // app ainda não cadastrado: mostra a configuração única no lugar
-    const b = $('oa-abrir-cfg'); b.hidden = true; b.setAttribute('aria-expanded', 'true');
-    $('oa-cfg').hidden = false; ajustarAltura();
-    $('oa-cfg-tit').setAttribute('tabindex', '-1'); $('oa-cfg-tit').focus();
-    return;
+  if (e.target.closest('#oa-recarregar')) {
+    e.target.disabled = true;
+    await carregarOauth();
+    if (CX.plataforma === plat && $('oa-area')) $('oa-area').innerHTML = oauthHTML(plat, CX.editando);
+    ajustarAltura(); return;
   }
   if (e.target.closest('#oa-salvar-entrar')) {
     const b = $('oa-salvar-entrar');
@@ -803,7 +827,9 @@ $('dc-campos').addEventListener('click', async e => {
   }
 });
 $('dc-form').addEventListener('submit', async e => {
-  e.preventDefault(); const credenciais = {};
+  e.preventDefault();
+  if ($('dc-salvar').hidden || $('dc-salvar').disabled || !$('dc-nome')) return;
+  const credenciais = {};
   document.querySelectorAll('#dc-campos [data-cred]').forEach(i => credenciais[i.dataset.cred] = i.value.trim());
   $('dc-salvar').disabled = true; status('dc-status', 'Salvando e testando a conexão…');
   try {
@@ -992,7 +1018,7 @@ async function enviarAoCliente(r) {
 // ---------- altura automática dentro de Configurações
 function ajustarAltura() {
   if (params.get('embed') !== 'cfg' || !window.frameElement) return;
-  let h = document.documentElement.scrollHeight + 4;
+  let h = document.querySelector('main').getBoundingClientRect().bottom + window.scrollY + 4;
   const d = document.querySelector('dialog[open]');
   if (d) h = Math.max(h, d.getBoundingClientRect().height + 40);
   window.frameElement.style.height = Math.max(260, Math.ceil(h)) + 'px';
