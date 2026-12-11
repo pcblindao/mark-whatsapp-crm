@@ -10304,8 +10304,11 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 <style id="crm-oportunidade-conversa">
 #dlg2:has(#crm-inline-op)>.caixa{max-width:680px!important}
 #dlg2:has(#crm-inline-op)>.caixa>.acoes{display:none!important}
-#dlg2-corpo:has(#crm-inline-op){max-height:72vh;overflow:auto;padding:4px}
-#crm-inline-op{display:grid;gap:13px}
+#dlg2-corpo:has(#crm-inline-op){overflow:visible;padding:0}
+#crm-inline-op{display:flex;flex-direction:column;max-height:min(75dvh,calc(100dvh - 100px))}
+.crm-op-rolagem{display:grid;gap:13px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px}
+#crm-inline-op .crm-op-botoes{flex:none;padding:10px 0 0;border-top:1px solid var(--borda)}
+#crm-inline-op [hidden]{display:none!important}
 #crm-inline-op fieldset{min-width:0;margin:0;padding:11px 12px 12px;border:1px solid var(--borda);border-radius:10px}
 #crm-inline-op legend{padding:0 5px;font-weight:650}
 .crm-op-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
@@ -10400,7 +10403,7 @@ function avisarCRM(conta){
     const fn = funis.find(f => f.id === d.config.funil_padrao) || funis[0];
     const op = {titulo:cliente.nome, responsavel:d.usuario_atual};
     $("#dlg2-tit").textContent = "Nova oportunidade";
-    $("#dlg2-corpo").innerHTML = `<form id="crm-inline-op">
+    $("#dlg2-corpo").innerHTML = `<form id="crm-inline-op"><div class="crm-op-rolagem">
       <fieldset><legend>Cliente</legend><div class="crm-op-campos">
         ${dadosCliente.map(campo => campoPadrao("crm-cli-", campo, cliente[campo[0]])).join("")}
         ${camposCustomizados(cliCampos,"crm-cli-",c?.extras)}
@@ -10411,11 +10414,11 @@ function avisarCRM(conta){
         <label for="crm-op-etapa">Etapa<select id="crm-op-etapa" name="crm-op-etapa" required></select></label>
         ${dadosOportunidade.slice(1).map(campo => campoPadrao("crm-op-",campo,op[campo[0]])).join("")}
         ${camposCustomizados(opCampos,"crm-op-")}
-        <div class="crm-op-motivo"><label for="crm-op-motivo">Motivo da perda<select name="crm-op-motivo" id="crm-op-motivo"><option value="">Selecione um motivo</option>${(d.motivos_perda || []).map(m => opcao(m,m,false)).join("")}</select></label>
+        <div class="crm-op-motivo" hidden><label for="crm-op-motivo">Motivo da perda<select name="crm-op-motivo" id="crm-op-motivo"><option value="">Selecione um motivo</option>${(d.motivos_perda || []).map(m => opcao(m,m,false)).join("")}</select></label>
           <button type="button" class="pill" id="crm-op-novo-motivo" aria-expanded="false">+ Criar novo motivo</button>
           <label id="crm-op-novo-motivo-campo" hidden>Novo motivo<input name="crm-op-motivo-novo" maxlength="80" disabled></label></div>
         <label class="crm-op-largo" for="crm-op-notas">Notas da oportunidade<textarea id="crm-op-notas" name="crm-op-notas" rows="3" maxlength="10000"></textarea></label>
-      </div></fieldset>
+      </div></fieldset></div>
       <p id="crm-op-err" role="alert"></p><div class="crm-op-botoes">
         <button type="button" class="pill" id="crm-op-cancelar">Cancelar</button>
         <button type="submit" class="pill" id="crm-op-salvar">Salvar oportunidade</button>
@@ -10426,8 +10429,18 @@ function avisarCRM(conta){
       const aberta = selecionado.etapas.find(x => x.tipo === "aberta") || selecionado.etapas[0];
       etapa.innerHTML = selecionado.etapas.map(e => opcao(e.nome,e.nome,e === aberta)).join("");
     }
-    funil.onchange = etapas; etapas();
     const motivoNovo = form.elements["crm-op-motivo-novo"], motivo = form.elements["crm-op-motivo"], novoBt = $("#crm-op-novo-motivo");
+    function mostrarMotivo(){
+      const perda = funis.find(f => f.id === funil.value)?.etapas.find(e => e.nome === etapa.value)?.tipo === "perdido";
+      const novo = perda && novoBt.getAttribute("aria-expanded") === "true";
+      motivo.closest(".crm-op-motivo").hidden = !perda;
+      motivo.disabled = !perda || novo;
+      motivoNovo.disabled = !novo;
+      motivoNovo.required = novo;
+    }
+    funil.onchange = () => { etapas(); mostrarMotivo(); };
+    etapa.onchange = mostrarMotivo;
+    funil.onchange();
     novoBt.onclick = () => {
       const abrir = motivoNovo.disabled;
       motivoNovo.disabled = !abrir; motivoNovo.required = abrir; motivo.disabled = abrir;
