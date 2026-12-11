@@ -22,6 +22,32 @@
 - Tarefas novas vão para agentes: use os que já existem e crie novos quando nenhum servir. Eu acompanho, confiro e reporto o resultado.
 - Sou o orquestrador: todos os agentes se reportam a mim. Eu distribuo as tarefas, junto o trabalho na main, publico e dou o resumo ao Marcos.
 
+## Modelo de tarefa para agentes
+
+Copie este bloco ao distribuir uma tarefa. Um responsável responde pelo resultado e outro confere mudanças em contratos compartilhados.
+
+```markdown
+### [Produto ou área] <resultado observável>
+
+- **Responsável** <agente que entrega> · **Revisão** <responsável pelo domínio ou pela integração>
+- **Objetivo** <quem usa, de onde parte e como sabe que concluiu>
+- **Base** <commit ou versão inicial> · **Branch** <agente/assunto>
+- **Escopo** <mudança autorizada> · **Fora do escopo** <limite relevante>
+- **Arquivos previstos** <arquivos e áreas que podem ser tocados>
+- **Contratos que podem mudar** <rotas, formato de dados, permissões e configuração afetadas; registre nenhum quando for o caso>
+- **Compatibilidade e retorno** <dados antigos, versão anterior e forma de desfazer com segurança>
+- **Dependências** <outra tarefa, decisão e ponto de integração; registre nenhuma quando for o caso>
+- **Critérios de teste**
+  1. <fluxo principal com dados fictícios>
+  2. <falha ou caso-limite>
+  3. <perfil restrito, outra conta ou concorrência, quando aplicável>
+- **Evidência de entrega** <arquivos, testes rodados, checagens pendentes e impacto>
+```
+
+- O orquestrador coordena alterações simultâneas em `painel/server.py`, `painel/index.html`, portaria, rotas públicas, configuração de borda e migrações. Agentes trabalham em paralelo em arquivos e contratos independentes.
+- Se surgir mudança fora do contrato combinado, registrar o impacto e alinhar com o responsável pelo domínio antes de integrar.
+- Antes de juntar, atualizar a base e repetir os testes afetados. Quem integra registra a revisão, os resultados e as verificações pendentes. Usar dados fictícios em evidências públicas.
+
 ## Mark WhatsApp CRM
 
 - Toda automação (lembretes, disparos, envios automáticos, sequências) é configurada e acompanhada no módulo Automações, mesmo quando também aparece em outra tela.
