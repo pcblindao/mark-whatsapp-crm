@@ -906,6 +906,7 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
   async function carregar() {
     if (banco.carregando) return false;
     banco.carregando = true; sincronizarAcoes();
+    if (areaAtual === 'planos') texto('estado-planos','Carregando planos…');
     if (!banco.dados) { $('estado').hidden = false; texto('estado','Carregando clientes…'); }
     try {
       const r = await fetch(api,{cache:'no-store'});
