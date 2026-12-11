@@ -87,7 +87,7 @@ form input{width:100%}
 <body>
 <div class="barra"><nav aria-label="Navegação da matriz">
   <span class="marca">Mark CRM</span>
-  <a href="/">Painel</a>
+  <a id="voltar-painel" href="/">Painel</a>
   <a href="/saas" aria-current="page">SaaS</a>
   <a href="#servidor">Servidor</a>
 </nav></div>
@@ -352,9 +352,7 @@ form input{width:100%}
     const cobranca = ficha.cobranca || {};
     cartoes('ficha', [
       ['Contato', ficha.contato || indisponivel], ['E-mail', ficha.email || indisponivel],
-      ['WhatsApp de contato', ficha.whatsapp || indisponivel], ['Plano', ficha.plano || cliente.plano || indisponivel],
-      ['WhatsApps do plano', n(ficha.numeros)], ['Armazenamento usado', bytes(ficha.espaco_usado)],
-      ['Criado em', data(ficha.criado_em,true)], ['Fim do teste', data(ficha.teste_ate,true)],
+      ['WhatsApp de contato', ficha.whatsapp || indisponivel], ['Criado em', data(ficha.criado_em,true)],
       ['Cobrança', cobranca.situacao || indisponivel],
       ['Próximas cobranças', cobranca.vencimentos?.map(dia => data(dia)).join(', ') || indisponivel],
       ['Exclusão prevista', data(ficha.exclusao_prevista,true)],
@@ -377,7 +375,11 @@ form input{width:100%}
     if (banco.dados.operacoes && banco.ficha?.slug !== slug) carregarFicha(slug);
     texto('titulo-detalhe', nome(c));
     texto('identidade', [c.slug, c.plano, situacao(c)].filter(Boolean).join(' ? '));
-    MarkSaasMetricas.cliente($('saas-uso-cliente'), c, banco.dados.servidor);
+    const ficha = banco.ficha?.dados;
+    MarkSaasMetricas.cliente($('saas-uso-cliente'), {...c,
+      whatsapp_contratados: ficha?.numeros ?? c.whatsapp_contratados,
+      disco_usado_bytes: ficha?.espaco_usado ?? c.disco_usado_bytes,
+    }, banco.dados.servidor);
     const acoes = $('acoes-cliente'); acoes.replaceChildren();
     if (c.estado === 'ativo' && ['ativo','teste'].includes(c.situacao)) {
       const link = elemento('a','Abrir painel','botao'); link.href = c.url;
@@ -411,6 +413,7 @@ form input{width:100%}
       const dados = await r.json();
       if (!Array.isArray(dados.clientes)) throw new Error();
       banco.dados = dados;
+      $('voltar-painel').href = dados.entrada_unica ? '/app/' : '/';
       banco.ficha = null; banco.consulta++;
       $('controles').hidden = false; $('novo').hidden = !dados.operacoes; $('sem-operacoes').hidden = !!dados.operacoes;
       texto('atualizacao', dados.atualizado_em ? 'Catálogo atualizado em ' + data(dados.atualizado_em,true) : '');
@@ -419,6 +422,7 @@ form input{width:100%}
       return true;
     } catch {
       banco.dados = null;
+      banco.ficha = null; banco.cliente = null; banco.consulta++;
       for (const id of ['controles','resumo','tabela','detalhe','novo','sem-operacoes','clientes-contagem']) $(id).hidden = true;
       $('estado').hidden = false;
       MarkSaasMetricas.servidor($('saas-servidor'), {clientes: [], servidor: null});

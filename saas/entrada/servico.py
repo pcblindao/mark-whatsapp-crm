@@ -220,8 +220,15 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError
         controle = self.server.controle
         digest = email_id(controle.chave, email)
+        indice = controle.indice()
+        solicitada = dados.get("conta")
+        if "conta" in dados:
+            if not isinstance(solicitada, str) or not SLUG.fullmatch(solicitada):
+                raise ValueError
+            selecionada = indice.get(solicitada)
+            indice = {solicitada: selecionada} if selecionada else {}
         validas = []
-        for slug, conta in controle.indice().items():
+        for slug, conta in indice.items():
             if digest not in conta["emails"] or not teste_aberto(slug, conta):
                 continue
             nativa = painel(conta, "/api/login", ip, {"email": email, "senha": senha})

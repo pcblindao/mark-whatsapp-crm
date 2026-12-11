@@ -4,7 +4,8 @@ Cada instalação tem uma conta matriz. Escolha o endereço da matriz no primeir
 provisionamento e use a conta existente quando migrar uma instalação. O cadastro público sempre cria contas comuns. No Docker individual, a conta
 inicial já é a matriz e o catálogo começa vazio.
 
-O item **SaaS** aparece no menu lateral quando o dono entra na conta matriz.
+O item **SaaS** aparece no menu lateral quando o dono entra na conta matriz
+e abre a página de gestão em `/saas`.
 O catálogo reúne todas as contas do registro de operação, incluindo as criadas
 pelo site e por outros canais. A lista tem busca, filtros e um resumo de contas e
 receita estimada. A estimativa soma os valores mensais das contas ativas no
@@ -63,9 +64,9 @@ serviço usa os mesmos comandos de criação e operação do markctl. Para reati
 uma conta que ainda está em teste, ele consulta a vigência no cadastro. O
 bloqueio por teste vencido é resolvido pela cobrança.
 
-O link central usa /entrar/?conta=<slug>. A entrada precisa respeitar esse
-destino após a autenticação da conta. Ative o menu de operações junto com a
-versão da entrada que dá suporte a esse endereço.
+O link central usa `/entrar/?conta=<slug>`. A entrada valida as credenciais
+somente na conta escolhida quando o link informa esse código. A aba **Servidor**
+da página SaaS usa as métricas locais disponíveis no catálogo.
 
 ## Cobrança e manutenção
 
