@@ -52,8 +52,6 @@
 #saas-painel .saas-tabela thead th:nth-child(3){width:17%}
 #saas-painel .saas-tabela :is(td,th):last-child{width:76px;text-align:right}
 #saas-painel .saas-tabela td:last-child button{min-width:36px;font-size:20px;line-height:1}
-#saas-painel #saas-opcoes{display:grid;gap:8px}
-#saas-painel #saas-opcoes button{text-align:left}
 #saas-painel .saas-tabela tbody tr:hover{background:var(--sel)}
 #saas-painel .saas-tabela tbody th button{border:0;background:none;color:var(--link);padding:3px 0;max-width:100%;text-align:left;font:inherit;font-weight:650;cursor:pointer;overflow-wrap:anywhere}
 #saas-painel .saas-tabela tbody th button:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
@@ -165,6 +163,20 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
 #saas-editor-comercial #saas-erro-editor{scroll-margin-bottom:76px}
 #saas-form-comercial .total-plano{display:flex;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:1;background:var(--sel);padding:12px;border-radius:8px;margin-bottom:12px}
 @media(max-width:700px){#saas-planos-area .modelos{grid-template-columns:1fr;gap:6px}#saas-planos-area .modelo{padding:10px;gap:3px}}
+#saas-detalhe .saas-cab-conta{padding:18px 0;border-bottom:1px solid var(--borda)}
+#saas-detalhe .saas-fatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:8px;margin:12px 0}
+#saas-painel #saas-ficha{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+#saas-detalhe .saas-fatos dd{font-size:14px;overflow-wrap:anywhere}
+#saas-secoes-conta{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+#saas-secoes-conta button[aria-pressed=true]{background:var(--sel);color:var(--link);border-color:var(--link)}
+#saas-detalhe .saas-secao{padding:14px;border:1px solid var(--borda);border-radius:12px}
+#saas-detalhe .saas-secao .acoes{margin:10px 0}
+#saas-detalhe .saas-perigo{border-top:1px solid var(--borda);margin-top:16px;padding-top:16px}
+#saas-detalhe .saas-perigo h3{color:var(--err-txt)}
+#saas-detalhe .saas-motivo{display:block;margin:5px 0;color:var(--sub)}
+#saas-conta-acesso > h3:not(:first-child){margin-top:16px}
+#saas-criar-copia,#saas-atualizar-versao{margin-top:8px}
+@media(max-width:600px){#saas-detalhe #saas-identificadores{grid-template-columns:repeat(2,minmax(0,1fr))}#saas-identificadores .cartao{padding:8px}#saas-detalhe .saas-cab-conta{padding:12px 0}}
 </style>
 <section id="saas-painel" aria-labelledby="saas-titulo" hidden>
   <header class="cab">
@@ -219,18 +231,28 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     </div>
   <section id="saas-detalhe" class="painel interior" aria-labelledby="saas-titulo-detalhe" hidden>
     <button id="saas-voltar-clientes" class="botao saas-discreto" type="button">‹ Voltar para clientes</button>
-    <div class="linha saas-detalhe-topo"><div><h2 id="saas-titulo-detalhe" tabindex="-1"></h2><p id="saas-identidade" class="muted"></p></div><div id="saas-acoes-cliente" class="acoes"></div></div>
+    <header class="saas-cab-conta">
+      <div class="linha"><h2 id="saas-titulo-detalhe" tabindex="-1"></h2><span id="saas-selo-conta"></span></div>
+      <p id="saas-identidade" class="muted"></p><dl id="saas-identificadores" class="saas-fatos"></dl>
+    </header>
     <p id="saas-retorno-detalhe" role="status" hidden></p>
-    <section id="saas-detalhe-comercial"></section><p id="saas-estado-vinculo" role="status"></p>
-    <div id="saas-uso-cliente"></div>
-    <div class="gestao-conta">
-      <h3>Dados da conta</h3>
-      <p id="saas-estado-ficha" role="status" hidden></p>
-      <dl id="saas-ficha" class="detalhe-metricas"></dl>
-      <h3 id="saas-titulo-historico-conta" hidden>Histórico de eventos</h3>
-      <ul id="saas-historico-conta" class="historico-conta" aria-labelledby="saas-titulo-historico-conta"></ul>
-      <p id="saas-manutencao-conta" class="muted"></p>
-    </div>
+    <p id="saas-estado-ficha" role="status" hidden></p>
+    <nav id="saas-secoes-conta" aria-label="Seções da conta">
+      <button class="botao" data-secao="dados">Dados</button><button class="botao" data-secao="contrato">Plano e limites</button>
+      <button class="botao" data-secao="uso">Uso e servidor</button><button class="botao" data-secao="eventos">Histórico</button>
+      <button class="botao" data-secao="acesso">Ações</button>
+    </nav>
+    <section id="saas-conta-dados" class="saas-secao"><div class="linha"><h3>Empresa e responsável</h3><div id="saas-edicao-conta"></div></div>
+      <dl id="saas-ficha" class="detalhe-metricas"></dl></section>
+    <section id="saas-conta-contrato" class="saas-secao" hidden><section id="saas-detalhe-comercial"></section><p id="saas-estado-vinculo" role="status"></p>
+      <h3>Limites e consumo</h3><dl id="saas-limites-conta" class="saas-fatos"></dl><div id="saas-alteracao-limites"></div></section>
+    <section id="saas-conta-uso" class="saas-secao" hidden><div id="saas-uso-cliente"></div>
+      <h3>Cópias de segurança</h3><dl id="saas-copias-conta" class="saas-fatos"></dl></section>
+    <section id="saas-conta-eventos" class="saas-secao" hidden><h3 id="saas-titulo-historico-conta">Histórico de eventos</h3>
+      <ul id="saas-historico-conta" class="historico-conta" aria-labelledby="saas-titulo-historico-conta"></ul></section>
+    <section id="saas-conta-acesso" class="saas-secao" hidden><h3>Acesso da subconta</h3><div id="saas-acoes-cliente" class="acoes"></div>
+      <p id="saas-manutencao-conta" class="muted"></p><h3>Manutenção</h3><div id="saas-criar-copia"></div><div id="saas-atualizar-versao"></div>
+      <div class="saas-perigo"><h3>Excluir subconta</h3><p>A exclusão exige confirmar o nome ou o código da conta e uma cópia de segurança.</p><div id="saas-exclusao-conta"></div></div></section>
   </section>
   </section>
   <section id="saas-planos-area" role="tabpanel" aria-labelledby="saas-tab-planos" tabindex="0" hidden>
@@ -271,13 +293,10 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     <div class="acoes"><button class="botao" type="button" id="saas-fechar-novo">Voltar</button><button class="botao prim" type="submit">Criar conta Essencial</button></div>
   </form>
 </dialog>
-<dialog id="saas-menu-dialogo" aria-labelledby="saas-menu-titulo">
-  <h2 id="saas-menu-titulo">Ações do cliente</h2><p id="saas-menu-status" role="status"></p>
-  <div id="saas-opcoes"></div><form method="dialog" class="acoes"><button class="botao">Fechar</button></form>
-</dialog>
 <dialog id="saas-editar-dialogo" aria-labelledby="saas-editar-titulo">
   <h2 id="saas-editar-titulo">Editar cliente</h2><form id="saas-editar-form">
     <label>Empresa<input name="empresa" required minlength="2" maxlength="100"></label>
+    <label>Responsável<input name="responsavel" maxlength="100"></label>
     <label>E-mail de contato<input name="email" type="email" required maxlength="254"></label>
     <label>Vencimento<input name="vencimento_manual" type="date"></label>
     <p id="saas-origem-prazo"></p><p id="saas-erro-editar" role="alert" hidden></p>
@@ -303,7 +322,7 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
   <h2 id="saas-titulo-excluir">Excluir conta</h2>
   <form id="saas-excluir-form" autocomplete="off">
     <p id="saas-efeito-excluir"></p>
-    <label><span id="saas-confirmar-excluir"></span><input name="confirmar" required maxlength="31" spellcheck="false"></label>
+    <label><span id="saas-confirmar-excluir"></span><input name="confirmar" required maxlength="100" spellcheck="false"></label>
     <p id="saas-erro-excluir" role="alert" hidden></p>
     <div class="acoes"><button class="botao" type="button" id="saas-fechar-excluir">Voltar</button><button class="botao prim" type="submit">Confirmar exclusão</button></div>
   </form>
@@ -439,10 +458,10 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
         tr.append(celula);
       }
       const coluna = elemento('td');
-      const menu = novoBotao('⋯', () => abrirMenu(c));
-      menu.disabled = banco.operando || !banco.dados.operacoes;
-      menu.setAttribute('aria-label','Ações de ' + nome(c));
-      menu.setAttribute('aria-haspopup','dialog');
+      const menu = novoBotao('Ficha', () => mostrarDetalhe(c.slug,true));
+      menu.disabled = banco.operando;
+      menu.setAttribute('aria-label','Ficha de ' + nome(c));
+      menu.setAttribute('aria-controls','saas-detalhe');
       coluna.append(menu); tr.append(coluna);
       return tr;
     }));
@@ -486,6 +505,7 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     alvo = c.slug;
     const form = $('editar-form');
     form.elements.empresa.value = ficha.empresa || nome(c);
+    form.elements.responsavel.value = ficha.contato || '';
     form.elements.email.value = ficha.email || '';
     const campo = form.elements.vencimento_manual;
     campo.disabled = !ficha.pode_editar_vencimento;
@@ -505,38 +525,6 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     dialogo.returnValue = '';
     dialogo.onclose = () => { if (dialogo.returnValue === 'confirmar') operar({acao,slug:c.slug}); };
     dialogo.showModal();
-  }
-
-  async function abrirMenu(c) {
-    const dialogo = $('menu-dialogo');
-    const lista = $('opcoes');
-    const chave = Symbol();
-    dialogo.consulta = chave;
-    lista.replaceChildren();
-    texto('menu-titulo',nome(c));
-    texto('menu-status','Carregando ações…');
-    dialogo.showModal();
-    try {
-      const ficha = await pedir({acao:'detalhar',slug:c.slug});
-      if (!dialogo.open || dialogo.consulta !== chave) return;
-      const ativo = c.estado === 'ativo' && ['ativo','teste'].includes(c.situacao);
-      const suspenso = c.estado === 'suspenso';
-      const adicionar = (rotulo, habilitado, executar) => {
-        const botao = novoBotao(rotulo, () => { dialogo.close(); alvo = c.slug; executar(); });
-        botao.disabled = !habilitado; lista.append(botao);
-      };
-      adicionar('Editar', ativo || suspenso, () => abrirEdicao(c,ficha));
-      adicionar('Plano comercial', Boolean(comercial()), () => mostrarDetalhe(c.slug, true));
-      adicionar('Alterar plano e limites',ficha.pode_alterar_plano,() => abrirAlteracao(ficha));
-      if (suspenso) adicionar('Reativar', !['cancelado','inadimplente','a_excluir','teste_encerrado'].includes(c.situacao),
-                              () => operar({acao:'reativar',slug:c.slug}));
-      else for (const [acao,rotulo] of [['pausar','Pausar'],['bloquear','Bloquear']])
-        adicionar(rotulo,ativo,() => confirmarAcesso(c,acao,rotulo));
-      adicionar('Excluir',ficha.pode_excluir,() => abrirExclusao(c,ficha));
-      texto('menu-status',ficha.manutencao_mensagem || (ativo ? 'Pause ou bloqueie a conta antes de excluir.' : ''));
-    } catch (erro) {
-      if (dialogo.consulta === chave) texto('menu-status',erro.message);
-    }
   }
 
   const comercial = () => banco.dados?.comercial;
@@ -828,12 +816,13 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     texto('efeito-excluir', ficha.exclusao_com_cobranca
       ? 'A exclusão começa pelo cancelamento da assinatura e depende da confirmação da cobrança.'
       : 'A conta é removida do painel e uma cópia final fica no servidor.');
-    texto('confirmar-excluir','Digite ' + cliente.slug + ' para confirmar');
+    texto('confirmar-excluir','Digite o nome '+nome(cliente)+' ou o código '+cliente.slug+' para confirmar');
     $('erro-excluir').hidden = true;
     $('excluir-dialogo').showModal();
   }
 
   function mostrarFicha(cliente, acoes) {
+    for (const id of ['edicao-conta','alteracao-limites','exclusao-conta','criar-copia','atualizar-versao']) $(id).replaceChildren();
     const registro = banco.ficha;
     const ficha = registro?.dados;
     const carregando = registro?.carregando;
@@ -852,19 +841,56 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     const cobranca = ficha.cobranca || {};
     cartoes('ficha', [
       ['Contato', ficha.contato || indisponivel], ['E-mail', ficha.email || indisponivel],
-      ['WhatsApp de contato', ficha.whatsapp || indisponivel], ['Criado em', data(ficha.criado_em,true)],
+      ['WhatsApp de contato', ficha.whatsapp || indisponivel],
       ['Cobrança', cobranca.situacao || indisponivel],
       ['Próximas cobranças', cobranca.vencimentos?.map(dia => data(dia)).join(', ') || indisponivel],
       ['Exclusão prevista', data(ficha.exclusao_prevista,true)],
     ]);
     const historico = ficha.eventos?.length ? ficha.eventos : [{evento:'Nenhum evento registrado'}];
     eventos.replaceChildren(...historico.map(e => elemento('li',e.data ? data(e.data,true) + ' · ' + e.evento : e.evento)));
-    acoes.append(novoBotao('Editar',() => abrirEdicao(cliente,ficha)));
-    if (ficha.pode_alterar_plano) acoes.append(novoBotao('Alterar plano',() => abrirAlteracao(ficha)));
-    if (ficha.pode_excluir) acoes.append(novoBotao('Excluir conta',() => abrirExclusao(cliente,ficha)));
+    const atualizar = cliente.estado === 'ativo' && ficha.versao_disponivel && ficha.versao !== ficha.versao_disponivel;
+    acaoDisponivel('atualizar-versao','Atualizar versão',atualizar,cliente.estado !== 'ativo' ? 'Requer uma conta ativa.' :
+      ficha.versao_disponivel ? 'A conta já usa a versão disponível.' : 'Nenhuma versão publicada disponível.',
+      () => confirmarManutencao(cliente,'atualizar',ficha.versao_disponivel));
+    acaoDisponivel('criar-copia','Fazer backup agora',['ativo','suspenso'].includes(cliente.estado),
+      'Aguarde a manutenção em andamento.',() => confirmarManutencao(cliente,'backup'));
+    $('edicao-conta').append(novoBotao('Editar dados',() => abrirEdicao(cliente,ficha)));
+    acaoDisponivel('alteracao-limites','Alterar limites',ficha.pode_alterar_plano, ficha.manutencao_mensagem || 'O fluxo comercial precisa autorizar a alteração.',() => abrirAlteracao(ficha));
+    acaoDisponivel('exclusao-conta','Excluir conta',ficha.pode_excluir,cliente.estado === 'ativo' ? 'Pause ou bloqueie a conta antes de excluir.' : ficha.manutencao_mensagem || 'O encerramento depende do cadastro ou da cobrança.',() => abrirExclusao(cliente,ficha));
   }
 
+  function confirmarManutencao(c,acao,versao) {
+    const dialogo = $('confirmacao');
+    const backup = acao === 'backup';
+    texto('titulo-confirmacao',backup ? 'Criar backup local' : 'Atualizar versão');
+    texto('mensagem-confirmacao',backup ? 'Criar uma cópia local dos dados de '+nome(c)+' agora?' :
+      'Atualizar '+nome(c)+' para '+versao+'? O servidor faz um backup e reinicia o painel desta subconta.');
+    dialogo.querySelector('[value=confirmar]').textContent = backup ? 'Criar backup' : 'Atualizar versão';
+    dialogo.returnValue = '';
+    dialogo.onclose = () => { if (dialogo.returnValue === 'confirmar') operar({acao,slug:c.slug,confirmar:c.slug,versao}); };
+    dialogo.showModal();
+  }
+  function acaoDisponivel(id, rotulo, habilitada, motivo, executar) {
+    const bt = novoBotao(rotulo,executar);
+    bt.disabled = banco.operando || !habilitada;
+    $(id).append(bt);
+    if (!habilitada) {
+      const dica = elemento('small',motivo,'saas-motivo');
+      dica.id = 'saas-motivo-'+id;
+      bt.setAttribute('aria-describedby',dica.id); $(id).append(dica);
+    }
+  }
+  function secaoConta(chave) {
+    for (const botao of $('secoes-conta').querySelectorAll('[data-secao]')) {
+      const ativo = botao.dataset.secao === chave;
+      botao.setAttribute('aria-pressed',String(ativo)); $('conta-'+botao.dataset.secao).hidden = !ativo;
+    }
+  }
+  for (const botao of $('secoes-conta').querySelectorAll('[data-secao]')) {
+    botao.onclick = () => { secaoConta(botao.dataset.secao); mostrarDetalhe(banco.cliente); };
+  }
   function mostrarDetalhe(slug, focar=false) {
+    if (slug !== banco.cliente || focar) secaoConta('dados');
     const c = banco.dados.clientes.find(x => x.slug === slug);
     if (banco.cliente !== slug) $('retorno-detalhe').hidden = true;
     $('detalhe').hidden = !c;
@@ -879,7 +905,18 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     texto('estado-vinculo','');
     detalheComercial(c);
     texto('titulo-detalhe', nome(c));
-    texto('identidade', [c.slug, c.plano, situacao(c)].filter(Boolean).join(' ? '));
+    texto('identidade', c.slug);
+    const selo = $('selo-conta');
+    selo.className = 'marca-situacao '+(tons[c.situacao] || ''); selo.textContent = situacao(c);
+    const copia = banco.dados.servidor?.backups?.clientes?.[c.slug] || {};
+    const privado = banco.ficha?.dados;
+    cartoes('identificadores', [['Plano',comercial()?.vinculos[c.slug]?.nome || c.plano || indisponivel],
+      ['Criada em',data(c.criado_em || privado?.criado_em,true)],['Endereço de acesso',c.url],['Versão em uso',privado?.versao || 'Sem registro']]);
+    cartoes('limites-conta',[['WhatsApps conectados / contratados',par(c.whatsapp_conectados,privado?.numeros ?? c.whatsapp_contratados)],
+      ['Disco usado / contratado',par(privado?.espaco_usado ?? c.disco_usado_bytes,c.disco_limite_bytes,bytes)],
+      ['Usuários ativos',n(c.usuarios)],['Limite de usuários','Sem limite informado']]);
+    cartoes('copias-conta',[['Última diária',copia.ultimo_em ? data(copia.ultimo_em,true) : 'Sem cópia confirmada'],
+      ['Cópia externa',copia.falha_em > (copia.externo_em || 0) ? 'Falha em '+data(copia.falha_em,true) : copia.externo_em ? data(copia.externo_em,true) : 'Sem cópia confirmada']]);
     const ficha = banco.ficha?.dados;
     MarkSaasMetricas.cliente($('saas-uso-cliente'), {...c,
       whatsapp_contratados: ficha?.numeros ?? c.whatsapp_contratados,

@@ -255,15 +255,36 @@ class TestMatriz(unittest.TestCase):
         self.assertEqual(dados_matriz.estado_cliente(registro, {}, 0), "pausado")
         self.assertEqual(dados_matriz.estado_cliente(registro, {}, 0, "inadimplente"), "inadimplente")
 
+    def test_exclusao_por_nome_valida_cliente_e_repassa_codigo(self):
+        self.operacoes.agir("matriz", {"acao": "excluir", "slug": "outro-cliente", "confirmar": "Empresa Manual"})
+        self.comando.assert_called_once_with("excluir", "outro-cliente", "--confirmar", "outro-cliente")
+
+    def test_manutencao_confirmada_apenas_com_versao_publicada(self):
+        releases = self.raiz / "releases"
+        releases.mkdir()
+        (releases / "atual").write_text("git-demo")
+        base = {"slug": "web-cliente", "confirmar": "web-cliente"}
+        for erro in (base | {"acao": "backup", "confirmar": ""},
+                     base | {"acao": "atualizar", "versao": "outra"},
+                     {"acao": "atualizar", "slug": "outro-cliente", "confirmar": "outro-cliente", "versao": "git-demo"}):
+            with self.assertRaises(regras.ErroCadastro):
+                self.operacoes.agir("matriz", erro)
+        self.comando.assert_not_called()
+        self.operacoes.agir("matriz", base | {"acao": "backup"})
+        self.comando.assert_called_once_with("backup", "web-cliente")
+        self.operacoes.agir("matriz", base | {"acao": "atualizar", "versao": "git-demo"})
+        self.comando.assert_called_with("atualizar", "git-demo", "web-cliente", "--somente-ativo")
+
     def test_edicao_preserva_registro_e_valida_vencimento(self):
         dados = {"acao": "editar", "slug": "outro-cliente", "empresa": "Empresa Fictícia",
-                 "email": "contato@example.invalid", "vencimento_manual": "2027-01-16"}
+                 "email": "contato@example.invalid", "responsavel": "Responsável fictício", "vencimento_manual": "2027-01-16"}
         self.operacoes.agir("matriz", dados)
         _, ficha = self.operacoes.agir("matriz", {"slug": dados["slug"], "acao": "detalhar"})
         for campo in ("empresa", "email", "vencimento_manual"):
             self.assertEqual(ficha[campo], dados[campo])
+        self.assertEqual(ficha["contato"], dados["responsavel"])
         anterior = self.registro.read_bytes()
-        for alteracao in ({"email": "inválido"}, {"vencimento_manual": "2027-02-30"}, {"slug": "web-cliente"}):
+        for alteracao in ({"responsavel": "linha\ninválida"}, {"email": "inválido"}, {"vencimento_manual": "2027-02-30"}, {"slug": "web-cliente"}):
             with self.assertRaises(regras.ErroCadastro):
                 self.operacoes.agir("matriz", dados | alteracao)
             self.assertEqual(anterior, self.registro.read_bytes())
