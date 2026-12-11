@@ -1,12 +1,70 @@
+import json
 import socketserver
+import tempfile
+import time
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from indexar import email_id
 with patch.object(socketserver, "UnixStreamServer", getattr(socketserver, "UnixStreamServer", socketserver.TCPServer),
                   create=True):
-    from servico import Handler
+    from servico import Controle, Handler
+
+
+class EntradaCadastroTest(unittest.TestCase):
+    def test_concessao_espera_painel_e_so_vale_uma_vez_para_o_pedido(self):
+        with tempfile.TemporaryDirectory() as temporario:
+            raiz = Path(temporario)
+            slug, pedido, chave = "loja-ficticia", "a" * 64, b"chave-ficticia"
+            conta = {"teste": True}
+            indice = raiz / "contas.json"
+            indice.write_text(json.dumps({slug: conta}), encoding="utf-8")
+            controle = Controle(b"chave-da-sessao", chave, arquivo=indice, db=raiz / "sessoes.sqlite3")
+            concessao = raiz / f"{slug}.json"
+            dados = {"pedido": pedido, "expira": int(time.time()) + 120, "nativa": "teste-nativo"}
+            concessao.write_text(json.dumps(dados), encoding="utf-8")
+            handler = Handler.__new__(Handler)
+            handler.server = SimpleNamespace(controle=controle)
+            handler.headers = {"X-MarkCloud-Cadastro": chave.decode()}
+            handler.dados = Mock(return_value={"slug": slug, "pedido": pedido})
+            handler.responder = Mock()
+
+            with patch("servico.CONCESSOES", raiz), patch("servico.teste_aberto", return_value=True), \
+                    patch("servico.painel_pronto", return_value=False) as pronto:
+                handler.entrada_cadastro()
+                handler.responder.assert_called_with(425)
+                pronto.assert_called_once_with(conta, dados["nativa"])
+
+                with patch.object(controle, "indice", return_value={}):
+                    handler.entrada_cadastro()
+                    handler.responder.assert_called_with(425)
+
+                pronto.reset_mock()
+                pronto.return_value = True
+                handler.dados.return_value["pedido"] = "b" * 64
+                handler.entrada_cadastro()
+                handler.responder.assert_called_with(410)
+                pronto.assert_not_called()
+
+                handler.dados.return_value["pedido"] = pedido
+                with patch("servico.time.time", return_value=dados["expira"]):
+                    handler.entrada_cadastro()
+                    handler.responder.assert_called_with(410)
+                pronto.assert_not_called()
+
+                handler.entrada_cadastro()
+                status, corpo, headers = handler.responder.call_args.args
+                self.assertEqual((status, corpo), (200, {"url": "/app/"}))
+                cookie = headers["Set-Cookie"]
+                self.assertTrue(cookie.startswith("__Host-markcloud="))
+                self.assertIn("HttpOnly", cookie)
+                self.assertIn("Secure", cookie)
+                self.assertIn("SameSite=Lax", cookie)
+
+                handler.entrada_cadastro()
+                handler.responder.assert_called_with(410)
 
 
 class RotaDoPainelTest(unittest.TestCase):

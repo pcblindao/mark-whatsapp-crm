@@ -22,6 +22,8 @@ O site confirma o e-mail, a fila cria o cliente e o prazo começa quando o paine
 
 7. Suporte `markctl excluir <slug> --confirmar <slug> --definitivo --pedido <id>` para testes encerrados. O modo manual atual gera uma exportação final. No modo definitivo, confira que a conta está suspensa, que pertence ao pedido informado e que a exclusão é autorizada para aquele teste. Remova os dados, a rota e o registro do cliente sem gerar exportação. Inclua no mesmo processo as exportações isoladas identificadas como pertencentes a esse pedido. Confirme com a infraestrutura como a política de snapshots compartilhados e backups externos trata esses dados. O comando deve poder ser repetido para o mesmo pedido após falhas parciais, preservando contas de outro pedido ou contas pagas. Registre a conclusão com o identificador do pedido e retorne sucesso só depois de completar a exclusão. Esse comando roda sob a trava compartilhada com a cobrança.
 
+   O `markctl` exige que o pedido já esteja em `encerrando` na base do cadastro e consulta novamente a cobrança antes de remover os dados, inclusive após uma falha parcial. Se não houver confirmação atual ou se qualquer serviço estiver indisponível, a exclusão é adiada.
+
 ### Cobrança Asaas
 
 - Configure a origem privada em CADASTRO_COBRANCA_URL, por exemplo `http://127.0.0.1:8787` se esse for o bind do processo. Use o mesmo COBRANCA_CHECKOUT_TOKEN em /etc/markcloud/cadastro.conf e /etc/markcloud/cobranca.conf. Mantenha /interno/checkout e /interno/status acessíveis apenas no host ou na rede privada configurada para a cobrança. O navegador recebe só a URL da fatura.

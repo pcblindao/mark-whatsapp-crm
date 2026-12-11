@@ -1,13 +1,17 @@
-"""Valida e materializa as credenciais iniciais do cadastro."""
-import json
+"""Fornece operações privadas do cadastro para o markctl."""
 import hashlib
+import json
 import re
 import secrets
+import sqlite3
 import sys
 import time
+from contextlib import closing
 from pathlib import Path
 
-from regras import ErroCadastro, validar_identidade
+from cobranca_cliente import Cobranca
+from configuracao import Config
+from regras import ErroCadastro, validar_identidade, validar_slug
 
 
 def ler(slug):
@@ -41,7 +45,27 @@ def gravar(caminho, convite=None):
             json.dump({"pedido": pedido, "nativa": token, "expira": expira}, arquivo)
 
 
+def confirmar_exclusao(slug, pedido, trava, caminho=Path("/etc/markcloud/cadastro.conf")):
+    validar_slug(slug)
+    config = Config.carregar(caminho)
+    if config.trava_cobranca != trava or not trava.is_file():
+        return False
+    banco = (config.dados / "cadastro.sqlite3").as_uri()
+    with closing(sqlite3.connect(f"{banco}?mode=ro", uri=True, timeout=5)) as conn:
+        liberado = conn.execute(
+            "SELECT 1 FROM cadastros WHERE slug=? AND token_hash=? AND estado='encerrando'",
+            (slug, pedido),
+        ).fetchone()
+    return liberado is not None and Cobranca(config).confirmar_exclusao(slug)
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 5 and sys.argv[1] == "confirmar-exclusao":
+        try:
+            permitido = confirmar_exclusao(sys.argv[2], sys.argv[3], Path(sys.argv[4]))
+        except (ErroCadastro, ValueError, OSError, KeyError, sqlite3.Error):
+            permitido = False
+        sys.exit(0 if permitido else 1)
     try:
         if sys.argv[1] == "ler":
             ler(sys.argv[2])

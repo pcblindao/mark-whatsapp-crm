@@ -19,6 +19,7 @@ from unittest.mock import patch
 from cobranca_cliente import Cobranca
 from configuracao import Config, Mailer
 from main import Handler
+from markctl_dados import confirmar_exclusao
 from regras import ErroCadastro
 from servico import Cadastro, DIA, HORA, MINUTO
 from verificador import atualizar_prazos, buscar, processar_fila
@@ -75,6 +76,9 @@ class CadastroTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
+        capacidade = patch("servico.CAPACIDADE", root / "capacidade.json")
+        capacidade.start()
+        self.addCleanup(capacidade.stop)
         tenants = root / "tenants"
         tenants.mkdir()
         self.agora = 2_000_000_000
@@ -104,6 +108,26 @@ class CadastroTest(unittest.TestCase):
         self.app.confirmar(dados, self.ip)
         self.assertTrue(processar_fila(self.app))
         return dados
+
+    def test_markctl_exige_liberacao_do_pedido_e_cobranca_atual(self):
+        self.criar()
+        slug = self.dados["slug"]
+        row = buscar(self.app, slug)
+        pedido = row["token_hash"]
+        trava = self.app.config.dados / "cobranca.lock"
+        trava.touch()
+        config = replace(self.app.config, trava_cobranca=trava)
+        with patch("markctl_dados.Config.carregar", return_value=config), \
+                patch("markctl_dados.Cobranca", return_value=self.asaas):
+            self.assertFalse(confirmar_exclusao(slug, pedido, trava))
+            with self.app.conexao(escrita=True) as conn:
+                conn.execute("UPDATE cadastros SET estado='encerrando' WHERE id=?", (row["id"],))
+            self.assertFalse(confirmar_exclusao(slug, "a" * 64, trava))
+            self.assertEqual(self.asaas.exclusoes_consultadas, [])
+            self.assertTrue(confirmar_exclusao(slug, pedido, trava))
+            self.asaas.pago = True
+            self.assertFalse(confirmar_exclusao(slug, pedido, trava))
+            self.assertEqual(self.asaas.exclusoes_consultadas, [slug, slug])
 
     def pedido(self, token="", **dados):
         return {
