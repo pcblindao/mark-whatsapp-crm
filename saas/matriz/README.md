@@ -147,13 +147,13 @@ para a estimativa dos clientes vinculados. A receita do topo considera as contas
 ativas e usa o valor do registro operacional enquanto a conta estiver sem plano
 comercial. O registro de cobrança e o provisionamento seguem seus fluxos próprios.
 
-### Limites de usuários e WhatsApp
+### Limites de usuários, WhatsApp e armazenamento
 
-Ao salvar, o painel pede ao serviço de operações pelo socket privado que distribua os limites. No host, `quotas.py` lê a revisão já gravada no SQLite e confere o slug e a data de criação no registro de clientes. Ele troca atomicamente o arquivo `tenants/<slug>/data/quota-plano.json`, disponível no painel como `/data/quota-plano.json`. O arquivo contém somente as quantidades. A cobrança, o markctl e os contêineres não participam dessa operação.
+Ao salvar, o painel pede ao serviço de operações pelo socket privado que distribua os limites. No host, `quotas.py` lê a revisão já gravada no SQLite e confere o slug e a data de criação no registro de clientes. Ele troca atomicamente o arquivo `tenants/<slug>/data/quota-plano.json`, disponível no painel como `/data/quota-plano.json`. O arquivo contém os limites da conta e, quando confirmada na ficha, a política de retenção de mídia recebida.
 
 O painel conta o dono, as pessoas ativas e os logins próprios da Gestão. Os perfis internos que a Gestão cria para pessoas de Acessos contam uma única vez. Para WhatsApp, o limite soma números incluídos e adicionais registrados para o cliente. Cada cadastro oficial e cada ponte QR vinculada ocupam uma vaga, inclusive quando o aparelho está desconectado. Um pareamento em andamento reserva a vaga até terminar ou ser cancelado.
 
-Um limite menor preserva quem já tem acesso e permite reconectar um aparelho vinculado. Uma quantidade em branco no plano antigo deixa aquele recurso livre. Desvincular o plano remove o arquivo da conta. A matriz fica fora da distribuição.
+Um limite menor preserva quem já tem acesso e permite reconectar um aparelho vinculado. Uma quantidade em branco no plano antigo deixa aquele recurso livre. Desvincular o plano comercial remove seus limites de usuários e WhatsApp. A cota de disco volta à base operacional do cliente. A matriz fica fora da distribuição.
 
 Para disponibilizar a versão, o host precisa do serviço de operações atualizado, do script `quotas.py` e das unidades `markcloud-markcrm-quotas.service` e `.timer` previstas em `instalar.sh`. Os painéis dos clientes precisam conter a validação desta versão. Se a entrega imediata falhar, o painel avisa que salvou e o timer tenta novamente a cada 30 segundos. O timer também distribui planos que já existiam quando a versão foi instalada. Nenhuma troca de plano exige reinício.
 

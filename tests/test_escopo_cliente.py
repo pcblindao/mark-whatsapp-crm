@@ -2,8 +2,9 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from concurrent.futures import Future
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from painel import escopo_cliente as escopo
 
@@ -26,11 +27,19 @@ class EscopoClienteTest(unittest.TestCase):
                 ])
             db.close()
             transcritos, fases, contexto = {}, [], []
+
+            def solicitar(chat, mid, hora, *, recusar):
+                trabalho = Future()
+                transcritos[chat, mid] = 'Pedido falado'
+                trabalho.set_result(None)
+                return 'trabalho', trabalho
+
+            enfileirar = Mock(side_effect=solicitar)
             g = {
                 'MSG_DB': banco, 'ro': sqlite3.connect, 'colunas_novas': lambda _: True,
                 'jids_da_conversa': lambda _: ['titular', 'alias'],
                 '_ler_transcricao_audio': lambda chat, mid: transcritos.get((chat, mid)),
-                '_executar_transcricao_audio': lambda chat, mid, *_: transcritos.update({(chat, mid): 'Pedido falado'}),
+                '_solicitar_transcricao_audio': enfileirar,
                 '_briefing_contexto': lambda _: ('Texto da conversa e pedido falado', 2, 2),
                 '_briefing_json': json.loads,
             }
@@ -44,6 +53,7 @@ class EscopoClienteTest(unittest.TestCase):
             with patch.object(escopo, 'analisar_video', return_value=leitura) as analisar:
                 resultado = escopo.montar_escopo(g, 'titular', fases.append, None, None)
 
+            enfileirar.assert_called_once_with('titular', 'voz', '2026-12-04 14:01', recusar=False)
             analisar.assert_called_once_with(g, ('gravacao', 'alias', '2026-12-04 14:02', 'demo.MP4'), None, None)
             self.assertEqual(resultado['objetivo'], 'Revisar a integração')
             self.assertEqual(resultado['pendencias'], ['Validar escopo'])

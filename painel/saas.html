@@ -246,6 +246,7 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
       <div class="linha"><h2 id="saas-titulo-detalhe" tabindex="-1"></h2><span id="saas-selo-conta"></span></div>
       <p id="saas-identidade" class="muted"></p><dl id="saas-identificadores" class="saas-fatos"></dl>
     </header>
+    <p id="saas-m-alerta-cota" role="status" hidden></p>
     <p id="saas-retorno-detalhe" role="status" hidden></p>
     <p id="saas-estado-ficha" role="status" hidden></p>
     <nav id="saas-secoes-conta" aria-label="Seções da conta">
@@ -571,9 +572,10 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
       $('cancelar-comercial').disabled = true;
       $('erro-editor').textContent = 'Salvando…';
       try {
+        const pedido = coletar();
         const resposta = await fetch(api + '?vista=planos', {method:'POST',
           headers:{'Content-Type':'application/json','X-Painel':'1'},
-          body:JSON.stringify({...coletar(), revisao:revisao})});
+          body:JSON.stringify({...pedido, revisao:revisao})});
         const resultado = await resposta.json();
         if (!resposta.ok) throw new Error(resultado.erro || 'Falha ao salvar.');
         banco.dados.comercial = resultado;
@@ -581,6 +583,8 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
         listar();
         mostrarPlanos();
         if (banco.cliente) detalheComercial(banco.dados.clientes.find(c => c.slug === banco.cliente));
+        if (pedido.acao === 'vinculo' && banco.cliente) await carregar();
+        if (!banco.dados) return;
         texto(destino, resultado.aviso || 'Alterações salvas.');
         const ativos = banco.dados.clientes.filter(c => c.situacao === 'ativo');
         const totais = ativos.map(c => resultado.vinculos[c.slug]?.mensal ?? c.mensal_centavos);
@@ -757,6 +761,29 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
         extras:Object.fromEntries(campos.map(([k,input])=>[k,Number(input.value)]))});
     });
   }
+  function editarRetencao(c, dias) {
+    formularioPlano('estado-vinculo','Retenção de mídia de ' + nome(c), form => {
+      const label = elemento('label','Excluir cópias locais de mídia recebida');
+      const prazo = elemento('select');
+      for (const n of [0,30,90,180]) {
+        const opcao = elemento('option',n ? 'Após ' + n + ' dias' : 'Desligado');
+        opcao.value = String(n); prazo.append(opcao);
+      }
+      prazo.value = String(dias); label.append(prazo);
+      const aviso = elemento('p','Fotos, áudios, vídeos e figurinhas recebidos pelo WhatsApp QR podem ficar indisponíveis para abrir. Conversas, documentos, mídias enviadas e backups são preservados.');
+      const confirmacao = campoPlano('Para autorizar a exclusão automática, digite ' + c.slug,'');
+      function validar() {
+        const ligado = prazo.value !== '0';
+        confirmacao.label.hidden = !ligado;
+        confirmacao.input.disabled = !ligado;
+        confirmacao.input.required = ligado;
+        confirmacao.input.setCustomValidity(ligado && confirmacao.input.value !== c.slug ? 'Digite o endereço da conta para confirmar.' : '');
+      }
+      prazo.onchange = validar; confirmacao.input.oninput = validar; validar();
+      form.append(label,aviso,confirmacao.label);
+      return () => ({acao:'retencao',slug:c.slug,criado_em:c.criado_em,dias:Number(prazo.value),confirmacao:confirmacao.input.value});
+    });
+  }
   function detalheComercial(c) {
     const box = $('detalhe-comercial'), dados = comercial(), v = dados?.vinculos[c.slug];
     box.replaceChildren(elemento('h3','Plano comercial'));
@@ -774,6 +801,9 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     } else box.append(elemento('p','Sem plano'));
     if (v || Object.values(dados.planos).some(p=>!p.arquivado)) box.append(novoBotao('Escolher plano',()=>editarVinculo(c)));
     else box.append(elemento('small','Crie o primeiro plano na aba Planos.'));
+    const dias = dados.retencoes?.[c.slug] || 0;
+    box.append(elemento('h4','Retenção de mídia recebida'),elemento('p',dias ? 'Excluir após ' + dias + ' dias' : 'Desligada'));
+    if (c.criado_em && c.slug !== 'marcos') box.append(novoBotao('Configurar retenção',()=>editarRetencao(c,dias)));
   }
   function desenharCatalogo(dados) {
     const catalogo = $('catalogo-planos'), busca = normalizar($('busca-catalogo').value.trim());

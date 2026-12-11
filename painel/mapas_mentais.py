@@ -9,6 +9,7 @@ import sqlite3
 import threading
 import time
 import uuid
+import disco_conta
 from contextlib import closing, contextmanager, nullcontext
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -688,12 +689,16 @@ class MapasMentais:
                                           (dono, id_)).fetchone()
                 if total >= 100 or usados + len(conteudo) > MAX_ARMAZENADO:
                     raise ValueError('Você atingiu o limite de 100 mapas ou 80 MB, incluindo a lixeira.')
-                if not id_:
-                    id_ = uuid.uuid4().hex
-                    c.execute('INSERT INTO mapas(id,dono,titulo,conteudo) VALUES(?,?,?,?)', (id_, dono, mapa['titulo'], conteudo))
-                    return dict(id=id_, revisao=1)
-                c.execute('''UPDATE mapas SET titulo=?,conteudo=?,revisao=revisao+1,atualizado=CURRENT_TIMESTAMP
-                             WHERE id=? AND dono=?''', (mapa['titulo'], conteudo, id_, dono))
+                anteriores = {n['id']: n.get('imagem') for n in json.loads(row['conteudo'])['nos']} if id_ else {}
+                novos_bytes = sum(len(n['imagem']) for n in mapa['nos'] if n.get('imagem') and
+                                  n['imagem'] != anteriores.get(n['id']))
+                with disco_conta.reservar(novos_bytes) if novos_bytes else nullcontext():
+                    if not id_:
+                        id_ = uuid.uuid4().hex
+                        c.execute('INSERT INTO mapas(id,dono,titulo,conteudo) VALUES(?,?,?,?)', (id_, dono, mapa['titulo'], conteudo))
+                        return dict(id=id_, revisao=1)
+                    c.execute('''UPDATE mapas SET titulo=?,conteudo=?,revisao=revisao+1,atualizado=CURRENT_TIMESTAMP
+                                 WHERE id=? AND dono=?''', (mapa['titulo'], conteudo, id_, dono))
             else:
                 if acao == 'arquivar':
                     c.execute('DELETE FROM mapas_links WHERE mapa_id=?', (id_,))

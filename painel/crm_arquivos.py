@@ -3,6 +3,7 @@ import re
 import shutil
 import sqlite3
 import uuid
+import disco_conta
 from contextlib import closing, contextmanager
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
@@ -57,7 +58,7 @@ class ArquivosCRM:
         tamanho = len(corpo)
         if not 0 < tamanho <= MAX_ARQUIVO:
             raise LimiteArquivo('Escolha um arquivo de até 25 MB.')
-        with self.db() as c:
+        with disco_conta.reservar(tamanho), self.db() as c:
             c.execute('BEGIN IMMEDIATE')
             quantidade, total = c.execute('''SELECT count(*),coalesce(sum(tamanho),0) FROM anexos
                 WHERE conta=? AND oportunidade=?''', (conta, oportunidade)).fetchone()
@@ -143,6 +144,8 @@ def instalar(Handler, g):
         except (OSError, ValueError, sqlite3.Error) as erro:
             if post:
                 req.close_connection = True
+            if isinstance(erro, disco_conta.Recusa):
+                return req.json({'success': False, 'erro': str(erro)}, erro.code, extra=PRIVADO)
             if isinstance(erro, (PermissionError, FileNotFoundError, LimiteArquivo, ArmazenamentoCheio, ValueError)):
                 codigo = 403 if isinstance(erro, PermissionError) else 404 if isinstance(erro, FileNotFoundError) else (
                     413 if isinstance(erro, LimiteArquivo) else 507 if isinstance(erro, ArmazenamentoCheio) else 400)

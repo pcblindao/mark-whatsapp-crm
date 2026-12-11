@@ -93,7 +93,7 @@ def _r(prefixos, area, g=1, p=2):
         _R.append((x, area, g, p))
 
 
-_r("/ /index.html /login /api/login /api/sair /api/sessao /api/vivo /api/contas /api/csp-violacao /gestao "
+_r("/ /index.html /login /api/login /api/sair /api/sessao /api/disco/estado /api/vivo /api/contas /api/csp-violacao /gestao "
    "/api/gestao/login /api/gestao/logout /api/gestao/eu /api/acessos/eu /api/acessos/minha-senha "
    "/api/password-reset /fundo /api/ponte/estado", LIVRE, 0, 0)
 _r("/api/convites/previa", "conversas", 1, 1)

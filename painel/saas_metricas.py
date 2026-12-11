@@ -1,6 +1,7 @@
 """Filtra os campos agregados antes de public?-los na API da matriz."""
 import json
-from datetime import date
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 from math import isfinite
 
 
@@ -45,7 +46,7 @@ def serie_cliente(origem):
 def servidor(caminho, slugs):
     try:
         with caminho.open(encoding="utf-8") as arquivo:
-            origem = json.loads(arquivo.read(262_145))
+            origem = json.loads(arquivo.read(2_097_153))
         if not isinstance(origem, dict):
             return None
     except (OSError, ValueError):
@@ -73,4 +74,23 @@ def servidor(caminho, slugs):
     dados["clientes"] = {slug: numeros(objeto(origem.get("clientes")).get(slug),
                                         ("cpu_percentual", "ram_bytes", "disco_bytes"))
                          for slug in slugs if slug in objeto(origem.get("clientes"))}
+    try:
+        fim = datetime.fromtimestamp(dados["coletado_em"], ZoneInfo("America/Sao_Paulo")).date()
+        inicio = (fim - timedelta(days=29)).isoformat()
+    except (TypeError, OverflowError, ValueError, OSError):
+        fim = None
+    for slug, cliente in dados["clientes"].items():
+        pontos = lista(objeto(origem["clientes"][slug]).get("disco_diario"))[-30:]
+        dias = {dia: uso for p in pontos if (dia := data(objeto(p).get("data")))
+                and (uso := numero(objeto(p).get("usado_bytes"))) is not None}
+        serie = [{"data": dia, "usado_bytes": dias[dia]} for dia in sorted(dias)
+                 if fim and inicio <= dia <= fim.isoformat()]
+        cliente["disco_diario"] = serie
+        cliente["variacao_disco_bytes"] = serie[-1]["usado_bytes"] - serie[0]["usado_bytes"] if len(serie) >= 2 else None
+
+    def ordem(slug):
+        delta = dados["clientes"].get(slug, {}).get("variacao_disco_bytes")
+        return (delta is None, -(delta or 0), slug)
+
+    dados["ranking_crescimento_disco"] = sorted(slugs, key=ordem)
     return dados

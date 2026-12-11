@@ -26,6 +26,8 @@ def executar(nome):
     anterior = json.loads((RUNTIME / "ambiente.json").read_text(encoding="utf-8"))[nome]
     ambiente = {k: os.environ[k] for k in ("PATH", "LANG", "TZ", "PYTHONUNBUFFERED") if k in os.environ} | anterior
     ambiente["HOME"] = str(HOME)
+    if nome in ("ponte", "ponte-conta2", "painel", "painel-conta2") and "MARK_DOWNLOADS_SIMULTANEOS" in os.environ:
+        ambiente.setdefault("MARK_DOWNLOADS_SIMULTANEOS", os.environ["MARK_DOWNLOADS_SIMULTANEOS"])
     if nome in ("ponte", "ponte-conta2"):
         if os.environ.get("MARK_MATRIZ_BRIDGE_IMAGEM") == "1":
             comando = [PONTE_IMAGEM]
@@ -39,6 +41,10 @@ def executar(nome):
         )
     if nome in ("painel", "painel-conta2") and "MARK_SAUDE_CHAVE" in os.environ:
         ambiente["MARK_SAUDE_CHAVE"] = os.environ["MARK_SAUDE_CHAVE"]
+    if nome in ("painel", "painel-conta2"):
+        for chave in ("PAINEL_TRANSCRICAO_WORKERS", "PAINEL_TRANSCRICAO_FILA", "PAINEL_CAMPANHA_WORKERS"):
+            if chave in os.environ:
+                ambiente.setdefault(chave, os.environ[chave])
     if nome == "painel":
         for chave in ("MARK_SAAS_MATRIZ_CATALOGO", "MARK_SAAS_MATRIZ_LOCAL"):
             if chave in os.environ:

@@ -43,6 +43,23 @@ O código do cliente começa com uma letra, tem de 3 a 31 caracteres, aceita let
 
 O plano `essencial` inclui um WhatsApp e informa 5 GB de espaço. `--numeros N` registra o total de números e `--armazenamento-extra N` registra blocos adicionais de 10 GB. A mensalidade é calculada a partir de `planos.json`. Os limites técnicos do Compose são de memória, CPU e processos.
 
+## Cota de disco e mídia
+
+A matriz entrega a cota do cliente em bytes. O painel avisa a partir de 90%. Cada novo upload ou download de mídia precisa caber no espaço disponível, considerando o volume e os arquivos em transferência. Ao atingir 100%, mensagens de texto continuam funcionando. Bancos de mensagens e registros podem continuar crescendo.
+
+Em **SaaS › Clientes › Ficha**, a matriz pode ativar a retenção digitando o código da conta. O padrão é desligado. Os prazos de 30, 90 e 180 dias se aplicam às cópias locais verificadas de fotos, áudios, vídeos e figurinhas recebidos pela ponte QR. A rotina verifica a idade da mensagem e do arquivo a cada hora. Documentos, histórico de conversas e backups são preservados.
+
+Em **SaaS › Servidor**, o gráfico usa as medições diárias disponíveis dos últimos 30 dias. O ranking mostra quanto o disco de cada cliente cresceu entre a primeira e a última medição.
+
+Os limites de trabalho são configuráveis no ambiente da conta.
+
+| Variável | Padrão | Faixa |
+| --- | ---: | ---: |
+| `MARK_DOWNLOADS_SIMULTANEOS` | 2 downloads | 1 a 8 |
+| `PAINEL_TRANSCRICAO_WORKERS` | 1 transcrição por painel de número | 1 a 4 |
+| `PAINEL_TRANSCRICAO_FILA` | 2 transcrições aguardando | 0 a 12 |
+| `PAINEL_CAMPANHA_WORKERS` | 1 envio de campanha por painel de número | 1 a 4 |
+
 ## Backup e recuperação
 
 - Execute `sudo systemctl start markcloud-markcrm-backup.service` para uma rodada manual da rotina diária. Confira `systemctl list-timers 'markcloud-markcrm-*'` e `journalctl -u markcloud-markcrm-backup.service`.

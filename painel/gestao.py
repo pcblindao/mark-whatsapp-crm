@@ -15,6 +15,7 @@ import os
 import re
 import secrets
 import sqlite3
+import disco_conta
 import threading
 import types
 import time
@@ -427,8 +428,9 @@ def _photo(user, data, action):
             except (ValueError, binascii.Error): raw = b""
             if not raw.startswith(b"\xff\xd8\xff") or len(value) > 400_000:
                 raise ValueError("Foto inválida ou grande demais.")
-            c.execute("INSERT INTO product_photos VALUES(?,?,?) ON CONFLICT(product_id) DO UPDATE SET data=excluded.data,updated=excluded.updated",
-                      (pid, value, int(time.time())))
+            with disco_conta.reservar(len(value)):
+                c.execute("INSERT INTO product_photos VALUES(?,?,?) ON CONFLICT(product_id) DO UPDATE SET data=excluded.data,updated=excluded.updated",
+                          (pid, value, int(time.time())))
         _audit(c, user["id"], action, "product", pid, {})
     return {"product_id": pid}
 

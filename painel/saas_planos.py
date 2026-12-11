@@ -96,6 +96,21 @@ def atualizar(arquivo, dados, clientes):
             if not isinstance(chave, str) or chave not in estado["planos"] or type(arquivado) is not bool:
                 raise ValueError("Confira o plano selecionado.")
             estado["planos"][chave]["arquivado"] = arquivado
+        elif acao == "retencao":
+            slug = dados.get("slug")
+            cliente = next((c for c in clientes if c["slug"] == slug), None)
+            if not cliente or slug == "marcos" or not cliente.get("criado_em") or cliente["criado_em"] != dados.get("criado_em"):
+                raise ValueError("Atualize a ficha antes de configurar a retenção.")
+            dias = dados.get("dias")
+            if type(dias) is not int or dias not in (0, 30, 90, 180):
+                raise ValueError("Escolha um prazo de retenção válido.")
+            retencoes = estado.setdefault("retencoes", {})
+            if dias:
+                if dados.get("confirmacao") != slug:
+                    raise ValueError("Confirme a exclusão automática digitando o endereço da conta.")
+                retencoes[slug] = {"criado_em": cliente["criado_em"], "dias": dias}
+            else:
+                retencoes.pop(slug, None)
         elif acao == "vinculo":
             cliente = next((c for c in clientes if c["slug"] == dados.get("slug")), None)
             if not cliente or cliente.get("criado_em") != dados.get("criado_em"):
@@ -127,7 +142,9 @@ def apresentar(estado, clientes):
             plano = planos[v["plano"]]
             plano["clientes"] += 1
             vinculos[c["slug"]] = dict(v, nome=plano["nome"], mensal=mensal(plano, estado["precos"], v["extras"]))
-    return dict(estado, catalogo=CATALOGO, planos=planos, vinculos=vinculos)
+    retencoes = {c["slug"]: r["dias"] for c in clientes
+                 if (r := estado.get("retencoes", {}).get(c["slug"])) and r["criado_em"] == c.get("criado_em")}
+    return dict(estado, catalogo=CATALOGO, planos=planos, vinculos=vinculos, retencoes=retencoes)
 
 
 def resposta(arquivo, clientes, cabecalhos=None, entrada=None):

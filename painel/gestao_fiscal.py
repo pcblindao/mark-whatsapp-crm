@@ -12,6 +12,7 @@ import hashlib
 import json
 import re
 import time
+import disco_conta
 from datetime import date
 
 TYPES = {"nfe": "NF-e (produto)", "nfce": "NFC-e (consumidor)", "nfse": "NFS-e (serviço)"}
@@ -312,8 +313,9 @@ def handle(g, user, data):
             digest = hashlib.sha256(raw).hexdigest()
             if c.execute("SELECT 1 FROM fiscal_files WHERE document_id=? AND sha256=?", (did, digest)).fetchone():
                 raise ValueError("Esse arquivo já está anexado.")
-            fid = c.execute("INSERT INTO fiscal_files(document_id,kind,name,data,sha256,actor,created) VALUES(?,?,?,?,?,?,?)",
-                            (did, kind, name, raw, digest, user["id"], int(time.time()))).lastrowid
+            with disco_conta.reservar(len(raw)):
+                fid = c.execute("INSERT INTO fiscal_files(document_id,kind,name,data,sha256,actor,created) VALUES(?,?,?,?,?,?,?)",
+                                (did, kind, name, raw, digest, user["id"], int(time.time()))).lastrowid
             _event(c, user, did, "Arquivo anexado", name)
             g._audit(c, user["id"], "fiscal_file", "fiscal_document", did, {"kind": kind, "sha256": digest})
             return {"file_id": fid}

@@ -13,6 +13,7 @@ import zlib
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import quote, urlsplit, urlunsplit
+from disco_conta import reservar
 
 MAX_ARQUIVO = 12 * 1024 * 1024
 MAX_PAGINA = 3 * 1024 * 1024
@@ -114,10 +115,11 @@ def de_arquivo(nome, base64_dados):
         raise ValueError('O arquivo está vazio.')
     if len(dados) > MAX_ARQUIVO:
         raise ValueError('O arquivo passa de 12 MB.')
-    if extensao in DOCUMENTOS:
-        return _pronto(nome, _documento(DOCUMENTOS[extensao], dados))
-    texto = _decodificar(dados)
-    return _pronto(nome, texto_de_html(texto) if extensao in ('html', 'htm') else texto)
+    with reservar(len(dados)):
+        if extensao in DOCUMENTOS:
+            return _pronto(nome, _documento(DOCUMENTOS[extensao], dados))
+        texto = _decodificar(dados)
+        return _pronto(nome, texto_de_html(texto) if extensao in ('html', 'htm') else texto)
 
 
 def de_link(baixar, endereco):

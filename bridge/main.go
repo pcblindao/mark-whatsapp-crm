@@ -988,6 +988,11 @@ func downloadMedia(client *whatsmeow.Client, messageStore *MessageStore, message
 		return false, "", "", "", fmt.Errorf("incomplete media information for download")
 	}
 
+	liberar, err := reservarDownload(fileLength)
+	if err != nil {
+		return false, "", "", "", err
+	}
+	defer liberar()
 	fmt.Printf("Attempting to download media for message %s in chat %s...\n", messageID, chatJID)
 
 	// Extract direct path from URL
@@ -1280,6 +1285,12 @@ func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, ln ne
 				errMsg = err.Error()
 			}
 
+			var recusa *recusaMidia
+			if errors.As(err, &recusa) {
+				w.WriteHeader(recusa.codigo)
+				json.NewEncoder(w).Encode(DownloadMediaResponse{Message: recusa.aviso})
+				return
+			}
 			w.WriteHeader(http.StatusInternalServerError)
 			json.NewEncoder(w).Encode(DownloadMediaResponse{
 				Success: false,

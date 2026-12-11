@@ -871,6 +871,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 /* aviso da ponte */
 #aviso-ponte{padding:8px 14px;font-size:13px;font-weight:500;text-align:center}
 #aviso-ponte[hidden]{display:none}
+.disco-cota-aviso{flex:none;padding:8px 14px;background:var(--painel);color:var(--amb-txt);border-inline-start:3px solid currentColor;font-size:13px}
+.disco-cota-aviso[data-estado=bloqueado]{color:var(--err-txt)}
+@media(min-width:701px){#esq .disco-cota-aviso{display:none}}
 #aviso-ponte.erro{background:#fde8e8;color:#b3261e}
 #aviso-ponte.alerta{background:#fff4d6;color:#7a5600}
 :root[data-tema=escuro] #aviso-ponte.erro{background:#4a1c1c;color:#ffb4ab}:root[data-tema=escuro] #aviso-ponte.alerta{background:#4a3b12;color:#ffd97a}
@@ -1704,6 +1707,7 @@ window.__waTrocaTela = function(nome){
       
     </div></div></div>
     <div id="res-msgs" hidden></div>
+    <div class="disco-cota-aviso" role="status" hidden></div>
     <div id="lista"><div class="lista-esq"><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div></div></div>
     <div class="status" id="oficial-lista-status" role="status" hidden></div>
     <div class="status" id="status">Carregando…</div>
@@ -1742,6 +1746,7 @@ window.__waTrocaTela = function(nome){
     <div id="fila-barra" hidden aria-live="polite"></div>
     <div id="busca-conv" hidden><input id="bc-txt" type="search" placeholder="Pesquisar nesta conversa" autocomplete="off"><span id="bc-cont"></span>
       <button class="bt" id="bc-ant" title="Anterior (Enter)">▲</button><button class="bt" id="bc-prox" title="Próxima (Shift+Enter)">▼</button><button class="bt" id="bc-x" title="Fechar (Esc)">✕</button></div>
+    <div class="disco-cota-aviso" role="status" hidden></div>
     <div id="msgs"><div class="vazio inicial"><svg width="220" height="140" viewBox="0 0 220 140" aria-hidden="true"><rect x="20" y="18" width="150" height="96" rx="8" fill="var(--painel)" stroke="var(--borda)" stroke-width="2"/><rect x="32" y="30" width="126" height="72" rx="4" fill="var(--sel)"/><rect x="6" y="114" width="178" height="8" rx="4" fill="var(--borda)"/><rect x="150" y="44" width="52" height="88" rx="9" fill="var(--painel)" stroke="var(--borda)" stroke-width="2"/><circle cx="176" cy="122" r="3" fill="var(--borda)"/><rect x="44" y="44" width="62" height="12" rx="6" fill="var(--ele)"/><rect x="70" y="64" width="74" height="12" rx="6" fill="var(--eu)"/><rect x="44" y="84" width="48" height="12" rx="6" fill="var(--ele)"/><rect x="158" y="58" width="30" height="8" rx="4" fill="var(--eu)"/><rect x="162" y="72" width="32" height="8" rx="4" fill="var(--ele)"/></svg><h2>Mark CRM</h2><p>Escolha uma conversa à esquerda para ler e responder. As mensagens chegam aqui em tempo real.</p><small>🔒 Tudo roda no seu computador</small></div></div>
     <button id="pilula" hidden title="Ir para o fim">↓</button>
     <div id="resp"><div class="cit"><b id="resp-quem"></b><div id="resp-txt"></div></div><button class="bt" id="resp-x" title="Cancelar resposta">✕</button></div>
@@ -18079,6 +18084,30 @@ aplicarMenuAuto();
   }
   form.addEventListener('submit', evento => { evento.preventDefault(); enviarChamado(); });
   tentar.addEventListener('click', enviarChamado);
+})();
+</script>
+<script>
+(() => {
+  const avisos = document.querySelectorAll('.disco-cota-aviso');
+  async function atualizarCota() {
+    if (document.hidden) return;
+    try {
+      const resposta = await fetch('/api/disco/estado',{cache:'no-store'});
+      if (!resposta.ok) return;
+      const {estado,usado_bytes,limite_bytes} = await resposta.json();
+      const mostrar = ['aviso','bloqueado'].includes(estado) && Number.isFinite(usado_bytes) && limite_bytes > 0;
+      for (const aviso of avisos) {
+        aviso.hidden = !mostrar;
+        if (!mostrar) continue;
+        aviso.dataset.estado = estado;
+        aviso.textContent = (estado === 'bloqueado' ? 'Limite de armazenamento atingido.' : 'Armazenamento próximo do limite.') +
+          ' Uso de '+Math.floor(100*usado_bytes/limite_bytes)+'% do plano. Fale com o administrador da conta.';
+      }
+    } catch { /* A próxima consulta atualiza o aviso. */ }
+  }
+  atualizarCota();
+  document.addEventListener('visibilitychange',atualizarCota);
+  setInterval(atualizarCota,300000);
 })();
 </script>
 </body>

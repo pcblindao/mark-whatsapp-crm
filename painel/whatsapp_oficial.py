@@ -34,6 +34,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
+import disco_conta
+
 API = "/api/canais/oficial"
 CONVERSAS = "/api/conversas-oficiais"
 GANCHO = "/webhook/whatsapp/"
@@ -674,7 +676,10 @@ class Oficial:
             raise ErroMeta("A Meta não forneceu um endereço de mídia válido.")
         mb, tipos = MIDIAS[m["midia"]]
         limite = mb * 1024 * 1024
-        with TemporaryDirectory(prefix="mark-midia-") as pasta:
+        tamanho = int(meta.get("file_size") or limite)
+        if not 0 < tamanho <= limite:
+            raise ErroMeta("O arquivo ultrapassa o tamanho aceito para este tipo de mídia.")
+        with disco_conta.reservar(tamanho, download=True), TemporaryDirectory(prefix="mark-midia-") as pasta:
             caminho = Path(pasta) / "midia"
             try:
                 req = Request(url, headers={"Authorization": "Bearer " + token})
@@ -687,7 +692,7 @@ class Oficial:
                     total = 0
                     for bloco in iter(lambda: download.read(256 * 1024), b""):
                         total += len(bloco)
-                        if total > limite:
+                        if total > tamanho:
                             raise ErroMeta("O arquivo ultrapassa o tamanho aceito para este tipo de mídia.")
                         f.write(bloco)
             except (HTTPError, URLError, TimeoutError, OSError, ValueError):
@@ -855,7 +860,9 @@ def instalar(Handler, g):
         return True
 
     def falha(req, e):
-        if isinstance(e, FileNotFoundError):
+        if isinstance(e, disco_conta.Recusa):
+            cod = e.code
+        elif isinstance(e, FileNotFoundError):
             cod = 404
         elif isinstance(e, JanelaEncerrada):
             cod = 409
