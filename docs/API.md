@@ -133,7 +133,19 @@ Corpo enviado por `POST`:
 {"id": "identificador-do-aviso", "event": "crm.updated", "created_at": 1700000000, "data": {"id": "..."}}
 ```
 
-Os avisos não carregam conteúdo de mensagens nem números: consulte a API se precisar dos detalhes. Cada aviso é entregue uma vez, sem repetição automática; o painel mostra as últimas entregas.
+Os avisos não carregam conteúdo de mensagens nem números. Consulte a API se precisar dos detalhes.
+
+O cabeçalho `X-Webhook-Event-Id` repete o `id` do corpo assinado. O valor e o corpo permanecem iguais nas novas tentativas e no reenvio manual. Depois de verificar a assinatura, registre o `id` junto com o processamento no sistema de destino. Se já recebeu o mesmo aviso, responda `2xx` sem aplicar a mudança de novo. Isso também vale quando o primeiro pedido foi processado, mas a resposta se perdeu.
+
+O painel guarda os avisos em disco e considera a entrega confirmada quando o destino responde `2xx`. Após uma falha, tenta novamente em 1 minuto, 5 minutos, 30 minutos, 2 horas e 6 horas. Depois de seis tentativas sem confirmação, o aviso aparece em **Configurações > API e Webhooks > Avisos com falha definitiva**. Use **Reenviar** para colocar o mesmo aviso na fila e abrir um novo ciclo de tentativas. A tela também mostra as tentativas recentes.
+
+### Disparar uma automação de fora do painel
+
+Envie `POST` com um objeto JSON de até 32 KB ao endereço `/gancho/<código>` mostrado no gatilho **Webhook** da automação. Guarde esse endereço como senha. O painel responde `200` depois de guardar o pedido em disco, ou se ele já estiver registrado. O código `429` indica limite de pedidos e `503` indica fila temporariamente indisponível.
+
+Envie um `Idempotency-Key` único por evento e repita a mesma chave quando reenviar o mesmo pedido. O painel também aceita `X-Webhook-Event-Id` e guarda a chave por 30 dias. Sem chave, objetos JSON iguais recebidos pela mesma automação em até 5 minutos são tratados como repetição. Para disparar duas vezes com o mesmo corpo, use duas chaves diferentes.
+
+Se uma ação da automação foi interrompida após começar, o histórico mostra que o efeito precisa ser confirmado. O painel retoma o restante sem executar essa ação de novo.
 
 ### Verificar a assinatura
 

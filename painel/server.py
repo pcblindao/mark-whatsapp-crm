@@ -12831,6 +12831,7 @@ FX_ENVIO_GLOBAL_HORA = 30   # envios automáticos de todos os fluxos juntos, por
 FX_ESPERA_MAX_MIN = 30 * 24 * 60   # "Esperar" vai até 30 dias
 FX_PEND_MAX = 2000          # continuações guardadas (passos depois de um "Esperar")
 FX_GANCHO_MIN, FX_GANCHO_MIN_TOTAL = 20, 120   # webhooks recebidos por minuto (por fluxo / no total)
+import webhooks_fila as _webhooks_fila
 FX_SEM_PESSOAIS = ["Pessoal", "Família"]
 
 FX_GATILHOS = {
@@ -13933,7 +13934,14 @@ _FX_CTX_GUARDA = ("jid", "nome", "texto", "evento", "mid", "hora", "ts", "empres
                   "etapa_de", "etapa_para", "gatilho_tipo", "pago_item", "_ficha_ok")
 
 
-def _fx_exec(f, ctx, cur, chave, passos, item=None):
+def _fx_acao_segura(f, a, ctx, chave):
+    try:
+        return _fx_acao(f, a, ctx, chave)
+    except Exception as ex:
+        return False, "erro: " + (str(ex) if isinstance(ex, (ErroEnvio, ValueError)) else type(ex).__name__ + ": " + str(ex))[:200]
+
+
+def _fx_exec(f, ctx, cur, chave, passos, item=None, diario=""):
     """Anda pelo desenho a partir do bloco `cur`. Para no fim, num "Esperar" (guarda a continuação) ou na trava de passos."""
     nos, lig = _fx_mapa(f)
     cache, n_passos, esperando = {}, 0, False
@@ -13943,7 +13951,7 @@ def _fx_exec(f, ctx, cur, chave, passos, item=None):
             break
         n_passos += 1
         if n["tipo"] == "se":
-            ok, det = _fx_se(n, ctx, cache)
+            ok, det = _webhooks_fila.passo_gancho(diario, f["id"], cur, lambda: _fx_se(n, ctx, cache), efeito=False)
             passos.append({"no": cur, "tipo": "se", "acao": "SE", "ok": ok, "detalhe": ("sim: " if ok else "não: ") + det[:280]})
             cur = lig.get((cur, "sim" if ok else "nao"))
             continue
@@ -13969,10 +13977,8 @@ def _fx_exec(f, ctx, cur, chave, passos, item=None):
             esperando = True
             break
         a = n["acao"]
-        try:
-            ok, det = _fx_acao(f, a, ctx, chave + ":" + cur)
-        except Exception as ex:
-            ok, det = False, "erro: " + (str(ex) if isinstance(ex, (ErroEnvio, ValueError)) else type(ex).__name__ + ": " + str(ex))[:200]
+        ok, det = _webhooks_fila.passo_gancho(diario, f["id"], cur,
+                                            lambda: _fx_acao_segura(f, a, ctx, chave + ":" + cur), efeito=True)
         passos.append({"no": cur, "tipo": "acao", "acao": FX_ACOES.get(a["tipo"], a["tipo"]), "ok": ok, "detalhe": str(det)[:300]})
         cur = lig.get((cur, ""))
     if cur and n_passos >= FX_MAX_PASSOS:
@@ -13990,7 +13996,8 @@ def _fx_exec(f, ctx, cur, chave, passos, item=None):
 def _fx_rodar(f, ctx, chave, ttl=None, gi=0):
     """Confere repetição, trava de laço e os blocos SE do começo; executa o desenho e registra. True se executou.
     Se o primeiro caminho já para num SE sem saída, o fluxo "não rodou" (nada no histórico), como antes."""
-    if gi:
+    gancho = chave.startswith("w:")
+    if gi and not gancho:
         chave = "%s#%d" % (chave, gi)
     k = f["id"] + "|" + chave
     agora = time.time()
@@ -14007,13 +14014,15 @@ def _fx_rodar(f, ctx, chave, ttl=None, gi=0):
     nos, lig = _fx_mapa(f)
     cur, cache, pre = lig.get(("inicio", "")), {}, []
     while cur and nos.get(cur, {}).get("tipo") == "se" and len(pre) < FX_MAX_PASSOS:
-        ok, det = _fx_se(nos[cur], ctx, cache)
+        ok, det = _webhooks_fila.passo_gancho(chave, f["id"], cur,
+                                            lambda: _fx_se(nos[cur], ctx, cache), efeito=False)
         pre.append({"no": cur, "tipo": "se", "acao": "SE", "ok": ok, "detalhe": ("sim: " if ok else "não: ") + det[:280]})
         cur = lig.get((cur, "sim" if ok else "nao"))
     if not cur or cur not in nos:
         return False
-    feitos[k] = agora
-    _fx_sujo["st"] = True
+    if not gancho:
+        feitos[k] = agora
+        _fx_sujo["st"] = True
     rod = [x for x in _fx_rodadas.get(f["id"], []) if agora - x < 3600]
     if len(rod) >= FX_LIM_HORA_FLUXO:
         if len(rod) == FX_LIM_HORA_FLUXO:
@@ -14026,7 +14035,10 @@ def _fx_rodar(f, ctx, chave, ttl=None, gi=0):
     _fx_rodadas[f["id"]] = rod
     if ctx.get("jid") and "nome" not in ctx:
         ctx["nome"] = _fx_nome(ctx["jid"])
-    _fx_exec(f, ctx, cur, chave, pre)
+    _fx_exec(f, ctx, cur, chave, pre, diario=chave if gancho else "")
+    if gancho:
+        feitos[k] = agora
+        _fx_sujo["st"] = True
     return True
 
 
@@ -14392,30 +14404,22 @@ def _fx_varrer_pagamentos(por):
 
 
 # ---- webhook recebido: POST /gancho/<código> (público, com limite por minuto) ----
-_fx_ganchos = []          # pedidos recebidos esperando o laço (no máximo 200)
-_fx_gancho_vez = {}       # código -> [epochs] (limite por minuto)
-
-
-def fx_gancho_receber(token, corpo):
-    """Chamado pela rota pública. Só põe na fila; quem roda é o laço das automações."""
+def fx_gancho_receber(token, corpo, evento=""):
+    """Só confirma o recebimento depois de gravar na fila."""
     if not re.fullmatch(r"[0-9a-f]{32}", token or ""):
         return 404, "não encontrado"
-    alvos = [(f["id"], gi) for f in _fx_dados()["fluxos"] if f.get("ativo")
-             for gi, g in enumerate(f.get("gatilhos") or []) if g.get("tipo") == "webhook" and hmac.compare_digest(g.get("token") or "", token)]
+    alvos = sorted({f["id"] for f in _fx_dados()["fluxos"] if f.get("ativo")
+                    for g in f.get("gatilhos") or [] if g.get("tipo") == "webhook" and hmac.compare_digest(g.get("token") or "", token)})
     if not alvos:
         return 404, "não encontrado"
-    agora = time.time()
-    with _fx_lock:
-        vez = [x for x in _fx_gancho_vez.get(token, []) if agora - x < 60]
-        total = sum(1 for v in _fx_gancho_vez.values() for x in v if agora - x < 60)
-        if len(vez) >= FX_GANCHO_MIN or total >= FX_GANCHO_MIN_TOTAL or len(_fx_ganchos) >= 200:
+    if evento and not re.fullmatch(r"[!-~]{1,128}", evento):
+        return 400, "identificador do evento inválido"
+    try:
+        if not _webhooks_fila.receber(_webhooks_fila.origem_gancho(token), evento, alvos, corpo,
+                                     FX_GANCHO_MIN, FX_GANCHO_MIN_TOTAL):
             return 429, "muitos pedidos; tente daqui a 1 minuto"
-        vez.append(agora)
-        _fx_gancho_vez[token] = vez
-        for k in [k for k, v in _fx_gancho_vez.items() if not v or agora - v[-1] > 120]:
-            _fx_gancho_vez.pop(k, None)
-        for fid, gi in alvos:
-            _fx_ganchos.append({"fluxo": fid, "gi": gi, "corpo": corpo, "quando": agora})
+    except sqlite3.Error:
+        return 503, "fila indisponível; tente novamente"
     _fx_evento.set()
     return 200, "recebido"
 
@@ -14449,17 +14453,19 @@ def _fx_gancho_ctx(corpo):
     return ctx
 
 
+def _fx_executar_gancho(id_, origem, alvos, corpo):
+    for f in _fx_dados()["fluxos"]:
+        if not f.get("ativo") or f["id"] not in alvos:
+            continue
+        for gi, g in enumerate(f.get("gatilhos") or []):
+            if g.get("tipo") == "webhook" and _webhooks_fila.origem_gancho(g.get("token") or "") == origem:
+                _fx_rodar(f, _fx_gancho_ctx(corpo), "w:" + id_, gi=gi)
+                break
+        _fx_gravar_estado(forcar=True)
+
+
 def _fx_varrer_ganchos():
-    with _fx_lock:
-        fila = _fx_ganchos[:]
-        del _fx_ganchos[:]
-    if not fila:
-        return
-    fluxos = {f["id"]: f for f in _fx_dados()["fluxos"] if f.get("ativo")}
-    for p in fila:
-        f = fluxos.get(p["fluxo"])
-        if f:
-            _fx_rodar(f, _fx_gancho_ctx(p["corpo"]), "w:" + secrets.token_hex(6), gi=p["gi"])
+    _webhooks_fila.processar_ganchos(_fx_executar_gancho, registrar)
 
 
 def _fx_varrer_tempo(por):
@@ -15363,13 +15369,17 @@ def _fx_gancho(self):
         return self.json({"success": False, "erro": "corpo grande demais (máximo 32 KB)"}, 413)
     corpo = {}
     if tam:
+        bruto = self.rfile.read(tam)
+        if len(bruto) != tam:
+            return self.json({"success": False, "erro": "corpo incompleto"}, 400)
         try:
-            corpo = json.loads(self.rfile.read(tam) or b"{}")
+            corpo = json.loads(bruto)
         except ValueError:
             return self.json({"success": False, "erro": "envie JSON"}, 400)
         if not isinstance(corpo, dict):
             return self.json({"success": False, "erro": "envie um objeto JSON"}, 400)
-    cod, msg = fx_gancho_receber(token, corpo)
+    evento = self.headers.get("Idempotency-Key") or self.headers.get("X-Webhook-Event-Id") or ""
+    cod, msg = fx_gancho_receber(token, corpo, evento)
     if cod != 200:
         registrar("automacoes_gancho_recusado", repetir=60, codigo=cod)
     return self.json({"success": cod == 200, ("ok" if cod == 200 else "erro"): msg}, cod)
@@ -16139,6 +16149,8 @@ _integracoes_mod = _crm_import.module_from_spec(_integracoes_spec)
 _integracoes_spec.loader.exec_module(_integracoes_mod)
 _emit_integracao = _integracoes_mod.emit
 _integracoes_mod.install(Handler, globals())
+if __name__ == "__main__":
+    threading.Thread(target=_integracoes_mod.trabalhar_webhooks, daemon=True, name="webhooks-integracoes").start()
 
 _auth_recovery_spec = _crm_import.spec_from_file_location("painel_auth_recovery", os.path.join(AQUI, "auth_recovery.py"))
 _auth_recovery_mod = _crm_import.module_from_spec(_auth_recovery_spec)

@@ -27,6 +27,7 @@ import sqlite3
 import threading
 import time
 from contextlib import closing, contextmanager, nullcontext
+from http.client import HTTPException
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.error import HTTPError, URLError
@@ -56,6 +57,10 @@ STATUS = {"sent": "enviada", "delivered": "entregue", "read": "lida", "failed": 
 
 
 class ErroMeta(Exception):
+    pass
+
+
+class EnvioIncerto(ErroMeta):
     pass
 
 
@@ -110,22 +115,27 @@ def pedir_meta(url, token, metodo="GET", corpo=None, timeout=20):
     cab = {"Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "painel-crm/1.0"}
     if dados is not None:
         cab["Content-Type"] = "application/json"
+    envio = metodo == "POST" and url.endswith("/messages")
     try:
         with urlopen(Request(url, data=dados, headers=cab, method=metodo), timeout=timeout) as r:
             bruto = r.read(2_000_000)
     except HTTPError as e:
+        if envio and (e.code == 408 or e.code >= 500):
+            raise EnvioIncerto("A Meta ainda não confirmou o envio.") from None
         try:
             det = e.read(40_000)
-        except OSError:
+        except (OSError, HTTPException):
             det = b""
         raise ErroMeta(_explicar(det, e.code)) from None
-    except (URLError, TimeoutError, OSError, ValueError):
-        if metodo == "POST" and url.endswith("/messages"):
-            raise ErroMeta("A Meta não confirmou o envio. Confira com o contato antes de reenviar.") from None
+    except (OSError, ValueError, HTTPException):
+        if envio:
+            raise EnvioIncerto("A Meta ainda não confirmou o envio.") from None
         raise ErroMeta("A Meta não respondeu. Tente novamente.") from None
     try:
         return json.loads(bruto or b"{}")
     except ValueError:
+        if envio:
+            raise EnvioIncerto("A Meta ainda não confirmou o envio.") from None
         raise ErroMeta("A Meta respondeu num formato inesperado.") from None
 
 
@@ -230,6 +240,9 @@ class Oficial:
                     c.execute(f"ALTER TABLE eventos ADD COLUMN {coluna} TEXT NOT NULL DEFAULT ''")
             if "phone_id" not in colunas:
                 c.execute("UPDATE eventos SET phone_id=COALESCE((SELECT phone_id FROM numeros WHERE id=numero_id),'')")
+            if "envio_ref" not in colunas:
+                c.execute("ALTER TABLE eventos ADD COLUMN envio_ref TEXT")
+            c.execute("CREATE UNIQUE INDEX IF NOT EXISTS ev_envio_ref ON eventos(envio_ref) WHERE envio_ref IS NOT NULL")
             c.execute("CREATE INDEX IF NOT EXISTS ev_conversa ON eventos(numero_id, phone_id, de, tipo, quando)")
 
     @contextmanager
@@ -547,9 +560,16 @@ class Oficial:
         return sorted(itens, key=lambda m: (m["nome"], m["idioma"]))
 
     def enviar(self, id_, telefone, dados, simular=False):
-        """Valida o destinatário, envia pela Meta e registra a mensagem pelo identificador recebido."""
+        """Grava a intenção antes do POST e aguarda a Meta quando o resultado é incerto."""
         r, cred = self.credenciais(id_)
+        solicitacao = dados.get("solicitacao")
+        if solicitacao is not None and (not isinstance(solicitacao, str) or not re.fullmatch(r"[a-f0-9]{32}", solicitacao)):
+            raise ValueError("Identificador do envio inválido.")
+        ref = "mark:" + hashlib.sha256(f"{id_}:{r['phone_id']}:{solicitacao or secrets.token_hex(16)}".encode()).hexdigest()[:32]
         with self.db() as c:
+            anterior = self._envio_existente(c, ref, telefone)
+            if anterior:
+                return anterior
             prazo = self._janela(c, r, telefone)
         tipo = dados.get("tipo")
         corpo = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": telefone, "type": tipo}
@@ -598,18 +618,45 @@ class Oficial:
             raise ValueError("Escolha texto ou modelo para enviar.")
         if simular:
             return {"dry_run": True}
-        d = self.pedir(graph_url(r["phone_id"] + "/messages"), cred["token"], metodo="POST", corpo=corpo)
-        mensagens = d.get("messages") or []
-        wamid = str(mensagens[0].get("id") or "") if mensagens else ""
-        if not wamid:
-            raise ErroMeta("A Meta não confirmou o envio. Confira com o contato antes de reenviar.")
-        status = "em análise" if mensagens[0].get("message_status") == "held_for_quality_assessment" else "enviada"
+        corpo["biz_opaque_callback_data"] = ref
         agora = int(time.time())
         with self.db() as c:
-            c.execute("INSERT OR IGNORE INTO eventos(numero_id, phone_id, tipo, de, texto, wamid, situacao, quando, recebido) "
-                      "SELECT id, phone_id, 'envio', ?, ?, ?, ?, ?, ? FROM numeros WHERE id=? AND phone_id=?",
-                      (telefone, texto, wamid, status, agora, agora, id_, r["phone_id"]))
-        return {}
+            c.execute("BEGIN IMMEDIATE")
+            anterior = self._envio_existente(c, ref, telefone)
+            if anterior:
+                return anterior
+            criado = c.execute("""INSERT INTO eventos(numero_id,phone_id,tipo,de,texto,wamid,situacao,quando,recebido,envio_ref)
+                                  SELECT id,phone_id,'envio',?,?,?,'a confirmar',?,?,? FROM numeros WHERE id=? AND phone_id=?""",
+                               (telefone, texto, ref, agora, agora, ref, id_, r["phone_id"])).rowcount
+            if not criado:
+                raise FileNotFoundError("Número oficial não encontrado.")
+        try:
+            d = self.pedir(graph_url(r["phone_id"] + "/messages"), cred["token"], metodo="POST", corpo=corpo)
+        except (EnvioIncerto, TimeoutError, URLError):
+            d = {}
+        except ErroMeta:
+            with self.db() as c:
+                recusado = c.execute("DELETE FROM eventos WHERE envio_ref=? AND wamid=?", (ref, ref)).rowcount
+            if recusado:
+                raise
+            d = {}
+        mensagens = d.get("messages") if isinstance(d, dict) else None
+        resposta = mensagens[0] if isinstance(mensagens, list) and mensagens and isinstance(mensagens[0], dict) else {}
+        wamid = str(resposta.get("id") or "")[:200]
+        with self.db() as c:
+            if wamid and wamid != ref:
+                status = "em análise" if resposta.get("message_status") == "held_for_quality_assessment" else "enviada"
+                c.execute("UPDATE eventos SET wamid=?, situacao=? WHERE envio_ref=? AND wamid=?",
+                          (wamid, status, ref, ref))
+            return self._envio_existente(c, ref, telefone) or {}
+
+    @staticmethod
+    def _envio_existente(c, ref, telefone):
+        linha = c.execute("SELECT de,situacao FROM eventos WHERE envio_ref=?", (ref,)).fetchone()
+        if linha:
+            if linha["de"] != telefone:
+                raise ValueError("Identificador já usado em outra conversa.")
+            return {"status": linha["situacao"]}
 
     @contextmanager
     def midia(self, id_, telefone, mensagem):
@@ -712,6 +759,7 @@ class Oficial:
     def _registrar_eventos(self, r, d, agora, waba=""):
         id_ = r["id"]
         linhas, anuncios = [], {}
+        referencias = {}
         def data_evento(item):
             ts = str(item.get("timestamp") or "")
             return min(agora, int(ts)) if re.fullmatch(r"[0-9]{1,12}", ts) else agora
@@ -756,9 +804,13 @@ class Oficial:
                         continue
                     erros = " ".join(_explicar(json.dumps({"error": e}), 400) for e in (s.get("errors") or [])[:3]
                                      if isinstance(e, dict))
-                    linhas.append(("status", re.sub(r"\D", "", str(s.get("recipient_id") or ""))[:20], "", erros,
-                                   str(s.get("id") or "")[:200], STATUS.get(str(s.get("status") or ""), str(s.get("status") or "")[:20]),
-                                   data_evento(s), "", "", ""))
+                    de = re.sub(r"\D", "", str(s.get("recipient_id") or ""))[:20]
+                    wamid = str(s.get("id") or "")[:200]
+                    sit = STATUS.get(str(s.get("status") or ""), str(s.get("status") or "")[:20])
+                    linhas.append(("status", de, "", erros, wamid, sit, data_evento(s), "", "", ""))
+                    ref = s.get("biz_opaque_callback_data")
+                    if pid == r["phone_id"] and isinstance(ref, str) and re.fullmatch(r"mark:[a-f0-9]{32}", ref):
+                        referencias[(de, wamid, sit)] = ref
         with self.db() as c:
             c.execute("BEGIN IMMEDIATE")
             if not c.execute("SELECT 1 FROM numeros WHERE id=? AND phone_id=? AND waba_id=?",
@@ -771,6 +823,10 @@ class Oficial:
                           "midia=excluded.midia, midia_id=excluded.midia_id, arquivo=excluded.arquivo "
                           "WHERE eventos.midia_id='' AND excluded.midia_id!='' AND eventos.phone_id=excluded.phone_id",
                           (id_, r["phone_id"], tipo, de, nome, texto, wamid, sit, quando, agora, midia, mid, arquivo))
+                ref = referencias.get((de, wamid, sit)) if tipo == "status" else None
+                if ref and wamid and wamid != ref and sit in STATUS.values():
+                    c.execute("""UPDATE eventos SET wamid=?, situacao=? WHERE envio_ref=? AND wamid=?
+                                 AND numero_id=? AND phone_id=? AND de=?""", (wamid, sit, ref, ref, id_, r["phone_id"], de))
             for de, clid in list(anuncios.items())[:200]:
                 c.execute("INSERT INTO anuncios(numero_id, telefone, ctwa_clid, quando) VALUES(?,?,?,?) ON CONFLICT"
                           "(numero_id, telefone) DO UPDATE SET ctwa_clid=excluded.ctwa_clid, quando=excluded.quando",

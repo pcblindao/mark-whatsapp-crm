@@ -1096,6 +1096,11 @@ kbd{background:var(--painel);border:1px solid var(--borda);border-bottom-width:2
 .cfg-sec{margin:4px 0 14px}.cfg-sec h4{margin:0 0 6px;font-size:13px;color:var(--verde);text-transform:uppercase;letter-spacing:.3px}
 .cfg-lin{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--borda)}
 .cfg-lin small{color:var(--sub);display:block}
+#dlg2-corpo:has(#api-int-raiz){max-height:min(68dvh,640px);overflow:auto;padding-right:4px}
+#api-int-raiz .cfg-lin > span{min-width:0;overflow-wrap:anywhere}
+#api-int-raiz input:is([type="url"],[maxlength="80"]){max-width:100%}
+#api-int-falhas .cfg-lin{flex-wrap:wrap}
+#api-int-falhas .cfg-lin > span{flex:1 1 140px;overflow-wrap:anywhere}
 .cfg-lin select{padding:6px 8px;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--texto);font:inherit}
 .acesso-campo{width:100%;padding:8px 10px;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--texto);font:inherit;margin-bottom:6px}
 .acesso-senha{display:flex;align-items:start;gap:4px}
@@ -2261,11 +2266,19 @@ async function oficialEnviar(dados){
   $("#oficial-texto").readOnly = true;
   for(const input of $("#oficial-campos").querySelectorAll("input")) input.readOnly = true;
   oficialPrazo(); oficialStatus("Enviando…");
+  const corpo = JSON.stringify(dados);
+  if(a.pedido?.corpo !== corpo){
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    a.pedido = {corpo, id:[...bytes].map(b=>b.toString(16).padStart(2,"0")).join("")};
+  }
   try {
-    const d = await post(oficialUrl("/enviar", a.contato), dados);
+    const d = await post(oficialUrl("/enviar", a.contato), {...dados, solicitacao:a.pedido.id});
+    delete a.pedido;
     if(OficialConv.ativa === a){
       if(!d.dry_run){ $("#oficial-texto").value = ""; a.escolhendo = false; }
-      oficialStatus(d.dry_run ? "Envio simulado." : "Mensagem aceita. Acompanhe a entrega no histórico.");
+      oficialStatus(d.dry_run ? "Envio simulado." : d.status === "a confirmar" ?
+        "A Meta ainda não confirmou o envio. Acompanhe a confirmação no histórico." : d.status === "falhou" ?
+        "A Meta informou que o envio falhou." : "Mensagem aceita. Acompanhe a entrega no histórico.", d.status === "falhou");
     }
     await oficialLista();
   } catch(e){
@@ -4860,17 +4873,50 @@ async function configurarIntegracoesAPI(){
   const eventModule = e => e.startsWith("conversas.") ? "conversas" : e.startsWith("crm.") ? "crm" : e.startsWith("estoque.") ? "estoque" : "financeiro";
   const eventosPermitidos = eventos.filter(e=>adminModules.has(eventModule(e)));
   abrirDlg2("API e Webhooks", `<div id="api-int-raiz">
+    <div class="cfg-sec"><h4>Avisos com falha definitiva</h4><div id="api-int-falhas">Carregando…</div><p id="api-int-retorno" role="status" tabindex="-1"></p></div>
     <p>Use chaves revogáveis com escopos por módulo. A chave aparece uma única vez.</p>
     <div class="cfg-sec"><h4>Nova chave de API</h4><input id="api-int-key-label" maxlength="80" placeholder="Nome da integração"><div>${opcoes}</div><button type="button" class="pill" id="api-int-key-create">Criar chave</button><pre id="api-int-once" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><small>Exemplo: GET /api/v1/conversas ou /api/v1/estoque com Authorization: Bearer &lt;chave&gt;.</small></div>
     <div class="cfg-sec"><h4>Chaves existentes</h4><div id="api-int-keys">Carregando…</div></div>
     <div class="cfg-sec"><h4>Novo webhook</h4><input id="api-int-hook-label" maxlength="80" placeholder="Nome"><input id="api-int-hook-url" type="url" maxlength="2048" placeholder="https://seu-dominio/endpoint"><div>${eventosPermitidos.map((e,i)=>`<label style="display:inline-block;margin:5px"><input type="checkbox" data-hook-event="${e}" ${i===0?"checked":""}> ${e}</label>`).join("")}</div><button type="button" class="pill" id="api-int-hook-create">Criar webhook</button><pre id="api-int-hook-once" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><small>${atual.master_key_configured ? "Assinatura HMAC configurada." : "Falta configurar PANEL_WEBHOOK_MASTER_KEY no ambiente do serviço."} HTTPS público obrigatório; destinos locais e redirecionamentos são bloqueados.</small></div>
-    <div class="cfg-sec"><h4>Webhooks existentes</h4><div id="api-int-hooks">Carregando…</div><h4>Últimas entregas</h4><div id="api-int-deliveries">Sem entregas.</div></div>
+    <div class="cfg-sec"><h4>Webhooks existentes</h4><div id="api-int-hooks">Carregando…</div><h4>Últimas tentativas</h4><div id="api-int-deliveries">Carregando…</div></div>
   </div>`, "Fechar", async () => {});
-  const refresh = async () => {
-    const x = await get("/api/integrations");
+  const motivo = d => d.status == null ? "Em andamento" : d.status ? "HTTP " + d.status : "Sem confirmação";
+  const refresh = async (antes = null) => {
+    const x = await get("/api/integrations" + (antes ? "?falhas_antes=" + encodeURIComponent(antes) : ""));
+    if(!$("#api-int-raiz")) return;
     $("#api-int-keys").innerHTML = x.keys.length ? x.keys.map(k=>`<div class="cfg-lin"><span>${esc(k.label)}<small>${esc(Object.entries(k.scopes).map(([m,p])=>m+":"+p.join("/")).join(", "))} · ${k.revoked?"revogada":"ativa"}${k.expires?" · expira "+new Date(k.expires*1000).toLocaleDateString():""}</small></span>${k.revoked?"":`<button class="pill" data-revoke-api="${esc(k.id)}">Revogar</button>`}</div>`).join("") : "Nenhuma chave criada.";
     $("#api-int-hooks").innerHTML = x.webhooks.length ? x.webhooks.map(h=>`<div class="cfg-lin"><span>${esc(h.label)}<small>${esc(h.url)} · ${esc(h.events.join(", "))}</small></span><button class="pill" data-delete-hook="${esc(h.id)}">Remover</button></div>`).join("") : "Nenhum webhook criado.";
-    $("#api-int-deliveries").innerHTML = x.deliveries.length ? x.deliveries.map(d=>`<div class="cfg-lin"><span>${esc(d.event)} · HTTP ${d.status}<small>${esc(d.detail)} · ${new Date(d.created*1000).toLocaleString()}</small></span></div>`).join("") : "Sem entregas.";
+    $("#api-int-deliveries").innerHTML = x.deliveries.length ? x.deliveries.map(d=>`<div class="cfg-lin"><span>${esc(d.event)} · ${motivo(d)}<small>${d.tentativa ? "Tentativa " + d.tentativa + " · " : ""}${esc(d.detail)} · ${new Date(d.created*1000).toLocaleString()}</small></span></div>`).join("") : "Nenhuma tentativa registrada.";
+    const falhas = x.falhas || [];
+    $("#api-int-falhas").innerHTML = (falhas.length ? falhas.map(d=>`<div class="cfg-lin"><span>${esc(d.label)}
+      <small>${esc(d.event)} · ${motivo(d)} · ${d.attempts} tentativas</small>
+      <small>${esc(d.detail)} · ${new Date(d.updated*1000).toLocaleString()}</small></span>
+      <button type="button" class="pill" data-retry-hook="${d.id}" ${d.enabled ? "" : "disabled"}>Reenviar</button></div>`).join("") :
+      "Nenhum aviso com falha definitiva.") + (antes || x.falhas_antes ? `<div class="cfg-lin">
+      ${antes ? '<button type="button" class="pill" id="api-int-inicio">Voltar ao início</button>' : ""}
+      ${x.falhas_antes ? '<button type="button" class="pill" id="api-int-mais">Ver falhas anteriores</button>' : ""}</div>` : "");
+    const carregarFalhas = async (b, pagina) => {
+      b.disabled = true;
+      try { await refresh(pagina); }
+      catch(e){ b.disabled = false; toast(e.message,"erro"); }
+    };
+    const inicio = $("#api-int-inicio"), mais = $("#api-int-mais");
+    if(inicio) inicio.onclick = () => carregarFalhas(inicio, null);
+    if(mais) mais.onclick = () => carregarFalhas(mais, x.falhas_antes);
+    $("#api-int-falhas").querySelectorAll("[data-retry-hook]").forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      let reenviado = false;
+      try {
+        await post("/api/integrations",{action:"retry_webhook",id:Number(b.dataset.retryHook)});
+        reenviado = true;
+        if($("#api-int-retorno")) $("#api-int-retorno").textContent = "Aviso colocado na fila para reenvio.";
+        await refresh(antes);
+        $("#api-int-retorno")?.focus();
+      } catch(e){
+        b.disabled = reenviado;
+        toast(reenviado ? "Aviso colocado na fila. Não foi possível atualizar a lista." : e.message, "erro");
+      }
+    });
     document.querySelectorAll("[data-revoke-api]").forEach(b=>b.onclick=async()=>{try{await post("/api/integrations",{action:"revoke_key",id:b.dataset.revokeApi});await refresh();}catch(e){toast(e.message,"erro");}});
     document.querySelectorAll("[data-delete-hook]").forEach(b=>b.onclick=async()=>{if(!confirm("Remover este webhook?"))return;try{await post("/api/integrations",{action:"delete_webhook",id:b.dataset.deleteHook});await refresh();}catch(e){toast(e.message,"erro");}});
   };
@@ -4884,7 +4930,8 @@ async function configurarIntegracoesAPI(){
     try { const r=await post("/api/integrations",{action:"create_webhook",label:$("#api-int-hook-label").value,url:$("#api-int-hook-url").value,events:selected}); $("#api-int-hook-once").textContent="Segredo de assinatura (copie agora):\\n"+r.signing_secret; await refresh(); }
     catch(e){toast(e.message,"erro");}
   };
-  await refresh();
+  try { await refresh(); }
+  catch(e){ toast(e.message, "erro"); }
 }
 
 async function configurarAcompanhamentoOrcamento(){
