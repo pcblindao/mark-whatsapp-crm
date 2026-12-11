@@ -177,6 +177,17 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
 #saas-conta-acesso > h3:not(:first-child){margin-top:16px}
 #saas-criar-copia,#saas-atualizar-versao{margin-top:8px}
 @media(max-width:600px){#saas-detalhe #saas-identificadores{grid-template-columns:repeat(2,minmax(0,1fr))}#saas-identificadores .cartao{padding:8px}#saas-detalhe .saas-cab-conta{padding:12px 0}}
+#saas-painel #saas-editor-comercial:has(.plano-editor)[open]{display:flex;flex-direction:column;max-height:min(90dvh,860px);overflow:hidden}
+#saas-editor-comercial:has(.plano-editor)>h2{border-bottom:1px solid var(--borda)}
+#saas-form-comercial.plano-editor{overflow:auto;min-height:0;padding:16px 18px}
+#saas-form-comercial.plano-editor>section:not(.modulo-escolha){margin-bottom:18px;border-bottom:1px solid var(--borda);padding-bottom:14px}
+#saas-form-comercial.plano-editor h3{margin-bottom:10px}
+#saas-form-comercial .campos-limites{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#saas-form-comercial .campos-limites label{grid-template-rows:1fr auto}
+#saas-editor-comercial:has(.plano-editor)>.acoes{position:static;flex:none;justify-content:flex-end}
+#saas-editor-comercial .acoes .total-plano{margin-right:auto;font-variant-numeric:tabular-nums}
+#saas-editor-comercial .acoes .total-plano strong{font-size:13px}
+@media(max-width:520px){#saas-editor-comercial .acoes .total-plano{width:100%}#saas-editor-comercial:has(.plano-editor)>.acoes{padding:10px 14px}}
 </style>
 <section id="saas-painel" aria-labelledby="saas-titulo" hidden>
   <header class="cab">
@@ -545,6 +556,7 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
   function formularioPlano(destino, titulo, montar) {
     const dialogo = $('editor-comercial'), form = $('form-comercial');
     form.replaceChildren();
+    dialogo.querySelector('.acoes .total-plano')?.remove();
     form.classList.remove('plano-editor');
     $('salvar-comercial').textContent = 'Salvar';
     $('titulo-editor').textContent = titulo;
@@ -615,13 +627,33 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
       const nome = campoPlano('Nome do plano', plano?.nome);
       nome.input.required = true;
       nome.input.maxLength = 80;
-      const fixo = campoPlano('Preço fixo mensal (opcional)', plano?.fixo != null ? plano.fixo/100 : '', 'number');
-      fixo.input.placeholder = 'Usar a soma das funções';
+      const preco = elemento('select'), modo = elemento('label','Como calcular');
+      preco.add(new Option('Preço definido para o plano','fixo'));
+      preco.add(new Option('Somar as funções incluídas','soma'));
+      preco.value = plano && Object.hasOwn(plano,'fixo') && plano.fixo === null ? 'soma' : 'fixo';
+      modo.append(preco);
+      const fixo = campoPlano('Preço mensal do plano (R$)', plano?.fixo != null ? plano.fixo/100 : '', 'number');
+      fixo.input.placeholder = '0,00';
+      const legado = Boolean(id || (modelo && Object.hasOwn(modelo,'fixo')));
+      function quantidade(rotulo, campo) {
+        const item = campoPlano(rotulo, plano?.[campo] ?? (legado ? '' : 1), 'number');
+        Object.assign(item.input,{min:'1',max:'999',step:'1',required:true,placeholder:'A definir'});
+        return item;
+      }
+      const usuarios = quantidade('Usuários incluídos','usuarios_incluidos');
+      const numeros = quantidade('Números de WhatsApp incluídos','numeros_incluidos');
+      const limites = elemento('div',undefined,'campos-limites');
+      limites.append(usuarios.label,numeros.label);
       const barra = elemento('div',undefined,'total-plano');
       const total = elemento('strong');
       total.setAttribute('aria-live','polite');
-      barra.append(elemento('span','Mensalidade base'),total);
-      form.append(barra,nome.label,fixo.label,elemento('h3','Módulos e funções'));
+      barra.append(total);
+      const dadosPlano = elemento('section'), precoLimites = elemento('section');
+      dadosPlano.append(elemento('h3','Dados do plano'),nome.label);
+      precoLimites.append(elemento('h3','Preço e limites'),modo,fixo.label,limites,
+        elemento('small','As quantidades ficam registradas na matriz. O controle de acesso da conta é administrado separadamente.'));
+      form.append(dadosPlano,precoLimites,elemento('h3','Módulos e funções'));
+      $('editor-comercial').querySelector('.acoes').prepend(barra);
       const escolhas = [];
       function atualizarTotal() {
         let soma = 0;
@@ -632,7 +664,14 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
           grupo.abre.textContent = marcadas.length + '/' + grupo.itens.length + ' funções';
           soma += marcadas.reduce((n,i)=>n+(dados.precos[i.id] || 0),0);
         }
-        total.textContent = reais(fixo.input.value === '' ? soma : emCentavos(fixo.input));
+        const manual = preco.value === 'fixo';
+        fixo.input.disabled = !manual;
+        fixo.input.required = manual;
+        if (!manual) fixo.input.value = (soma / 100).toFixed(2);
+        const valor = manual && (!fixo.input.value || !fixo.input.validity.valid) ? 'Preço a definir' :
+          reais(manual ? emCentavos(fixo.input) : soma) + '/mês';
+        total.textContent = valor + ' · ' + quantidadeResumo(usuarios.input,'usuário','usuários') + ' · ' +
+          quantidadeResumo(numeros.input,'número','números');
       }
       for (const m of dados.catalogo.modulos) {
         const box = elemento('section',undefined,'modulo-escolha'), linha = elemento('div');
@@ -666,11 +705,22 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
         };
         label.append(select); nome.label.before(label);
       }
-      fixo.input.oninput = atualizarTotal;
+      function quantidadeResumo(input, singular, plural) {
+        if (!input.value || !input.validity.valid) return plural + ' a definir';
+        return input.value + ' ' + (Number(input.value) === 1 ? singular : plural);
+      }
+      let ultimoFixo = fixo.input.value;
+      preco.onchange = () => {
+        if (preco.value === 'fixo') fixo.input.value = ultimoFixo;
+        else ultimoFixo = fixo.input.value;
+        atualizarTotal();
+      };
+      for (const input of [fixo.input,usuarios.input,numeros.input]) input.oninput = atualizarTotal;
       atualizarTotal();
       return () => {
         const grupos = escolhas.filter(g=>g.itens.some(i=>i.input.checked));
-        return {acao:'plano',id,nome:nome.input.value,fixo:fixo.input.value === '' ? null : emCentavos(fixo.input),
+        return {acao:'plano',id,nome:nome.input.value,fixo:preco.value === 'soma' ? null : emCentavos(fixo.input),
+          usuarios_incluidos:Number(usuarios.input.value),numeros_incluidos:Number(numeros.input.value),
           modulos:grupos.map(g=>g.id),excluidas:grupos.flatMap(g=>g.itens.filter(i=>!i.input.checked).map(i=>i.id))};
       };
     });
@@ -714,6 +764,7 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     if (v) {
       box.append(elemento('strong', v.nome + ' · ' + reais(v.mensal) + '/mês'));
       const plano = dados.planos[v.plano];
+      box.append(elemento('p',limitesPlano(plano)));
       for (const m of dados.catalogo.modulos.filter(m=>plano.modulos.includes(m.id))) {
         const incluidas = m.funcoes.filter(f=>!plano.excluidas?.includes(f.id));
         box.append(elemento('p',incluidas.length===m.funcoes.length ? m.nome : m.nome+' · '+incluidas.map(f=>f.nome).join(', ')));
@@ -745,6 +796,11 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     }
     if (!catalogo.childElementCount) catalogo.append(elemento('p','Nenhum resultado. Tente outro nome.'));
   }
+  function limitesPlano(p) {
+    if (!p.usuarios_incluidos || !p.numeros_incluidos) return 'Quantidades incluídas a definir';
+    return p.usuarios_incluidos + (p.usuarios_incluidos === 1 ? ' usuário' : ' usuários') + ' · ' +
+      p.numeros_incluidos + (p.numeros_incluidos === 1 ? ' número de WhatsApp' : ' números de WhatsApp');
+  }
   function cartaoPlano(id,p,dados) {
     const card = elemento('article',undefined,'painel plano-cartao'), preco = elemento('div',reais(p.mensal),'plano-valor');
     preco.append(elemento('small',' / mês'));
@@ -762,7 +818,7 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     const acoes = elemento('div',undefined,'plano-acoes');
     if (!p.arquivado) acoes.append(novoBotao('Editar',()=>editarPlano(id)),novoBotao('Duplicar',()=>editarPlano(null,{...p,nome:('Cópia de '+p.nome).slice(0,80)})));
     acoes.append(novoBotao(p.arquivado?'Restaurar':'Arquivar',()=>alternarArquivo(id,p)));
-    card.append(elemento('h3',p.nome),preco,conteudo,elemento('small',p.clientes+(p.clientes===1?' cliente usando':' clientes usando')),acoes);
+    card.append(elemento('h3',p.nome),preco,elemento('small',limitesPlano(p)),conteudo,elemento('small',p.clientes+(p.clientes===1?' cliente usando':' clientes usando')),acoes);
     return card;
   }
   function mostrarModelos(lista,dados) {

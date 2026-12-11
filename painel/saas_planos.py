@@ -70,6 +70,17 @@ def atualizar(arquivo, dados, clientes):
             if any(p["nome"].casefold() == nome.strip().casefold() for k, p in estado["planos"].items() if k != chave):
                 raise ValueError("Já existe um plano com esse nome.")
             anterior = estado["planos"].get(chave, {})
+            limites = {}
+            for campo, rotulo in (("usuarios_incluidos", "usuários"), ("numeros_incluidos", "números de WhatsApp")):
+                if campo in dados:
+                    valor = dados[campo]
+                    if type(valor) is not int or not 1 <= valor <= 999:
+                        raise ValueError(f"Informe de 1 a 999 {rotulo}.")
+                    limites[campo] = valor
+                elif campo in anterior:
+                    limites[campo] = anterior[campo]
+                elif not chave:
+                    limites[campo] = 1
             permitidas = {f["id"] for m in modulos for f in MODULOS[m]["funcoes"]}
             excluidas = dados.get("excluidas", [f for f in anterior.get("excluidas", []) if f in permitidas])
             if not isinstance(excluidas, list) or not all(isinstance(f, str) and f in permitidas for f in excluidas):
@@ -77,7 +88,7 @@ def atualizar(arquivo, dados, clientes):
             if any(all(f["id"] in excluidas for f in MODULOS[m]["funcoes"]) for m in modulos):
                 raise ValueError("Escolha ao menos uma função de cada módulo incluído.")
             estado["planos"][chave or uuid4().hex] = {
-                "arquivado": anterior.get("arquivado", False), "excluidas": sorted(set(excluidas)),
+                **limites, "arquivado": anterior.get("arquivado", False), "excluidas": sorted(set(excluidas)),
                 "nome": nome.strip(), "modulos": list(dict.fromkeys(modulos)),
                 "fixo": None if fixo is None else inteiro(fixo, 99999999)}
         elif acao == "arquivar":

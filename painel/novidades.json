@@ -1,4 +1,6 @@
 [
+  {"id": "2026-12-11-planos-limites", "data": "2026-12-11", "titulo": "Preço e quantidades incluídas no plano",
+   "itens": ["Ao montar um plano na matriz, confira a mensalidade e registre quantos usuários e números de WhatsApp ele inclui."]},
   {"id": "2026-12-11-ficha-subconta", "data": "2026-12-11", "titulo": "Ficha da subconta", "itens": ["Consulte os dados, o plano, o uso e o histórico de cada cliente antes de administrar o acesso."]},
   {"id": "2026-12-11-servidor-visual", "data": "2026-12-11", "titulo": "Saúde do servidor em uma tela", "itens": ["Confira o uso dos recursos, as vagas para novas contas e as cópias de segurança por cliente."]},
   {"id": "2026-12-11-saas-planos-ux", "data": "2026-12-11", "titulo": "Monte planos a partir de modelos",

@@ -80,3 +80,25 @@ class PlanosTest(unittest.TestCase):
             self.salvar(acao="vinculo", plano=chave, **self.clientes[1], extras={})
         self.salvar(acao="arquivar", id=chave, arquivado=False)
         self.salvar(acao="vinculo", plano=chave, **self.clientes[1], extras={})
+
+    def test_limites_comerciais_e_compatibilidade(self):
+        plano = dict(acao="plano", nome="Equipe", modulos=["crm"], fixo=4990)
+        chave, = self.salvar(**plano)["planos"]
+        self.assertEqual(comercial.consultar(self.db)["planos"][chave]["numeros_incluidos"], 1)
+        self.salvar(**plano, id=chave, usuarios_incluidos=5, numeros_incluidos=2)
+        estado = self.salvar(**plano, id=chave)
+        salvo = estado["planos"][chave]
+        self.assertEqual((salvo["usuarios_incluidos"], salvo["numeros_incluidos"]), (5, 2))
+        self.assertEqual(comercial.mensal(salvo, {"whatsapp": 1000}, {"whatsapp": 2}), 6990)
+        for campo in ("usuarios_incluidos", "numeros_incluidos"):
+            for invalido in (0, -1, True, 1.5, 1000, None):
+                with self.subTest(campo=campo, valor=invalido), self.assertRaises(ValueError):
+                    self.salvar(**plano, id=chave, **{campo: invalido})
+        self.assertEqual(comercial.consultar(self.db), estado)
+
+    def test_plano_legado_abre_sem_inventar_quantidades(self):
+        legado = {"fixo": None, "modulos": ["crm"], "nome": "Legado"}
+        estado = {"revisao": 4, "planos": {"antigo": legado}, "precos": {}, "vinculos": {}}
+        plano = comercial.apresentar(estado, [])["planos"]["antigo"]
+        self.assertEqual(plano["mensal"], 0)
+        self.assertNotIn("usuarios_incluidos", plano)
