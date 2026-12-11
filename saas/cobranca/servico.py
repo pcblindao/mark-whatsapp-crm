@@ -13,14 +13,16 @@ from datetime import datetime, time as hora, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from asaas import Asaas, FalhaAsaas, criar_assinatura, pago
+from encerramento import verificar_exclusao
 from cobranca import (BRASILIA, SLUG, Banco, Config, Conflito, EntradaInvalida, Pedido,
                       codigo_assinatura, codigo_cliente, data_iso, identificador, ler_tenant)
 
 WEBHOOK = "/webhooks/asaas"
 CHECKOUT = "/interno/checkout"
 STATUS = "/interno/status"
-EVENTOS = {"PAYMENT_CREATED", "PAYMENT_OVERDUE", "PAYMENT_CONFIRMED", "PAYMENT_RECEIVED",
-           "PAYMENT_UPDATED", "PAYMENT_DELETED", "PAYMENT_RESTORED", "PAYMENT_REFUNDED"}
+CONFIRMACOES = {"PAYMENT_CONFIRMED", "PAYMENT_RECEIVED", "PAYMENT_RECEIVED_IN_CASH", "PAYMENT_DUNNING_RECEIVED"}
+EVENTOS = CONFIRMACOES | {"PAYMENT_CREATED", "PAYMENT_OVERDUE", "PAYMENT_UPDATED",
+                         "PAYMENT_DELETED", "PAYMENT_RESTORED", "PAYMENT_REFUNDED"}
 MAX_CORPO = 65536
 LOG = logging.getLogger("cobranca")
 
@@ -39,6 +41,7 @@ def receber_evento(banco, evento):
     banco.sinalizar(
         identificador(evento.get("id"), r"[a-zA-Z0-9_&.-]{1,160}", "evento"),
         codigo_assinatura(pagamento["subscription"]), codigo_cliente(pagamento.get("customer")),
+        confirmado=nome in CONFIRMACOES,
     )
 
 
@@ -79,7 +82,14 @@ class Conciliador:
         return estado
 
     def reconciliar(self, conta, agora):
-        cobrancas = self.api.pagamentos(conta["assinatura"])
+        encerramento = self.banco.encerramento(conta["slug"])
+        if encerramento and encerramento["autorizado"]:
+            if self.banco.tem_confirmacao(conta["assinatura"]):
+                LOG.error("Pagamento informado após autorizar a exclusão de %s. Confira no Asaas.", conta["slug"])
+            self.banco.atualizar(conta, revisar=None)
+            return
+        consultar = self.api.pagamentos_para_encerramento if encerramento else self.api.pagamentos
+        cobrancas = consultar(conta["assinatura"])
         pagas, atrasadas, prazos = set(), set(), []
         for c in cobrancas:
             if (not isinstance(c.get("status"), str)
@@ -89,7 +99,7 @@ class Conciliador:
             codigo = identificador(c.get("id"), r"pay_[a-zA-Z0-9_-]{1,100}", "cobrança")
             if pago(c):
                 pagas.add(codigo)
-            if c.get("status") == "OVERDUE":
+            if c.get("status") == "OVERDUE" and c.get("deleted") is not True:
                 data = data_iso(c.get("dueDate")) + timedelta(days=self.config.carencia + 1)
                 limite = datetime.combine(data, hora.min, BRASILIA)
                 if limite <= agora:
@@ -106,7 +116,14 @@ class Conciliador:
         if primeira_confirmacao:
             convertido = liberar_teste = True
 
-        with trava_markctl(self.config):
+        with trava_markctl(self.config), self.banco.travar_checkout(conta["slug"]):
+            atual = self.banco.encerramento(conta["slug"])
+            if atual and (not encerramento or atual["autorizado"]):
+                return
+            if atual and not liberar_teste:
+                # O fluxo de encerramento só permite a primeira ativação por pagamento.
+                self.banco.atualizar(conta, revisar=None)
+                return
             if not self.banco.atualizar(conta, convertido=convertido, liberar_teste=liberar_teste):
                 return
             if bloqueios:
@@ -210,8 +227,15 @@ def criar_servidor(config, banco, api):
                                                 dados.get("cliente_asaas"), dados.get("pagador"))
                 else:
                     slug = identificador(dados.get("slug"), SLUG, "slug")
-                    conta = banco.obter(slug)
-                    resultado = {"teste_convertido": bool(conta and conta["convertido"])}
+                    final = dados.get("verificar_exclusao", False)
+                    if type(final) is not bool:
+                        raise EntradaInvalida("verificar_exclusao deve ser verdadeiro ou falso.")
+                    if final:
+                        # O verificador do cadastro já segura a trava global do markctl.
+                        resultado = verificar_exclusao(config, banco, api, slug)
+                    else:
+                        conta = banco.obter(slug)
+                        resultado = {"teste_convertido": bool(conta and conta["convertido"])}
             except EntradaInvalida as erro:
                 self.responder(400, {"erro": str(erro)})
             except Conflito as erro:

@@ -52,6 +52,7 @@ PAYMENT_UPDATED
 PAYMENT_OVERDUE
 PAYMENT_CONFIRMED
 PAYMENT_RECEIVED
+PAYMENT_DUNNING_RECEIVED
 PAYMENT_DELETED
 PAYMENT_RESTORED
 PAYMENT_REFUNDED
@@ -69,6 +70,7 @@ COBRANCA_DB=/var/lib/markcloud-cobranca/cobranca.db
 COBRANCA_BIND=127.0.0.1
 COBRANCA_PORTA=8787
 COBRANCA_SUDO=1
+COBRANCA_MARKCTL=/usr/local/bin/markctl-cobranca
 ASAAS_API_KEY=
 ASAAS_WEBHOOK_TOKEN=
 COBRANCA_CHECKOUT_TOKEN=
@@ -95,10 +97,10 @@ Restart=on-failure
 WantedBy=multi-user.target
 ~~~
 
-Em modo real, autorize as duas ações pelo `visudo` (sudo 1.9.10 ou superior). Mantenha o executável `markctl` sob controle de root.
+Em modo real com o cadastro, instale o wrapper `saas/cadastro/markctl-cobranca` conforme o [contrato do cadastro](../cadastro/INTEGRACAO.md). Ele encaminha a reativação com a origem de cobrança para aplicar o plano pago. Autorize as duas ações pelo `visudo` (sudo 1.9.10 ou superior) e mantenha os executáveis sob controle de root.
 
 ~~~sudoers
-markcloud-cobranca ALL=(root) NOPASSWD: /usr/local/bin/markctl ^(suspender|reativar) [a-z][a-z0-9-]{2,30}$
+markcloud-cobranca ALL=(root) NOPASSWD: /usr/local/bin/markctl-cobranca ^(suspender|reativar) [a-z][a-z0-9-]{2,30}$
 ~~~
 
 Execute `sudo systemctl daemon-reload` e `sudo systemctl enable --now markcloud-cobranca`. Veja o serviço com `systemctl status markcloud-cobranca` e os registros com `journalctl -u markcloud-cobranca`. Rode o script de criação com o mesmo usuário de serviço para compartilhar o SQLite. O arquivo recebe um sufixo por ambiente e modo, como `cobranca-sandbox-simulacao.db` ou `cobranca-producao.db`. Faça backup do banco de produção, que guarda os vínculos e o estado das suspensões.
@@ -147,6 +149,10 @@ Cliques repetidos reaproveitam a assinatura. Um `200` retorna `slug`, `assinatur
 **Saída do teste.** Consulte `POST /interno/status` com os mesmos cabeçalhos e o corpo `{"slug":"firma-teste"}`. O retorno `{"teste_convertido":true}` indica que a cobrança confirmou o primeiro pagamento e gravou a conversão. A marca fica disponível se o `markctl` precisar repetir a reativação. O cadastro pode registrar a saída na própria base a partir desse resultado. Para expirar um teste, consulte o status e execute a suspensão dentro da mesma trava da cobrança, usando `flock -x /var/lib/markcloud-cobranca/markctl.lock`. Inicialize esse arquivo com acesso aos dois serviços via grupo. Se o serviço de cobrança estiver indisponível, reagende a expiração. Assim, pagamento e bloqueio de fim de teste não sobrescrevem um ao outro.
 
 **Ganchos do markctl.** Conclua `markctl novo` com os valores do catálogo antes de abrir o checkout. A cobrança chama `markctl suspender <slug>` e `markctl reativar <slug>`. `markctl uso` mostra o consumo. Se outra automação alterar o estado de um cliente, use a mesma trava. A cobrança lê `ativo` e `suspenso` na coluna `estado` do registro.
+
+**Exclusão do teste.** O verificador consulta `POST /interno/status` com `{"slug":"firma-teste","verificar_exclusao":true}` sob a trava compartilhada do `markctl`. Só pode excluir quando receber `{"teste_convertido":false,"exclusao_autorizada":true}`. O status comum continua retornando apenas `teste_convertido`. A conferência final protege pagamentos confirmados ou em processamento e adia a exclusão se o Asaas estiver indisponível ou se uma criação anterior estiver sem confirmação.
+
+Quando o encerramento começa, o checkout fica bloqueado para aquele slug, inclusive após reinício. A cobrança cancela a assinatura e confere se sobraram faturas abertas. Se o pedido permitia boleto, aguarda dois dias bancários completos pela compensação de um pagamento iniciado antes da baixa. Nos demais casos, aguarda pelo menos 15 segundos antes de conferir novamente. Testes sem pedido podem ser liberados sem recorrer ao Asaas. Se a exclusão local falhar, consulte novamente o mesmo slug. A produção em simulação não autoriza exclusão nem cancela assinaturas. [Remoção da assinatura](https://docs.asaas.com/reference/remover-assinatura) · [Prazos de confirmação](https://central.ajuda.asaas.com/hc/pt-br/articles/56350666127771-O-que-fazer-quando-o-cliente-pagou-uma-cobran%C3%A7a-mas-o-pagamento-n%C3%A3o-consta-no-Asaas) · [Calendário bancário](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=4880&tipo=RESOLU%C3%87%C3%83O+CMN)
 
 ## Acompanhamento
 
