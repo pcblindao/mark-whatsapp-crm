@@ -5,6 +5,10 @@ const senha = document.getElementById("senha");
 const mostrarSenha = document.getElementById("mostrar-senha");
 const destino = new URLSearchParams(location.search).get("conta");
 
+if (new URLSearchParams(location.search).get("aviso") === "bloqueio") {
+  document.getElementById("msg").textContent = "Conta bloqueada. Fale com o suporte para regularizar o acesso.";
+}
+
 mostrarSenha.addEventListener("click", () => {
   const visivel = senha.type === "password";
   senha.type = visivel ? "text" : "password";
@@ -26,6 +30,9 @@ async function enviar(form, caminho, dados, mensagem) {
     const retorno = await resposta.json();
     if (!resposta.ok) {
       mensagem.textContent = retorno.erro || "Não foi possível entrar.";
+      if (caminho === "/api/entrada/login" && resposta.status === 401) {
+        mensagem.textContent += " Se sua conta foi bloqueada, fale com o suporte para regularizar o acesso.";
+      }
       return null;
     }
     if (retorno.url === "/app/") location.assign(retorno.url);

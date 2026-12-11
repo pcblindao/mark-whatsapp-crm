@@ -50,6 +50,10 @@
 #saas-painel .saas-tabela thead th{background:var(--sel);color:var(--sub);font-size:12px;font-weight:650}
 #saas-painel .saas-tabela thead th:first-child{width:29%}
 #saas-painel .saas-tabela thead th:nth-child(3){width:22%}
+#saas-painel .saas-tabela :is(td,th):last-child{width:76px;text-align:right}
+#saas-painel .saas-tabela td:last-child button{min-width:36px;font-size:20px;line-height:1}
+#saas-painel #saas-opcoes{display:grid;gap:8px}
+#saas-painel #saas-opcoes button{text-align:left}
 #saas-painel .saas-tabela tbody tr:hover{background:var(--sel)}
 #saas-painel .saas-tabela tbody th button{border:0;background:none;color:var(--link);padding:3px 0;max-width:100%;text-align:left;font:inherit;font-weight:650;cursor:pointer;overflow-wrap:anywhere}
 #saas-painel .saas-tabela tbody th button:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
@@ -102,6 +106,7 @@
   #saas-painel .saas-tabela tbody th button{min-height:36px}
   #saas-painel .saas-tabela .saas-rotulo-mobile{display:block}
   #saas-painel .saas-tabela tbody tr>td:nth-child(2){justify-self:end;align-self:center;text-align:right}
+  #saas-painel .saas-tabela tbody td:last-child{grid-column:1/-1;justify-self:end}
   #saas-painel .saas-tabela tbody td:nth-child(3){grid-column:1/-1}
 }
 </style>
@@ -150,6 +155,7 @@
             <th scope="col" role="columnheader">Vencimento</th>
             <th scope="col" role="columnheader">WhatsApps <small>Conectados / contratados</small></th>
             <th scope="col" role="columnheader">Uso de disco <small>Usado / limite</small></th>
+            <th scope="col" role="columnheader">Ações</th>
           </tr></thead><tbody id="saas-linhas" role="rowgroup"></tbody>
         </table>
       </section>
@@ -198,6 +204,19 @@
     <div class="acoes"><button class="botao" type="button" id="saas-fechar-novo">Voltar</button><button class="botao prim" type="submit">Criar conta Essencial</button></div>
   </form>
 </dialog>
+<dialog id="saas-menu-dialogo" aria-labelledby="saas-menu-titulo">
+  <h2 id="saas-menu-titulo">Ações do cliente</h2><p id="saas-menu-status" role="status"></p>
+  <div id="saas-opcoes"></div><form method="dialog" class="acoes"><button class="botao">Fechar</button></form>
+</dialog>
+<dialog id="saas-editar-dialogo" aria-labelledby="saas-editar-titulo">
+  <h2 id="saas-editar-titulo">Editar cliente</h2><form id="saas-editar-form">
+    <label>Empresa<input name="empresa" required minlength="2" maxlength="100"></label>
+    <label>E-mail de contato<input name="email" type="email" required maxlength="254"></label>
+    <label>Vencimento<input name="vencimento_manual" type="date"></label>
+    <p id="saas-origem-prazo"></p><p id="saas-erro-editar" role="alert" hidden></p>
+    <div class="acoes"><button class="botao" type="button" id="saas-fechar-editar">Voltar</button><button class="botao prim">Salvar</button></div>
+  </form>
+</dialog>
 <dialog id="saas-alterar-dialogo" aria-labelledby="saas-titulo-alterar">
   <h2 id="saas-titulo-alterar">Alterar plano e adicionais</h2>
   <form id="saas-alterar-form">
@@ -235,7 +254,7 @@
   const api = '/api/saas/clientes';
   const indisponivel = '—';
   const situacoes = {ativo:'Ativo', teste:'Teste de 24h', inadimplente:'Inadimplente', bloqueado:'Bloqueado',
-    a_excluir:'A excluir', cancelado:'Cancelado', suspenso:'Suspenso', teste_encerrado:'Teste encerrado',
+    a_excluir:'A excluir', cancelado:'Cancelado', pausado:'Pausado', suspenso:'Suspenso', teste_encerrado:'Teste encerrado',
     indisponivel:'Indisponível'};
   const tons = {ativo:'bom', teste:'bom', inadimplente:'critico', bloqueado:'alerta', suspenso:'alerta',
     a_excluir:'critico', teste_encerrado:'alerta'};
@@ -280,6 +299,7 @@
   }
 
   function prazo(c) {
+    if (c.vencimento_manual && !c.fim_teste && !c.proxima_cobranca) return [c.vencimento_manual,'Vencimento'];
     return c.fim_teste ? [c.fim_teste, 'Fim do teste'] : [c.proxima_cobranca, c.proxima_cobranca ? 'Próxima cobrança' : ''];
   }
 
@@ -344,6 +364,12 @@
         celula.setAttribute('role', 'cell');
         tr.append(celula);
       }
+      const coluna = elemento('td');
+      const menu = novoBotao('⋯', () => abrirMenu(c));
+      menu.disabled = banco.operando || !banco.dados.operacoes;
+      menu.setAttribute('aria-label','Ações de ' + nome(c));
+      menu.setAttribute('aria-haspopup','dialog');
+      coluna.append(menu); tr.append(coluna);
       return tr;
     }));
     $('tabela').hidden = !clientes.length;
@@ -381,7 +407,65 @@
     return botao;
   }
 
+  let alvo = null;
+  function abrirEdicao(c, ficha) {
+    alvo = c.slug;
+    const form = $('editar-form');
+    form.elements.empresa.value = ficha.empresa || nome(c);
+    form.elements.email.value = ficha.email || '';
+    const campo = form.elements.vencimento_manual;
+    campo.disabled = !ficha.pode_editar_vencimento;
+    campo.value = campo.disabled ? (c.fim_teste ? new Date(c.fim_teste * 1000).toLocaleDateString('sv-SE', {timeZone:'America/Sao_Paulo'}) : c.proxima_cobranca || '') : ficha.vencimento_manual || '';
+    texto('origem-prazo', campo.disabled ? 'O vencimento é definido pelo cadastro ou pela cobrança.' : '');
+    $('erro-editar').hidden = true;
+    $('editar-dialogo').showModal();
+  }
+
+  function confirmarAcesso(c, acao, rotulo) {
+    const dialogo = $('confirmacao');
+    texto('titulo-confirmacao',rotulo + ' acesso');
+    dialogo.querySelector('[value=confirmar]').textContent = rotulo;
+    texto('mensagem-confirmacao', acao === 'bloquear'
+      ? 'Bloquear ' + nome(c) + ' por inadimplência ou violação? O acesso será interrompido até a regularização.'
+      : 'Pausar temporariamente o acesso de ' + nome(c) + '? Os dados serão preservados.');
+    dialogo.returnValue = '';
+    dialogo.onclose = () => { if (dialogo.returnValue === 'confirmar') operar({acao,slug:c.slug}); };
+    dialogo.showModal();
+  }
+
+  async function abrirMenu(c) {
+    const dialogo = $('menu-dialogo');
+    const lista = $('opcoes');
+    const chave = Symbol();
+    dialogo.consulta = chave;
+    lista.replaceChildren();
+    texto('menu-titulo',nome(c));
+    texto('menu-status','Carregando ações…');
+    dialogo.showModal();
+    try {
+      const ficha = await pedir({acao:'detalhar',slug:c.slug});
+      if (!dialogo.open || dialogo.consulta !== chave) return;
+      const ativo = c.estado === 'ativo' && ['ativo','teste'].includes(c.situacao);
+      const suspenso = c.estado === 'suspenso';
+      const adicionar = (rotulo, habilitado, executar) => {
+        const botao = novoBotao(rotulo, () => { dialogo.close(); alvo = c.slug; executar(); });
+        botao.disabled = !habilitado; lista.append(botao);
+      };
+      adicionar('Editar', ativo || suspenso, () => abrirEdicao(c,ficha));
+      adicionar('Alterar plano e limites',ficha.pode_alterar_plano,() => abrirAlteracao(ficha));
+      if (suspenso) adicionar('Reativar', !['cancelado','inadimplente','a_excluir','teste_encerrado'].includes(c.situacao),
+                              () => operar({acao:'reativar',slug:c.slug}));
+      else for (const [acao,rotulo] of [['pausar','Pausar'],['bloquear','Bloquear']])
+        adicionar(rotulo,ativo,() => confirmarAcesso(c,acao,rotulo));
+      adicionar('Excluir',ficha.pode_excluir,() => abrirExclusao(c,ficha));
+      texto('menu-status',ficha.manutencao_mensagem || (ativo ? 'Pause ou bloqueie a conta antes de excluir.' : ''));
+    } catch (erro) {
+      if (dialogo.consulta === chave) texto('menu-status',erro.message);
+    }
+  }
+
   function abrirAlteracao(dados) {
+    alvo = dados.slug;
     const form = $('alterar-form');
     form.elements.numeros.value = dados.numeros ?? 1;
     form.elements.armazenamento_extra.value = dados.armazenamento_extra ?? 0;
@@ -390,6 +474,7 @@
   }
 
   function abrirExclusao(cliente, ficha) {
+    alvo = cliente.slug;
     $('excluir-form').reset();
     texto('efeito-excluir', ficha.exclusao_com_cobranca
       ? 'A exclusão começa pelo cancelamento da assinatura e depende da confirmação da cobrança.'
@@ -425,6 +510,7 @@
     ]);
     const historico = ficha.eventos?.length ? ficha.eventos : [{evento:'Nenhum evento registrado'}];
     eventos.replaceChildren(...historico.map(e => elemento('li',e.data ? data(e.data,true) + ' · ' + e.evento : e.evento)));
+    acoes.append(novoBotao('Editar',() => abrirEdicao(cliente,ficha)));
     if (ficha.pode_alterar_plano) acoes.append(novoBotao('Alterar plano',() => abrirAlteracao(ficha)));
     if (ficha.pode_excluir) acoes.append(novoBotao('Excluir conta',() => abrirExclusao(cliente,ficha)));
   }
@@ -455,17 +541,12 @@
       acoes.append(link);
     }
     if (banco.dados.operacoes && ['ativo','suspenso'].includes(c.estado) && !['cancelado','a_excluir','teste_encerrado'].includes(c.situacao)) {
-      const suspender = c.estado === 'ativo';
-      const bt = elemento('button',suspender ? 'Suspender' : 'Reativar','botao'); bt.type = 'button'; bt.disabled = banco.operando;
-      bt.onclick = () => {
-        if (!suspender) { operar({acao:'reativar',slug}); return; }
-        texto('mensagem-confirmacao', 'Suspender o acesso de ' + nome(c) + '?');
-        const dialogo = $('confirmacao');
-        dialogo.returnValue = '';
-        dialogo.onclose = () => { if (dialogo.returnValue === 'confirmar') operar({acao:'suspender',slug}); };
-        dialogo.showModal();
-      };
-      acoes.append(bt);
+      if (c.estado === 'suspenso') {
+        if (c.situacao !== 'inadimplente') acoes.append(novoBotao('Reativar',() => operar({acao:'reativar',slug})));
+      } else if (['ativo','teste'].includes(c.situacao)) {
+        for (const [acao,rotulo] of [['pausar','Pausar'],['bloquear','Bloquear']])
+          acoes.append(novoBotao(rotulo,() => confirmarAcesso(c,acao,rotulo)));
+      }
     }
     mostrarFicha(c,acoes);
     if (focar) { corpo.scrollTop = 0; $('titulo-detalhe').focus(); }
@@ -502,10 +583,10 @@
 
   async function operar(dados) {
     if (banco.operando || !banco.dados?.operacoes) return;
-    banco.operando = true; sincronizarAcoes();
-    const tipo = {criar:'novo','alterar-plano':'alterar',excluir:'excluir'}[dados.acao];
+    banco.operando = true; sincronizarAcoes(); listar();
+    const tipo = {criar:'novo',editar:'editar','alterar-plano':'alterar',excluir:'excluir'}[dados.acao];
     const form = tipo ? $(tipo + '-form') : null;
-    const aviso = tipo ? 'erro-' + tipo : 'retorno-detalhe';
+    const aviso = tipo ? 'erro-' + tipo : (banco.cliente ? 'retorno-detalhe' : 'retorno');
     const atualizar = () => { if (banco.dados) mostrarDetalhe(banco.cliente); };
     const informar = (id,msg) => { $(id).hidden = false; texto(id,msg); };
     const campos = Array.from(form?.elements || []);
@@ -523,7 +604,7 @@
       informar(retorno,mensagem + adicional + (carregou ? '' : ' Atualize a página para conferir a lista.'));
     } catch (erro) { informar(aviso,erro.message || 'Operação sem confirmação. Atualize a lista antes de repetir.'); }
     finally {
-      banco.operando = false; campos.forEach((campo,i) => campo.disabled = eraDesabilitado[i]); sincronizarAcoes(); atualizar();
+      banco.operando = false; campos.forEach((campo,i) => campo.disabled = eraDesabilitado[i]); sincronizarAcoes(); atualizar(); listar();
     }
   }
 
@@ -537,13 +618,13 @@
     ($('linhas').querySelector('[data-cliente="' + CSS.escape(slug || '') + '"]') || $('busca')).focus();
   };
   $('novo').onclick = () => { $('erro-novo').hidden = true; $('novo-dialogo').showModal(); };
-  for (const [tipo,acao] of [['novo','criar'],['alterar','alterar-plano'],['excluir','excluir']]) {
+  for (const [tipo,acao] of [['editar','editar'],['novo','criar'],['alterar','alterar-plano'],['excluir','excluir']]) {
     $('fechar-' + tipo).onclick = () => $(tipo + '-dialogo').close();
     $(tipo + '-form').onsubmit = e => {
       e.preventDefault();
       const dados = Object.fromEntries(new FormData(e.target));
-      if (tipo !== 'novo') dados.slug = banco.cliente;
-      if (tipo !== 'excluir') {
+      if (tipo !== 'novo') dados.slug = alvo;
+      if (tipo === 'novo' || tipo === 'alterar') {
         dados.numeros = Number(dados.numeros);
         dados.armazenamento_extra = Number(dados.armazenamento_extra);
       }

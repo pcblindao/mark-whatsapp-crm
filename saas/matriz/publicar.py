@@ -79,6 +79,10 @@ def catalogo(registro, matriz, dominio, banco=CADASTROS, banco_cobranca=None, *,
     clientes = []
     for linha in entradas_registro(registro, matriz, dominio):
         cliente = {campo: linha[campo] for campo in ("slug", "empresa", "estado", "plano")}
+        cliente["vencimento_manual"] = data_iso(linha.get("vencimento_manual"), date)
+        marcador = registro.parent / "tenants" / cliente["slug"] / "suspensao-matriz"
+        if cliente["estado"] == "suspenso" and marcador.is_file():
+            cliente["pausado"] = marcador.read_text().strip() == "pausa"
         plano = planos.get(cliente["plano"], {})
         incluidos = plano.get("numeros_incluidos", 1)
         numeros = numero_tsv(linha.get("numeros"), incluidos, incluidos)

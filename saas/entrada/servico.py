@@ -119,6 +119,8 @@ class Controle:
 
 
 def teste_aberto(slug, conta):
+    if conta.get("bloqueado"):
+        return False
     if not conta["teste"]:
         return True
     with closing(UnixHTTP(CADASTRO)) as http:
@@ -208,6 +210,10 @@ class Handler(BaseHTTPRequestHandler):
             if sessao:
                 slug, nativa = sessao
                 conta = self.server.controle.indice().get(slug)
+                if conta and conta.get("bloqueado"):
+                    if self.headers.get("X-MarkCloud-Caminho", "").startswith("/api/"):
+                        return self.responder(403, {"erro": "Conta bloqueada. Fale com o suporte."})
+                    return self.responder(303, headers={"Location": "/entrar/?aviso=bloqueio"})
                 if conta and teste_aberto(slug, conta):
                     return self.responder(204, headers={
                         "X-MarkCloud-Upstream": f"crm-{slug}",
@@ -271,7 +277,7 @@ class Handler(BaseHTTPRequestHandler):
             slug, nativa = sessao
             try:
                 conta = controle.indice().get(slug)
-                if conta:
+                if conta and not conta.get("bloqueado"):
                     painel(conta, "/api/sair", ip, {}, nativa)
             except (OSError, ValueError, http.client.HTTPException):
                 pass

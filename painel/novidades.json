@@ -1,4 +1,6 @@
 [
+  {"id": "2026-12-11-saas-acoes-cliente", "data": "2026-12-11", "titulo": "Ações na lista de clientes",
+   "itens": ["No menu de cada empresa, o dono da matriz pode editar os dados, pausar, bloquear ou reativar o acesso. A exclusão exige o código da conta e uma cópia de segurança."]},
   {"id": "2026-12-11-notas-matriz", "data": "2026-12-11", "titulo": "Novidades da plataforma só na conta matriz",
    "itens": ["Apenas o dono da matriz vê o sino e as notas de atualização."]},
   {"id": "2026-12-11-prazo-qr", "data": "2026-12-11", "titulo": "Prazo de leitura do QR acompanha o código na tela",

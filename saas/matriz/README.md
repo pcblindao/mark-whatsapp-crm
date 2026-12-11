@@ -98,9 +98,13 @@ local serve de alternativa de leitura quando a rota de gestão ainda não está
 habilitada. Se a instalação usar nomes de arquivo fora do padrão, preencha
 `banco_cobranca` no JSON da matriz com o caminho absoluto da base selecionada.
 
+No fim de cada linha de Clientes, o botão de ações permite editar a empresa e o e-mail de contato no registro administrativo. O login do painel é gerenciado separadamente. Contas manuais sem cobrança podem ter um vencimento informado pela matriz. Contas de teste ou com assinatura mostram o prazo do cadastro ou da cobrança. A opção **Alterar plano e limites** mantém o fluxo de confirmação da assinatura descrito abaixo.
+
+**Pausar** e **Bloquear** suspendem o contêiner do cliente e preservam os dados. O motivo administrativo fica em `suspensao-matriz`. O bloqueio mostra um aviso de regularização na rota do cliente. Na entrada única, uma sessão existente recebe o aviso após a atualização do índice. A opção **Reativar** verifica o teste e a cobrança antes de restabelecer o acesso. O serviço da matriz registra horário UTC, dono, matriz, cliente, ação e resultado no journal da unidade de operações.
+
 A exclusão administrativa está disponível para contas manuais suspensas sem
-cadastro comercial ou assinatura. Exige digitar o código da conta e preserva a
-cópia final do markctl. As contas de teste mantêm o encerramento do verificador.
+cadastro comercial ou assinatura. Exige digitar o código da conta e exige sucesso do backup diário antes de preservar também a
+exportação final do markctl. As contas de teste mantêm o encerramento do verificador.
 A exclusão de uma conta com assinatura exige primeiro suspender a conta e
 solicitar o cancelamento pelo detalhe. Repita a confirmação quando a cobrança
 indicar o próximo horário. O markctl só exclui após a autorização da cobrança
