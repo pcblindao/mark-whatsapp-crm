@@ -27,6 +27,7 @@
 - Toda automação (lembretes, disparos, envios automáticos, sequências) é configurada e acompanhada no módulo Automações, mesmo quando também aparece em outra tela.
 - Não aceitar mudanças de outras pessoas no repositório (Pull Requests, forks): o código só muda pelo nosso trabalho.
 - Cada mudança publicada ganha uma nota no topo de `painel/novidades.json` (card "Atualização" do painel), em linguagem simples, sem nomes de clientes.
+- Toda atualização vai para todos: matriz (conta marcos), todos os clientes ativos e GitHub. Fluxo: merge na main, push, imagem nova na VPS, `markctl atualizar <versão> <slug>` por cliente (não usar `--todos` às cegas, inclui a matriz) e matriz pelo painel no lugar. Trocar a imagem da matriz reinicia os números: só com aprovação, em horário calmo.
 
 ## E-mail do MarkCloud
 
