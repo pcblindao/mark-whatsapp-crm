@@ -550,7 +550,12 @@ def instalar(Handler, g, pasta=None):
         self._la_ativo, self._la_status, self._la_erro, self._ac_quem = True, None, "", None
         corpo = None
         try:
-            corpo = _ler_corpo(self)
+            if rota not in ("/api/seguranca/mfa", "/api/saas/seguranca", "/api/gestao/mfa"):
+                corpo = _ler_corpo(self)
+                if rota == "/api/login" and corpo:
+                    corpo = {"email": corpo.get("email")}
+                if rota == "/api/gestao/login" and corpo:
+                    corpo = {"username": corpo.get("username")}
         except (OSError, ValueError):
             pass
         _tl.req = self

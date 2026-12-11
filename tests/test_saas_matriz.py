@@ -315,6 +315,16 @@ cmd_exportar() { echo exportou >&2; exit 73; }
         self.assertEqual(resultado.stdout.strip(), b"backup")
         self.assertFalse(resultado.stderr)
 
+    def test_exportar_dados_so_de_conta_suspensa_e_confirmada(self):
+        dados = {"acao": "exportar", "slug": "outro-cliente", "confirmar": "outro-cliente"}
+        with self.assertRaises(regras.ErroCadastro):
+            self.operacoes.agir("matriz", dados | {"confirmar": ""})
+        with self.assertRaises(regras.ErroCadastro):
+            self.operacoes.agir("matriz", dados | {"slug": "web-cliente", "confirmar": "web-cliente"})
+        self.comando.assert_not_called()
+        self.assertEqual(self.operacoes.agir("matriz", dados)[0], 200)
+        self.comando.assert_called_once_with("exportar", "outro-cliente")
+
     def test_detalhe_mostra_dados_e_historico_apenas_da_conta(self):
         with closing(sqlite3.connect(self.banco_cadastro)) as db:
             db.executescript("""

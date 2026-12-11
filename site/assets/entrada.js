@@ -4,6 +4,28 @@ const conta = document.getElementById("contas");
 const senha = document.getElementById("senha");
 const mostrarSenha = document.getElementById("mostrar-senha");
 const destino = new URLSearchParams(location.search).get("conta");
+const etapaMfa = document.getElementById("etapa-mfa");
+const codigoMfa = document.getElementById("codigo-mfa");
+const contaMfa = document.getElementById("conta-mfa");
+const escolhaMfa = document.getElementById("escolha-mfa");
+let alvoMfa = null;
+
+function mostrarCodigo(ativo) {
+  etapaMfa.hidden = !ativo;
+  codigoMfa.required = ativo;
+  if (!ativo) codigoMfa.value = "";
+}
+escolhaMfa.addEventListener("change", () => {
+  alvoMfa = escolhaMfa.value;
+  mostrarCodigo(escolhaMfa.selectedOptions[0]?.dataset.codigo === "true");
+});
+for (const campo of [document.getElementById("email"), senha]) {
+  campo.addEventListener("input", () => {
+    alvoMfa = null;
+    contaMfa.hidden = true;
+    mostrarCodigo(false);
+  });
+}
 
 if (new URLSearchParams(location.search).get("aviso") === "bloqueio") {
   document.getElementById("msg").textContent = "Conta bloqueada. Fale com o suporte para regularizar o acesso.";
@@ -30,6 +52,7 @@ async function enviar(form, caminho, dados, mensagem) {
     const retorno = await resposta.json();
     if (!resposta.ok) {
       mensagem.textContent = retorno.erro || "Não foi possível entrar.";
+      if (retorno.mfa === true) return retorno;
       if (caminho === "/api/entrada/login" && resposta.status === 401) {
         mensagem.textContent += " Se sua conta foi bloqueada, fale com o suporte para regularizar o acesso.";
       }
@@ -48,11 +71,29 @@ async function enviar(form, caminho, dados, mensagem) {
 entrada.addEventListener("submit", async (evento) => {
   evento.preventDefault();
   const dados = {email: document.getElementById("email").value.trim(), senha: senha.value};
-  if (destino !== null) dados.conta = destino;
+  if (alvoMfa || destino !== null) dados.conta = alvoMfa || destino;
+  if (!etapaMfa.hidden) dados.codigo = codigoMfa.value.trim();
   const retorno = await enviar(entrada, "/api/entrada/login", dados, document.getElementById("msg"));
+  if (retorno?.mfa && Array.isArray(retorno.opcoes)) {
+    escolhaMfa.replaceChildren(...retorno.opcoes.map(({conta, nome, codigo}) => {
+      const opcao = new Option(nome, conta);
+      opcao.dataset.codigo = String(codigo);
+      return opcao;
+    }));
+    contaMfa.hidden = false;
+    alvoMfa = escolhaMfa.value;
+    mostrarCodigo(escolhaMfa.selectedOptions[0].dataset.codigo === "true");
+    escolhaMfa.focus();
+  } else if (retorno?.mfa) {
+    alvoMfa = retorno.conta || alvoMfa;
+    mostrarCodigo(true);
+    codigoMfa.focus();
+    codigoMfa.select();
+  }
   if (Array.isArray(retorno?.contas)) {
     conta.replaceChildren(...retorno.contas.map(({nome, opcao}) => new Option(nome, opcao)));
     senha.value = "";
+    mostrarCodigo(false);
     entrada.hidden = true;
     escolha.hidden = false;
     conta.focus();

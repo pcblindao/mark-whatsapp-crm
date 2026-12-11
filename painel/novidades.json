@@ -1,4 +1,6 @@
 [
+  {"id": "2026-12-11-seguranca-matriz", "data": "2026-12-11", "titulo": "Mais proteção para entrar e agir no SaaS",
+   "itens": ["Ative a verificação em duas etapas em Meu perfil. A matriz confirma a identidade antes de operações sensíveis e pode consultar a auditoria no SaaS."]},
   {"id": "2026-12-11-limites-por-conta", "data": "2026-12-11", "titulo": "Limites do plano por conta", "itens": ["O plano define quantos usuários e números de WhatsApp a conta pode adicionar. Reduzir a quantidade preserva os acessos e números existentes."]},
   {"id": "2026-12-11-convites-conversas", "data": "2026-12-11", "titulo": "Convites recebidos nas conversas",
    "itens": ["Clique no convite para ver o grupo ou canal. Você escolhe se quer participar com o número selecionado ou abrir o link no navegador."]},

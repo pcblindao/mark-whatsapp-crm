@@ -100,6 +100,7 @@ def _migrate_phase1(c):
         if name in columns(table): return False
         c.execute(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}")
         return True
+    add("sessions", "versao_mfa", "INTEGER NOT NULL DEFAULT 0")
     add("stock_moves", "reverses_id", "INTEGER")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_move_reversal ON stock_moves(reverses_id) WHERE reverses_id IS NOT NULL")
     for name in ("interest_cents", "fine_cents", "discount_cents"):
@@ -203,14 +204,28 @@ def panel_owner():
     return {"id": uid, "username": "Administrador do painel"}
 
 
-def login(username, password):
+def login(username, password, confirmar=None):
     init()
     with db() as c:
         row = c.execute("SELECT * FROM users WHERE username=? AND enabled=1", (username.strip().lower(),)).fetchone()
         if not row or not hmac.compare_digest(_pw(password, row["salt"]), row["password_hash"]): return None
+        versao = confirmar(row["id"]) if confirmar else 0
         token = secrets.token_urlsafe(32)
-        c.execute("INSERT INTO sessions VALUES(?,?,?)", (hashlib.sha256(token.encode()).hexdigest(), row["id"], int(time.time())+43200))
+        c.execute("INSERT INTO sessions(token_hash,user_id,expires,versao_mfa) VALUES(?,?,?,?)",
+                  (hashlib.sha256(token.encode()).hexdigest(), row["id"], int(time.time())+43200, versao))
         return token
+
+
+def senha_confere(uid, senha):
+    if not isinstance(senha, str) or not 1 <= len(senha) <= 1024:
+        return False
+    init()
+    with db() as c:
+        row = c.execute("SELECT salt,password_hash FROM users WHERE id=? AND enabled=1", (uid,)).fetchone()
+        return bool(row and hmac.compare_digest(_pw(senha, row["salt"]), row["password_hash"]))
+
+
+validar_sessao_mfa = None
 
 
 def user_for_token(token):
@@ -218,8 +233,10 @@ def user_for_token(token):
     init()
     digest = hashlib.sha256(token.encode()).hexdigest()
     with db() as c:
-        row = c.execute("SELECT u.id,u.username FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>? AND u.enabled=1", (digest,int(time.time()))).fetchone()
-        return dict(row) if row else None
+        row = c.execute("SELECT u.id,u.username,s.versao_mfa FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>? AND u.enabled=1", (digest,int(time.time()))).fetchone()
+        if not row or (validar_sessao_mfa and not validar_sessao_mfa(row["id"], row["versao_mfa"])):
+            return None
+        return {"id": row["id"], "username": row["username"]}
 
 
 def logout(token):

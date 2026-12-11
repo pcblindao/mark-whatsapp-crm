@@ -29,7 +29,7 @@ LIMITE = 4096
 def executar(*args, trava_herdada=False):
     env = os.environ | {"MARKCTL_TRAVA_COBRANCA_HERDADA": str(int(trava_herdada))}
     subprocess.run([MARKCTL, *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                   stderr=subprocess.DEVNULL, timeout=1800 if args[0] in ("excluir", "backup", "atualizar") else 150, check=True, env=env)
+                   stderr=subprocess.DEVNULL, timeout=1800 if args[0] in ("excluir", "backup", "exportar", "atualizar") else 150, check=True, env=env)
 
 
 @lru_cache(maxsize=2)
@@ -130,7 +130,7 @@ class Operacoes:
             from quotas import sincronizar
             sincronizar(self.app, self.config)
             return 200, {"mensagem": "Limites distribuídos."}
-        if acao not in ("detalhar", "backup", "atualizar", "criar", "editar", "pausar", "bloquear", "suspender", "reativar", "excluir", "alterar-plano"):
+        if acao not in ("detalhar", "backup", "exportar", "atualizar", "criar", "editar", "pausar", "bloquear", "suspender", "reativar", "excluir", "alterar-plano"):
             raise ErroCadastro(400, "Escolha uma operação válida.")
         slug = dados.get("slug")
         if not isinstance(slug, str):
@@ -162,7 +162,7 @@ class Operacoes:
                 raise ErroCadastro(404, "Conta não encontrada.")
             if acao == "detalhar":
                 return 200, self.detalhar(cliente, config, cobranca)
-            if acao in ("backup", "atualizar"):
+            if acao in ("backup", "exportar", "atualizar"):
                 if dados.get("confirmar") != slug:
                     raise ErroCadastro(400, "Confirme a operação para esta conta.")
                 if cliente["estado"] not in ("ativo", "suspenso"):
@@ -170,6 +170,11 @@ class Operacoes:
                 if acao == "backup":
                     self.comando("backup", slug)
                     mensagem = "Cópia local concluída. O horário aparecerá na próxima coleta."
+                elif acao == "exportar":
+                    if cliente["estado"] != "suspenso":
+                        raise ErroCadastro(409, "Suspenda a conta antes de exportar.")
+                    self.comando("exportar", slug)
+                    mensagem = "Exportação concluída. O arquivo fica com o responsável pelo servidor."
                 else:
                     versao = self.versao_disponivel()
                     if (cliente["estado"] != "ativo" or not versao or versao != dados.get("versao")
@@ -375,7 +380,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(dados, dict):
                 raise ErroCadastro(400, "Confira os dados do pedido.")
             matriz = self.headers.get("X-MarkCRM-Matriz")
-            auditar = dados.get("acao") in ("backup", "atualizar", "criar", "editar", "pausar", "bloquear", "reativar",
+            auditar = dados.get("acao") in ("backup", "exportar", "atualizar", "criar", "editar", "pausar", "bloquear", "reativar",
                                             "suspender", "alterar-plano", "excluir")
             if auditar:
                 self.auditar(matriz, dados, "solicitada")

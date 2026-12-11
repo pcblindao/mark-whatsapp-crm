@@ -18,6 +18,35 @@ Use as credenciais autorizadas naquela conta. Para retornar à matriz, volte à
 tela de entrada e entre com o login da matriz. As credenciais iniciais das contas
 criadas manualmente ficam com o responsável pelo servidor, pelo fluxo do markctl.
 
+## Verificação em duas etapas e auditoria
+
+Em **Meu perfil**, cada pessoa pode configurar o aplicativo autenticador. No
+portal da Gestão, a mesma opção fica disponível para quem entra com um usuário
+individual. Após ativar, guarde os códigos de recuperação exibidos uma vez e
+entre de novo. Ativar ou desativar a proteção encerra as sessões anteriores.
+Só depois de configurar o aplicativo, o dono da matriz pode ligar a exigência
+em **SaaS › Auditoria › Verificação em duas etapas**. Essa opção começa desligada.
+
+No SaaS, a confirmação vale por 10 minutos na sessão atual. Use o código do
+aplicativo ou, se a verificação estiver desligada, a senha. O código do aplicativo
+já usado na entrada ou em outra etapa precisa passar para o próximo antes de
+ser aceito. A aba **Auditoria** mostra as 100 últimas operações, com operador,
+conta, data, ação e resultado. A exportação só roda com a conta suspensa e o
+arquivo fica no servidor para retirada pelo responsável autorizado.
+
+O painel guarda estado e auditoria no volume persistente em
+`seguranca-mfa.db`. Por padrão, cria `seguranca-mfa.key` com acesso restrito.
+Para guardar a chave separada do volume, monte um arquivo com uma chave
+Fernet legível para o usuário do painel e configure `MARK_MFA_KEY_FILE` desde a
+primeira ativação. A recuperação precisa do banco e da chave correspondente.
+Mantenha cópias protegidas dos dois.
+
+Publique a imagem do painel com as dependências atualizadas, a entrada central
+(`saas/entrada/servico.py`, `site/entrar/index.html` e `site/assets/entrada.js`)
+e o serviço de operações da matriz em conjunto. Valide o cadastro do fator,
+a entrada central, a recuperação e uma operação simulada antes de ligar a
+exigência na matriz.
+
 ## Chamados de suporte
 
 No menu **Mais** do painel, clientes e equipe abrem um chamado com assunto,

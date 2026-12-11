@@ -68,6 +68,31 @@ class EntradaCadastroTest(unittest.TestCase):
 
 
 class RotaDoPainelTest(unittest.TestCase):
+    def test_login_central_pede_codigo_na_conta_certa_sem_emitir_sessao(self):
+        handler = Handler.__new__(Handler)
+        controle = Mock(chave=b"c" * 32)
+        email = "pessoa@example.invalid"
+        digest = email_id(controle.chave, email)
+        alvo = {"empresa": "Empresa A", "teste": False, "emails": [digest]}
+        outra = {"empresa": "Empresa B", "teste": False, "emails": [digest]}
+        controle.indice.return_value = {"empresa-a": alvo, "empresa-b": outra}
+        handler.server = SimpleNamespace(controle=controle)
+        handler.responder, handler.concluir = Mock(), Mock()
+        credenciais = {"email": email, "senha": "SenhaFicticia45!"}
+        with patch("servico.painel", side_effect=[428, "sessao-ficticia-b"]):
+            handler.login(credenciais, "192.0.2.2")
+        handler.concluir.assert_not_called()
+        codigo, corpo = handler.responder.call_args.args
+        self.assertEqual(codigo, 428)
+        self.assertTrue(corpo["mfa"])
+        self.assertEqual([(op["conta"], op["codigo"]) for op in corpo["opcoes"]],
+                         [("empresa-a", True), ("empresa-b", False)])
+        self.assertNotIn("sessao-ficticia-b", repr(corpo))
+        with patch("servico.painel", return_value="sessao-ficticia-a") as painel:
+            handler.login({**credenciais, "conta": "empresa-a", "codigo": "123456"}, "192.0.2.2")
+            painel.assert_called_once_with(alvo, "/api/login", "192.0.2.2", {**credenciais, "codigo": "123456"})
+        handler.concluir.assert_called_once_with("empresa-a", "sessao-ficticia-a")
+
     def test_autoriza_a_rota_interna_com_a_consulta_original(self):
         handler = Handler.__new__(Handler)
         handler.path = "/interno/rota?account_id=conta2"

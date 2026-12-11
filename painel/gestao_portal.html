@@ -62,8 +62,8 @@
   box.id='gestao-modal'; box.className='modal';
   box.innerHTML=`<div class="caixa" role="dialog" aria-modal="true" aria-labelledby="g-title">
     <header><div><h2 id="g-title">Gestão da empresa</h2><p>Dados da empresa, independentes do número WhatsApp ativo.</p></div><button type="button" id="g-close" class="pill">Fechar</button></header>
-    <form id="g-login" class="g-form" hidden><label>Usuário<input name="username" autocomplete="username" required></label><label>Senha<input name="password" type="password" autocomplete="current-password" required></label><button class="pill prim g-submit" type="submit">Entrar</button></form>
-    <div id="g-app" hidden><div class="g-tabs" role="tablist"><button type="button" class="pill" data-g-tab="estoque">Estoque</button><button type="button" class="pill" data-g-tab="financeiro">Financeiro</button><button type="button" class="pill" data-g-tab="fiscal">Nota fiscal</button><button type="button" class="pill" data-g-tab="consulta">Consultar dados</button><button type="button" class="pill" data-g-tab="acessos">Acessos</button><button type="button" class="pill" id="g-logout">Sair</button></div><div id="g-view"></div></div>
+    <form id="g-login" class="g-form" hidden><label>Usuário<input name="username" autocomplete="username" required></label><label>Senha<input name="password" type="password" autocomplete="current-password" required></label><label id="g-codigo" hidden>Código do aplicativo ou de recuperação<input name="codigo" maxlength="32" autocomplete="one-time-code" autocapitalize="characters"></label><button class="pill prim g-submit" type="submit">Entrar</button></form>
+    <div id="g-app" hidden><div class="g-tabs" role="tablist"><button type="button" class="pill" data-g-tab="estoque">Estoque</button><button type="button" class="pill" data-g-tab="financeiro">Financeiro</button><button type="button" class="pill" data-g-tab="fiscal">Nota fiscal</button><button type="button" class="pill" data-g-tab="consulta">Consultar dados</button><button type="button" class="pill" data-g-tab="acessos">Acessos</button><button type="button" class="pill" id="g-logout">Sair</button></div><button type="button" id="g-mfa" class="pill mfa-entrada" data-mfa-abrir data-mfa-gestao hidden>Verificação em duas etapas</button><div id="g-view"></div></div>
     <p id="g-status" role="status"></p></div>`;
   document.body.append(box);
   const q=s=>box.querySelector(s), qa=s=>[...box.querySelectorAll(s)];
@@ -77,7 +77,7 @@
     let r,data;
     try{r=await fetch('/api/gestao/'+path,options);}catch{throw Error('Sem conexão com o painel. Confira a internet e tente de novo.');}
     try{data=await r.json();}catch{throw Error('O painel não respondeu como esperado (código '+r.status+'). Tente de novo.');}
-    if(!r.ok||data.success===false) throw Error(data.erro||'Não foi possível concluir.');
+    if(!r.ok||data.success===false) throw Object.assign(Error(data.erro||'Não foi possível concluir.'), {mfa:data.mfa===true});
     return data;
   }
   function can(module,level){return !!(me&&me[module]&&me[module][level]);}
@@ -95,6 +95,7 @@
     lastFocus=document.activeElement;active=tab;box.classList.add('on');status('');
     try{
       me=await api('eu');q('#g-login').hidden=true;q('#g-app').hidden=false;
+      q('#g-mfa').hidden=!me.mfa_gestao;
       for(const module of ['estoque','financeiro'])q(`[data-g-tab="${module}"]`).hidden=!can(module,'read');
       q('[data-g-tab="fiscal"]').hidden=!can('financeiro','read');
       q('[data-g-tab="consulta"]').hidden=!(can('estoque','read')||can('financeiro','read'));
@@ -109,10 +110,19 @@
   }
   q('#g-close').onclick=()=>{box.classList.remove('on');lastFocus?.focus?.();};
   box.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();q('#g-close').click();}});
+  function mostrarCodigo(ativo) {
+    q('#g-codigo').hidden=!ativo;
+    q('#g-codigo input').required=ativo;
+    if(!ativo) q('#g-codigo input').value='';
+  }
+  for(const input of qa('#g-login input:not([name=codigo])')) input.addEventListener('input',()=>mostrarCodigo(false));
   q('#g-login').onsubmit=async e=>{
     e.preventDefault();const form=e.currentTarget;
-    try{await api('login',{username:form.elements.username.value,password:form.elements.password.value});form.elements.password.value='';await open(active);}
-    catch(err){form.elements.password.value='';formError(err);}
+    const botao=form.querySelector('[type=submit]');
+    botao.disabled=true;
+    try{await api('login',{username:form.elements.username.value,password:form.elements.password.value,codigo:form.elements.codigo.value});form.reset();mostrarCodigo(false);await open(active);}
+    catch(err){mostrarCodigo(err.mfa);if(err.mfa) form.elements.codigo.select();else form.elements.password.value='';formError(err);}
+    finally{botao.disabled=false;}
   };
   q('#g-logout').onclick=async()=>{try{await api('logout',{});me=null;q('#g-app').hidden=true;q('#g-login').hidden=false;status('Sessão individual encerrada.');}catch(err){formError(err);}};
   qa('[data-g-tab]').forEach(b=>b.onclick=()=>show(b.dataset.gTab));

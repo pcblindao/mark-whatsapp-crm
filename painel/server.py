@@ -10,7 +10,7 @@ _gestao_login_lock = threading.Lock()
 _gestao_login_falhas = {}
 
 
-def _gestao_login_tentar(ip, username, password):
+def _gestao_login_tentar(ip, username, password, codigo=""):
     """Freio independente do login geral, por usuário e origem."""
     chave = (ip, username.strip().lower())
     agora = time.monotonic()
@@ -19,7 +19,7 @@ def _gestao_login_tentar(ip, username, password):
         if len(falhas) >= 5:
             _gestao_login_falhas[chave] = falhas
             return None, max(1, int(900 - (agora - falhas[0])))
-        token = gestao_mod.login(username, password)
+        token = gestao_mod.login(username, password, lambda uid: MFA.login("gestao:" + str(uid), codigo))
         if token:
             _gestao_login_falhas.pop(chave, None)
         else:
@@ -92,6 +92,8 @@ import saas_matriz
 import saas_planos
 import quota_plano
 import saas_suporte
+import seguranca_mfa
+MFA = seguranca_mfa.Seguranca(AQUI)
 from politica_senha import BASES_COMUNS, verificar as verificar_politica_senha
 import tenant as _tenant  # [saas] nomes do cliente por variável de ambiente (sem elas, os textos de sempre)
 ORIGENS_OK = {"http://" + h for h in HOSTS_OK}
@@ -473,12 +475,12 @@ def sessao_valida(token):
         s_ = _sessoes.get(k)
         if not s_:
             return False
-        if s_[0] < agora or s_[1] != _marca_senha():
+        if s_[0] < agora or s_[1] != _marca_senha() or not MFA.sessao_atual(seguranca_mfa.DONO, s_):
             _sessoes.pop(k, None)
             _sessoes_gravar()
             return False
         if s_[0] - agora < SESSAO_SEG - 86400:  # renova o prazo enquanto o aparelho continua usando (no máx. 1x/dia)
-            _sessoes[k] = (agora + SESSAO_SEG, s_[1])
+            _sessoes[k] = (agora + SESSAO_SEG, *s_[1:])
             _sessoes_gravar()
         return True
 
@@ -562,7 +564,7 @@ def bloqueios_do_log():
     return n
 
 
-def tentar_login(ip, senha, email=""):
+def tentar_login(ip, senha, email="", codigo=""):
     """(ok, token|mensagem). Limite: 5 erros por IP em 15 min, 30 no total."""
     agora = time.time()
     with _acesso_lock:
@@ -577,11 +579,12 @@ def tentar_login(ip, senha, email=""):
         with _acesso_lock:
             atual = _cfg_painel()
             if atual.get("senha_hash") == cfg.get("senha_hash") and _email_login_confere(email, atual):
+                versao_mfa = MFA.login(seguranca_mfa.DONO, codigo)
                 token = secrets.token_urlsafe(32)
                 _falhas.pop(ip, None)
                 for t in [t for t, v in _sessoes.items() if v[0] < agora]:
                     _sessoes.pop(t, None)
-                _sessoes[_chave(token)] = (agora + SESSAO_SEG, _marca_senha(atual))
+                _sessoes[_chave(token)] = (agora + SESSAO_SEG, _marca_senha(atual), versao_mfa)
                 _sessoes_gravar()
                 registrar("login_ok", ip)
                 return True, token
@@ -803,8 +806,9 @@ def index_html(saas=False):
         revisao_versao = arquivo_versao.stat().st_mtime_ns
     except OSError:
         revisao_versao = 0
+    mfa_html = Path(AQUI) / "seguranca_mfa.html"
     fragmentos = [Path(AQUI, nome) for nome in ("saas.html", "saas_metricas.html")] if saas else []
-    revisoes = tuple((info.st_mtime_ns, info.st_size) for info in (arquivo.stat() for arquivo in fragmentos))
+    revisoes = tuple((info.st_mtime_ns, info.st_size) for info in (arquivo.stat() for arquivo in [mfa_html, *fragmentos]))
     chave = (st.st_mtime_ns, st.st_size, CONTA_ID, revisao_versao, revisoes)
     with _index_lock:
         versao_cache = _index_cache.get(saas)
@@ -835,7 +839,7 @@ def index_html(saas=False):
     if saas:
         tela, metricas = (arquivo.read_bytes() for arquivo in fragmentos)
         fragmento = tela.replace(b"<!-- SAAS_METRICAS -->", metricas, 1)
-    corpo = corpo.replace(b"<!-- SAAS_PAINEL -->", fragmento, 1)
+    corpo = corpo.replace(b"<!-- SAAS_PAINEL -->", mfa_html.read_bytes() + fragmento, 1)
     gz = comprimir(corpo)
     etag = '"' + hashlib.sha256(corpo).hexdigest() + '"'
     csp = csp_com_scripts(corpo)
@@ -1169,18 +1173,23 @@ button{width:100%;padding:12px;border:0;border-radius:24px;background:var(--v);c
 <input id="email" name="username" type="email" autocomplete="username" maxlength="254" required>
 <label for="senha">Senha</label>
 <input id="senha" name="password" type="password" autocomplete="current-password" maxlength="200" autofocus required>
+<div id="etapa-mfa" hidden><label for="codigo">Código do aplicativo ou de recuperação</label>
+<input id="codigo" name="codigo" autocomplete="one-time-code" maxlength="32" autocapitalize="characters"></div>
 <div id="erro" role="alert"></div><button>Entrar</button></form>
 <script>
 document.getElementById("f").onsubmit = async e => { e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true;
-  try { const r = await fetch("/api/login", {method: "POST", headers: {"Content-Type": "application/json", "X-Painel": "1"}, body: JSON.stringify({email: document.getElementById("email").value, senha: document.getElementById("senha").value})});
+  const etapa = document.getElementById("etapa-mfa"), codigo = document.getElementById("codigo");
+  try { const r = await fetch("/api/login", {method: "POST", headers: {"Content-Type": "application/json", "X-Painel": "1"}, body: JSON.stringify({email: document.getElementById("email").value, senha: document.getElementById("senha").value, codigo: codigo.value})});
     const j = await r.json(); if(j.success){
       const voltar = new URLSearchParams(location.search).get("voltar");
       const destinos = {mapas: ["/mapas-mentais", "#partilha="], social: ["/conversas-sociais", "#retorno="], marketing: ["/marketing", null], agentes: ["/agentes", null]};
       const destino = Object.hasOwn(destinos, voltar) ? destinos[voltar] : null;
       location.replace(destino ? destino[0] + (destino[1] && location.hash.startsWith(destino[1]) ? location.hash : "") : "/"); return;
-    } document.getElementById("erro").textContent = j.erro || "Não foi possível entrar"; }
+    } etapa.hidden = !j.mfa; codigo.required = !!j.mfa;
+    if(!j.mfa) codigo.value = "";
+    document.getElementById("erro").textContent = j.erro || "Não foi possível entrar"; }
   catch(err){ document.getElementById("erro").textContent = "Sem conexão com o painel"; }
-  b.disabled = false; document.getElementById("senha").select(); };
+  b.disabled = false; (etapa.hidden ? document.getElementById("senha") : codigo).select(); };
 </script></body></html>"""
 
 CSP_LOGIN = csp_com_scripts(PAGINA_LOGIN)
@@ -5951,6 +5960,7 @@ class Handler(BaseHTTPRequestHandler):
                            and self.headers.get("X-Forwarded-Proto") == "https")
         self._saas_support_tenant = conta_saas if suporte_central else ""
         if post and caminho.rstrip("/") not in ("/api/login", saas_matriz.ROTA, saas_suporte.ROTA_NOVO,
+                seguranca_mfa.ROTA_MFA, seguranca_mfa.ROTA_CONFIRMAR,
                 "/api/conversas-oficiais/enviar") and not caminho.startswith("/api/gestao/") and self.headers.get("X-WhatsApp-Account-ID") not in ACCOUNT_IDS:
             self.close_connection = True
             return self.enviar(409, json.dumps({"success": False, "erro": "Conta WhatsApp da aba n?o confere. Atualize o painel."}),
@@ -5965,9 +5975,18 @@ class Handler(BaseHTTPRequestHandler):
             self.enviar(403, "origem não permitida", "text/plain; charset=utf-8")
             return False
         self.remoto = not ip_local(ip)
+        acesso_local = not self.remoto
+        if acesso_local:
+            try:
+                ativo_mfa, _, obrigatorio_mfa = MFA.estado(seguranca_mfa.DONO)
+            except sqlite3.Error:
+                self.close_connection = True
+                self.json({"erro": "Segurança temporariamente indisponível."}, 503)
+                return False
+            self.remoto = (ativo_mfa or obrigatorio_mfa) and (caminho != "/api/vivo" or post)
         caminho = urlparse(self.path).path
         # pela rede, sempre https (o navegador só libera microfone/câmera/avisos em site seguro)
-        if self.remoto and not self.https and not post and HTTPS_ATIVO:
+        if not acesso_local and not self.https and not post and HTTPS_ATIVO:
             self.enviar(302, "", "text/plain; charset=utf-8", {"Location": "https://" + host + self.path})
             return False
         retorno_social = not post and caminho == "/social/retorno"
@@ -6008,12 +6027,18 @@ class Handler(BaseHTTPRequestHandler):
                     matriz, dono, local = self._sessao_matriz()
                     status, corpo = saas_matriz.resposta(matriz, dono, local)
                     if status == 200:
-                        status, corpo = saas_planos.resposta(os.path.join(STORE, "saas-planos.db"),
-                                                            corpo["clientes"], self.headers, self.rfile)
-                        if status == 200 and not local and not saas_matriz.sincronizar_quotas(matriz):
-                            corpo["aviso"] = "Alterações salvas. A matriz tentará entregar os limites novamente."
+                        dados_plano = seguranca_mfa.corpo_json(self.headers, self.rfile, 32768)
+                        def atualizar_planos():
+                            resultado = saas_planos.resposta(os.path.join(STORE, "saas-planos.db"),
+                                                            corpo["clientes"], dados=dados_plano)
+                            if resultado[0] == 200 and not local and not saas_matriz.sincronizar_quotas(matriz):
+                                resultado[1]["aviso"] = "Alterações salvas. A matriz tentará entregar os limites novamente."
+                            return resultado
+                        status, corpo = operacao_saas_confirmada(self, dados_plano, atualizar_planos)
                     return self.json(corpo, status, extra={"Cache-Control": "no-store"})
-                status, corpo = saas_matriz.operacao(*self._sessao_matriz(), self.headers, self.rfile)
+                status, corpo = saas_matriz.operacao(
+                    *self._sessao_matriz(), self.headers, self.rfile,
+                    autorizar=lambda dados, executar: operacao_saas_confirmada(self, dados, executar))
                 return self.json(corpo, status, extra={"Cache-Control": "no-store"})
             if u.path == saas_suporte.ROTA_NOVO:
                 if not getattr(self, "_saas_support_tenant", ""):
@@ -6045,11 +6070,14 @@ class Handler(BaseHTTPRequestHandler):
                     return self.json({"success": False, "erro": "Apenas a matriz pode gerenciar os chamados."}, 404)
                 if not isinstance(dados, dict) or dados.get("acao") != "configurar":
                     return self.json({"success": False, "erro": "Ação inválida."}, 400)
-                try:
-                    telefone = SAAS_SUPORTE.configurar(dados.get("whatsapp", ""))
-                except ValueError as e:
-                    return self.json({"success": False, "erro": str(e)}, 400)
-                return self.json({"success": True, "whatsapp": telefone})
+                def configurar_suporte():
+                    try:
+                        telefone = SAAS_SUPORTE.configurar(dados.get("whatsapp", ""))
+                    except ValueError as e:
+                        return 400, {"success": False, "erro": str(e)}
+                    return 200, {"success": True, "whatsapp": telefone}
+                status, corpo = operacao_saas_confirmada(self, {"acao": "configurar-suporte"}, configurar_suporte)
+                return self.json(corpo, status)
             tam = int(self.headers.get("Content-Length") or 0)
             if u.path != "/api/login":  # [limite] o login tem o freio próprio (5 erros / 15 min)
                 espera = ritmo_espera(self.client_address[0], u.path)
@@ -6074,7 +6102,7 @@ class Handler(BaseHTTPRequestHandler):
                 email = dados.get("email", "")
                 if not isinstance(email, str) or len(email) > 254:
                     email = "@"
-                ok, r_ = tentar_login(self.client_address[0], dados.get("senha"), normalizar_email_login(email))
+                ok, r_ = tentar_login(self.client_address[0], dados.get("senha"), normalizar_email_login(email), dados.get("codigo"))
                 if not ok:
                     return self.json({"success": False, "erro": r_}, 401)
                 return self.enviar(200, json.dumps({"success": True}), "application/json; charset=utf-8",
@@ -6086,7 +6114,7 @@ class Handler(BaseHTTPRequestHandler):
                     username = str(dados.get("username", ""))[:80]
                     password = str(dados.get("password", ""))
                     if len(password) > 1024: return self.json({"success":False,"erro":"Credenciais invalidas."},400)
-                    token, espera = _gestao_login_tentar(self.client_address[0], username, password)
+                    token, espera = _gestao_login_tentar(self.client_address[0], username, password, dados.get("codigo"))
                     if espera: return self.enviar(429,json.dumps({"success":False,"erro":"Muitas tentativas. Aguarde 15 minutos."}),"application/json; charset=utf-8",{"Retry-After":str(espera)})
                     if not token: return self.json({"success":False,"erro":"Usuario ou senha invalidos."},401)
                     return self.enviar(200,json.dumps({"success":True}),"application/json; charset=utf-8",{"Set-Cookie":f"gestao_sessao={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200" + ("; Secure" if self.https else "")})
@@ -6231,6 +6259,14 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/encaminhar":
                 return self.json(encaminhar(dados))
             self.enviar(404, "não encontrado", "text/plain; charset=utf-8")
+        except seguranca_mfa.Erro as e:
+            self.close_connection = True
+            return self.json(e.corpo, e.status, extra=seguranca_mfa.SEM_CACHE)
+        except sqlite3.Error as e:
+            self.close_connection = True
+            if u.path in ("/api/login", "/api/gestao/login", saas_matriz.ROTA, saas_suporte.ROTA):
+                return self.json({"erro": "Não foi possível acessar os dados da operação."}, 503)
+            return self.json({"success": False, "erro": f"{type(e).__name__}: {e}"}, 500)
         except ErroEnvio as e:
             self.close_connection = True  # o corpo pode não ter sido lido até o fim
             try:
@@ -6625,6 +6661,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(corpo, status, extra={"Cache-Control": "no-store"})
             if u.path == "/gestao":
                 html = Path(os.path.join(AQUI, "gestao_portal.html")).read_text(encoding="utf-8")
+                mfa_html = (Path(AQUI) / "seguranca_mfa.html").read_text(encoding="utf-8")
+                html = html.replace("</body>", mfa_html + "</body>", 1)
                 return self.enviar(200, html, "text/html; charset=utf-8",
                                    {"Content-Security-Policy": csp_com_scripts(html),
                                     "Cache-Control": "no-store"})
@@ -6635,7 +6673,11 @@ class Handler(BaseHTTPRequestHandler):
                     if u.path == "/api/gestao/usuarios": return self.json(gestao_mod.manage_users(user,{"action":"list"}))
                     if u.path == "/api/gestao/estoque": return self.json(gestao_mod.inventory(user,{"action":"list"}))
                     if u.path == "/api/gestao/financeiro": return self.json(gestao_mod.finance(user,{"action":"summary"}))
-                    if u.path == "/api/gestao/eu": return self.json({"user":user,"estoque":{p:gestao_mod.allowed(user,"estoque",p) for p in ("read","write","admin")},"financeiro":{p:gestao_mod.allowed(user,"financeiro",p) for p in ("read","write","admin")}})
+                    if u.path == "/api/gestao/eu":
+                        avulso = gestao_mod.user_for_token(self._cookie("gestao_sessao"))
+                        return self.json({"user":user, "mfa_gestao": bool(avulso and avulso["id"] == user["id"]),
+                                          "estoque":{p:gestao_mod.allowed(user,"estoque",p) for p in ("read","write","admin")},
+                                          "financeiro":{p:gestao_mod.allowed(user,"financeiro",p) for p in ("read","write","admin")}})
                 except PermissionError:
                     return self.json({"success":False,"erro":"Sem permissão para esta operação."},403)
                 return self.json({"success":False,"erro":"Rota inexistente."},404)
@@ -16149,7 +16191,8 @@ _auth_recovery_mod.install(Handler, globals())
 _acessos_spec = _crm_import.spec_from_file_location("mark_acessos", os.path.join(AQUI, "acessos.py"))
 _acessos_mod = _crm_import.module_from_spec(_acessos_spec)
 _acessos_spec.loader.exec_module(_acessos_mod)
-_acessos_mod.instalar(Handler, globals())   # tem de ser o último a mexer em Handler.portaria / do_GET / do_POST
+_acessos_mod.instalar(Handler, globals())
+seguranca_mfa.instalar(Handler, globals())  # usa a identidade definida pela portaria de acessos
 # [metricas] só acrescenta uma recusa depois da portaria do acessos (métricas "só o meu" fora do número principal)
 _metricas_mod.instalar_portaria(Handler, globals())
 # ---------- fim [acessos 03/12] ----------

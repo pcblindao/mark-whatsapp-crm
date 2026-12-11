@@ -142,6 +142,13 @@ def painel(conta, path, ip, dados, nativa=None):
         cookie = SimpleCookie(resposta.headers.get("Set-Cookie", ""))
         if resposta.status == 200 and (valor := cookie.get("painel_sessao")) and IDENTIFICADOR.fullmatch(valor.value):
             return valor.value
+        if path == "/api/login" and resposta.status in (401, 428, 429):
+            try:
+                corpo = json.loads(resposta.read(4096))
+            except (ValueError, RecursionError):
+                return None
+            if isinstance(corpo, dict) and corpo.get("mfa") is True:
+                return resposta.status
         return None
 
 
@@ -244,6 +251,9 @@ class Handler(BaseHTTPRequestHandler):
         senha = dados.get("senha", "")
         if not (isinstance(email, str) and EMAIL.fullmatch(email) and isinstance(senha, str) and 1 <= len(senha) <= 200):
             raise ValueError
+        codigo = dados.get("codigo", "")
+        if not isinstance(codigo, str) or len(codigo) > 32:
+            raise ValueError
         controle = self.server.controle
         digest = email_id(controle.chave, email)
         indice = controle.indice()
@@ -251,13 +261,28 @@ class Handler(BaseHTTPRequestHandler):
             alvo = dados["conta"]
             destino = indice.get(alvo) if isinstance(alvo, str) and SLUG.fullmatch(alvo) else None
             indice = {alvo: destino} if destino is not None else {}
-        validas = []
+        validas, com_mfa = [], []
+        credenciais = {"email": email, "senha": senha}
+        if codigo and "conta" in dados:
+            credenciais["codigo"] = codigo
         for slug, conta in indice.items():
             if digest not in conta["emails"] or not teste_aberto(slug, conta):
                 continue
-            nativa = painel(conta, "/api/login", ip, {"email": email, "senha": senha})
-            if nativa:
+            nativa = painel(conta, "/api/login", ip, credenciais)
+            if type(nativa) is int:
+                com_mfa.append((slug, conta["empresa"], nativa))
+            elif nativa:
                 validas.append((slug, conta["empresa"], nativa))
+        if com_mfa and ("conta" in dados or not (validas or len(com_mfa) > 1)):
+            slug, _, status = com_mfa[0]
+            mensagem = {428: "Informe o código do aplicativo ou um código de recuperação.",
+                        401: "Código inválido ou já usado. Confira e tente novamente.",
+                        429: "Muitas tentativas. Aguarde até 15 minutos."}[status]
+            return self.responder(status, {"erro": mensagem, "mfa": True, "conta": slug})
+        if com_mfa:
+            opcoes = [{"conta": slug, "nome": nome, "codigo": True} for slug, nome, _ in com_mfa]
+            opcoes.extend({"conta": slug, "nome": nome, "codigo": False} for slug, nome, _ in validas)
+            return self.responder(428, {"erro": "Escolha a conta para continuar.", "mfa": True, "opcoes": opcoes})
         if not validas:
             # Reduz a diferença de tempo quando o e-mail não está no índice.
             hashlib.pbkdf2_hmac("sha256", senha.encode(), controle.chave, 600_000)

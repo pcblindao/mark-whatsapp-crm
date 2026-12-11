@@ -1944,7 +1944,7 @@ function rotuloDia(d){ if(hoje(d)) return "Hoje"; const o = new Date(); o.setDat
 function setTxt(el, t){ if(el && el.textContent !== t) el.textContent = t; }
 function iniciais(n){ const p = String(n||"?").replace(/[^\p{L}\p{N} ]/gu,"").trim().split(/\s+/); return ((p[0]||"?")[0] + (p[1]?p[1][0]:"")).toUpperCase(); }
 function tamanho(b){ return b < 1024 ? b + " B" : b < 1048576 ? (b/1024).toFixed(0) + " KB" : (b/1048576).toFixed(1) + " MB"; }
-function exigeLogin(r){ if(r.status === 401){ location.href = "/login"; return true; } return false; }
+function exigeLogin(r){ if(r.status === 401){ if(!window.__mfaGuardandoCodigos) location.href = "/login"; return true; } return false; }
 async function get(url){ const r = await fetch(url, {cache:"no-store"}); if(exigeLogin(r)) throw new Error("login"); if(!r.ok) throw new Error(r.status); return r.json(); }
 async function post(url, dados){
   const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json", "X-Painel":"1"}, body: JSON.stringify(dados)});
@@ -12605,6 +12605,7 @@ function avisarCRM(conta){
         <div class="crmc-rodape"><span class="crmc-erro" role="alert"></span><button type="button" class="pill crmc-salvar" data-pfc="salvar">Salvar perfil</button></div></div>
       <div class="cfg-sec perfil-cfg" data-pf-sec="conta"><h4>Conta e login</h4>
         <div class="cfg-lin"><span>E-mail de login<small>${P.email_login ? esc(P.email_login) : "Não configurado"}</small></span><button type="button" class="pill" data-pfc="acesso">Alterar e-mail ou senha</button></div>
+        <div class="cfg-lin"><span>Verificação em duas etapas<small>Proteja sua entrada com um aplicativo autenticador.</small></span><button type="button" class="pill" data-mfa-abrir>Configurar verificação</button></div>
         ${document.getElementById("bt-sair").hidden ? "" : `<div class="cfg-lin"><span>Este aparelho<small>Encerra a sessão aqui; os outros aparelhos continuam conectados.</small></span><button type="button" class="pill pf-perigo" data-pfc="sair">${luc("log-out", 15)}Sair</button></div>`}</div>
       <div class="cfg-sec perfil-cfg" data-pf-sec="gestao"><h4>Usuário da Gestão (Estoque e Financeiro)</h4>
         <div class="cfg-lin"><span>Entrou como<small class="pf-g-quem">Verificando…</small></span><span class="pf-g-acao"></span></div></div>`; }
@@ -16085,7 +16086,8 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
       <div class="acc-cfg"><div class="acc-grade"><label>Senha atual<input type="password" data-m="atual" autocomplete="current-password"></label><span></span>
         <label>Nova senha<input type="password" data-m="nova" autocomplete="new-password" placeholder="mín. 10, letras e números"></label>
         <label>Repita a nova senha<input type="password" data-m="nova2" autocomplete="new-password"></label></div>
-      <div class="acc-rodape"><span class="acc-erro" role="alert"></span><button type="button" class="pill acc-ok" data-minha="salvar">Trocar senha</button></div></div></div>`; }
+      <div class="acc-rodape"><span class="acc-erro" role="alert"></span><button type="button" class="pill acc-ok" data-minha="salvar">Trocar senha</button></div></div>
+      <button type="button" class="pill mfa-entrada" data-mfa-abrir>Configurar verificação em duas etapas</button></div>`; }
   document.addEventListener("click", async e => { const b = e.target.closest("[data-minha]"); if(!b) return; const raiz = b.closest(".acc-minha"), v = k => raiz.querySelector(`[data-m="${k}"]`).value, er = raiz.querySelector(".acc-erro"); er.textContent = "";
     if(v("nova") !== v("nova2")){ er.textContent = "As senhas novas não são iguais."; return; }
     b.disabled = true; try { await post("/api/acessos/minha-senha", {atual: v("atual"), nova: v("nova")}); toast("Senha trocada", "ok"); raiz.querySelectorAll("input").forEach(i => i.value = ""); }
