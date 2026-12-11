@@ -246,6 +246,63 @@ footer small{display:block;max-width:60ch}
  .rv,.b,.fl{opacity:1!important;transform:none!important}
  .b.ia{display:none}
 }
+
+@font-face{font-family:"Bandeiras do cadastro";src:url("assets/cadastro-bandeiras.woff2") format("woff2");unicode-range:U+1F1E6-1F1FF;font-display:swap}
+#comece{scroll-margin-top:0;background:var(--bg2);border-block:1px solid var(--linha)}
+#comece .signup-layout{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px;align-items:start}
+#comece .signup-copy{position:sticky;top:102px}
+#comece .signup-copy h2{margin-bottom:16px}
+#comece .signup-copy p{color:var(--sub);max-width:48ch}
+#comece .signup-copy ul{padding-left:20px;color:var(--sub)}
+#comece .signup-card{min-width:0;padding:clamp(20px,3vw,34px);background:var(--painel);border:1px solid var(--borda);border-radius:24px;box-shadow:var(--sombra)}
+#comece h1{margin:0;font-size:clamp(1.6rem,4vw,2rem);line-height:1.14;letter-spacing:-.025em}
+#comece p{margin:0}
+#comece a:not(.btn){color:var(--verde-txt)}
+#comece .introducao{color:var(--sub);margin:10px 0 22px}
+#comece .regra-teste{margin:-10px 0 18px;font-size:.9rem}
+#comece .grupo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+#comece .campo{margin:0 0 14px;min-width:0}
+#comece label{display:block;margin:0 0 5px;font-weight:650}
+#comece input:not([type=checkbox]),#comece .telefone select{width:100%;min-width:0;min-height:44px;padding:8px 11px;border:1px solid var(--mudo);border-radius:var(--r-campo);color:var(--texto);background:var(--painel);font:inherit}
+#comece input[aria-invalid=true]{border-color:var(--err-txt)}
+#comece .telefone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px}
+#comece .telefone select{padding-right:5px;font-family:"Bandeiras do cadastro",var(--fonte)}
+#comece .senha-campo{position:relative}
+#comece .senha-campo input:not([type=checkbox]){padding-right:50px}
+#comece .senha-olho{position:absolute;top:1px;bottom:1px;right:1px;width:44px;display:grid;place-items:center;border:0;border-radius:var(--r-campo);background:transparent;color:var(--sub);cursor:pointer}
+#comece .senha-olho svg{width:21px;height:21px}
+#comece .senha-olho[aria-pressed=false] .olho-risco{display:none}
+#comece .forca-senha{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;color:var(--sub);font-size:.83rem}
+#comece .forca-senha meter{width:96px;height:10px;accent-color:var(--verde)}
+#comece .requisitos-senha{list-style:none;padding:0;margin:7px 0 4px;font-size:.83rem;color:var(--sub)}
+#comece .requisitos-senha li::before{content:"○";display:inline-block;width:1.3em}
+#comece .requisitos-senha li[data-ok=true]{color:var(--ok-txt)}
+#comece .requisitos-senha li[data-ok=true]::before{content:"✓"}
+#comece .aceite{display:grid;grid-template-columns:auto 1fr;align-items:start;gap:10px}
+#comece .aceite input{width:18px;height:18px;accent-color:var(--verde);margin:3px 0 0}
+#comece .aceite label{font-weight:400;margin:0}
+#comece .ajuda,#comece .erro,#comece .mensagem{margin-top:5px;font-size:.88rem}
+#comece .ajuda{color:var(--sub)}
+#comece .erro,#comece .mensagem{color:var(--err-txt)}
+#comece .erro:empty,#comece .mensagem:empty,#comece .ajuda:empty,#comece .aviso-confirmacao:empty{display:none}
+#comece .mensagem{margin-bottom:12px}
+#comece .botao{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:9px 15px;border:1px solid transparent;border-radius:var(--r-pill);background:var(--verde);color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+#comece .botao:hover{background:var(--verde-txt)}
+#comece button:disabled{cursor:default;opacity:.68}
+#comece .texto-botao{display:inline-flex;align-items:center;min-height:44px;padding:7px 0;border:0;background:none;color:var(--verde-txt);font:inherit;text-decoration:underline;cursor:pointer}
+#comece .rodape{margin:16px auto 0;color:var(--sub);text-align:center;font-size:.94rem}
+#comece .progresso-cadastro{width:100%;height:12px;margin:4px 0 12px;accent-color:var(--verde)}
+#comece .aviso{padding:12px;margin-bottom:18px;background:var(--sel);color:var(--amb-txt);border-radius:var(--r)}
+#comece .total{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--borda);padding:16px 0}
+#comece .total output{color:var(--verde-txt);font-size:1.45rem;font-weight:700;text-align:right}
+#comece .suporte-faixa{display:none}
+#comece.cadastro-fechado #cadastro > :not(#mensagem-cadastro){display:none}
+#comece.cadastro-fechado #mensagem-cadastro{padding:12px;background:var(--sel);border-radius:var(--r);color:var(--sub);font-size:1rem}
+body.cadastro-visivel .support-float{display:none}
+#comece :focus-visible{outline:3px solid var(--verde-txt);outline-offset:3px;border-radius:6px}
+@media(max-width:760px){#comece .signup-layout{grid-template-columns:1fr;gap:24px}#comece .signup-copy{position:static}#comece .signup-copy ul{display:flex;flex-wrap:wrap;gap:6px 24px;margin-bottom:0}}
+@media(max-width:460px){#comece .wrap{padding-inline:16px}#comece .grupo,#comece .telefone{grid-template-columns:1fr}#comece .signup-card{padding:18px;border-radius:18px}}
+
 </style>
 </head>
 <body>
@@ -253,12 +310,12 @@ footer small{display:block;max-width:60ch}
 <header>
  <div class="wrap">
   <a class="logo" href="#topo" aria-label="Mark CRM, início"><img src="assets/logo.svg" alt="Mark CRM" width="170" height="36"></a>
-  <a class="mobile-trial btn sm" href="/cadastro/">Teste gr&aacute;tis 24h</a>
+  <a class="mobile-trial btn sm" href="#comece">Teste gr&aacute;tis 24h</a>
   <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu-principal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <nav id="menu-principal" aria-label="Principal">
    <a href="#recursos">Recursos</a><a href="#telas">Telas</a><a href="#como">Como funciona</a><a href="#planos">Planos</a><a href="/blog/">Blog</a><a href="#faq">D&uacute;vidas</a>
    <a class="btn o sm" href="/entrar/">Entrar</a>
-   <a class="btn sm" href="/cadastro/">Teste gr&aacute;tis 24h</a>
+   <a class="btn sm" href="#comece">Teste gr&aacute;tis 24h</a>
   </nav>
  </div>
 </header>
@@ -272,7 +329,7 @@ footer small{display:block;max-width:60ch}
    <p class="lead">O Mark CRM junta conversas, clientes, vendas, agenda, estoque e financeiro em um só painel. Ninguém fica sem resposta, nenhuma venda se perde e a cobrança não é esquecida.</p>
    <p class="plan-badge">Usu&#225;rios ilimitados para toda a equipe</p>
    <div class="cta">
-    <a class="btn" href="/cadastro/">Teste gr&#225;tis por 24h <span aria-hidden="true">&#8594;</span></a>
+    <a class="btn" href="#comece">Teste gr&#225;tis por 24h <span aria-hidden="true">&#8594;</span></a>
     <a class="btn o" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Quero uma demonstração <span aria-hidden="true">→</span></a>
     <a class="btn o" href="#planos">Ver planos</a>
    </div>
@@ -382,11 +439,152 @@ footer small{display:block;max-width:60ch}
  <div class="wrap">
   <div class="cab rv"><span class="eyebrow">Plano essencial</span><h2>Comece com tudo o que sua equipe precisa.</h2><p class="lead">Teste por 24 horas sem cart&atilde;o. Depois desse prazo, o acesso fica bloqueado at&eacute; a assinatura.</p></div>
   <div class="plan-layout">
-   <article class="plan-card rv"><h3>Essencial</h3><div class="plan-price">R$ 97<small>/m&ecirc;s</small></div><ul class="plan-list"><li>1 n&uacute;mero de WhatsApp</li><li class="users">Usu&aacute;rios ilimitados para toda a equipe</li><li>5 GB para arquivos e m&iacute;dias</li><li>Todos os m&oacute;dulos do Mark CRM</li><li>IA para consultar dados e sugerir respostas</li><li>Ajuda na configura&ccedil;&atilde;o inicial</li></ul><a class="btn" href="/cadastro/">Teste gr&#225;tis por 24h <span aria-hidden="true">&#8594;</span></a><p class="trial-note">24 horas gr&aacute;tis, sem cart&atilde;o.</p></article>
+   <article class="plan-card rv"><h3>Essencial</h3><div class="plan-price">R$ 97<small>/m&ecirc;s</small></div><ul class="plan-list"><li>1 n&uacute;mero de WhatsApp</li><li class="users">Usu&aacute;rios ilimitados para toda a equipe</li><li>5 GB para arquivos e m&iacute;dias</li><li>Todos os m&oacute;dulos do Mark CRM</li><li>IA para consultar dados e sugerir respostas</li><li>Ajuda na configura&ccedil;&atilde;o inicial</li></ul><a class="btn" href="#comece">Teste gr&#225;tis por 24h <span aria-hidden="true">&#8594;</span></a><p class="trial-note">24 horas gr&aacute;tis, sem cart&atilde;o.</p></article>
    <div class="plan-tools rv"><h3>Turbine seu plano</h3><p>Escolha os adicionais e veja o valor mensal atualizado.</p><div class="plan-addons">
     <article class="addon-card"><div class="addon-head"><span class="addon-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4A8 8 0 1 1 20 11.5Z"/><path d="M9 8.5c.6 2 2 3.4 4.3 4.3l1.3-1 2 1.1-.4 1.7c-.2.6-.8.9-1.4.8-4.4-.8-7.6-4-8.4-8.3-.1-.7.2-1.2.8-1.5L9 5.3l1.1 2Z"/></svg></span><div><strong>WhatsApp adicional</strong><div class="addon-price">R$ 47<small>/m&ecirc;s</small></div></div></div><p>Cada n&uacute;mero a mais conectado.</p><div class="counter" role="group" aria-label="Quantidade de WhatsApps adicionais"><button type="button" data-counter="whatsapp" data-change="-1" aria-label="Diminuir WhatsApps adicionais">&#8722;</button><output id="whatsapp-count" aria-live="polite">0</output><button type="button" data-counter="whatsapp" data-change="1" aria-label="Aumentar WhatsApps adicionais">+</button></div></article>
     <article class="addon-card"><div class="addon-head"><span class="addon-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8a5 5 0 0 1-.5 10Z"/><path d="M12 11v7m-3-3 3 3 3-3"/></svg></span><div><strong>Armazenamento extra</strong><div class="addon-price">R$ 29,90<small>/10 GB/m&ecirc;s</small></div></div></div><p>Pacotes adicionais para arquivos e m&iacute;dias.</p><div class="counter" role="group" aria-label="Quantidade de pacotes de armazenamento de 10 GB"><button type="button" data-counter="storage" data-change="-1" aria-label="Diminuir pacotes de 10 GB">&#8722;</button><output id="storage-count" aria-live="polite">0</output><button type="button" data-counter="storage" data-change="1" aria-label="Aumentar pacotes de 10 GB">+</button></div></article>
    </div><div class="total-box"><span>Total mensal</span><strong id="plan-total" aria-live="polite">R$ 97,00</strong></div><p class="calc-example">Exemplo: 2 WhatsApps no total + 10 GB extra = R$ 173,90/m&ecirc;s.</p><a class="btn o" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Quero uma demonstra&#231;&#227;o</a></div>
+  </div>
+ </div>
+</section>
+
+<section id="comece" aria-labelledby="cadastro-section-title">
+ <div class="wrap">
+  <div class="signup-layout">
+   <div class="signup-copy">
+    <span class="eyebrow">Seu teste começa aqui</span>
+    <h2 id="cadastro-section-title">Experimente o Mark CRM por 24 horas.</h2>
+    <p>Preencha seus dados para começar. Sem cartão, com todos os recursos do plano Essencial.</p>
+    <ul><li>1 WhatsApp e usuários ilimitados</li><li>IA, funil e automações</li><li>5 GB para arquivos</li></ul>
+   </div>
+   <div class="signup-card">
+    <a class="skip" href="#cadastro-titulo">Pular para o cadastro</a>
+          <div id="dados">
+        <h1 id="cadastro-titulo">Experimente o Mark CRM</h1>
+        <p class="introducao">Use todos os recursos do Essencial grátis por 24 horas, sem cartão. Inclui 1 WhatsApp, 5 GB, IA, automações e marketing.</p>
+        <p class="ajuda regra-teste" id="regra-teste">Em 24 horas, o acesso é bloqueado. Se você não assinar, a conta e os dados do painel serão excluídos ao fim do prazo informado por e-mail.</p>
+        <form id="cadastro" novalidate>
+          <div class="grupo">
+            <div class="campo">
+              <label for="empresa">Nome da empresa</label>
+              <input id="empresa" name="empresa" autocomplete="organization" minlength="2" maxlength="100" required aria-describedby="erro-empresa">
+              <p class="erro" id="erro-empresa"></p>
+            </div>
+            <div class="campo">
+              <label for="nome">Seu nome</label>
+              <input id="nome" name="nome" autocomplete="name" minlength="2" maxlength="100" required aria-describedby="erro-nome">
+              <p class="erro" id="erro-nome"></p>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="whatsapp">WhatsApp</label>
+            <div class="telefone">
+              <select id="whatsapp_pais" name="whatsapp_pais" aria-label="País e código do WhatsApp" autocomplete="tel-country-code">
+                <option value="BR">Brasil 🇧🇷 +55</option>
+              </select>
+              <input id="whatsapp" name="whatsapp" type="tel" autocomplete="tel-national" maxlength="32" placeholder="(DDD) Número" required aria-describedby="erro-whatsapp">
+            </div>
+            <p class="erro" id="erro-whatsapp" aria-live="polite"></p>
+          </div>
+          <div class="campo">
+            <label for="email">E-mail</label>
+            <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="erro-email">
+            <p class="erro" id="erro-email"></p>
+          </div>
+          <div class="campo">
+            <label for="senha">Senha</label>
+            <div class="senha-campo">
+              <input id="senha" name="senha" type="password" autocomplete="new-password" minlength="10" maxlength="128" required aria-describedby="requisitos-senha erro-senha">
+              <button type="button" class="senha-olho" aria-label="Mostrar senha" aria-pressed="false" aria-controls="senha" data-senha="senha">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="olho-risco" d="m4 4 16 16"/></svg>
+              </button>
+            </div>
+            <ul class="requisitos-senha" id="requisitos-senha" aria-label="Requisitos da senha">
+              <li>Pelo menos 10 caracteres</li>
+              <li>Uma letra e um número</li>
+              <li>Evite senhas comuns</li>
+              <li>Diferente do e-mail e do nome da empresa</li>
+            </ul>
+            <div id="forca-senha" class="forca-senha" hidden>
+              <meter id="nivel-senha" min="0" max="4" value="0" aria-labelledby="rotulo-forca"></meter>
+              <span id="rotulo-forca" role="status"></span>
+            </div>
+            <p class="erro" id="erro-senha"></p>
+          </div>
+          <div class="campo">
+            <label for="confirmar_senha">Confirmar senha</label>
+            <div class="senha-campo">
+              <input id="confirmar_senha" name="confirmar_senha" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="erro-confirmar_senha">
+              <button type="button" class="senha-olho" aria-label="Mostrar confirmação da senha" aria-pressed="false" aria-controls="confirmar_senha" data-senha="confirmar_senha">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="olho-risco" d="m4 4 16 16"/></svg>
+              </button>
+            </div>
+            <p class="erro" id="erro-confirmar_senha" aria-live="polite"></p>
+          </div>
+          <div hidden><label for="empresa_site">Site da empresa</label><input id="empresa_site" name="empresa_site" type="text" tabindex="-1" autocomplete="off"></div>
+          <div class="campo">
+            <div class="aceite">
+              <input type="checkbox" id="aceite" name="aceite" required aria-describedby="erro-aceite">
+              <label for="aceite">Li e aceito os <a href="/legal/termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/legal/privacidade.html" target="_blank" rel="noopener">Política de Privacidade e Dados (LGPD)</a>.</label>
+            </div>
+            <p class="erro" id="erro-aceite"></p>
+          </div>
+          <p class="mensagem" id="mensagem-cadastro" role="alert"></p>
+          <button type="button" class="texto-botao" id="tentar-config" hidden>Tentar novamente</button>
+          <button class="botao" type="submit" disabled>Enviar e-mail de confirmação</button>
+        </form>
+        <p class="rodape">Também consulte: <a href="/legal/politica-senhas-acesso.html" target="_blank" rel="noopener">Senhas e acesso</a> · <a href="/legal/politica-seguranca.html" target="_blank" rel="noopener">Segurança da informação</a> · <a href="/legal/dpa.html" target="_blank" rel="noopener">Acordo de tratamento de dados</a>.</p>
+        <p class="rodape">Já tem conta? <a href="/entrar/">Entrar no Mark CRM</a></p>
+      </div>
+      <div id="confirmacao" hidden>
+        <h1 id="titulo-confirmacao" tabindex="-1">Verifique seu e-mail</h1>
+        <p class="introducao">Abra o link ou digite o código de 6 números enviado <strong id="destino-confirmacao">ao seu e-mail</strong>. Ambos vencem em 15 minutos.</p>
+        <form id="confirmar" novalidate>
+          <div class="campo">
+            <label for="codigo">Código de confirmação</label>
+            <input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required aria-describedby="erro-codigo">
+            <p class="erro" id="erro-codigo"></p>
+          </div>
+          <p class="mensagem" id="mensagem-confirmar" role="alert"></p>
+          <button class="botao" type="submit">Confirmar e criar painel</button>
+        </form>
+        <div class="acoes-confirmacao">
+          <button class="texto-botao" type="button" id="reenviar" aria-describedby="tempo-reenvio">Reenviar e-mail</button>
+          <button class="texto-botao" type="button" id="trocar-email" aria-expanded="false" aria-controls="corrigir-email">Trocar e-mail</button>
+          <span class="ajuda" id="tempo-reenvio"></span>
+        </div>
+        <p class="aviso-confirmacao" id="aviso-confirmacao" role="status"></p>
+        <form id="corrigir-email" hidden novalidate>
+          <div class="campo">
+            <label for="novo-email">Novo e-mail</label>
+            <input id="novo-email" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="erro-novo-email">
+            <p class="erro" id="erro-novo-email"></p>
+          </div>
+          <button class="botao" type="submit">Enviar para o novo e-mail</button>
+        </form>
+        <button class="texto-botao rodape" type="button" id="voltar">Voltar ao cadastro</button>
+      </div>
+      <div id="link" hidden>
+        <h1 id="titulo-link" tabindex="-1">Confirmação por e-mail</h1>
+        <p class="introducao" id="mensagem-link" role="status">Confirmando seu cadastro…</p>
+        <button type="button" class="botao" id="tentar-link" hidden>Tentar confirmar novamente</button>
+        <a class="texto-botao" href="#comece" id="voltar-link" hidden>Voltar ao cadastro</a>
+        <a class="texto-botao" href="/entrar/" id="entrar-link" hidden>Ir para a tela de entrada</a>
+      </div>
+      <div id="progresso" hidden>
+        <h1 id="titulo-progresso" tabindex="-1">Preparando sua conta…</h1>
+        <progress class="progresso-cadastro" id="etapa-preparo" max="3" value="1" aria-label="Etapas de preparação da conta"></progress>
+        <p class="introducao" id="mensagem-progresso" role="status">Seu e-mail foi confirmado. Isso pode levar alguns minutos.</p>
+        <button class="botao" type="button" id="consultar" hidden>Conferir novamente</button>
+        <a class="texto-botao rodape" id="entrada-progresso" href="/entrar/" hidden>Ir para a tela de entrada</a>
+      </div>
+      <div id="sucesso" hidden>
+        <h1 id="titulo-sucesso" tabindex="-1">Seu teste de 24h começou</h1>
+        <p class="introducao" id="fim-teste"></p>
+        <a class="botao" id="acessar">Acessar meu painel</a>
+        <p class="rodape">Use o e-mail e a senha que você cadastrou.</p>
+      </div>
+   </div>
   </div>
  </div>
 </section>
@@ -418,7 +616,7 @@ footer small{display:block;max-width:60ch}
   </div>
  </div></div>
 </section>
-<section id="contato" class="contact-section"><div class="wrap"><div class="box rv"><span class="eyebrow">Pr&oacute;ximo passo</span><h2>Entre em contato</h2><p class="lead">Fale com a equipe, conhe&ccedil;a o canal ou comece seu teste.</p><div class="cta"><a class="btn" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a><a class="btn o" href="https://www.youtube.com/@crmcommarcos" target="_blank" rel="noopener">Canal YouTube</a><a class="btn o" href="/cadastro/">Teste gr&aacute;tis por 24h</a></div></div></div></section>
+<section id="contato" class="contact-section"><div class="wrap"><div class="box rv"><span class="eyebrow">Pr&oacute;ximo passo</span><h2>Entre em contato</h2><p class="lead">Fale com a equipe, conhe&ccedil;a o canal ou comece seu teste.</p><div class="cta"><a class="btn" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a><a class="btn o" href="https://www.youtube.com/@crmcommarcos" target="_blank" rel="noopener">Canal YouTube</a><a class="btn o" href="#comece">Teste gr&aacute;tis por 24h</a></div></div></div></section>
 </main>
 <div class="support-space" aria-hidden="true"></div>
 <footer>
@@ -484,5 +682,6 @@ footer small{display:block;max-width:60ch}
 })();
 </script>
 <script src="assets/site.js"></script>
+<script src="assets/cadastro.js?v=5"></script>
 </body>
 </html>

@@ -246,6 +246,7 @@ form.addEventListener("input", (event) => {
 });
 
 function abrirFormulario() {
+  document.getElementById("comece")?.classList.remove("cadastro-fechado");
   const dias = config.prazo_exclusao_dias;
   if (Number.isSafeInteger(dias) && dias > 0) {
     const prazo = dias === 1 ? "1 dia" : dias + " dias";
@@ -565,6 +566,7 @@ async function retomar() {
   try {
     config = await api("config");
     if (config.simulacao || config.cadastro_abre_em_breve) {
+      document.getElementById("comece")?.classList.add("cadastro-fechado");
       const contato = document.createElement("a");
       contato.href = "https://wa.me/5511970530923";
       contato.textContent = "Fale no WhatsApp";
