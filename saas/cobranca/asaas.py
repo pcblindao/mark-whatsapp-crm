@@ -35,17 +35,18 @@ class Asaas:
         self.chave = config.chave
         self.http = build_opener(SemRedirecionamento())
 
-    def requisitar(self, rota, dados=None):
+    def requisitar(self, rota, dados=None, *, metodo=None, timeout=None):
         if not self.chave:
             raise FalhaAsaas("Configure ASAAS_API_KEY neste ambiente.")
         corpo = json.dumps(dados).encode("utf-8") if dados is not None else None
-        pedido = Request(self.base + rota, data=corpo, headers={
+        pedido = Request(self.base + rota, data=corpo, method=metodo, headers={
             "access_token": self.chave, "User-Agent": "MarkCloud-Cobranca/1",
             "Content-Type": "application/json", "Accept": "application/json",
         })
         try:
-            with self.http.open(pedido, timeout=60 if corpo else 15) as resposta:
-                resultado = json.load(resposta)
+            with self.http.open(pedido, timeout=timeout or (60 if corpo else 15)) as resposta:
+                bruto = resposta.read()
+                resultado = {} if metodo == "DELETE" and not bruto else json.loads(bruto)
         except HTTPError as erro:
             erro.close()
             raise FalhaAsaas(f"Asaas retornou HTTP {erro.code}.", erro.code) from None
@@ -72,6 +73,38 @@ class Asaas:
 
     def pagamentos(self, assinatura):
         return list(self.listar(f"/subscriptions/{codigo_assinatura(assinatura)}/payments"))
+
+    def pagamentos_para_encerramento(self, assinatura):
+        # Este filtro continua disponível após a remoção da assinatura.
+        return list(self.listar("/payments", subscription=codigo_assinatura(assinatura)))
+
+    def cancelar_assinatura(self, assinatura, referencia):
+        try:
+            resposta = self.requisitar(f"/subscriptions/{codigo_assinatura(assinatura)}",
+                                       metodo="DELETE", timeout=8)
+        except FalhaAsaas as erro:
+            if erro.status != 404:
+                raise
+        else:
+            if resposta.get("id") == assinatura and resposta.get("deleted") is True:
+                return
+        # Depois de timeout, 404 sozinho não prova que a assinatura foi removida.
+        for removida in self.listar("/subscriptions", externalReference=referencia, deletedOnly="true"):
+            if removida.get("id") == assinatura and removida.get("externalReference") == referencia:
+                return
+        raise FalhaAsaas("O Asaas não confirmou o cancelamento da assinatura.")
+
+    def cancelar_cobranca(self, cobranca):
+        codigo = identificador(cobranca, r"pay_[a-zA-Z0-9_-]{1,100}", "cobrança")
+        try:
+            resposta = self.requisitar(f"/payments/{codigo}", metodo="DELETE", timeout=8)
+        except FalhaAsaas as erro:
+            if erro.status != 404:
+                raise
+            # A próxima listagem ainda precisa confirmar que a cobrança deixou de estar aberta.
+            return
+        if resposta and (resposta.get("id") != codigo or resposta.get("deleted") is not True):
+            raise FalhaAsaas("O Asaas não confirmou o cancelamento da cobrança.")
 
 
 def pago(cobranca):
@@ -125,6 +158,13 @@ def resolver_id(banco, api, slug, campo, rota, filtros, corpo, validar):
 
 def liberar_tentativa(banco, api, pedido):
     """Libera a reserva local após confirmar que a tentativa não criou um registro."""
+    with banco.travar_checkout(pedido.slug):
+        if banco.encerramento(pedido.slug):
+            raise Conflito("O teste está em encerramento e o checkout foi bloqueado.")
+        return _liberar_tentativa(banco, api, pedido)
+
+
+def _liberar_tentativa(banco, api, pedido):
     conta = banco.obter(pedido.slug)
     if not conta:
         raise Conflito("Este slug ainda não tem um pedido registrado.")
@@ -143,6 +183,13 @@ def liberar_tentativa(banco, api, pedido):
 
 
 def criar_assinatura(config, banco, api, pedido, cliente=None, dados_pagador=None):
+    with banco.travar_checkout(pedido.slug):
+        if banco.encerramento(pedido.slug):
+            raise Conflito("O teste está em encerramento e o checkout foi bloqueado.")
+        return _criar_assinatura(config, banco, api, pedido, cliente, dados_pagador)
+
+
+def _criar_assinatura(config, banco, api, pedido, cliente, dados_pagador):
     if config.ambiente == "producao" and config.simulacao:
         raise Conflito("A criação no Asaas de produção depende de ativar o modo real.")
     if not config.chave:

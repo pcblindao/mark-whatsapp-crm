@@ -18,7 +18,9 @@ Avise a MarkCloud pelo **[E-MAIL DE CONTATO]** se suspeitar de acesso indevido. 
 
 ## 3. Plano, preços e pagamento
 
-O preço informado para o plano base é **R$ 97,00 por mês**, com um número de WhatsApp. Cada WhatsApp adicional custa **R$ 47,00 por mês**. Cada bloco adicional de 10 GB custa **R$ 29,90 por mês**. O plano base inclui 5 GB de armazenamento. A cobrança e a forma de pagamento serão apresentadas na contratação; tributos e condições aplicáveis devem aparecer no documento de cobrança ou proposta.
+O Cliente recebe um **teste grátis de 24 horas** com todos os recursos do plano Essencial. O prazo começa quando o painel da conta fica pronto e o Cliente recebe acesso. O teste não inclui as cobranças próprias dos provedores de IA: o Cliente usa sua própria chave e paga diretamente ao provedor, conforme as condições dele.
+
+Para continuar depois do teste, o Cliente deve contratar e pagar o plano. O plano Essencial custa **R$ 97,00 por mês**, com um número de WhatsApp e 5 GB de armazenamento. Cada WhatsApp adicional custa **R$ 47,00 por mês** e cada bloco adicional de 10 GB custa **R$ 29,90 por mês**. O valor final, o meio e as condições de pagamento são apresentados antes da contratação. O pagamento é processado pelo provedor indicado na tela de cobrança.
 
 Alterações de plano, preço ou condições serão comunicadas ao Cliente com antecedência razoável e só se aplicarão após a data indicada na comunicação, respeitados direitos legais e condições já contratadas. O Cliente pode pedir cancelamento pelo canal **[E-MAIL DE CONTATO]**. A data efetiva, cobranças proporcionais, valores vencidos e eventual reembolso seguem a oferta contratada e a legislação aplicável; não há cobrança futura por período posterior ao cancelamento efetivo, salvo compromisso previamente aceito e permitido por lei.
 
@@ -46,7 +48,9 @@ A MarkCloud mantém o serviço com cuidado razoável e pode realizar manutençã
 
 ## 8. Uso indevido e suspensão
 
-A MarkCloud pode restringir temporariamente o acesso quando necessário para proteger pessoas, dados, infraestrutura ou terceiros, cumprir ordem legal, conter uso abusivo ou evitar risco urgente. Sempre que possível, informará o Cliente e limitará a medida ao necessário. O Cliente pode solicitar esclarecimentos pelo canal de contato. A suspensão não elimina valores vencidos nem direitos previstos em lei.
+Quando o teste de 24 horas terminar sem pagamento confirmado, o acesso ao painel será bloqueado. A conta permanecerá bloqueada até que o pagamento seja confirmado. A MarkCloud enviará um aviso por e-mail no bloqueio, com a data prevista para a exclusão e o caminho para contratar o plano, e enviará outro aviso 24 horas antes da exclusão. Se o pagamento for confirmado antes da exclusão, a conta será reativada e os dados do painel serão preservados.
+
+Além disso, a MarkCloud pode restringir o acesso quando necessário para proteger pessoas, dados, infraestrutura ou terceiros, cumprir ordem legal, conter uso abusivo ou evitar risco urgente. Sempre que possível, informará o Cliente e limitará a medida ao necessário. O Cliente pode solicitar esclarecimentos pelo canal de contato. A suspensão não elimina valores vencidos nem direitos previstos em lei.
 
 ## 9. Propriedade e conteúdo
 
@@ -54,7 +58,9 @@ O Cliente mantém seus direitos sobre os dados e conteúdos que inserir. Concede
 
 ## 10. Encerramento e dados
 
-O Cliente pode solicitar o encerramento da conta pelo canal **[E-MAIL DE CONTATO]**. Após o encerramento, o acesso será desativado e os dados pessoais tratados em nome do Cliente serão devolvidos ou eliminados conforme as instruções do Cliente, a legislação aplicável e o DPA, ressalvadas cópias temporárias de backup e dados que precisem ser mantidos por obrigação legal ou para exercício regular de direitos. O prazo operacional de eliminação deve ser informado ao Cliente antes da publicação destes Termos: **[PRAZO DE ELIMINAÇÃO APÓS ENCERRAMENTO]**.
+O Cliente pode solicitar o encerramento da conta pelo canal **[E-MAIL DE CONTATO]**. No teste grátis, se não houver pagamento confirmado, a conta e os dados do painel serão excluídos definitivamente **sete dias corridos após o bloqueio**. A MarkCloud enviará um aviso no momento do bloqueio e outro 24 horas antes da exclusão. Se o segundo aviso atrasar, a exclusão só ocorrerá depois de completadas 24 horas do envio. O pagamento confirmado antes do início da exclusão reativa a conta e preserva seus dados.
+
+A exclusão definitiva remove o espaço do Cliente e seus dados de operação do Mark CRM, inclusive as cópias isoladas associadas àquela conta. A Política de Privacidade explica quais registros mínimos podem permanecer para impedir repetição abusiva do teste e como são tratados registros de cobrança e cópias de segurança. Para cancelamentos de contas pagas, os dados serão devolvidos ou eliminados conforme as instruções do Cliente, a legislação aplicável e o DPA; podem ser mantidos apenas quando necessário por obrigação legal ou exercício regular de direitos.
 
 ## 11. Responsabilidade
 
@@ -68,4 +74,4 @@ Aplicam-se as leis da República Federativa do Brasil. Fica eleito o foro de **[
 
 ---
 
-**Antes de publicar:** preencher e validar os campos entre colchetes, especialmente a razão social, o foro, o canal de contato, as condições de pagamento e o prazo de eliminação de dados.
+**Antes de publicar:** preencher e validar os campos entre colchetes, especialmente a razão social, o foro, o canal de contato, as condições de pagamento e as informações de retenção e eliminação descritas na Política de Privacidade e no DPA.

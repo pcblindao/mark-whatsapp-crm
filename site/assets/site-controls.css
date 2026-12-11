@@ -1,0 +1,5 @@
+.support-float{position:fixed;right:20px;bottom:20px;z-index:80;width:56px;height:56px;display:grid;place-items:center;border-radius:50%;background:var(--verde);color:#fff;box-shadow:0 6px 22px color-mix(in srgb,var(--texto) 25%,transparent);text-decoration:none}
+.support-float:hover{background:var(--verde-txt);transform:translateY(-2px)}
+.support-float svg{width:28px;height:28px}
+.support-space{height:82px}
+@media(max-width:640px){.support-float{right:14px;bottom:calc(14px + env(safe-area-inset-bottom))}.support-space{height:92px}}

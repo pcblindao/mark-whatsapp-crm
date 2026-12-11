@@ -13,15 +13,16 @@ from datetime import datetime, time as hora, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from asaas import Asaas, FalhaAsaas, criar_assinatura, pago
+from encerramento import verificar_exclusao
 from cobranca import (BRASILIA, SLUG, Banco, Config, Conflito, EntradaInvalida, Pedido,
                       codigo_assinatura, codigo_cliente, data_iso, identificador, ler_tenant)
 
 WEBHOOK = "/webhooks/asaas"
 CHECKOUT = "/interno/checkout"
 STATUS = "/interno/status"
-CONFIRMAR_SIMULACAO = "/interno/confirmar-simulacao"
-EVENTOS = {"PAYMENT_CREATED", "PAYMENT_OVERDUE", "PAYMENT_CONFIRMED", "PAYMENT_RECEIVED",
-           "PAYMENT_UPDATED", "PAYMENT_DELETED", "PAYMENT_RESTORED", "PAYMENT_REFUNDED"}
+CONFIRMACOES = {"PAYMENT_CONFIRMED", "PAYMENT_RECEIVED", "PAYMENT_RECEIVED_IN_CASH", "PAYMENT_DUNNING_RECEIVED"}
+EVENTOS = CONFIRMACOES | {"PAYMENT_CREATED", "PAYMENT_OVERDUE", "PAYMENT_UPDATED",
+                         "PAYMENT_DELETED", "PAYMENT_RESTORED", "PAYMENT_REFUNDED"}
 MAX_CORPO = 65536
 LOG = logging.getLogger("cobranca")
 
@@ -40,6 +41,7 @@ def receber_evento(banco, evento):
     banco.sinalizar(
         identificador(evento.get("id"), r"[a-zA-Z0-9_&.-]{1,160}", "evento"),
         codigo_assinatura(pagamento["subscription"]), codigo_cliente(pagamento.get("customer")),
+        confirmado=nome in CONFIRMACOES,
     )
 
 
@@ -80,7 +82,14 @@ class Conciliador:
         return estado
 
     def reconciliar(self, conta, agora):
-        cobrancas = self.api.pagamentos(conta["assinatura"])
+        encerramento = self.banco.encerramento(conta["slug"])
+        if encerramento and encerramento["autorizado"]:
+            if self.banco.tem_confirmacao(conta["assinatura"]):
+                LOG.error("Pagamento informado após autorizar a exclusão de %s. Confira no Asaas.", conta["slug"])
+            self.banco.atualizar(conta, revisar=None)
+            return
+        consultar = self.api.pagamentos_para_encerramento if encerramento else self.api.pagamentos
+        cobrancas = consultar(conta["assinatura"])
         pagas, atrasadas, prazos = set(), set(), []
         for c in cobrancas:
             if (not isinstance(c.get("status"), str)
@@ -90,7 +99,7 @@ class Conciliador:
             codigo = identificador(c.get("id"), r"pay_[a-zA-Z0-9_-]{1,100}", "cobrança")
             if pago(c):
                 pagas.add(codigo)
-            if c.get("status") == "OVERDUE":
+            if c.get("status") == "OVERDUE" and c.get("deleted") is not True:
                 data = data_iso(c.get("dueDate")) + timedelta(days=self.config.carencia + 1)
                 limite = datetime.combine(data, hora.min, BRASILIA)
                 if limite <= agora:
@@ -107,7 +116,14 @@ class Conciliador:
         if primeira_confirmacao:
             convertido = liberar_teste = True
 
-        with trava_markctl(self.config):
+        with trava_markctl(self.config), self.banco.travar_checkout(conta["slug"]):
+            atual = self.banco.encerramento(conta["slug"])
+            if atual and (not encerramento or atual["autorizado"]):
+                return
+            if atual and not liberar_teste:
+                # O fluxo de encerramento só permite a primeira ativação por pagamento.
+                self.banco.atualizar(conta, revisar=None)
+                return
             if not self.banco.atualizar(conta, convertido=convertido, liberar_teste=liberar_teste):
                 return
             if bloqueios:
@@ -157,18 +173,6 @@ def token_valido(headers, nome, esperado):
                 and hmac.compare_digest(recebidos[0].encode("utf-8"), esperado.encode("utf-8")))
 
 
-def checkout_simulado(config, banco, pedido):
-    if pedido.plano != "essencial" or not pedido.teste:
-        raise EntradaInvalida("Simulação disponível para testes do Essencial.")
-    pedido.conferir_tenant(config)
-    conta = banco.reservar(pedido)
-    if (conta["plano"], conta["numeros"], conta["extra"], conta["meio"]) != (
-        pedido.plano, pedido.numeros, pedido.extra, pedido.meio,
-    ):
-        raise Conflito("Já existe um pedido com outras opções.")
-    return {"simulacao": True, "valor_mensal": conta["valor"], "url_pagamento": None}
-
-
 def criar_servidor(config, banco, api):
     class Receptor(BaseHTTPRequestHandler):
         timeout = 10
@@ -203,9 +207,7 @@ def criar_servidor(config, banco, api):
             return dados
 
         def do_POST(self):
-            if self.path == WEBHOOK and not config.offline:
-                cabecalho, token = "asaas-access-token", config.token_webhook
-            elif self.path == CONFIRMAR_SIMULACAO and config.offline:
+            if self.path == WEBHOOK:
                 cabecalho, token = "asaas-access-token", config.token_webhook
             elif self.path in {CHECKOUT, STATUS} and config.token_checkout:
                 cabecalho, token = "X-MarkCloud-Token", config.token_checkout
@@ -221,27 +223,19 @@ def criar_servidor(config, banco, api):
                     receber_evento(banco, dados)
                     resultado = {"ok": True}
                 elif self.path == CHECKOUT:
-                    pedido = Pedido.montar(config, dados)
-                    if config.offline:
-                        resultado = checkout_simulado(config, banco, pedido)
-                    elif self.headers.get("X-MarkCloud-Simulacao") == "1":
-                        raise Conflito("A cobrança precisa estar em simulação local.")
-                    else:
-                        resultado = criar_assinatura(config, banco, api, pedido,
-                                                    dados.get("cliente_asaas"), dados.get("pagador"))
-                elif self.path == CONFIRMAR_SIMULACAO:
-                    slug = identificador(dados.get("slug"), SLUG, "slug")
-                    banco.confirmar_simulacao(slug)
-                    resultado = {"simulacao": True, "teste_convertido": True}
+                    resultado = criar_assinatura(config, banco, api, Pedido.montar(config, dados),
+                                                dados.get("cliente_asaas"), dados.get("pagador"))
                 else:
                     slug = identificador(dados.get("slug"), SLUG, "slug")
-                    conta = banco.obter(slug)
-                    resultado = {"teste_convertido": bool(conta and conta["convertido"])}
-                    if dados.get("verificar_exclusao") is True:
-                        if config.offline:
-                            resultado = banco.encerrar_simulacao(slug)
-                        else:
-                            resultado["exclusao_autorizada"] = False
+                    final = dados.get("verificar_exclusao", False)
+                    if type(final) is not bool:
+                        raise EntradaInvalida("verificar_exclusao deve ser verdadeiro ou falso.")
+                    if final:
+                        # O verificador do cadastro já segura a trava global do markctl.
+                        resultado = verificar_exclusao(config, banco, api, slug)
+                    else:
+                        conta = banco.obter(slug)
+                        resultado = {"teste_convertido": bool(conta and conta["convertido"])}
             except EntradaInvalida as erro:
                 self.responder(400, {"erro": str(erro)})
             except Conflito as erro:
@@ -267,21 +261,19 @@ def main():
                                       or any(c.isspace() for c in config.token_checkout)
                                       or config.token_checkout in {config.token_webhook, config.chave}):
             raise EntradaInvalida("Use um token interno distinto, com pelo menos 32 caracteres.")
-        if not config.offline and (not config.chave or config.chave == config.token_webhook):
+        if not config.chave or config.chave == config.token_webhook:
             raise EntradaInvalida("Configure ASAAS_API_KEY separadamente do token do webhook.")
         if not config.simulacao and os.name != "posix":
             raise EntradaInvalida("O modo real requer o host Linux do markctl.")
         if os.name == "posix":
             os.umask(0o077)
         config.banco.parent.mkdir(parents=True, exist_ok=True)
-        banco = Banco(config.banco)
-        api = None if config.offline else Asaas(config)
+        banco, api = Banco(config.banco), Asaas(config)
         parar = threading.Event()
+        conciliador = threading.Thread(target=Conciliador(config, banco, api).rodar, args=(parar,), daemon=True)
         with criar_servidor(config, banco, api) as servidor:
             LOG.info("Cobrança Asaas em %s. Simulação do markctl: %s.", config.ambiente, config.simulacao)
-            if not config.offline:
-                reconciliador = Conciliador(config, banco, api)
-                threading.Thread(target=reconciliador.rodar, args=(parar,), daemon=True).start()
+            conciliador.start()
             try:
                 servidor.serve_forever()
             finally:

@@ -76,12 +76,10 @@ class Config:
     carencia: int
     bind: str
     porta: int
-    offline: bool = False
 
     @classmethod
     def carregar(cls):
-        pasta = Path(os.environ.get("CREDENTIALS_DIRECTORY", "/etc/markcloud"))
-        arquivo = pasta / "cobranca.conf"
+        arquivo = Path("/etc/markcloud/cobranca.conf")
         valores = {}
         if arquivo.is_file():
             for linha in arquivo.read_text(encoding="utf-8").splitlines():
@@ -99,12 +97,8 @@ class Config:
         if ambiente not in {"sandbox", "producao"} or modo not in {"0", "1"}:
             raise EntradaInvalida("Confira o ambiente e o modo de simulação.")
         simulacao = ambiente == "sandbox" or modo == "1"
-        offline = ler("COBRANCA_OFFLINE", "0") == "1"
-        if offline and (not simulacao or ambiente != "sandbox"
-                        or ler("COBRANCA_BIND", "127.0.0.1") != "127.0.0.1"):
-            raise EntradaInvalida("A simulação local exige Sandbox e acesso em 127.0.0.1.")
         banco = Path(ler("COBRANCA_DB", "cobranca.db"))
-        sufixo = "-local" if offline else "-simulacao" if simulacao else ""
+        sufixo = "-simulacao" if simulacao else ""
         banco = banco.with_name(f"{banco.stem}-{ambiente}{sufixo}{banco.suffix}")
         markctl = (ler("COBRANCA_MARKCTL", "/usr/local/bin/markctl"),)
         if ler("COBRANCA_SUDO", "0") == "1":
@@ -116,7 +110,6 @@ class Config:
             markctl, ler("ASAAS_WEBHOOK_TOKEN"), ler("COBRANCA_CHECKOUT_TOKEN"),
             ler("ASAAS_API_KEY"), inteiro(int(ler("COBRANCA_CARENCIA_DIAS", "5")), 0, 365, "carência"),
             ler("COBRANCA_BIND", "127.0.0.1"), inteiro(int(ler("COBRANCA_PORTA", "8787")), 1, 65535, "porta"),
-            offline,
         )
 
 
@@ -203,7 +196,13 @@ class Banco:
                     liberar_teste INTEGER NOT NULL DEFAULT 0
                 );
                 CREATE TABLE IF NOT EXISTS eventos (id TEXT PRIMARY KEY);
-                CREATE TABLE IF NOT EXISTS encerramentos (slug TEXT PRIMARY KEY);
+                CREATE TABLE IF NOT EXISTS confirmacoes (assinatura TEXT PRIMARY KEY);
+                CREATE TABLE IF NOT EXISTS encerramentos (
+                    slug TEXT PRIMARY KEY,
+                    boleto INTEGER NOT NULL DEFAULT 0,
+                    conferir_apos INTEGER,
+                    autorizado INTEGER NOT NULL DEFAULT 0
+                );
             """)
 
     @contextmanager
@@ -222,32 +221,12 @@ class Banco:
 
     def reservar(self, pedido):
         with self.conectar() as db:
-            db.execute("BEGIN IMMEDIATE")
-            if db.execute("SELECT 1 FROM encerramentos WHERE slug=?", (pedido.slug,)).fetchone():
-                raise Conflito("O encerramento desta conta já foi autorizado.")
             db.execute("""
                 INSERT INTO assinaturas (slug, plano, numeros, extra, meio, vencimento, valor, teste)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (slug) DO NOTHING
             """, (pedido.slug, pedido.plano, pedido.numeros, pedido.extra, pedido.meio,
                   pedido.vencimento.isoformat(), str(pedido.valor), pedido.teste))
             return db.execute("SELECT * FROM assinaturas WHERE slug = ?", (pedido.slug,)).fetchone()
-
-    def encerrar_simulacao(self, slug):
-        with self.conectar() as db:
-            db.execute("BEGIN IMMEDIATE")
-            conta = db.execute("SELECT convertido FROM assinaturas WHERE slug=?", (slug,)).fetchone()
-            if conta and conta["convertido"]:
-                return {"teste_convertido": True, "exclusao_autorizada": False}
-            db.execute("INSERT OR IGNORE INTO encerramentos VALUES (?)", (slug,))
-            return {"teste_convertido": False, "exclusao_autorizada": True}
-
-    def confirmar_simulacao(self, slug):
-        with self.conectar() as db:
-            db.execute("BEGIN IMMEDIATE")
-            if db.execute("SELECT 1 FROM encerramentos WHERE slug=?", (slug,)).fetchone():
-                raise Conflito("O encerramento desta conta já foi autorizado.")
-            if not db.execute("UPDATE assinaturas SET convertido=1 WHERE slug=? AND teste=1", (slug,)).rowcount:
-                raise Conflito("Nenhum teste com assinatura simulada.")
 
     def trocar_id(self, slug, campo, anterior, novo):
         campo = {"cliente": "cliente", "assinatura": "assinatura"}[campo]
@@ -262,13 +241,79 @@ class Banco:
                 UPDATE assinaturas SET {alterar} WHERE slug = ? AND {campo} IS ?
             """, (*params, slug, anterior)).rowcount == 1
 
-    def sinalizar(self, evento, assinatura, cliente):
+    @contextmanager
+    def travar_checkout(self, slug):
+        """Exclusão, checkout HTTP e CLI compartilham a trava por slug."""
+        identificador(slug, SLUG, "slug")
+        pasta = self.caminho.with_name(self.caminho.name + ".lock")
+        pasta.mkdir(exist_ok=True)
+        # Locks do sistema operacional são liberados também se o processo cair.
+        with (pasta / slug).open("a+b") as arquivo:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+
+                    arquivo.seek(0)
+                    msvcrt.locking(arquivo.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(arquivo, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as erro:
+                raise Conflito("Há outra operação de cobrança em andamento para este cliente.") from erro
+            yield
+
+    def encerramento(self, slug):
+        with self.conectar() as db:
+            return db.execute("SELECT * FROM encerramentos WHERE slug = ?", (slug,)).fetchone()
+
+    def bloquear_checkout(self, slug, boleto=False):
+        with self.conectar() as db:
+            db.execute("""
+                INSERT INTO encerramentos (slug, boleto) VALUES (?, ?)
+                ON CONFLICT (slug) DO UPDATE SET boleto = max(boleto, excluded.boleto)
+            """, (slug, boleto))
+
+    def agendar_conferencia_encerramento(self, slug, prazo):
+        with self.conectar() as db:
+            db.execute("""
+                UPDATE encerramentos SET conferir_apos = max(coalesce(conferir_apos, ?), ?)
+                WHERE slug = ?
+            """, (prazo, prazo, slug))
+
+    def tem_confirmacao(self, assinatura):
+        with self.conectar() as db:
+            return db.execute("SELECT 1 FROM confirmacoes WHERE assinatura = ?", (assinatura,)).fetchone() is not None
+
+    def registrar_confirmacao(self, conta, agora):
+        # A confirmação síncrona também deve prevalecer se o webhook ainda não chegou.
+        with self.conectar() as db:
+            db.execute("INSERT OR IGNORE INTO confirmacoes VALUES (?)", (conta["assinatura"],))
+            db.execute("""
+                UPDATE assinaturas SET revisar = ?, versao = versao + 1 WHERE assinatura = ?
+            """, (agora, conta["assinatura"]))
+
+    def autorizar_exclusao(self, slug, versao, agora):
+        with self.conectar() as db:
+            return db.execute("""
+                UPDATE encerramentos SET autorizado = 1
+                WHERE slug = ? AND conferir_apos <= ? AND NOT EXISTS (
+                    SELECT 1 FROM assinaturas AS a WHERE a.slug = encerramentos.slug AND (
+                        a.convertido = 1 OR a.versao IS NOT ? OR
+                        EXISTS (SELECT 1 FROM confirmacoes WHERE assinatura = a.assinatura)
+                    )
+                )
+            """, (slug, agora, versao)).rowcount == 1
+
+    def sinalizar(self, evento, assinatura, cliente, confirmado=False):
         with self.conectar() as db:
             db.execute("BEGIN IMMEDIATE")
             existe = db.execute("""
                 SELECT 1 FROM assinaturas WHERE assinatura = ? AND cliente = ?
             """, (assinatura, cliente)).fetchone()
             if existe and db.execute("INSERT OR IGNORE INTO eventos VALUES (?)", (evento,)).rowcount:
+                if confirmado:
+                    db.execute("INSERT OR IGNORE INTO confirmacoes VALUES (?)", (assinatura,))
                 db.execute("""
                     UPDATE assinaturas SET revisar = ?, versao = versao + 1 WHERE assinatura = ?
                 """, (int(time.time()), assinatura))

@@ -15,6 +15,7 @@
 <meta property="og:url" content="https://crm.markcloud.com.br/">
 <meta property="og:image" content="https://crm.markcloud.com.br/assets/prints/conversas.png">
 <link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/site-controls.css">
 <style>
 :root{--bg2:var(--painel);--card:var(--painel);--linha:var(--borda);--escuro:#fff;--amb:var(--verde);--max:1180px}
 *{box-sizing:border-box}
@@ -46,8 +47,12 @@ header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--paine
 header .wrap{display:flex;align-items:center;gap:22px;height:68px}
 header .logo img{height:36px;width:auto}
 header nav{margin-left:auto;display:flex;gap:26px}
-header nav a{text-decoration:none;color:var(--sub);font-weight:500;font-size:.95rem}
+header nav{align-items:center}
+header nav a{text-decoration:none;color:var(--sub);font-weight:500;font-size:.95rem;display:inline-flex;align-items:center;min-height:44px}
 header nav a:hover{color:var(--texto)}
+.mobile-trial{display:none}
+.menu-toggle{display:none;width:44px;height:44px;border:1px solid var(--borda);border-radius:12px;background:var(--painel);color:var(--texto);align-items:center;justify-content:center;cursor:pointer}
+.menu-toggle svg{width:22px;height:22px}
 /* hero */
 .hero{padding:70px 0 90px;overflow:hidden}
 .hero:before{content:"";position:absolute;inset:-20% -10% auto -10%;height:900px;background:radial-gradient(ellipse 50% 50% at 25% 30%,color-mix(in srgb,var(--verde) 16%,transparent),transparent 70%);pointer-events:none;filter:blur(10px)}
@@ -75,7 +80,7 @@ header nav a:hover{color:var(--texto)}
 .fl.on{opacity:1;transform:none;animation:flut 5s ease-in-out infinite .6s}
 .fl b{display:block;font-size:1.05rem}
 .fl small{color:var(--sub)}
-.fl.f1{right:-22px;top:-26px}.fl.f2{left:-44px;top:170px}.fl.f3{right:-18px;bottom:-22px}
+.fl.f1{right:-22px;top:-26px}.fl.f2{left:-44px;top:-70px}.fl.f3{right:-18px;bottom:-66px}
 @keyframes flut{50%{transform:translateY(-8px)}}
 /* faixa */
 .faixa{padding:0;border-block:1px solid var(--linha);background:var(--bg2)}
@@ -102,8 +107,41 @@ header nav a:hover{color:var(--texto)}
 .bc:nth-child(n+3){grid-column:span 2}
 .bc:last-child{grid-column:span 6}
 .bc .ic{width:46px;height:46px;border-radius:14px;background:color-mix(in srgb,var(--verde) 14%,transparent);color:var(--verde-txt);display:grid;place-items:center;font-size:1.4rem;margin-bottom:18px}
+.bc .ia-art{width:100%;max-width:240px;height:auto;margin:0 auto 14px}
 .bc p{color:var(--sub);margin-top:8px;font-size:.98rem}
 .tag{display:inline-block;margin-top:14px;font-size:.78rem;padding:3px 11px;border-radius:99px;background:var(--sel);color:var(--sub)}
+/* module walkthrough */
+.modules{display:grid;gap:26px}
+.module{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;padding:26px;border:1px solid var(--borda);border-radius:var(--r);background:var(--painel)}
+.module:nth-child(even) .module-copy{order:2}.module:nth-child(even) .module-preview{order:1}
+.module h3{font-size:1.45rem}.module p{color:var(--sub);margin:10px 0 14px}.module ul{margin:0;padding-left:20px;color:var(--texto);display:grid;gap:7px}
+.module-preview{width:100%;border:1px solid var(--borda);border-radius:12px;box-shadow:var(--sombra)}
+.module-illustration{width:100%;max-width:440px;margin:auto}
+/* plans */
+.plan-badge{display:inline-block;margin:18px 0 22px;padding:9px 14px;border-radius:99px;background:color-mix(in srgb,var(--verde) 12%,var(--painel));color:var(--verde-txt);font-weight:800}
+.plan-layout{display:grid;grid-template-columns:1fr 1.1fr;gap:24px;align-items:stretch}
+.plan-card,.plan-tools{padding:30px;border:1px solid var(--borda);border-radius:var(--r);background:var(--painel)}
+.plan-card{background:color-mix(in srgb,var(--verde) 8%,var(--painel));border-color:var(--verde-txt);box-shadow:0 24px 55px -38px color-mix(in srgb,var(--verde) 55%,transparent)}
+.plan-card h3{font-size:1.5rem}.plan-price{font-size:3.1rem;line-height:1.1;font-weight:800;color:var(--verde-txt);letter-spacing:-.05em;margin:12px 0 18px}.plan-price small{font-size:1rem;color:var(--sub);letter-spacing:0}
+.plan-list{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:11px}.plan-list li{padding-left:25px;position:relative}.plan-list li:before{content:"✓";position:absolute;left:0;color:var(--verde-txt);font-weight:800}
+.plan-list .users{font-weight:800;color:var(--verde-txt);background:var(--painel);border:1px solid color-mix(in srgb,var(--verde) 30%,var(--borda));border-radius:10px;padding:10px 12px 10px 36px}
+.trial-note{margin:12px 0 0;text-align:center;color:var(--sub);font-size:.9rem}
+.plan-tools h3{font-size:1.5rem}.plan-tools>p{color:var(--sub);margin:6px 0 18px}
+.plan-addons{display:grid;grid-template-columns:1fr 1fr;gap:12px}.addon-card{padding:16px;border:1px solid var(--borda);border-radius:12px;background:var(--bg)}.addon-head{display:flex;align-items:center;gap:10px}.addon-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:var(--verde-txt);background:color-mix(in srgb,var(--verde) 12%,var(--painel))}.addon-icon svg{width:23px;height:23px}.addon-price{font-size:1.35rem;font-weight:800;color:var(--verde-txt);white-space:nowrap}.addon-card p{margin:8px 0 12px;color:var(--sub);font-size:.9rem;min-height:2.6em}
+.counter{display:flex;align-items:center;justify-content:space-between;gap:8px}.counter button{width:44px;height:44px;min-width:44px;border:1px solid var(--borda);border-radius:12px;background:var(--painel);color:var(--texto);font:inherit;font-size:1.35rem;cursor:pointer}.counter button:hover{border-color:var(--verde-txt)}.counter output{font-size:1.2rem;font-weight:800;min-width:32px;text-align:center}
+.total-box{margin-top:14px;padding:16px;border-radius:12px;background:var(--fundo-conv);display:flex;justify-content:space-between;gap:14px;align-items:center}.total-box strong{font-size:1.6rem;color:var(--verde-txt);white-space:nowrap}.calc-example{color:var(--sub);font-size:.82rem;margin:10px 0 0!important}
+/* founder and video gallery */
+.authority{display:grid;grid-template-columns:280px 1fr;gap:36px;align-items:center}.authority img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:center 28%;border-radius:20px;box-shadow:var(--menu-sombra)}.authority h2{margin-bottom:12px}.authority p{color:var(--sub);font-size:1.08rem;max-width:60ch}.authority .btn{margin-top:20px}
+.videos{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.video-card{border:1px solid var(--borda);border-radius:14px;overflow:hidden;background:var(--painel)}.video-media{position:relative;aspect-ratio:16/9;background:var(--sel)}.video-media img,.video-media iframe{width:100%;height:100%;object-fit:cover;border:0}.play{position:absolute;inset:0;margin:auto;width:58px;height:42px;border:0;border-radius:12px;background:#d9232e;color:white;display:grid;place-items:center;cursor:pointer}.play svg{width:20px}.video-card h3{padding:14px;font-size:1rem;min-height:68px}
+.footer-links{display:flex;gap:18px;flex-wrap:wrap}.footer-links a{color:var(--verde-txt);font-weight:600}
+.implementation-box{padding:38px;border:1px solid color-mix(in srgb,var(--verde) 38%,var(--borda));border-radius:var(--r);background:color-mix(in srgb,var(--verde) 7%,var(--painel));display:grid;grid-template-columns:1fr 1.15fr;gap:26px;align-items:center}
+.implementation-box h2{font-size:clamp(1.8rem,3vw,2.5rem);margin-bottom:12px}.implementation-box p{color:var(--sub)}
+.setup-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.setup-steps li{display:flex;align-items:center;gap:10px;padding:13px;border:1px solid var(--borda);border-radius:12px;background:var(--painel)}
+.setup-steps li span{display:grid;place-items:center;width:36px;height:36px;min-width:36px;border-radius:10px;background:color-mix(in srgb,var(--verde) 13%,var(--painel));color:var(--verde-txt)}.setup-steps li svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.implementation-foot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}.implementation-foot strong{color:var(--sub)}
+.contact-section .box{padding:48px 30px;text-align:center;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--verde) 19%,transparent),transparent 65%),var(--painel);border:1px solid color-mix(in srgb,var(--verde) 35%,var(--borda));border-radius:var(--r)}
+.contact-section h2{margin:0 auto 14px}.contact-section .lead{margin:0 auto 22px}.contact-section .cta{justify-content:center}
 /* galeria */
 .gal{background:var(--bg2);border-block:1px solid var(--linha)}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;margin-bottom:18px;scrollbar-width:thin}
@@ -175,7 +213,23 @@ footer small{display:block;max-width:60ch}
  .bento{grid-template-columns:1fr 1fr}.bc:nth-child(n){grid-column:span 1}.bc:nth-child(1),.bc:last-child{grid-column:span 2}
  .pp,.passos{grid-template-columns:1fr}.pa:not(:last-child):after{display:none}
  .faixa .wrap{grid-template-columns:1fr 1fr}
- header nav a:not(.btn){display:none}header nav{margin-left:auto}
+}
+@media(max-width:800px){
+ header .wrap{position:relative;gap:8px}
+ header .mobile-trial{display:inline-flex;white-space:nowrap;padding:8px 11px;font-size:.78rem}header .menu-toggle{display:inline-flex;margin-left:0}
+ header nav{display:none;position:absolute;top:68px;left:12px;right:12px;z-index:60;margin:0;padding:14px;gap:6px;align-items:stretch;flex-direction:column;background:var(--painel);border:1px solid var(--borda);border-radius:16px;box-shadow:var(--menu-sombra)}
+ header nav.open{display:flex}
+ header nav a:not(.btn){display:flex;padding:0 12px}
+ header nav .btn{justify-content:center}
+ .module{grid-template-columns:1fr;padding:20px}
+ .module:nth-child(even) .module-copy,.module:nth-child(even) .module-preview{order:initial}
+}
+@media(max-width:980px){.pp{grid-template-columns:1fr}.plan-addons{grid-template-columns:1fr 1fr}.plan-layout{grid-template-columns:1fr}.authority{grid-template-columns:200px 1fr}.videos{grid-template-columns:repeat(2,1fr)}.implementation-box{grid-template-columns:1fr}}
+@media(max-width:640px){.plan-addons{grid-template-columns:1fr}.module{padding:16px}.authority{grid-template-columns:1fr}.authority img{max-width:230px}.videos{grid-template-columns:1fr}.setup-steps{grid-template-columns:1fr}.implementation-box{padding:22px}.implementation-foot{align-items:stretch}.implementation-foot .btn{width:100%;justify-content:center}.contact-section .btn{width:100%;justify-content:center}.total-box{align-items:flex-start;flex-direction:column}}
+@media(max-width:1100px){
+ .mock{display:flex;flex-direction:column;gap:10px;padding:0 8px}
+ .phone{width:100%}
+ .fl,.fl.f1,.fl.f2,.fl.f3{position:relative;inset:auto;align-self:flex-end;max-width:100%;opacity:1;transform:none;animation:none}
 }
 @media(max-width:640px){
  body{font-size:16px}section{padding:64px 0}
@@ -184,8 +238,8 @@ footer small{display:block;max-width:60ch}
  .bento{grid-template-columns:1fr}.bc:nth-child(n){grid-column:span 1}
  .btn{width:100%;justify-content:center}header .btn{width:auto}
  .hero{padding-top:44px}.ph-body{height:340px}
- .fl.f2,.fl.f3{display:none}.fl.f1{right:4px}
- header .logo img{height:30px}header nav a.btn:not(.o){display:none}header nav{gap:10px}
+ .fl.f1,.fl.f2,.fl.f3{right:auto;left:auto;bottom:auto;top:auto}
+ header .logo img{height:30px}header nav{gap:10px}
 }
 @media(prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}
@@ -199,10 +253,12 @@ footer small{display:block;max-width:60ch}
 <header>
  <div class="wrap">
   <a class="logo" href="#topo" aria-label="Mark CRM, início"><img src="assets/logo.svg" alt="Mark CRM" width="170" height="36"></a>
-  <nav aria-label="Principal">
-   <a href="#recursos">Recursos</a><a href="#telas">Telas</a><a href="#como">Como funciona</a><a href="#planos">Planos</a><a href="#faq">Dúvidas</a>
+  <a class="mobile-trial btn sm" href="/cadastro/">Teste gr&aacute;tis 24h</a>
+  <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu-principal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <nav id="menu-principal" aria-label="Principal">
+   <a href="#recursos">Recursos</a><a href="#telas">Telas</a><a href="#como">Como funciona</a><a href="#planos">Planos</a><a href="/blog/">Blog</a><a href="#faq">D&uacute;vidas</a>
    <a class="btn o sm" href="/entrar/">Entrar</a>
-   <a class="btn sm" href="/cadastro/">Teste grátis por 24h</a>
+   <a class="btn sm" href="/cadastro/">Teste gr&aacute;tis 24h</a>
   </nav>
  </div>
 </header>
@@ -214,20 +270,22 @@ footer small{display:block;max-width:60ch}
    <span class="eyebrow">Para quem vende pelo WhatsApp</span>
    <h1>Seu WhatsApp vendendo mais, <span class="grad">sem bagunça.</span></h1>
    <p class="lead">O Mark CRM junta conversas, clientes, vendas, agenda, estoque e financeiro em um só painel. Ninguém fica sem resposta, nenhuma venda se perde e a cobrança não é esquecida.</p>
+   <p class="plan-badge">Usu&#225;rios ilimitados para toda a equipe</p>
    <div class="cta">
-    <a class="btn" href="/cadastro/">Teste grátis por 24h <span aria-hidden="true">→</span></a>
+    <a class="btn" href="/cadastro/">Teste gr&#225;tis por 24h <span aria-hidden="true">&#8594;</span></a>
+    <a class="btn o" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Quero uma demonstração <span aria-hidden="true">→</span></a>
     <a class="btn o" href="#planos">Ver planos</a>
    </div>
    <ul class="sel"><li>Conecta pelo QR Code</li><li>Vários atendentes no mesmo número</li><li>Você aprova antes de a IA enviar</li></ul>
   </div>
   <div class="mock" aria-label="Animação ilustrativa: uma cliente pergunta o preço, a IA sugere a resposta e a venda entra no funil" role="img">
    <div class="phone" aria-hidden="true">
-    <div class="ph-top"><div class="ph-av">AS</div><div><b>Ana Souza</b><small>online</small></div></div>
+    <div class="ph-top"><div class="ph-av" aria-hidden="true">M</div><div><b>Cliente</b><small>online</small></div></div>
     <div class="ph-body" id="chat">
      <div class="b">Oi! Qual o valor do bolo de 20 fatias?</div>
      <div class="b">E vocês entregam no Jardim das Flores?</div>
-     <div class="b ia"><i>✦ Rascunho da IA para você aprovar</i>Oi, Ana! O bolo sai por R$ 130,00 e a entrega é R$ 8,00. Reservo para qual dia?</div>
-     <div class="b e">Oi, Ana! O bolo sai por R$ 130,00 e a entrega é R$ 8,00. Reservo para qual dia?</div>
+     <div class="b ia"><i>✦ Rascunho da IA para você aprovar</i>Oi! O bolo sai por R$ 130,00 e a entrega é R$ 8,00. Reservo para qual dia?</div>
+     <div class="b e">Oi! O bolo sai por R$ 130,00 e a entrega é R$ 8,00. Reservo para qual dia?</div>
      <div class="b">Sábado de manhã, por favor! 🎂</div>
     </div>
    </div>
@@ -284,6 +342,19 @@ footer small{display:block;max-width:60ch}
  </div>
 </section>
 
+<section class="module-section" aria-labelledby="modulos-titulo"><div class="wrap"><div class="cab rv"><span class="eyebrow">Cada parte em detalhes</span><h2 id="modulos-titulo">Um fluxo claro, do primeiro oi ao fechamento.</h2></div><div class="modules">
+<article class="module rv"><div class="module-copy"><h3>Conversas em equipe</h3><p>Atenda em conjunto e mantenha o contexto de cada conversa por perto.</p><ul><li>Busque e filtre conversas por status ou etiqueta.</li><li>Agende mensagens e use respostas r&aacute;pidas.</li><li>Veja a ficha CRM e o resumo do atendimento.</li></ul></div><img class="module-preview" src="assets/prints/conversas.png" alt="Tela demonstrativa de conversas em equipe"></article>
+<article class="module rv"><div class="module-copy"><h3>Funil de vendas</h3><p>Enxergue as oportunidades por etapa e organize os pr&oacute;ximos passos.</p><ul><li>Acompanhe oportunidades e valores por coluna.</li><li>Registre tarefas e atividades.</li><li>Monte propostas e acompanhe o andamento.</li></ul></div><img class="module-preview" src="assets/prints/funil.png" alt="Tela demonstrativa do funil de vendas"></article>
+<article class="module rv"><div class="module-copy"><h3>In&iacute;cio com suas m&eacute;tricas</h3><p>Monte um painel com os n&uacute;meros que ajudam a decidir o que fazer hoje.</p><ul><li>Escolha indicadores por tema.</li><li>Adicione m&eacute;tricas personalizadas.</li><li>Organize e oculte blocos do painel.</li></ul></div><img class="module-preview" src="assets/prints/inicio-metricas.png" alt="In&iacute;cio demonstrativo com indicadores fict&iacute;cios"></article>
+<article class="module rv"><div class="module-copy"><h3>Pergunte &agrave; IA</h3><p>Consulte informa&ccedil;&otilde;es do painel e prepare respostas para revisar.</p><ul><li>Pesquise conversas, CRM e dados do painel.</li><li>Pe&ccedil;a um resumo do atendimento.</li><li>Revise sugest&otilde;es antes de enviar.</li></ul></div><img class="module-illustration" src="assets/ia-assistente.svg" alt="Assistente de IA resume a conversa, sugere resposta e organiza etiquetas"></article>
+<article class="module rv"><div class="module-copy"><h3>Automa&ccedil;&otilde;es</h3><p>Padronize tarefas repetitivas e prepare retornos no momento certo.</p><ul><li>Crie regras com gatilho, condi&ccedil;&atilde;o e a&ccedil;&atilde;o.</li><li>Gere rascunhos e oportunidades no CRM.</li><li>Use cad&ecirc;ncias que param quando h&aacute; resposta.</li></ul></div><img class="module-preview" src="assets/prints/automacoes.png" alt="Tela demonstrativa de automa&ccedil;&atilde;o"></article>
+<article class="module rv"><div class="module-copy"><h3>Agenda</h3><p>Centralize reuni&otilde;es e acompanhe os compromissos da equipe.</p><ul><li>Veja eventos por dia, semana, m&ecirc;s ou lista.</li><li>Crie reuni&otilde;es com link e observa&ccedil;&otilde;es.</li><li>Configure lembretes antes dos encontros.</li></ul></div><img class="module-preview" src="assets/prints/agenda.png" alt="Tela demonstrativa da agenda"></article>
+<article class="module rv"><div class="module-copy"><h3>Financeiro</h3><p>Saiba o que est&aacute; previsto, vencido e recebido em um s&oacute; lugar.</p><ul><li>Registre contas e parcelas.</li><li>Acompanhe pagamentos, recebimentos e recorr&ecirc;ncias.</li><li>Exporte resumos e lan&ccedil;amentos.</li></ul></div><img class="module-preview" src="assets/prints/financeiro.png" alt="Tela demonstrativa do financeiro"></article>
+<article class="module rv"><div class="module-copy"><h3>Produtos e estoque</h3><p>Controle o cat&aacute;logo e saiba quando algo precisa de reposi&ccedil;&atilde;o.</p><ul><li>Cadastre produtos e servi&ccedil;os.</li><li>Registre entradas, sa&iacute;das e contagens.</li><li>Filtre itens ativos e abaixo do m&iacute;nimo.</li></ul></div><img class="module-preview" src="assets/prints/estoque.png" alt="Tela demonstrativa de produtos e estoque"></article>
+<article class="module rv"><div class="module-copy"><h3>Marketing e Meta Ads</h3><p>Relacione an&uacute;ncios, conversas e resultados registrados no CRM.</p><ul><li>Conecte contas de an&uacute;ncios e CRM.</li><li>Consulte resultados de an&uacute;ncios conectados ao CRM.</li><li>Gere e exporte relat&oacute;rios.</li></ul></div><img class="module-preview" src="assets/prints/marketing-detalhe.png" alt="Tela fict&iacute;cia de marketing com investimento e leads"></article>
+<article class="module rv"><div class="module-copy"><h3>Relat&oacute;rios de atendimento</h3><p>Exemplo de leitura de volume e tempo de resposta por atendente.</p><ul><li>Veja conversas por integrante da equipe.</li><li>Compare tempos m&eacute;dios e metas ilustrativas.</li><li>Use os dados de exemplo para entender a apresenta&ccedil;&atilde;o.</li></ul></div><img class="module-preview" src="assets/prints/atendimento.png" alt="Relat&oacute;rio de demonstra&ccedil;&atilde;o com dados fict&iacute;cios por atendente"></article>
+</div></div></section>
+<section id="autoridade" class="authority-section"><div class="wrap"><div class="authority rv"><img src="assets/marcos.webp" width="600" height="750" alt="Marcos Roberto, criador do canal CRM com Marcos" loading="lazy"><div><span class="eyebrow">Quem est&aacute; por tr&aacute;s do Mark CRM</span><h2>CRM, IA e marketing aplicados ao dia a dia.</h2><p>Marcos Roberto, criador do canal CRM com Marcos. Ensina empresas a vender mais com CRM, intelig&ecirc;ncia artificial no WhatsApp e marketing.</p><a class="btn" href="https://www.youtube.com/@crmcommarcos" target="_blank" rel="noopener">Inscreva-se no canal</a></div></div><div class="cab rv"><span class="eyebrow">Conte&uacute;dos que v&atilde;o te ajudar</span><h2>Ideias pr&aacute;ticas para organizar e vender melhor.</h2></div><div class="videos"><article class="video-card rv"><div class="video-media" data-video-id="TW5Ij1PrOck"><img src="https://i.ytimg.com/vi/TW5Ij1PrOck/hqdefault.jpg" alt="Capa do v&iacute;deo: O preju&iacute;zo oculto de n&atilde;o ter um CRM" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: O preju&iacute;zo oculto de n&atilde;o ter um CRM"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><h3>O preju&iacute;zo oculto de n&atilde;o ter um CRM</h3></article><article class="video-card rv"><div class="video-media" data-video-id="d8DC00twzKk"><img src="https://i.ytimg.com/vi/d8DC00twzKk/hqdefault.jpg" alt="Capa do v&iacute;deo: CRM com IA na pr&aacute;tica: de 24 para 89 agendamentos em 1 m&ecirc;s (caso real)" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: CRM com IA na pr&aacute;tica: de 24 para 89 agendamentos em 1 m&ecirc;s (caso real)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><h3>CRM com IA na pr&aacute;tica: de 24 para 89 agendamentos em 1 m&ecirc;s (caso real)</h3></article><article class="video-card rv"><div class="video-media" data-video-id="aed02qYmNkE"><img src="https://i.ytimg.com/vi/aed02qYmNkE/hqdefault.jpg" alt="Capa do v&iacute;deo: CRM + IA: &eacute; assim que funciona em uma empresa na pr&aacute;tica (case real)" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: CRM + IA: &eacute; assim que funciona em uma empresa na pr&aacute;tica (case real)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><h3>CRM + IA: &eacute; assim que funciona em uma empresa na pr&aacute;tica (case real)</h3></article><article class="video-card rv"><div class="video-media" data-video-id="BYTTCrHVtkI"><img src="https://i.ytimg.com/vi/BYTTCrHVtkI/hqdefault.jpg" alt="Capa do v&iacute;deo: CRM + tr&aacute;fego pago: o combo perfeito para crescer" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: CRM + tr&aacute;fego pago: o combo perfeito para crescer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><h3>CRM + tr&aacute;fego pago: o combo perfeito para crescer</h3></article><article class="video-card rv"><div class="video-media" data-video-id="tfArXzGMQzI"><img src="https://i.ytimg.com/vi/tfArXzGMQzI/hqdefault.jpg" alt="Capa do v&iacute;deo: Quanto custa colocar IA no WhatsApp da sua empresa?" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: Quanto custa colocar IA no WhatsApp da sua empresa?"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><h3>Quanto custa colocar IA no WhatsApp da sua empresa?</h3></article><article class="video-card rv"><div class="video-media" data-video-id="Mh8wCB906Kw"><img src="https://i.ytimg.com/vi/Mh8wCB906Kw/hqdefault.jpg" alt="Capa do v&iacute;deo: Toda empresa vai operar com 80% IA" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: Toda empresa vai operar com 80% IA"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><h3>Toda empresa vai operar com 80% IA</h3></article></div></div></section>
 <section class="gal" id="telas">
  <div class="wrap">
   <div class="cab rv"><span class="eyebrow">Veja por dentro</span><h2>Um painel feito para o dia a dia de quem vende.</h2></div>
@@ -309,21 +380,18 @@ footer small{display:block;max-width:60ch}
 
 <section id="planos" style="background:var(--bg2);border-block:1px solid var(--linha)">
  <div class="wrap">
-  <div class="cab rv"><span class="eyebrow">Plano</span><h2>Um preço simples, com tudo incluído.</h2><p class="lead">Sem módulo vendido separado: você começa com tudo o que o Mark CRM tem hoje.</p></div>
-  <div class="pp">
-   <article class="pl dest rv"><span class="sel2">Plano Mark CRM</span><h3>Tudo incluído</h3>
-    <div class="preco"><b>R$ 97</b><span>/mês</span></div><p class="num">1 número de WhatsApp</p>
-    <ul><li>Conversas do WhatsApp com vários usuários</li><li>CRM e funil de vendas, propostas e tarefas</li><li>Pergunte à IA e Início com suas métricas</li><li>Automações e cadências</li><li>Agenda com lembrete no WhatsApp</li><li>Estoque e Financeiro</li><li>Marketing e relatórios de Meta Ads</li><li>API e webhooks</li></ul>
-    <a class="btn" href="/cadastro/">Teste grátis por 24h</a></article>
-   <div class="tb rv"><h3>Turbine seu plano</h3><p class="sb2">Pague só pelo que crescer.</p>
-    <div class="ad1"><b>+ R$ 47<span>/mês</span></b><div><strong>WhatsApp adicional</strong><br>Por cada número a mais conectado.</div></div>
-    <div class="ad1"><b>+ R$ 29,90<span>/mês</span></b><div><strong>Armazenamento adicional</strong><br>A cada 10 GB a mais para mídias e arquivos.</div></div>
-    <p class="mais">Precisa de mais? <a href="https://wa.me/5511970530923?text=Oi!%20Preciso%20de%20um%20plano%20maior%20no%20Mark%20CRM" target="_blank" rel="noopener">Fale com a gente</a>.</p>
-   </div>
+  <div class="cab rv"><span class="eyebrow">Plano essencial</span><h2>Comece com tudo o que sua equipe precisa.</h2><p class="lead">Teste por 24 horas sem cart&atilde;o. Depois desse prazo, o acesso fica bloqueado at&eacute; a assinatura.</p></div>
+  <div class="plan-layout">
+   <article class="plan-card rv"><h3>Essencial</h3><div class="plan-price">R$ 97<small>/m&ecirc;s</small></div><ul class="plan-list"><li>1 n&uacute;mero de WhatsApp</li><li class="users">Usu&aacute;rios ilimitados para toda a equipe</li><li>5 GB para arquivos e m&iacute;dias</li><li>Todos os m&oacute;dulos do Mark CRM</li><li>IA para consultar dados e sugerir respostas</li><li>Ajuda na configura&ccedil;&atilde;o inicial</li></ul><a class="btn" href="/cadastro/">Teste gr&#225;tis por 24h <span aria-hidden="true">&#8594;</span></a><p class="trial-note">24 horas gr&aacute;tis, sem cart&atilde;o.</p></article>
+   <div class="plan-tools rv"><h3>Turbine seu plano</h3><p>Escolha os adicionais e veja o valor mensal atualizado.</p><div class="plan-addons">
+    <article class="addon-card"><div class="addon-head"><span class="addon-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4A8 8 0 1 1 20 11.5Z"/><path d="M9 8.5c.6 2 2 3.4 4.3 4.3l1.3-1 2 1.1-.4 1.7c-.2.6-.8.9-1.4.8-4.4-.8-7.6-4-8.4-8.3-.1-.7.2-1.2.8-1.5L9 5.3l1.1 2Z"/></svg></span><div><strong>WhatsApp adicional</strong><div class="addon-price">R$ 47<small>/m&ecirc;s</small></div></div></div><p>Cada n&uacute;mero a mais conectado.</p><div class="counter" role="group" aria-label="Quantidade de WhatsApps adicionais"><button type="button" data-counter="whatsapp" data-change="-1" aria-label="Diminuir WhatsApps adicionais">&#8722;</button><output id="whatsapp-count" aria-live="polite">0</output><button type="button" data-counter="whatsapp" data-change="1" aria-label="Aumentar WhatsApps adicionais">+</button></div></article>
+    <article class="addon-card"><div class="addon-head"><span class="addon-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8a5 5 0 0 1-.5 10Z"/><path d="M12 11v7m-3-3 3 3 3-3"/></svg></span><div><strong>Armazenamento extra</strong><div class="addon-price">R$ 29,90<small>/10 GB/m&ecirc;s</small></div></div></div><p>Pacotes adicionais para arquivos e m&iacute;dias.</p><div class="counter" role="group" aria-label="Quantidade de pacotes de armazenamento de 10 GB"><button type="button" data-counter="storage" data-change="-1" aria-label="Diminuir pacotes de 10 GB">&#8722;</button><output id="storage-count" aria-live="polite">0</output><button type="button" data-counter="storage" data-change="1" aria-label="Aumentar pacotes de 10 GB">+</button></div></article>
+   </div><div class="total-box"><span>Total mensal</span><strong id="plan-total" aria-live="polite">R$ 97,00</strong></div><p class="calc-example">Exemplo: 2 WhatsApps no total + 10 GB extra = R$ 173,90/m&ecirc;s.</p><a class="btn o" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Quero uma demonstra&#231;&#227;o</a></div>
   </div>
  </div>
 </section>
 
+<section id="implementacao" class="implementation"><div class="wrap"><div class="implementation-box rv"><div><span class="eyebrow">Feito junto com voc&ecirc;</span><h2>Quer que a gente implemente pra voc&ecirc;?</h2><p>A equipe do CRM com Marcos configura o Mark CRM na sua empresa e prepara sua equipe para usar o painel.</p></div><ol class="setup-steps"><li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 4-2 2c1 2.1 2.7 3.7 4.8 4.8l2-2 4 2v3c0 1.1-.9 2-2 2-7.7-.5-13.3-6.1-13.8-13.8C4 4.9 4.9 4 6 4Z"/></svg></span>Conectamos os WhatsApps</li><li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg></span>Montamos o funil e as etiquetas</li><li><span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1 1.7-2 3.4-2-.4a7.7 7.7 0 0 1-1.5.9l-.8 1.8h-4l-.8-1.8a7.7 7.7 0 0 1-1.5-.9l-2 .4-2-3.4 1-1.7A8 8 0 0 1 5 13l-1.8-1v-4l1.8-.8a8 8 0 0 1 .9-1.5l-.4-2 3.4-2 1.7 1A8 8 0 0 1 12 2.4l.8-1.8h4l.8 1.8a8 8 0 0 1 1.5.9l2-.4 2 3.4-1 1.7a8 8 0 0 1 .1 3l1.8.8v4L22 17"/></svg></span>Criamos as automa&ccedil;&otilde;es</li><li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></span>Preparamos a IA com as informa&ccedil;&otilde;es da empresa</li><li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span>Treinamos a equipe</li></ol><div class="implementation-foot"><strong>Valor sob consulta, conforme o tamanho da opera&ccedil;&atilde;o.</strong><a class="btn" href="#" data-whats-text="Ol&#225;, quero a implementa&#231;&#227;o comercial do Mark CRM" target="_blank" rel="noopener">Fale com a gente</a></div></div></div></section>
 <section id="faq">
  <div class="wrap">
   <div class="cab rv"><span class="eyebrow">Dúvidas</span><h2>Perguntas que todo mundo faz.</h2></div>
@@ -334,8 +402,8 @@ footer small{display:block;max-width:60ch}
    <details><summary>O Mark CRM atende ligações?</summary><p>Não. Quando alguém liga, o painel avisa, mas a chamada é atendida no celular.</p></details>
    <details><summary>Emite nota fiscal?</summary><p>O painel monta o rascunho da nota e guarda as notas emitidas em outro emissor, com XML e PDF. A transmissão para a SEFAZ ainda não é feita por ele.</p></details>
    <details><summary>Posso ter mais de um número de WhatsApp?</summary><p>Sim. O plano inclui 1 número e cada número adicional custa R$ 47 por mês. Para incluir um número novo, nossa equipe prepara a conexão antes.</p></details>
-   <details><summary>Como funciona a demonstração?</summary><p>Você chama no WhatsApp, combinamos um horário e mostramos o painel com o cenário do seu negócio. Sem compromisso.</p></details>
-   <details><summary>Quanto custa?</summary><p>O plano Mark CRM custa R$ 97 por mês, com 1 número de WhatsApp e todos os módulos. Cada WhatsApp adicional custa R$ 47 por mês e cada 10 GB de armazenamento adicional custa R$ 29,90 por mês.</p></details>
+   <details><summary>Como funciona o teste gr&aacute;tis?</summary><p>Voc&ecirc; tem 24 horas para testar sem cart&atilde;o. Depois, o acesso fica bloqueado at&eacute; assinar. Se preferir, tamb&eacute;m pode pedir uma demonstra&ccedil;&atilde;o.</p></details>
+   <details><summary>Quanto custa?</summary><p>O plano Essencial custa R$ 97 por m&ecirc;s e inclui 1 WhatsApp. Cada WhatsApp adicional custa R$ 47 por m&ecirc;s e cada pacote extra de 10 GB custa R$ 29,90 por m&ecirc;s.</p></details>
   </div>
  </div>
 </section>
@@ -345,17 +413,19 @@ footer small{display:block;max-width:60ch}
   <h2>Pronto para ver o seu WhatsApp organizado?</h2>
   <p class="lead">Fale com a gente e veja o Mark CRM funcionando com o cenário do seu negócio.</p>
   <div class="cta">
-   <a class="btn" href="/cadastro/">Teste grátis por 24h <span aria-hidden="true">→</span></a>
+   <a class="btn" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Quero uma demonstração <span aria-hidden="true">→</span></a>
    <a class="btn o" href="#planos">Ver planos</a>
   </div>
  </div></div>
 </section>
+<section id="contato" class="contact-section"><div class="wrap"><div class="box rv"><span class="eyebrow">Pr&oacute;ximo passo</span><h2>Entre em contato</h2><p class="lead">Fale com a equipe, conhe&ccedil;a o canal ou comece seu teste.</p><div class="cta"><a class="btn" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a><a class="btn o" href="https://www.youtube.com/@crmcommarcos" target="_blank" rel="noopener">Canal YouTube</a><a class="btn o" href="/cadastro/">Teste gr&aacute;tis por 24h</a></div></div></div></section>
 </main>
-
+<div class="support-space" aria-hidden="true"></div>
 <footer>
  <div class="wrap">
   <img src="assets/logo.svg" alt="Mark CRM" width="150" height="32">
   <small>WhatsApp, CRM, agenda, estoque e financeiro para pequenas e médias empresas. Mark CRM não é afiliado ao WhatsApp nem à Meta. Use com responsabilidade e respeite a LGPD.</small>
+  <div class="footer-links"><a href="/blog/">Blog</a><a href="https://www.youtube.com/@crmcommarcos" target="_blank" rel="noopener">YouTube</a><a href="#" data-whats-text="Ol&#225;, preciso de suporte no Mark CRM" target="_blank" rel="noopener">Suporte</a></div>
   <span>© <span id="ano">2026</span> MarkCloud · Mark CRM by MarkCloud</span>
  </div>
 </footer>
@@ -392,7 +462,10 @@ footer small{display:block;max-width:60ch}
   ['agenda','Agenda','Reuniões em dia, semana ou mês, com lembrete no WhatsApp do cliente e link do Meet.','Agenda semanal com reuniões e entregas'],
   ['financeiro','Financeiro','Contas a pagar e a receber, vencidas e quitadas, com a visão geral do caixa.','Financeiro com saldo, a receber, a pagar e lista de lançamentos'],
   ['estoque','Estoque','Catálogo de produtos e serviços com quantidade, mínimo e aviso do que está acabando.','Catálogo de produtos com estoque e situação'],
-  ['marketing','Relatórios de marketing','Conecte o Meta Ads e veja quanto cada campanha gerou de conversas e de vendas.','Relatório de marketing com investimento, conversas e vendas por campanha']
+  ['marketing','Relatórios de marketing','Conecte o Meta Ads e veja quanto cada campanha gerou de conversas e de vendas.','Relatório de marketing com investimento, conversas e vendas por campanha'],
+  ['inicio-metricas','In&iacute;cio com m&eacute;tricas','Indicadores demonstrativos de conversas, tempo de resposta, vendas e convers&atilde;o.','In&iacute;cio demonstrativo com indicadores fict&iacute;cios, vendas do m&ecirc;s e gr&aacute;fico'],
+  ['atendimento','Atendimento da equipe','Exemplo fict&iacute;cio de volume de conversas, tempo m&eacute;dio e metas por atendente.','Relat&oacute;rio demonstrativo com indicadores fict&iacute;cios por atendente'],
+  ['marketing-detalhe','Meta Ads em n&uacute;meros','Exemplo fict&iacute;cio de investimento, leads, custo por lead e vendas registradas.','Relat&oacute;rio fict&iacute;cio de Meta Ads com investimento, leads e custo por lead']
  ];
  var tabs=document.getElementById('tabs'),img=document.getElementById('gimg'),leg=document.getElementById('gleg'),pn=document.getElementById('painel'),at=0,timer;
  D.forEach(function(d,i){var b=document.createElement('button');b.type='button';b.role='tab';b.id='tab-'+d[0];b.textContent=d[1];b.setAttribute('aria-controls','painel');b.setAttribute('aria-selected',i==0);b.tabIndex=i==0?0:-1;b.onclick=function(){sel(i,true)};
@@ -410,5 +483,6 @@ footer small{display:block;max-width:60ch}
  setTimeout(function(){D.forEach(function(d){var i=new Image();i.src='assets/prints/'+d[0]+'.png'})},2500);
 })();
 </script>
+<script src="assets/site.js"></script>
 </body>
 </html>
