@@ -83,7 +83,9 @@ Quando o SMTP estiver aprovado e configurado, mantenha `/etc/markcloud/smtp.conf
 
 4. Confira em homologação com dados de teste autorizados: código, login com a senha escolhida, recursos do Essencial, bloqueio, avisos, pagamento, reativação e encerramento de um teste separado. CADASTRO_EXCLUSAO_DIAS define o prazo dos novos bloqueios. O verificador envia um e-mail no bloqueio e outro um dia antes da exclusão. Se o aviso final atrasar, a conta fica bloqueada por pelo menos mais 24 horas a partir do envio. Contas bloqueadas em versões anteriores usam a data de suspensão já registrada e também recebem o aviso final antes da exclusão.
 
-   Após excluir o painel, o verificador apaga o cadastro pessoal do SQLite. Permanecem três identificadores protegidos por chave, para impedir repetição do teste por e-mail ou WhatsApp e reutilização do domínio da conta. A cobrança e os backups seguem a política de retenção que o produto publicar.
+   Após excluir o painel, o verificador apaga o cadastro pessoal do SQLite. Os três identificadores protegidos por chave permanecem por 12 meses para evitar repetição abusiva. A rotação das cópias e snapshots de contas encerradas é limitada a 30 dias.
+
+O painel usa o login único de `crm.markcloud.com.br/entrar/`. Após validar o e-mail, a página acompanha a preparação do teste. Quando o painel estiver pronto, o cadastro troca a confirmação do pedido por uma sessão de uso único e o navegador abre `/app/`. Se o painel demorar, a página envia por e-mail o link da entrada central. A senha do cadastro chega ao painel como hash e a concessão inicial tem 15 minutos de validade.
 
 O CAPTCHA é uma soma de uso único vinculada ao IP e válida por cinco minutos. O e-mail de confirmação inclui um código de seis dígitos com cinco tentativas e um link com chave de alta entropia. Ambos vencem em 15 minutos. O link usa um fragmento que a página remove antes de confirmar por POST. O reenvio espera 60 segundos e trocar e-mail ou reenviar substitui o código e o link anteriores. IPs, e-mails e cadastros têm limites separados. Cadastros sem confirmação são liberados após 24 horas. O WhatsApp informado serve à deduplicação.
 

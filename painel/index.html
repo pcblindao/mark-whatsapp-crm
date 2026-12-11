@@ -1426,8 +1426,26 @@ body:has(#info:not([hidden])) #toasts,body:has(#lightbox.on) #toasts{top:72px} /
 <style id="mark-crm-menu">#menu-crm{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:32px;padding:5px 14px;font-size:13.5px;border-radius:16px;background:var(--sel);color:var(--sub);text-decoration:none}#menu-crm:hover{background:var(--verde);color:#fff}@media(max-width:700px){#menu-crm{min-height:36px}}</style><style id="mark-crm-menu">#adicionar-conta{min-height:32px;padding:5px 12px;border:0;border-radius:16px;background:var(--verde);color:#fff;font:inherit;font-size:12px;cursor:pointer}#adicionar-conta[hidden]{display:none}#seletor-conta{max-width:170px;min-height:32px;padding:4px 8px;border:1px solid var(--borda);border-radius:16px;background:var(--painel);color:var(--texto);font:inherit;font-size:12px}#menu-crm{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:32px;padding:5px 14px;font-size:13.5px;border-radius:16px;background:var(--sel);color:var(--sub);text-decoration:none}#menu-crm:hover{background:var(--verde);color:#fff}@media(max-width:700px){#menu-crm{min-height:36px}}</style></head>
 <body><script id="conta-request-guard">
 // All API calls carry the active account context; the browser never navigates to a worker.
-window.__WA_ACCOUNT_ID = "__WA_ACCOUNT_ID__";
-try { window.__WA_ACCOUNT_ID = localStorage.getItem("painel.conta_ativa") || window.__WA_ACCOUNT_ID; } catch(e){}
+window.__WA_PRIMARY_ACCOUNT_ID = "__WA_ACCOUNT_ID__";
+if (!/^[a-zA-Z0-9-][a-zA-Z0-9_-]{0,39}$/.test(window.__WA_PRIMARY_ACCOUNT_ID)) window.__WA_PRIMARY_ACCOUNT_ID = "principal";
+window.__WA_ACCOUNT_ID = window.__WA_PRIMARY_ACCOUNT_ID;
+const instanciaMarkCRM = "__MARK_TENANT_SLUG__";
+const chaveMarkCRM = chave => location.hostname === "crm.markcloud.com.br" &&
+  /^[a-z][a-z0-9-]{1,29}[a-z0-9]$/.test(instanciaMarkCRM) ? "markcrm." + instanciaMarkCRM + "." + chave : chave;
+window.__WA_CONTAS_PRONTAS = fetch("/api/contas", {cache:"no-store", signal:AbortSignal.timeout(5000)})
+  .then(r => r.ok ? r.json() : null)
+  .then(d => {
+    if (!d) return null;
+    const ids = Object.keys(d.contas || {});
+    window.__WA_PRIMARY_ACCOUNT_ID = d.conta_atual;
+    window.__WA_ACCOUNT_IDS = ids;
+    let preferida = "";
+    try { preferida = localStorage.getItem(chaveMarkCRM("painel.conta_ativa")) || ""; } catch(e) {}
+    if (ids.includes(preferida)) window.__WA_ACCOUNT_ID = preferida;
+    else if (ids.includes(d.conta_atual)) window.__WA_ACCOUNT_ID = d.conta_atual;
+    else if (ids.length) window.__WA_ACCOUNT_ID = ids[0];
+    return d;
+  }).catch(() => null);
 window.__WA_ACCOUNT_RUNTIME = {controller:new AbortController(), xhrs:new Set(), mutations:0};
 window.__waApiUrl = function(value, accountId){
   const u = new URL(value, location.href);
@@ -1446,6 +1464,7 @@ window.__waFetchAccount = function(accountId, url, init){
     const raw=typeof input==="string"?input:(input&&input.url)||"",u=new URL(raw,location.href),opts=Object.assign({},init||{});
     const method=String(opts.method||(input&&typeof input!=="string"&&input.method)||"GET").toUpperCase();
     if(u.origin===location.origin&&u.pathname.startsWith("/api/")&&u.pathname!=="/api/contas"){
+      return window.__WA_CONTAS_PRONTAS.then(() => {
       const headers=new Headers(opts.headers||(input instanceof Request?input.headers:undefined));
       const accountId=headers.get("X-WhatsApp-Account-ID")||u.searchParams.get("account_id")||window.__WA_ACCOUNT_ID;
       headers.set("X-WhatsApp-Account-ID",accountId);opts.headers=headers;
@@ -1453,6 +1472,7 @@ window.__waFetchAccount = function(accountId, url, init){
       opts.signal=signals.length>1&&AbortSignal.any?AbortSignal.any(signals):signals[0];
       if(method!=="GET"&&method!=="HEAD")state.mutations++;
       return nativeFetch.call(this,input,opts).finally(()=>{if(method!=="GET"&&method!=="HEAD")state.mutations=Math.max(0,state.mutations-1);});
+      });
     }
     return nativeFetch.call(this,input,opts);
   };
@@ -1720,7 +1740,7 @@ async function carregarSeletorContas(){
     const d=await response.json(), accounts=d.contas||{}, ids=Object.keys(accounts);
     window.__WA_PRIMARY_ACCOUNT_ID=d.conta_atual; window.__WA_ACCOUNT_IDS=ids;
     if(!ids.length) return;
-    const saved=lsGet("painel.conta_ativa",d.conta_atual);
+    const saved=lsGet(chaveMarkCRM("painel.conta_ativa"),d.conta_atual);
     if(ids.includes(saved)) window.__WA_ACCOUNT_ID=saved; else window.__WA_ACCOUNT_ID=d.conta_atual;
     const label=id=>(d.nomes&&d.nomes[id])||id;
     const statuses={};
@@ -5382,7 +5402,7 @@ window.__waSelectAccount=async function(accountId,options){
     const selector=$("#seletor-conta");if(selector)selector.value=window.__WA_ACCOUNT_ID;return false;
   }
   // A fresh page clears all account-specific home cards, caches and pending reads.
-  lsSet("painel.conta_ativa",accountId);
+  lsSet(chaveMarkCRM("painel.conta_ativa"),accountId);
   try{
     sessionStorage.removeItem("filaModo");sessionStorage.removeItem("dp2.neg");
     if(opts.pair)sessionStorage.setItem("painel.parear_apos_troca",accountId);
@@ -5406,7 +5426,7 @@ function conectar(){
   es.onerror = () => indicador(false);
 }
 /* [desempenho2] a 1a lista so e desenhada quando todos os blocos (e embrulhos de renderLista) ja existem; carregarDemandas(): o bloco desempenho2 chama com o painel lateral visivel (fallback: tick de 30 s abaixo) */
-{ const iniciar = () => { carregarChats(); conectar(); rascSincronizar(); }; document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", iniciar, {once: true}) : iniciar(); }
+{ const iniciar = () => window.__WA_CONTAS_PRONTAS.then(() => { carregarChats(); conectar(); rascSincronizar(); }); document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", iniciar, {once: true}) : iniciar(); }
 let tick = 0;
 setInterval(() => { tick++; if(!aoVivo || tick % 15 === 0){ atualizar(); } }, 2000);
 </script>
@@ -12455,7 +12475,7 @@ function avisarCRM(conta){
     try {
       const retomar = sessionStorage.getItem('agentes-reabrir');
       sessionStorage.removeItem('agentes-reabrir');
-      if(retomar && retomar === lsGet('painel.conta_ativa','')) agentesBotao.click();
+      if(retomar && retomar === lsGet(chaveMarkCRM('painel.conta_ativa'),'')) agentesBotao.click();
     } catch(e) {}
     const marketing=document.createElement('section');
     marketing.id='marketing-modal';marketing.setAttribute('aria-label','Marketing');marketing.setAttribute('aria-hidden','true');

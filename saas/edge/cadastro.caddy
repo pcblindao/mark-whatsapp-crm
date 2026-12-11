@@ -1,0 +1,19 @@
+@cadastro_api path /api/cadastro /api/cadastro/*
+handle @cadastro_api {
+	request_body {
+		max_size 4KB
+	}
+	reverse_proxy unix//etc/caddy/cadastro-run/cadastro.sock {
+		request_buffers 4KB
+		header_up Host {host}
+		header_up X-Cadastro-IP {remote_host}
+		header_up -X-Cadastro-Conta
+	}
+}
+
+@cadastro_legal path /legal/termos.md /legal/privacidade.md
+handle @cadastro_legal {
+	root * /srv/apps/markcrm/site
+	header Content-Type "text/plain; charset=utf-8"
+	file_server
+}

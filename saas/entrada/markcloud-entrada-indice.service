@@ -1,0 +1,13 @@
+[Unit]
+Description=Atualiza o índice de usuários e contas do Mark CRM
+After=docker.service
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 -B /opt/markcloud/entrada/indexar.py
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/markcloud-entrada-indice /var/lib/markcloud-entrada-grants

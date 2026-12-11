@@ -1,0 +1,10 @@
+[Unit]
+Description=Atualiza as contas e usuários do login central
+
+[Timer]
+OnBootSec=10s
+OnUnitActiveSec=10s
+AccuracySec=2s
+
+[Install]
+WantedBy=timers.target

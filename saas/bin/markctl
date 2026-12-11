@@ -19,6 +19,10 @@ SMTP_CONF=/etc/markcloud/smtp.conf
 EXPORTS="$RAIZ/exports"
 BACKUPS="$RAIZ/backups"
 TLS_ALLOWED="$EDGE/tls-allowed"
+CADASTRO_HELPER=/opt/markcloud/cadastro/markctl_dados.py
+PEDIDOS="$RAIZ/pedidos-cadastro"
+ENTRADAS_CADASTRO=/var/lib/markcloud-entrada-grants
+TRAVA_COBRANCA=/var/lib/markcloud-cobranca/markctl.lock
 RESERVADOS=" admin www api status demo mail app suporte site "
 
 log() { mkdir -p "$RAIZ/logs"; printf '%s %s\n' "$(date -Is)" "$*" >> "$LOG"; }
@@ -28,10 +32,12 @@ uso() {
   cat <<USO
 Uso: markctl <comando> [args]
   novo <slug> --plano P --email E --empresa "Nome" [--numeros N] [--armazenamento-extra N] [--provisorio]
+  novo <slug> --plano teste --cadastro-stdin            cria conta do cadastro com credencial por hash
                                                       cria um cliente (N numeros WhatsApp; extra em blocos de 10 GB)
   listar                                              lista clientes
-  suspender <slug>                                    para o cliente e mostra pagina de suspensao
-  reativar <slug>                                     volta a operar
+  suspender <slug> [--motivo teste-expirado]            para o cliente e mostra página de suspensão
+  reativar <slug> [--origem cobranca]                  volta a operar
+  preparar-assinatura <slug> --plano essencial --numeros N --armazenamento-extra N
   excluir <slug> --confirmar <slug>                   remove (cliente deve estar suspenso)
   exportar <slug> [--online]                          gera tar.zst em $EXPORTS
   backup <slug>                                      gera uma cópia diária separada das exportações
@@ -42,6 +48,7 @@ Uso: markctl <comando> [args]
   email-teste <destino>                               testa o SMTP configurado
   sincronizar-rede                                    reconecta o Caddy as redes mk-*
   caddy-reiniciar                                     recria o Caddy
+  dominio-unico <slug>                                retira a rota antiga depois de validar /entrar/
 USO
 }
 
@@ -56,7 +63,9 @@ exigir() { validar_slug "$1"; existe "$1" || die "cliente '$1' nao existe"; }
 
 dc() { # dc <slug> <args...>
   local s="$1"; shift
-  docker compose -p "crm-$s" --env-file "$TENANTS/$s/tenant.env" -f "$TENANTS/$s/compose.yaml" "$@"
+  local dir="$TENANTS/$s" arquivos=(-f "$TENANTS/$s/compose.yaml")
+  if [ -f "$dir/compose.matriz.yaml" ]; then arquivos+=(-f "$dir/compose.matriz.yaml"); fi
+  docker compose -p "crm-$s" --env-file "$dir/tenant.env" "${arquivos[@]}" "$@"
 }
 envget() { grep -m1 "^$2=" "$TENANTS/$1/tenant.env" | cut -d= -f2-; }
 envset() { # envset slug CHAVE valor
@@ -97,21 +106,21 @@ smtp_apply() { # smtp_apply slug; credenciais nunca entram no log.
 
 reg_set() { # reg_set slug estado  (atualiza coluna 7 do registro)
   [ -f "$REGISTRO" ] || return 0
-  local tmp; tmp="$(mktemp)"
+  local tmp; tmp="$(mktemp "$REGISTRO.XXXXXX")"
   awk -F'\t' -v OFS='\t' -v s="$1" -v e="$2" '$1==s{$7=e} {print}' "$REGISTRO" > "$tmp"
-  cat "$tmp" > "$REGISTRO"; rm -f "$tmp"
+  chown --reference="$REGISTRO" "$tmp"; chmod --reference="$REGISTRO" "$tmp"; mv -f "$tmp" "$REGISTRO"
 }
 reg_ver() {
   [ -f "$REGISTRO" ] || return 0
-  local tmp; tmp="$(mktemp)"
+  local tmp; tmp="$(mktemp "$REGISTRO.XXXXXX")"
   awk -F'\t' -v OFS='\t' -v s="$1" -v e="$2" '$1==s{$6=e} {print}' "$REGISTRO" > "$tmp"
-  cat "$tmp" > "$REGISTRO"; rm -f "$tmp"
+  chown --reference="$REGISTRO" "$tmp"; chmod --reference="$REGISTRO" "$tmp"; mv -f "$tmp" "$REGISTRO"
 }
 reg_del() {
   [ -f "$REGISTRO" ] || return 0
-  local tmp; tmp="$(mktemp)"
+  local tmp; tmp="$(mktemp "$REGISTRO.XXXXXX")"
   awk -F'\t' -v s="$1" '$1!=s' "$REGISTRO" > "$tmp"
-  cat "$tmp" > "$REGISTRO"; rm -f "$tmp"
+  chown --reference="$REGISTRO" "$tmp"; chmod --reference="$REGISTRO" "$tmp"; mv -f "$tmp" "$REGISTRO"
 }
 estado() { awk -F'\t' -v s="$1" '$1==s{print $7}' "$REGISTRO" 2>/dev/null | head -n1; }
 
@@ -157,9 +166,20 @@ tls_cliente() {
 }
 
 site_ativo() {
-  local enderecos
+  rota_central "$1" && return 0
+  local enderecos checagem=""
   enderecos="$(enderecos_cliente "$1")"
   tls_cliente "$1" permitir
+  if [ -f "$PEDIDOS/$1" ] && [ ! -f "$TENANTS/$1/assinatura-ativa" ] && [ "${2:-}" != pago ]; then
+    checagem="$(cat <<ACESSO
+	forward_auth unix//etc/caddy/cadastro-run/cadastro.sock {
+		uri /interno/acesso
+		header_up Host {host}
+		header_up X-Cadastro-Conta $1
+	}
+ACESSO
+)"
+  fi
   cat > "$SITES/$1.caddy" <<SITE
 $enderecos {
 	tls {
@@ -169,8 +189,10 @@ $enderecos {
 	request_body {
 		max_size 250MB
 	}
+$checagem
 	reverse_proxy crm-$1:8780 {
 		flush_interval -1
+		${checagem:+stream_timeout 5m}
 		header_up -X-Real-IP
 		header_up -Forwarded
 	}
@@ -178,7 +200,9 @@ $enderecos {
 SITE
 }
 site_suspenso() {
-  local enderecos
+  rota_central "$1" && return 0
+  local enderecos pagina=suspenso.html
+  [ "${2:-}" != teste-expirado ] || pagina=teste-expirado.html
   enderecos="$(enderecos_cliente "$1")"
   tls_cliente "$1" permitir
   cat > "$SITES/$1.caddy" <<SITE
@@ -187,7 +211,8 @@ $enderecos {
 		on_demand
 	}
 	handle_errors {
-		rewrite * /suspenso.html
+		rewrite * /$pagina
+		header Cache-Control no-store
 		file_server {
 			root /etc/caddy/errors
 		}
@@ -195,6 +220,26 @@ $enderecos {
 	error 503
 }
 SITE
+}
+
+rota_central() {
+  [ -f "$EDGE/markcrm-http/zz-entrada.caddy" ] && [ ! -f "$SITES/$1.caddy" ]
+}
+
+cmd_dominio_unico() {
+  [ $# -eq 1 ] || die "uso: dominio-unico <slug>"
+  local slug="$1" anterior="$TENANTS/$1/rota-anterior.caddy"
+  exigir "$slug"
+  [ -f "$EDGE/markcrm-http/zz-entrada.caddy" ] || die "entrada central indisponível"
+  [ -f "$SITES/$slug.caddy" ] || return 0
+  aguardar_login "$slug" || die "o painel precisa responder antes de retirar a rota"
+  mv "$SITES/$slug.caddy" "$anterior"
+  if ! caddy_reload; then
+    mv "$anterior" "$SITES/$slug.caddy"
+    die "a rota antiga foi mantida"
+  fi
+  tls_cliente "$slug" revogar
+  log "dominio-unico $slug"
 }
 
 aguardar_login() { # aguardar_login slug [segundos]
@@ -241,6 +286,14 @@ verificar_lotacao() {
   [ "$ativos" -lt "$MAX_TENANTS" ] || die "capacidade configurada atingida ($MAX_TENANTS clientes ativos)"
 }
 
+literal_env() {
+  local valor="$2"
+  [[ "$valor" != *$'\r'* && "$valor" != *$'\n'* ]] || die "valor de cadastro inválido"
+  # Compose lê valores entre aspas simples literalmente. A barra só escapa a aspa.
+  valor="${valor//\'/\\\'}"
+  printf "%s='%s'\n" "$1" "$valor"
+}
+
 reverter_novo() {
   local slug="$1" dir="$TENANTS/$1"
   if [ -f "$SITES/$slug.caddy" ]; then
@@ -264,7 +317,8 @@ reverter_novo() {
 cmd_novo() (
   [ $# -ge 1 ] || die "informe o slug"
   local slug="$1"; shift
-  local plano="" email="" empresa="" numeros=1 armaz=0 provisorio=0
+  local plano="" email="" empresa="" numeros=1 armaz=0 provisorio=0 cadastro=0 nome=Mark
+  local dir="$TENANTS/$slug" pedido="" hash="" estagio=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --plano) plano="${2:-}"; shift 2 ;;
@@ -273,13 +327,42 @@ cmd_novo() (
       --numeros) numeros="${2:-}"; shift 2 ;;
       --armazenamento-extra) armaz="${2:-}"; shift 2 ;;
       --provisorio) provisorio=1; shift ;;
+      --cadastro-stdin) cadastro=1; shift ;;
       *) die "opcao desconhecida: $1" ;;
     esac
   done
   validar_slug "$slug"
   [[ "$slug" != *- ]] || die "o slug não pode terminar com hífen"
   [[ "$RESERVADOS" == *" $slug "* ]] && die "slug reservado"
-  [ ! -e "$TENANTS/$slug" ] && [ ! -e "$SITES/$slug.caddy" ] || die "cliente já existe"
+  if [ "$cadastro" -eq 1 ]; then
+    [[ "$plano" == teste && -z "$email" && -z "$empresa" && "$numeros" == 1 && "$armaz" == 0 && "$provisorio" == 0 ]] \
+      || die "uso: novo <slug> --plano teste --cadastro-stdin"
+    local campos=()
+    mapfile -d '' -t campos < <(python3 -B "$CADASTRO_HELPER" ler "$slug")
+    [ "${#campos[@]}" -eq 5 ] || die "pedido inválido"
+    pedido="${campos[0]}" email="${campos[1]}" empresa="${campos[2]}" nome="${campos[3]}" hash="${campos[4]}"
+    unset campos
+    install -d -m 700 "$PEDIDOS"
+    if [ -f "$PEDIDOS/$slug" ]; then
+      [ "$pedido" = "$(cat "$PEDIDOS/$slug")" ] || die "slug pertence a outro pedido"
+      if [ "$(estado "$slug" || true)" = ativo ]; then
+        exigir "$slug"
+        aguardar_login "$slug" || die "cliente registrado, painel ainda indisponível"
+        return 0
+      fi
+      [ -z "$(estado "$slug" || true)" ] || die "cliente já registrado em outro estado"
+    else
+      [ ! -e "$dir" ] && [ ! -e "$SITES/$slug.caddy" ] || die "slug pertence a um cliente existente"
+      ! docker network inspect "mk-$slug" >/dev/null 2>&1 || die "rede mk-$slug já existe"
+      local reserva
+      reserva="$(mktemp "$PEDIDOS/.pedido.XXXXXX")"
+      printf '%s\n' "$pedido" > "$reserva"
+      mv -f "$reserva" "$PEDIDOS/$slug"
+    fi
+  else
+    [ "$plano" != teste ] || die "use --cadastro-stdin para criar um teste"
+    [ ! -e "$dir" ] && [ ! -e "$SITES/$slug.caddy" ] && [ ! -e "$PEDIDOS/$slug" ] || die "cliente já existe"
+  fi
   verificar_lotacao
   [ -n "$plano" ] && [ -n "$email" ] && [ -n "$empresa" ] || die "--plano, --email e --empresa sao obrigatorios"
   [[ "$email" =~ ^[^[:space:]@\"\$\\]+@[^[:space:]@\"\$\\]+\.[^[:space:]@\"\$\\]+$ ]] || die "e-mail invalido"
@@ -295,7 +378,9 @@ cmd_novo() (
   total="$(python3 -c "print('%.2f' % ($preco + ($numeros - 1) * $extra_wa + $armaz * $extra_gb))")"
   disco=$((disco + armaz * 10))
   caddy_ativo || die "Caddy nao esta rodando (rode o bootstrap)"
-  docker network inspect "mk-$slug" >/dev/null 2>&1 && die "rede mk-$slug ja existe"
+  if [ "$cadastro" -eq 0 ]; then
+    ! docker network inspect "mk-$slug" >/dev/null 2>&1 || die "rede mk-$slug já existe"
+  fi
 
   local versao
   versao=""
@@ -305,26 +390,38 @@ cmd_novo() (
   fi
   [ -n "$versao" ] || die "nenhuma imagem mark-crm:<versao> encontrada (docker build ...)"
 
-  local chave senha dominio dir alias=""
+  local chave senha="" dominio alias=""
   chave="$(openssl rand -hex 32)"
-  senha="$(openssl rand -hex 16)"
+  [ "$cadastro" -eq 1 ] || senha="$(openssl rand -hex 16)"
   dominio="$slug.$BASE_DOMAIN"
+  if rota_central "$slug"; then
+    dominio="$BASE_DOMAIN"
+    [ "$provisorio" -eq 0 ] || die "novas contas usam somente o domínio oficial"
+  fi
   validar_dominio "$dominio"
   if [ "$provisorio" -eq 1 ]; then
     validar_dominio "$PROVISIONAL_DOMAIN"
     alias="$slug.$PROVISIONAL_DOMAIN"
     [ "$alias" != "$dominio" ] || die "o domínio provisório tem de ser diferente do principal"
   fi
-  dir="$TENANTS/$slug"
-
-  trap 'rc=$?; if [ "$rc" -ne 0 ]; then reverter_novo "$slug"; fi' EXIT
+  trap '
+    rc=$?
+    if [ -n "$estagio" ] && [ -d "$estagio" ]; then rm -rf -- "$estagio"; fi
+    if [ "$rc" -ne 0 ] && [ "$cadastro" -eq 0 ]; then reverter_novo "$slug"; fi
+  ' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  mkdir -p "$dir/data"
-  install -m 644 "$MODELOS/compose.tenant.yaml" "$dir/compose.yaml"
-  : > "$dir/tenant.env"; chmod 600 "$dir/tenant.env"
-  local linha
-  while IFS= read -r linha || [ -n "$linha" ]; do
+  if [ ! -e "$dir" ]; then
+    estagio="$(mktemp -d "$TENANTS/.novo-$slug.XXXXXX")"
+    mkdir "$estagio/data"
+    install -m 644 "$MODELOS/compose.tenant.yaml" "$estagio/compose.yaml"
+    local linha
+    while IFS= read -r linha || [ -n "$linha" ]; do
+    case "$linha" in
+      PAINEL_LOGIN_EMAIL=*) literal_env PAINEL_LOGIN_EMAIL "$email"; continue ;;
+      MARK_EMPRESA_NOME=*) literal_env MARK_EMPRESA_NOME "$empresa"; continue ;;
+      MARK_ATENDENTE_NOME=*) literal_env MARK_ATENDENTE_NOME "$nome"; continue ;;
+    esac
     linha="${linha//@SLUG@/$slug}"
     linha="${linha//@VERSAO@/$versao}"
     linha="${linha//@PLANO@/$plano}"
@@ -336,15 +433,22 @@ cmd_novo() (
     linha="${linha//@DOMINIO@/$dominio}"
     linha="${linha//@PROVISORIO@/$alias}"
     linha="${linha//@CHAVE@/$chave}"
-    linha="${linha//@EMAIL@/$(limpar "$email")}"
     linha="${linha//@SENHA@/$senha}"
-    linha="${linha//@EMPRESA@/$(limpar "$empresa")}"
-    printf '%s\n' "$linha" >> "$dir/tenant.env"
-  done < "$MODELOS/tenant.env.template"
-  smtp_apply "$slug"
-  chown 10001:10001 "$dir/data"; chmod 700 "$dir/data"
+    printf '%s\n' "$linha"
+    done < "$MODELOS/tenant.env.template" > "$estagio/tenant.env"
+    if [ "$cadastro" -eq 1 ]; then
+      local convite=()
+      if [ -d "$ENTRADAS_CADASTRO" ]; then convite=("$estagio/.entrada-grant"); fi
+      printf '%s\n%s\n%s\n' "$hash" "$email" "$pedido" | python3 -B "$CADASTRO_HELPER" gravar \
+        "$estagio/data/WhatsApp-Assistente/painel/config.json" "${convite[@]}"
+    fi
+    chown -R 10001:10001 "$estagio/data"
+    mv "$estagio" "$dir"
+    estagio=""
+  fi
+  if [ "$cadastro" -eq 0 ]; then smtp_apply "$slug"; fi
 
-  docker network create "mk-$slug" >/dev/null
+  docker network inspect "mk-$slug" >/dev/null 2>&1 || docker network create "mk-$slug" >/dev/null
   caddy_conectar "$slug"
   dc "$slug" up -d
 
@@ -353,11 +457,18 @@ cmd_novo() (
     die "o painel nao respondeu 200 em /login em 90s (veja: markctl logs $slug)"
   fi
   rm -f "$dir/data/WhatsApp-Assistente/painel/ACESSO.txt"
+  if [ -f "$dir/.entrada-grant" ]; then
+    local concessao
+    concessao="$(mktemp "$ENTRADAS_CADASTRO/.grant.XXXXXX")"
+    install -m 600 -o markcloud-entrada -g markcloud-entrada "$dir/.entrada-grant" "$concessao"
+    mv -f "$concessao" "$ENTRADAS_CADASTRO/$slug.json"
+    rm -f "$dir/.entrada-grant"
+  fi
   site_ativo "$slug"
   caddy_reload
 
   [ -f "$REGISTRO" ] || printf 'slug\tcriado_em\tplano\temail\tempresa\tversao\testado\tnumeros\tarmaz_extra_10gb\tmensal\n' > "$REGISTRO"
-  printf '%s\t%s\t%s\t%s\t%s\t%s\tativo\t%s\t%s\t%s\n' "$slug" "$(date -Is)" "$plano" "$(limpar "$email")" "$(limpar "$empresa" | tr '\t' ' ')" "$versao" "$numeros" "$armaz" "$total" >> "$REGISTRO"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\tativo\t%s\t%s\t%s\n' "$slug" "$(date -Is)" "$plano" "$email" "$(printf '%s' "$empresa" | tr '\t\r\n' ' ')" "$(envget "$slug" MARK_VERSION)" "$numeros" "$armaz" "$total" >> "$REGISTRO"
   trap - EXIT
   log "novo $slug plano=$plano numeros=$numeros armaz_extra=$armaz mensal=$total versao=$versao"
 
@@ -365,7 +476,7 @@ cmd_novo() (
   echo "  URL:   https://$dominio"
   [ -z "$alias" ] || echo "  URL provisória: https://$alias"
   echo "  Mensalidade: R\$ $total ($numeros numero(s), $disco GB)"
-  echo "  Credenciais iniciais: $dir/tenant.env (somente root)"
+  if [ "$cadastro" -eq 0 ]; then echo "  Credenciais iniciais: $dir/tenant.env (somente root)"; fi
 )
 
 cmd_listar() {
@@ -379,24 +490,125 @@ cmd_listar() {
 }
 
 cmd_suspender() {
-  [ $# -eq 1 ] || die "uso: suspender <slug>"
-  exigir "$1"
-  dc "$1" stop
-  site_suspenso "$1"; caddy_reload
-  reg_set "$1" suspenso; log "suspender $1"
-  echo "Cliente $1 suspenso."
+  local slug="${1:-}" motivo=""
+  if [[ $# -eq 3 && "$2" == --motivo && "$3" == teste-expirado ]]; then
+    motivo="$3"
+  elif [ $# -ne 1 ]; then
+    die "uso: suspender <slug> [--motivo teste-expirado]"
+  fi
+  exigir "$slug"
+  if [ -n "$motivo" ]; then
+    [ -f "$PEDIDOS/$slug" ] && [ ! -f "$TENANTS/$slug/assinatura-ativa" ] \
+      && [ "$(envget "$slug" MARK_PLANO)" = teste ] || die "o cliente não tem teste expirável"
+  fi
+  dc "$slug" stop
+  site_suspenso "$slug" "$motivo"
+  caddy_reload
+  if [ -n "$motivo" ]; then
+    install -m 600 /dev/null "$TENANTS/$slug/suspensao-teste"
+  fi
+  reg_set "$slug" suspenso
+  log "suspender $slug $motivo"
+  echo "Cliente $slug suspenso."
 }
 
+cmd_preparar_assinatura() {
+  [[ $# -eq 7 && "$2" == --plano && "$3" == essencial && "$4" == --numeros && "$6" == --armazenamento-extra ]] \
+    || die "uso: preparar-assinatura <slug> --plano essencial --numeros N --armazenamento-extra N"
+  local slug="$1" numeros="$5" armaz="$7" dir="$TENANTS/$1" plano="$3" total pedido tmp
+  exigir "$slug"
+  [ -f "$PEDIDOS/$slug" ] && [ ! -f "$PEDIDOS/$slug.encerrando" ] || die "cadastro não está disponível para assinatura"
+  [[ "$numeros" =~ ^[1-9][0-9]{0,2}$ && "$armaz" =~ ^(0|[1-9][0-9]{0,2})$ ]] || die "adicionais inválidos"
+  pedido="$(printf '%s\t%s\t%s' "$plano" "$numeros" "$armaz")"
+  if [ -f "$dir/assinatura-pedida" ]; then
+    [ "$pedido" = "$(cat "$dir/assinatura-pedida")" ] || die "já existe um pedido diferente"
+  else
+    [ "$(envget "$slug" MARK_PLANO)" = teste ] || die "a conta não está no plano teste"
+    tmp="$(mktemp "$dir/.pedido.XXXXXX")"
+    printf '%s\n' "$pedido" > "$tmp"
+    mv "$tmp" "$dir/assinatura-pedida"
+  fi
+  total="$(python3 - "$MODELOS/planos.json" "$plano" "$numeros" "$armaz" <<'PY'
+import json, sys
+from decimal import Decimal
+
+with open(sys.argv[1], encoding="utf-8") as arquivo:
+    tabela = json.load(arquivo, parse_float=Decimal)
+oferta, extras = tabela[sys.argv[2]], tabela["addons"]
+valor = (oferta["preco_mensal"] + (int(sys.argv[3]) - oferta["numeros_incluidos"]) * extras["whatsapp_adicional"]
+         + int(sys.argv[4]) * extras["armazenamento_10gb"])
+print(f"{valor:.2f}")
+PY
+)"
+  [ -n "$(estado "$slug" || true)" ] || die "cliente não consta no registro"
+  tmp="$(mktemp "$REGISTRO.XXXXXX")"
+  awk -F'\t' -v OFS='\t' -v s="$slug" -v p="$plano" -v n="$numeros" -v a="$armaz" -v t="$total" \
+    '$1==s {$3=p; $8=n; $9=a; $10=t} {print}' "$REGISTRO" > "$tmp"
+  chown --reference="$REGISTRO" "$tmp"
+  chmod --reference="$REGISTRO" "$tmp"
+  mv -f "$tmp" "$REGISTRO"
+}
+
+promover_cliente() (
+  local slug="$1" dir="$TENANTS/$1" plano numeros armaz mem cpus disco tmp anterior registro
+  IFS=$'\t' read -r plano numeros armaz < "$dir/assinatura-pedida"
+  [[ "$plano" == essencial && "$numeros" =~ ^[1-9][0-9]{0,2}$ && "$armaz" =~ ^(0|[1-9][0-9]{0,2})$ ]] \
+    || die "plano preparado inválido"
+  mem="$(plano_get "$plano" mem_limit)"
+  cpus="$(plano_get "$plano" cpus)"
+  disco="$(plano_get "$plano" disco_gb)"
+  registro="$(estado "$slug")"
+  anterior="$(mktemp -d "$dir/.promocao.XXXXXX")"
+  cp -p "$dir/tenant.env" "$anterior/"
+  if [ -f "$SITES/$slug.caddy" ]; then cp -p "$SITES/$slug.caddy" "$anterior/"; fi
+  trap '
+    rc=$?
+    if [ "$rc" -ne 0 ] && [ ! -f "$dir/assinatura-ativa" ]; then
+      mv -f "$anterior/tenant.env" "$dir/tenant.env"
+      if [ -f "$anterior/$slug.caddy" ]; then mv -f "$anterior/$slug.caddy" "$SITES/$slug.caddy"; fi
+      if [ "$registro" = ativo ]; then dc "$slug" up -d || true; else dc "$slug" stop || true; fi
+      caddy_reload || true
+    fi
+    rm -rf -- "$anterior"
+  ' EXIT
+  envset "$slug" MARK_PLANO "$plano"
+  envset "$slug" MARK_NUMEROS "$numeros"
+  envset "$slug" MARK_ARMAZENAMENTO_EXTRA_10GB "$armaz"
+  envset "$slug" MARK_DISCO_GB "$((disco + armaz * 10))"
+  envset "$slug" MEM_LIMIT "$mem"
+  envset "$slug" CPUS "$cpus"
+  dc "$slug" up -d
+  aguardar_login "$slug" || die "o painel não respondeu após a promoção"
+  site_ativo "$slug" pago
+  caddy_reload
+  tmp="$(mktemp "$dir/.assinatura.XXXXXX")"
+  cat "$dir/assinatura-pedida" > "$tmp"
+  mv -f "$tmp" "$dir/assinatura-ativa"
+)
+
 cmd_reativar() {
-  [ $# -eq 1 ] || die "uso: reativar <slug>"
-  exigir "$1"
-  if [ "$(estado "$1" || true)" != ativo ]; then verificar_lotacao; fi
-  caddy_conectar "$1"
-  dc "$1" up -d
-  site_ativo "$1"; caddy_reload
-  aguardar_login "$1" 90 || echo "Aviso: /login ainda nao respondeu 200; veja markctl logs $1" >&2
-  reg_set "$1" ativo; log "reativar $1"
-  echo "Cliente $1 reativado."
+  local slug="${1:-}" origem="" dir="$TENANTS/${1:-}"
+  if [[ $# -eq 3 && "$2" == --origem && "$3" == cobranca ]]; then
+    origem="$3"
+  elif [ $# -ne 1 ]; then
+    die "uso: reativar <slug> [--origem cobranca]"
+  fi
+  exigir "$slug"
+  [ ! -f "$PEDIDOS/$slug.encerrando" ] || die "encerramento já confirmado"
+  if [ "$(estado "$slug" || true)" != ativo ]; then verificar_lotacao; fi
+  caddy_conectar "$slug"
+  if [[ "$origem" == cobranca && -f "$dir/assinatura-pedida" && ! -f "$dir/assinatura-ativa" ]]; then
+    promover_cliente "$slug"
+  else
+    dc "$slug" up -d
+    aguardar_login "$slug" 90 || die "o painel não respondeu após a reativação"
+    site_ativo "$slug"
+    caddy_reload
+  fi
+  rm -f "$dir/suspensao-teste"
+  reg_set "$slug" ativo
+  log "reativar $slug $origem"
+  echo "Cliente $slug reativado."
 }
 
 gerar_copia() (
@@ -419,7 +631,11 @@ gerar_copia() (
       dc "$slug" stop >&2
     fi
   fi
-  tar --zstd -C "$TENANTS" -cf "$temporario" "$slug/data" "$slug/tenant.env" "$slug/compose.yaml"
+  arquivos=("$slug/data" "$slug/tenant.env" "$slug/compose.yaml")
+  if [ -f "$TENANTS/$slug/compose.matriz.yaml" ]; then
+    arquivos+=("$slug/compose.matriz.yaml" "$slug/migracao-runtime")
+  fi
+  tar --zstd -C "$TENANTS" -cf "$temporario" "${arquivos[@]}"
   if [ "$parou" -eq 1 ]; then
     dc "$slug" start >&2
     parou=0
@@ -446,8 +662,14 @@ cmd_backup() {
 }
 
 cmd_excluir() {
-  [ $# -eq 3 ] && [ "$2" = "--confirmar" ] && [ "$3" = "$1" ] || die "uso: excluir <slug> --confirmar <slug>"
+  [[ ( $# -eq 3 || $# -eq 6 ) && "$2" == --confirmar && "$3" == "$1" ]] \
+    || die "uso: excluir <slug> --confirmar <slug> [--definitivo --pedido ID]"
   local slug="$1"
+  if [ $# -eq 6 ]; then
+    [[ "$4" == --definitivo && "$5" == --pedido ]] || die "informe --definitivo --pedido ID"
+    excluir_teste "$slug" "$6"
+    return
+  fi
   exigir "$slug"
   [ "$(estado "$slug")" = suspenso ] || die "suspenda o cliente antes (markctl suspender $slug)"
   local arq; arq="$(cmd_exportar "$slug")"
@@ -460,6 +682,50 @@ cmd_excluir() {
   rm -rf "${TENANTS:?}/$slug"
   reg_del "$slug"; log "excluir $slug (copia $arq)"
   echo "Cliente $slug excluido."
+}
+
+excluir_teste() {
+  local slug="$1" pedido="$2" dir="$TENANTS/$1" arquivo temporario
+  validar_slug "$slug"
+  [[ "$pedido" =~ ^[0-9a-f]{64}$ && -f "$PEDIDOS/$slug" ]] || die "pedido inválido"
+  [ "$pedido" = "$(cat "$PEDIDOS/$slug")" ] || die "pedido não pertence ao cliente"
+  [ ! -f "$PEDIDOS/$slug.encerrado" ] || return 0
+
+  if [ ! -f "$PEDIDOS/$slug.encerrando" ]; then
+    exigir "$slug"
+    [[ "$(estado "$slug")" == suspenso && "$(envget "$slug" MARK_PLANO)" == teste \
+      && -f "$dir/suspensao-teste" && ! -f "$dir/assinatura-ativa" ]] || die "o cliente não é um teste suspenso"
+    if [ -f /etc/markcloud/backup-markcrm.conf ] && ! (
+      . /etc/markcloud/backup-markcrm.conf
+      [ -z "${BACKUP_DESTINO:-}" ]
+    ); then
+      die "confira a eliminação das cópias no destino externo antes de excluir o teste"
+    fi
+    temporario="$(mktemp "$PEDIDOS/.encerrando.XXXXXX")"
+    printf '%s\n' "$pedido" > "$temporario"
+    mv "$temporario" "$PEDIDOS/$slug.encerrando"
+  fi
+  [ ! -f "$dir/assinatura-ativa" ] || die "assinatura ativa"
+  if [ -f "$dir/tenant.env" ]; then
+    dc "$slug" down
+    tls_cliente "$slug" revogar
+  fi
+  if docker network inspect "mk-$slug" >/dev/null 2>&1; then
+    docker network disconnect "mk-$slug" caddy >/dev/null 2>&1 || true
+    docker network rm "mk-$slug" >/dev/null
+  fi
+  rm -f "$SITES/$slug.caddy"
+  caddy_reload
+  rm -rf -- "$BACKUPS/$slug" "$dir"
+  rm -f "$ENTRADAS_CADASTRO/$slug.json"
+  for arquivo in "$EXPORTS/$slug"-*.tar.zst; do
+    if [[ "${arquivo##*/}" =~ ^$slug-[0-9]{8}-[0-9]{6}(-[0-9]{9})?\.tar\.zst$ ]]; then
+      rm -f -- "$arquivo"
+    fi
+  done
+  reg_del "$slug"
+  mv "$PEDIDOS/$slug.encerrando" "$PEDIDOS/$slug.encerrado"
+  log "excluir $slug definitivo pedido=$pedido"
 }
 
 cmd_logs() {
@@ -646,7 +912,11 @@ cmd_caddy_reiniciar() {
 [ $# -ge 1 ] || { uso; exit 1; }
 c="$1"; shift
 case "$c" in
-  novo|suspender|reativar|excluir|atualizar|exportar|backup|sincronizar-rede|caddy-reiniciar)
+  novo|suspender|reativar|preparar-assinatura|excluir|atualizar|exportar|backup|sincronizar-rede|caddy-reiniciar|dominio-unico)
+    if [[ -f "$TRAVA_COBRANCA" && "${MARKCTL_TRAVA_COBRANCA_HERDADA:-0}" != 1 ]]; then
+      exec 7<>"$TRAVA_COBRANCA"
+      flock -x 7
+    fi
     exec 9>/run/lock/markcloud-markcrm.lock
     flock 9 ;;
 esac
@@ -655,6 +925,7 @@ case "$c" in
   listar) cmd_listar ;;
   suspender) cmd_suspender "$@" ;;
   reativar) cmd_reativar "$@" ;;
+  preparar-assinatura) cmd_preparar_assinatura "$@" ;;
   excluir) cmd_excluir "$@" ;;
   exportar) cmd_exportar "$@" ;;
   backup) cmd_backup "$@" ;;
@@ -665,6 +936,7 @@ case "$c" in
   email-teste) cmd_email_teste "$@" ;;
   sincronizar-rede) cmd_sincronizar_rede ;;
   caddy-reiniciar) cmd_caddy_reiniciar ;;
+  dominio-unico) cmd_dominio_unico "$@" ;;
   -h|--help|help) uso ;;
   *) uso; exit 1 ;;
 esac

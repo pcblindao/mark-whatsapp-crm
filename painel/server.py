@@ -795,7 +795,11 @@ def index_html():
             return (_index_cache["corpo"], _index_cache["gz"],
                     _index_cache["etag"], _index_cache["csp"])
     with open(caminho, "rb") as f:
-        corpo = enxugar_html(f.read()).replace(b"__WA_ACCOUNT_ID__", CONTA_ID.encode("ascii"))
+        slug = os.environ.get("MARK_TENANT_SLUG", "")
+        if not re.fullmatch(r"[a-z][a-z0-9-]{1,29}[a-z0-9]", slug):
+            slug = ""
+        corpo = (enxugar_html(f.read()).replace(b"__WA_ACCOUNT_ID__", CONTA_ID.encode("ascii"))
+                 .replace(b"__MARK_TENANT_SLUG__", slug.encode("ascii")))
     versao, dia, data_pt = "—", "", "—"
     if revisao_versao:
         try:

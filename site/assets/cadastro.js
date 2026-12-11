@@ -20,6 +20,7 @@ const tokenValido = /^[A-Za-z0-9_-]{43}$/;
 
 let token = "";
 let chave = "";
+let entradaCadastro = "";
 let captcha = "";
 let config;
 let buscandoPergunta = false;
@@ -172,10 +173,22 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-function completar(situacao) {
+async function completar(situacao) {
   if (situacao.estado === "teste" || situacao.estado === "pago") {
     const url = new URL(situacao.url, location.origin);
     if (url.origin !== location.origin || url.pathname !== "/entrar/") return false;
+    if (situacao.estado === "teste" && (chave || entradaCadastro)) {
+      try {
+        const acesso = await api("entrar", chave ? { chave } : { token, entrada: entradaCadastro });
+        if (acesso.url === "/app/") {
+          guardarToken("");
+          location.replace("/app/");
+          return true;
+        }
+      } catch (erro) {
+        if (erro.status === 425 || erro.status === 503) return false;
+      }
+    }
     document.getElementById("acessar").href = url;
     const fim = document.getElementById("fim-teste");
     if (situacao.estado === "teste") {
@@ -214,10 +227,11 @@ async function acompanhar() {
   try {
     for (let i = 0; i < 25; i += 1) {
       const situacao = await api("status", chave ? { chave } : { token });
-      if (completar(situacao)) return;
+      if (await completar(situacao)) return;
       await new Promise((resolver) => setTimeout(resolver, 4000));
     }
-    mensagemProgresso.textContent = "A criação do painel está demorando um pouco mais. Confira novamente daqui a instantes.";
+    await api("link-acesso", chave ? { chave } : { token });
+    mensagemProgresso.textContent = "A preparação está demorando um pouco mais. Enviamos o link de acesso para o seu e-mail.";
   } catch (error) {
     if (chave && error.status === 410) {
       exibirEtapaLink("Seu e-mail foi confirmado. Quando o painel estiver pronto, você receberá o endereço de acesso.", "entrar-link");
@@ -272,13 +286,13 @@ async function atualizarEmail(rota, mudanca = {}) {
       confirmar.elements.codigo.value = "";
       mostrarConfirmacao(situacao);
       avisoConfirmacao.textContent = "Enviamos um novo e-mail de confirmação.";
-    } else if (!completar(situacao)) acompanhar();
+    } else if (!(await completar(situacao))) acompanhar();
   } catch (error) {
     if (error.status === 503 || error.status === 429) {
       try {
         const situacao = await api("status", { token });
         if (situacao.estado !== "pendente") {
-          if (!completar(situacao)) acompanhar();
+          if (!(await completar(situacao))) acompanhar();
           return;
         }
         mostrarConfirmacao(situacao);
@@ -316,8 +330,9 @@ confirmar.addEventListener("submit", async (event) => {
   enviarCodigo.textContent = "Confirmando…";
   try {
     const situacao = await api("confirmar", { token, codigo: confirmar.elements.codigo.value });
+    entradaCadastro = situacao.entrada || "";
     confirmar.elements.codigo.value = "";
-    if (!completar(situacao)) acompanhar();
+    if (!(await completar(situacao))) acompanhar();
   } catch (error) {
     exibirErro(error, mensagemConfirmar);
   } finally {
@@ -338,7 +353,7 @@ voltar.addEventListener("click", async () => {
     try {
       const situacao = await api("status", { token });
       if (situacao.estado === "pendente") mensagemConfirmar.textContent = error.erro;
-      else if (!completar(situacao)) acompanhar();
+      else if (!(await completar(situacao))) acompanhar();
     } catch (statusError) {
       if (statusError.status === 404) {
         guardarToken("");
@@ -365,7 +380,7 @@ async function confirmarPeloLink() {
   exibirEtapaLink("Confirmando seu cadastro…");
   try {
     const situacao = await api("confirmar-link", { chave });
-    if (!completar(situacao)) acompanhar();
+    if (!(await completar(situacao))) acompanhar();
   } catch (error) {
     if (error.status === 410) {
       chave = "";
@@ -405,7 +420,7 @@ async function retomar() {
     if (tokenValido.test(salvo)) {
       guardarToken(salvo);
       const situacao = await api("status", { token });
-      if (completar(situacao)) return;
+      if (await completar(situacao)) return;
       if (situacao.estado === "pendente") mostrarConfirmacao(situacao);
       else acompanhar();
       return;
