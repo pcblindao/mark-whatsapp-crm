@@ -1,4 +1,6 @@
 [
+  {"id": "2026-12-11-agente-por-numero", "data": "2026-12-11", "titulo": "Escolha o WhatsApp de cada agente",
+   "itens": ["No perfil do agente, escolha em qual número de WhatsApp ele vai atender. Com um único número conectado, o painel mostra o telefone."]},
   {"id": "2026-12-11-saas-acoes-cliente", "data": "2026-12-11", "titulo": "Ações na lista de clientes",
    "itens": ["No menu de cada empresa, o dono da matriz pode editar os dados, pausar, bloquear ou reativar o acesso. A exclusão exige o código da conta e uma cópia de segurança."]},
   {"id": "2026-12-11-notas-matriz", "data": "2026-12-11", "titulo": "Novidades da plataforma só na conta matriz",

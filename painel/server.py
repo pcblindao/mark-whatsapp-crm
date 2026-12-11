@@ -15519,18 +15519,33 @@ def _cn_estatisticas(aid):
     return _cn_cache_get(("est", aid), 120, f)
 
 
+def _cn_me(aid):
+    st, b = _cn_req(aid, "GET", "/api/me", timeout=4)
+    return _cn_json(b) if st == 200 else None
+
+
+def _cn_identidade(aid, me=None):
+    if me is None:
+        me = _cn_me(aid) or {}
+    numero = str(me.get("jid") or "").split("@", 1)[0].split(":", 1)[0]
+    if not re.fullmatch(r"[1-9][0-9]{7,14}", numero):
+        numero = ""
+    desde = me.get("state_since")
+    return dict(numero=numero, conectado=bool(numero and me.get("connected")),
+                desde=desde if type(desde) is int and desde > 0 else 0)
+
+
 def _cn_estado(aid):
     """Estado da conexão deste número, direto da ponte dele (cache de 2 s)."""
     def f():
-        st, b = _cn_req(aid, "GET", "/api/me", timeout=4)
-        if st != 200:
+        me = _cn_me(aid)
+        if me is None:
             return {"estado": "fora", "texto": "Servidor do número fora do ar", "numero": "", "push_name": "", "conectado": False}
-        me = _cn_json(b)
         st2, b2 = _cn_req(aid, "GET", "/api/pair/status", timeout=4)
         ps = _cn_json(b2) if st2 == 200 else {}
         logado = bool(me.get("logged_in") or me.get("jid"))
-        conectado = bool(me.get("connected") and me.get("jid"))
-        numero = re.sub(r"\D", "", str(me.get("jid") or "").split("@", 1)[0].split(":", 1)[0])
+        identidade = _cn_identidade(aid, me)
+        conectado, numero = identidade["conectado"], identidade["numero"]
         qr = bool(ps.get("active") or ps.get("has_qr"))
         if qr:
             estado, texto = "qr", "Aguardando a leitura do QR Code"

@@ -38,6 +38,11 @@ textarea{resize:vertical;min-height:80px}
 fieldset{margin:16px 0 0;border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
 fieldset:disabled{opacity:.78}fieldset legend{padding:0 5px;font-weight:700}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wide{grid-column:1/-1}
+.perfil-campos{align-items:start;grid-template-areas:"nome canais" "modelo canais" "objetivo objetivo" "tom tom"}
+.perfil-nome{grid-area:nome}.perfil-canais{grid-area:canais}.perfil-modelo{grid-area:modelo}
+.perfil-objetivo{grid-area:objetivo}.perfil-tom{grid-area:tom}
+.numero-whatsapp{margin-top:8px;display:grid;gap:4px}
+.numero-whatsapp button{justify-self:start;font-size:13px;padding:5px 8px}
 .canal-opcoes{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0}.canal-opcoes label{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:13px}
 .canal-opcoes label:has(:checked){background:var(--pale);border-color:var(--green);color:var(--green)}.canal-opcoes input{margin:0}
 label{display:grid;gap:4px;font-weight:620}label small,.days label{font-weight:500}.days{display:flex;flex-wrap:wrap;gap:10px}.days label{display:flex;align-items:center;gap:4px}.days input{margin:0}
@@ -67,7 +72,7 @@ dialog{border:1px solid var(--line);border-radius:14px;padding:20px;max-width:mi
 dialog::backdrop{background:#152a355c}dialog p{margin:10px 0 16px}dialog .actions{justify-content:flex-end}
 @media(max-width:750px){.activity{grid-template-columns:1fr}}
 @media(max-width:680px){.test-layout{grid-template-columns:1fr;gap:8px}}
-@media(max-width:530px){.fields,.filters{grid-template-columns:1fr}}
+@media(max-width:530px){.fields,.filters{grid-template-columns:1fr}.perfil-campos{grid-template-areas:"nome" "canais" "modelo" "objetivo" "tom"}}
 </style>
 </head>
 <body>
@@ -100,16 +105,24 @@ dialog::backdrop{background:#152a355c}dialog p{margin:10px 0 16px}dialog .action
       </nav>
       <form id="form" novalidate>
         <fieldset data-pane="0"><legend>Identidade e modelo</legend>
-          <div class="fields">
-            <label>Nome do agente<input name="nome" required maxlength="80" placeholder="Ex.: Atendimento inicial"></label>
-            <div>
+          <div class="fields perfil-campos">
+            <label class="perfil-nome">Nome do agente<input name="nome" required maxlength="80" placeholder="Ex.: Atendimento inicial"></label>
+            <div class="perfil-canais">
               <strong id="canais-titulo">Canais do agente</strong>
               <div class="canal-opcoes" id="canais" role="group" aria-labelledby="canais-titulo" aria-describedby="canal-ajuda"></div>
-              <small id="canal-ajuda"></small><br><small id="canais-pendentes" hidden></small>
+              <small id="canal-ajuda">Marque um ou mais canais.</small>
+              <div id="numero-whatsapp-wrap" class="numero-whatsapp" hidden>
+                <label id="numero-whatsapp-opcoes" hidden>Número que o agente atende
+                  <select id="numero-whatsapp" aria-describedby="numero-whatsapp-ajuda"></select>
+                </label>
+                <small id="numero-whatsapp-ajuda" aria-live="polite"></small>
+                <button id="atualizar-numeros" type="button" hidden>Atualizar números</button>
+              </div>
+              <small id="canais-pendentes" hidden></small>
             </div>
-            <label>Modelo de IA<select name="modelo"></select><small id="modelo-ajuda"></small></label>
-            <label class="wide">Objetivo e instruções<textarea name="objetivo" required maxlength="3000" placeholder="Ex.: Entenda a demanda, responda dúvidas e encaminhe pedidos de orçamento."></textarea></label>
-            <label class="wide">Tom de voz<input name="tom" maxlength="300" placeholder="Ex.: Direto, cordial e em português do Brasil"></label>
+            <label class="perfil-modelo">Modelo de IA<select name="modelo"></select><small id="modelo-ajuda"></small></label>
+            <label class="perfil-objetivo">Objetivo e instruções<textarea name="objetivo" required maxlength="3000" placeholder="Ex.: Entenda a demanda, responda dúvidas e encaminhe pedidos de orçamento."></textarea></label>
+            <label class="perfil-tom">Tom de voz<input name="tom" maxlength="300" placeholder="Ex.: Direto, cordial e em português do Brasil"></label>
           </div>
         </fieldset>
         <fieldset data-pane="1" hidden><legend>Conhecimento e limites</legend>
@@ -222,8 +235,11 @@ let ocupado = false;
 let alterado = false;
 let contaId = '';
 let contaPrincipal = '';
-let modelosSociais = [];
 let nomesContas = {};
+let modelosPorConta = new Map();
+let numerosWhatsApp = null;
+let falhaNumeros = false;
+let numeroSelecionado = '';
 const midiasTeste = {audio:'Áudio',image:'Imagem',video:'Vídeo',document:'Documento',sticker:'Figurinha',call:'Chamada'};
 
 function el(tag, text, cls) {
@@ -256,6 +272,11 @@ function modelo(cfg) {
 function ler() {
   const cfg = Object.fromEntries(campos.map(nome => [nome, field(nome).value]));
   cfg.canais = [...$('#canais').querySelectorAll(':checked')].map(c => c.value);
+  const numero = numeroDoPerfil();
+  if (cfg.canais.includes('whatsapp') && numero?.numero &&
+      (!agente?.canais.includes('whatsapp') || agente.numero_whatsapp || numero.id !== agente.conta)) {
+    cfg.numero_whatsapp = numero.numero;
+  }
   [cfg.provedor, cfg.modelo] = JSON.parse(field('modelo').value || '["",""]');
   const personalizada = field('disponibilidade').value === 'personalizada';
   cfg.dias = personalizada ? [...$('#dias').querySelectorAll(':checked')].map(c => Number(c.value)) : [];
@@ -264,11 +285,91 @@ function ler() {
 }
 
 function modelosAtuais() {
-  return destino(ler()) === estado.conta ? estado.modelos : modelosSociais;
+  return modelosPorConta.get(destino(ler())) || [];
 }
 
 function destino(cfg) {
-  return agente?.conta || (cfg.canais.includes('whatsapp') ? estado.conta : contaPrincipal || estado.conta);
+  return (cfg.canais.includes('whatsapp') && numeroDoPerfil()?.id) ||
+    agente?.conta || (cfg.canais.includes('whatsapp') ? estado.conta : contaPrincipal || estado.conta);
+}
+
+function chaveNumero(n) {
+  return n.id + ':' + n.numero;
+}
+
+function rotuloNumero(n) {
+  return (n.nome || nomesContas[n.id] || n.id) + (n.numero ? ' · +' + n.numero : '');
+}
+
+function numeroDoAgente(n) {
+  return agente?.canais.includes('whatsapp') && n.id === agente.conta &&
+    (!agente.numero_whatsapp || n.numero === agente.numero_whatsapp);
+}
+
+function opcoesNumero() {
+  const opcoes = [...(numerosWhatsApp || [])];
+  if (agente?.canais.includes('whatsapp') && !opcoes.some(numeroDoAgente)) {
+    opcoes.push({id:agente.conta, numero:agente.numero_whatsapp || '', conectado:false});
+  }
+  return opcoes;
+}
+
+function numeroDoPerfil() {
+  return opcoesNumero().find(n => chaveNumero(n) === numeroSelecionado);
+}
+
+function atualizarNumeros(whats) {
+  $('#canal-ajuda').hidden = whats;
+  $('#numero-whatsapp-wrap').hidden = !whats;
+  if (!whats) return;
+  const opcoes = opcoesNumero();
+  const numero = numeroDoPerfil();
+  const lista = $('#numero-whatsapp-opcoes');
+  const select = $('#numero-whatsapp');
+  const dica = $('#numero-whatsapp-ajuda');
+  const conectados = opcoes.filter(n => n.conectado).length;
+  const salvoOffline = opcoes.some(n => numeroDoAgente(n) && !n.conectado);
+  lista.hidden = !numerosWhatsApp || conectados === 0 || (conectados === 1 && numero?.conectado && !salvoOffline);
+  if (!lista.hidden) {
+    const vazio = new Option('Selecione um número', '');
+    vazio.disabled = true;
+    select.replaceChildren(vazio);
+    for (const n of opcoes) {
+      const valor = chaveNumero(n);
+      const sufixo = n.conectado || valor === numeroSelecionado ? '' : ' · Desconectado';
+      const opcao = new Option(rotuloNumero(n) + sufixo, valor);
+      opcao.disabled = !n.conectado && !numeroDoAgente(n);
+      select.append(opcao);
+    }
+    select.value = numeroSelecionado;
+  }
+  dica.textContent = falhaNumeros ? 'Não foi possível consultar os números conectados.' :
+    !numerosWhatsApp ? 'Consultando os números conectados…' :
+    !conectados && !numero ? 'Nenhum número conectado. Conecte o WhatsApp em Configurações → Canais.' :
+    numero && !numero.conectado ? (lista.hidden ? rotuloNumero(numero) + ' · ' : '') +
+      'Desconectado. Reconecte este número em Configurações → Canais ou escolha outro número conectado.' :
+    lista.hidden && numero ? rotuloNumero(numero) : '';
+  dica.hidden = !dica.textContent;
+  $('#atualizar-numeros').hidden = !falhaNumeros && (!numerosWhatsApp || (conectados > 0 && numero?.conectado !== false));
+}
+
+async function carregarNumeros() {
+  falhaNumeros = false;
+  numerosWhatsApp = null;
+  botoes();
+  try {
+    const {numeros} = await api(null, '', '/api/agentes/numeros');
+    numerosWhatsApp = numeros;
+    if (!numeroDoPerfil() && !$('#editor').hidden) {
+      const conectados = numeros.filter(n => n.conectado);
+      const atual = opcoesNumero().find(numeroDoAgente);
+      numeroSelecionado = atual ? chaveNumero(atual) : conectados.length === 1 ? chaveNumero(conectados[0]) : '';
+      atualizarModelo(field('modelo').value);
+    }
+  } catch {
+    falhaNumeros = true;
+  }
+  botoes();
 }
 
 function nomesCanais(canais) {
@@ -287,7 +388,9 @@ function publico(a, conta) {
   if (!a.canais.includes('whatsapp')) return a.canais.length ? 'Disponível para configuração e simulação' : 'Selecione pelo menos um canal.';
   const total = a.numeros.trim() ? a.numeros.trim().split(/[,;\n]+/).filter(n => n.trim()).length : 0;
   const publicoWhats = total ? total + (total === 1 ? ' contato designado' : ' contatos designados') : 'Contatos sem agente específico';
-  return 'WhatsApp' + (nomesContas[conta] ? ' (' + nomesContas[conta] + ')' : '') + ' · ' + publicoWhats;
+  const numero = a.numero_whatsapp;
+  const nome = conta ? rotuloNumero({id:conta, numero}) : '';
+  return 'WhatsApp' + (nome ? ' (' + nome + ')' : '') + ' · ' + publicoWhats;
 }
 
 function disponibilidade(a) {
@@ -374,7 +477,7 @@ function botoes() {
   $('#base-contagem').textContent = cfg.base.length.toLocaleString('pt-BR') + ' de 60.000 caracteres.';
   $('#numeros-wrap').hidden = !whats;
   $('#horarios').hidden = field('disponibilidade').value !== 'personalizada';
-  $('#canal-ajuda').textContent = whats && nomesContas[conta] ? 'Conta de WhatsApp: ' + nomesContas[conta] : 'Marque um ou mais canais.';
+  atualizarNumeros(whats);
   const pendentes = cfg.canais.filter(c => c !== 'whatsapp');
   $('#canais-pendentes').hidden = !pendentes.length;
   $('#canais-pendentes').textContent = pendentes.length ? nomesCanais(pendentes) + ': configuração e simulação disponíveis. Atendimento aguarda integração.' : '';
@@ -390,11 +493,12 @@ function botoes() {
   $('#novo').disabled = ocupado;
   $('#voltar-lista').disabled = ocupado;
   $('#ativar').hidden = !agente?.id || !whats || (!agente.ativo && etapa !== 3);
-  $('#ativar').disabled = ocupado || !agente || (!agente.ativo && (alterado || !conectado));
+  $('#ativar').disabled = ocupado || !agente || (!agente.ativo && (alterado || !conectado ||
+    (agente.numero_whatsapp && !numeroDoPerfil()?.conectado)));
   $('#ativar').textContent = agente?.ativo ? 'Pausar WhatsApp' : 'Ativar WhatsApp';
   const modeloEscolhido = field('modelo').selectedOptions[0]?.textContent;
   $('#resumo').replaceChildren(el('strong', (nomesCanais(cfg.canais) || 'Canais') + ' · ' + modo(cfg)),
-    el('span', publico(cfg, conta)), el('small', $('#canais-pendentes').textContent),
+    el('span', publico(cfg, whats && !numeroDoPerfil() ? '' : conta)), el('small', $('#canais-pendentes').textContent),
     el('small', conectado ? modeloEscolhido : 'Selecione um modelo conectado para testar.'),
     el('small', disponibilidade(cfg)),
     el('small', cfg.base.trim() ? 'Base de conhecimento preenchida' : 'Base de conhecimento vazia'),
@@ -444,6 +548,10 @@ function selecionar(item, passo = 0, manterTeste = false) {
   for (const nome of campos) field(nome).value = item?.[nome] ?? iniciais[nome] ?? '';
   const canais = item?.canais || [$('#filtro-canal').value || 'whatsapp'];
   $('#canais').querySelectorAll('input').forEach(c => { c.checked = canais.includes(c.value); });
+  const opcoes = opcoesNumero();
+  const disponiveis = opcoes.filter(n => n.conectado);
+  const salvo = opcoes.find(numeroDoAgente);
+  numeroSelecionado = salvo ? chaveNumero(salvo) : disponiveis.length === 1 ? chaveNumero(disponiveis[0]) : '';
   field('disponibilidade').value = item?.dias.length || item?.inicio || item?.fim ? 'personalizada' : 'sempre';
   atualizarModelo(item?.provedor ? modelo(item) : '');
   $('#dias').querySelectorAll('input').forEach(c => { c.checked = item?.dias.includes(Number(c.value)) || false; });
@@ -496,8 +604,11 @@ function listarAtividade() {
 
 async function atualizar() {
   const local = await api();
-  const principal = contaPrincipal && contaPrincipal !== local.conta ? await api(null, contaPrincipal) : local;
-  modelosSociais = principal.modelos;
+  const outras = Object.keys(nomesContas).filter(id => id !== local.conta);
+  const resultados = await Promise.allSettled(outras.map(id => api(null, id)));
+  const paineis = [local, ...resultados.filter(r => r.status === 'fulfilled').map(r => r.value)];
+  const principal = paineis.find(p => p.conta === contaPrincipal) || local;
+  modelosPorConta = new Map(paineis.map(p => [p.conta, p.modelos]));
   const agentes = local.agentes.map(a => ({...a, conta:local.conta}));
   if (principal.conta !== local.conta) {
     agentes.push(...principal.agentes.filter(a => a.canais.some(c => c !== 'whatsapp'))
@@ -537,6 +648,7 @@ $('.tabs').onclick = e => {
   if (aba === 'atividade') executar(atualizar);
 };
 $('#atualizar').onclick = () => executar(atualizar);
+$('#atualizar-numeros').onclick = carregarNumeros;
 $('#novo').onclick = () => selecionar(null);
 $('#busca').oninput = lista;
 $('#filtro-canal').onchange = lista;
@@ -553,11 +665,15 @@ $('#proximo').onclick = () => {
 function perfilValido() {
   const invalido = ['nome','objetivo'].find(nome => !field(nome).value.trim());
   const canal = $('#canais input');
-  if (!invalido && $('#canais :checked')) return true;
+  const semNumero = $('#canais input[value=whatsapp]').checked && !numeroDoPerfil() && !agente?.canais.includes('whatsapp');
+  if (!invalido && $('#canais :checked') && !semNumero) return true;
   exibirEtapa(0);
-  (invalido ? field(invalido) : canal).focus();
+  const escolha = semNumero && !$('#numero-whatsapp-opcoes').hidden ? $('#numero-whatsapp') : canal;
+  (invalido ? field(invalido) : escolha).focus();
   aviso(invalido === 'nome' ? 'Informe o nome do agente.' :
-    invalido === 'objetivo' ? 'Explique o objetivo do agente.' : 'Selecione pelo menos um canal.', true);
+    invalido === 'objetivo' ? 'Explique o objetivo do agente.' :
+    semNumero ? ($('#numero-whatsapp-ajuda').textContent || 'Escolha o número de WhatsApp que o agente atende.') :
+    'Selecione pelo menos um canal.', true);
   return false;
 }
 
@@ -580,7 +696,9 @@ $('#sair-edicao').onclose = () => { if ($('#sair-edicao').returnValue === 'sair'
 form.oninput = e => {
   if (!e.target.closest('fieldset') || e.target.closest('#importar')) return;
   alterado = true;
-  if (e.target.closest('#canais')) {
+  if (e.target.id === 'numero-whatsapp') numeroSelecionado = e.target.value;
+  if (e.target.closest('#canais') || e.target.id === 'numero-whatsapp') {
+    aviso('');
     const atual = field('modelo').value;
     atualizarModelo(modelosAtuais().some(m => modelo(m) === atual) ? atual : '');
     $('#conversa-teste').replaceChildren(new Option('Busque para escolher uma conversa', ''));
@@ -595,17 +713,19 @@ form.onsubmit = e => {
   const config = ler();
   executar(async () => {
     const conta = destino(config);
-    const result = await api({acao:'salvar',id:agente?.id,revisao:agente?.revisao,config},conta);
-    await atualizar();
+    const dados = {acao:'salvar',id:agente?.id,revisao:agente?.revisao,config};
+    const result = agente && conta !== agente.conta
+      ? await api({...dados, origem:agente.conta, destino:conta}, contaPrincipal, '/api/agentes/mover')
+      : await api(dados, conta);
     selecionar({...result.agente, conta}, etapa, true);
+    await atualizar();
     aviso('Agente salvo.');
   });
 };
 
 $('#ativar').onclick = () => {
   if (!agente?.ativo && agente.modo === 'automatico') {
-    const conta = nomesContas[agente.conta];
-    const canal = conta ? 'WhatsApp (' + conta + ')' : 'WhatsApp';
+    const canal = 'WhatsApp (' + rotuloNumero({id:agente.conta, numero:agente.numero_whatsapp}) + ')';
     $('#confirmar-texto').textContent = agente.numeros
       ? 'O agente responderá no ' + canal + ' aos contatos designados, na disponibilidade configurada.'
       : 'O agente responderá no ' + canal + ' aos contatos sem agente específico, na disponibilidade configurada.';
@@ -647,7 +767,8 @@ $('#buscar-conversas').onclick = () => executar(async () => {
   status.textContent = 'Buscando conversas…';
   try {
     const busca = $('#teste-busca').value.trim();
-    const {conversas} = await api({acao:'buscar_conversas', busca}, destino(ler()));
+    const config = ler();
+    const {conversas} = await api({acao:'buscar_conversas', busca, numero_whatsapp:config.numero_whatsapp}, destino(config));
     select.append(...conversas.map(c => new Option(c.tel && c.tel !== c.nome ? c.nome + ' · +' + c.tel : c.nome, c.jid)));
     status.textContent = !conversas.length ? 'Nenhuma conversa encontrada.' :
       conversas.length === 30 ? 'Mostrando até 30 conversas. Refine a busca se precisar.' : '';
@@ -773,11 +894,21 @@ async function carregarContas() {
   select.replaceChildren(...contas.map(id => new Option(data.nomes?.[id] || id, id)));
   select.value = contaId;
   $('#conta-label').hidden = false;
-  select.disabled = contas.length < 2 || parent === window;
+  select.disabled = contas.length < 2;
   select.onchange = async () => {
     if (ocupado || alterado) {
       select.value = contaId;
       if (alterado) aviso('Salve as alterações ou volte ao catálogo antes de trocar a conta de WhatsApp.', true);
+      return;
+    }
+    if (parent === window) {
+      const anterior = contaId;
+      const novo = select.value;
+      await executar(async () => {
+        contaId = novo;
+        try { await atualizar(); }
+        catch (erro) { contaId = anterior; select.value = anterior; throw erro; }
+      });
       return;
     }
     sessionStorage.setItem('agentes-reabrir', select.value);
@@ -806,6 +937,7 @@ executar(async () => {
   $('#filtro-canal').replaceChildren(new Option('Todos os canais',''), ...canais.map(([id,nome]) => new Option(nome,id)));
   $('#config').hidden = false;
   fecharEditor();
+  carregarNumeros();
 });
 </script>
 </body>

@@ -1,5 +1,6 @@
 """Configuração, simulação e atendimento de WhatsApp por número conectado."""
 
+import http.client
 import importlib.util
 import json
 import re
@@ -17,6 +18,9 @@ from uuid import uuid4
 PAGINA = '/agentes'
 API = '/api/agentes'
 API_IMPORTAR = API + '/importar'
+API_NUMEROS = API + '/numeros'
+API_MOVER = API + '/mover'
+LOCAL = PAGINA + '/dados-locais'
 MAX_BASE = 60_000
 MAX_IMPORTACAO = 17 * 1024 * 1024
 VALIDADE = 300
@@ -73,6 +77,10 @@ def validar(dados, modelos, *, rascunho=False):
     cfg['canal'] = cfg['canais'][0]
     if CANAL_WHATSAPP not in cfg['canais']:
         cfg['numeros'] = ''
+    elif numero := campo(dados, 'numero_whatsapp', 15):
+        if not re.fullmatch(r'[1-9][0-9]{7,14}', numero):
+            raise ValueError('Número de WhatsApp inválido.')
+        cfg['numero_whatsapp'] = numero
     opcao = (cfg['provedor'], cfg['modelo'])
     if not (rascunho and opcao == ('', '')) and opcao not in {(m['provedor'], m['modelo']) for m in modelos}:
         raise ValueError('Escolha um modelo de IA conectado nesta conta.')
@@ -119,7 +127,7 @@ class Agentes:
             """)
 
     def db(self):
-        db = sqlite3.connect(self.caminho, timeout=8)
+        db = sqlite3.connect(self.caminho, timeout=8, uri=True)
         db.row_factory = sqlite3.Row
         return db
 
@@ -142,16 +150,25 @@ class Agentes:
                                    "('processando','ignorado') ORDER BY hora DESC LIMIT 60").fetchall()
             return dict(fila=[dict(r) for r in fila], historico=[dict(r) for r in historico])
 
-    def salvar(self, cfg, id_, revisao):
+    def salvar(self, cfg, id_, revisao, *, conexao=None):
         with self.lock, closing(self.db()) as db, db:
             db.execute('BEGIN IMMEDIATE')
             agora = time.time()
+            numero_anterior = ''
+            if id_:
+                anterior = db.execute('SELECT configuracao FROM agentes WHERE id=? AND revisao=? AND ativo_desde=0',
+                                      (id_, revisao)).fetchone()
+                if not anterior:
+                    raise Conflito('O agente mudou ou está ativo. Atualize a tela e pause o agente antes de editar.')
+                numero_anterior = json.loads(anterior['configuracao']).get('numero_whatsapp', '')
+                if CANAL_WHATSAPP in cfg['canais'] and numero_anterior and not cfg.get('numero_whatsapp'):
+                    cfg = dict(cfg, numero_whatsapp=numero_anterior)
+            if cfg.get('numero_whatsapp') and cfg['numero_whatsapp'] != numero_anterior:
+                exigir_numero(cfg['numero_whatsapp'], conexao)
             valores = (json.dumps(cfg, ensure_ascii=False), agora)
             if id_:
-                r = db.execute('UPDATE agentes SET configuracao=?, atualizado=?, revisao=revisao+1 '
-                               'WHERE id=? AND revisao=? AND ativo_desde=0', (*valores, id_, revisao))
-                if not r.rowcount:
-                    raise Conflito('O agente mudou ou está ativo. Atualize a tela e pause o agente antes de editar.')
+                db.execute('UPDATE agentes SET configuracao=?, atualizado=?, revisao=revisao+1 WHERE id=?',
+                           (*valores, id_))
             else:
                 if db.execute('SELECT count(*) FROM agentes').fetchone()[0] >= 30:
                     raise ValueError('Este número já possui 30 agentes.')
@@ -159,7 +176,7 @@ class Agentes:
                 db.execute('INSERT INTO agentes VALUES (?,1,?,0,?)', (id_, *valores))
             return self.item(db.execute('SELECT * FROM agentes WHERE id=?', (id_,)).fetchone())
 
-    def ativar(self, id_, revisao, ativo, modelos):
+    def ativar(self, id_, revisao, ativo, modelos, *, conexao=None):
         with self.lock, closing(self.db()) as db, db:
             db.execute('BEGIN IMMEDIATE')
             row = db.execute('SELECT * FROM agentes WHERE id=? AND revisao=?', (id_, revisao)).fetchone()
@@ -171,6 +188,8 @@ class Agentes:
                 cfg = validar(self.item(row), modelos)
                 if CANAL_WHATSAPP not in cfg['canais']:
                     raise ValueError('Os canais selecionados permitem configurar e simular. A ativação depende da integração de atendimento.')
+                if cfg.get('numero_whatsapp'):
+                    exigir_numero(cfg['numero_whatsapp'], conexao)
                 numeros = set(cfg['numeros'].splitlines())
                 for outro in self.ativos(db):
                     destinos = set(outro['numeros'].splitlines())
@@ -181,6 +200,27 @@ class Agentes:
             db.execute('UPDATE agentes SET ativo_desde=?, revisao=revisao+1, atualizado=? WHERE id=?',
                        (time.time() if ativo else 0, time.time(), id_))
             return self.item(db.execute('SELECT * FROM agentes WHERE id=?', (id_,)).fetchone())
+
+    def mover(self, destino, cfg, id_, revisao):
+        if Path(destino).resolve() == Path(self.caminho).resolve():
+            raise ValueError('Selecione outro número de WhatsApp.')
+        with self.lock, closing(self.db()) as db, db:
+            db.execute('ATTACH DATABASE ? AS destino', (Path(destino).as_uri() + '?mode=rw',))
+            db.execute('BEGIN IMMEDIATE')
+            # A transação entre arquivos SQLite requer os dois bancos em modo de journal tradicional.
+            for schema in ('main', 'destino'):
+                if db.execute(f'PRAGMA {schema}.journal_mode').fetchone()[0] not in ('delete', 'truncate', 'persist'):
+                    raise sqlite3.OperationalError('Modo de journal incompatível com a mudança de número')
+            origem = db.execute('SELECT * FROM main.agentes WHERE id=? AND revisao=? AND ativo_desde=0',
+                                (id_, revisao)).fetchone()
+            if not origem:
+                raise Conflito('O agente mudou ou está ativo. Atualize a tela e pause o agente antes de editar.')
+            if db.execute('SELECT count(*) FROM destino.agentes').fetchone()[0] >= 30:
+                raise ValueError('Este número já possui 30 agentes.')
+            db.execute('INSERT INTO destino.agentes VALUES (?,?,?,0,?)',
+                       (id_, revisao + 1, json.dumps(cfg, ensure_ascii=False), time.time()))
+            db.execute('DELETE FROM main.agentes WHERE id=?', (id_,))
+            return self.item(db.execute('SELECT * FROM destino.agentes WHERE id=?', (id_,)).fetchone())
 
     def ativos(self, db):
         return [a for r in db.execute('SELECT * FROM agentes WHERE ativo_desde>0')
@@ -243,6 +283,27 @@ def rotas(ativos):
     padrao = next((a for a in ativos if not a['numeros']), None)
     por_contato = {numero: a for a in ativos for numero in a['numeros'].splitlines()}
     return padrao, por_contato
+
+
+def conexao_whatsapp(g):
+    return g['_cn_identidade'](g['CONTA_ID'])
+
+
+def numero_conectado(conexao):
+    return conexao['numero'] if conexao['conectado'] else ''
+
+
+def exigir_numero(numero, conexao):
+    if not conexao or conexao() != numero:
+        raise ValueError('Reconecte o número de WhatsApp deste agente ou escolha outro no perfil.')
+
+
+def ativos_no_numero(ativos, g):
+    if not any(a.get('numero_whatsapp') for a in ativos):
+        return ativos, 0
+    conexao = conexao_whatsapp(g)
+    numero = numero_conectado(conexao)
+    return [a for a in ativos if not a.get('numero_whatsapp') or a['numero_whatsapp'] == numero], conexao['desde']
 
 
 def mensagens(g, jid):
@@ -343,11 +404,12 @@ def tratar(loja, g, cfg, jid, mid, ts):
 
     with loja.lock:
         with closing(loja.db()) as db, db:
-            padrao, por_contato = rotas(loja.ativos(db))
-            ativo = por_contato.get(jid.removesuffix('@s.whatsapp.net'), padrao)
             ultima = mensagens(g, jid)
+            ativos, conectado_desde = ativos_no_numero(loja.ativos(db), g)
+            padrao, por_contato = rotas(ativos)
+            ativo = por_contato.get(jid.removesuffix('@s.whatsapp.net'), padrao)
             if (ativo != cfg or not ultima or ultima[0][0] != mid or ultima[0][4]
-                    or time.time() - ts > VALIDADE
+                    or time.time() - ts > VALIDADE or (cfg.get('numero_whatsapp') and ts <= conectado_desde)
                     or not horario(cfg, datetime.fromtimestamp(time.time(), g['CAD_TZ']))):
                 concluir('ignorado')
                 return
@@ -379,6 +441,7 @@ def rodar(loja, g):
         ativos = loja.ativos(db)
         processados = {(r['jid'], r['mensagem']) for r in db.execute(
             'SELECT jid,mensagem FROM atividade WHERE hora>=?', (agora - VALIDADE,))}
+    ativos, conectado_desde = ativos_no_numero(ativos, g)
     if not ativos:
         return
     zona = g['CAD_TZ']
@@ -405,6 +468,7 @@ def rodar(loja, g):
             continue
         cfg = por_contato.get(jid.removesuffix('@s.whatsapp.net'), padrao)
         if (cfg and max(limite, cfg['ativo_desde']) < ts <= agora - 4
+                and (not cfg.get('numero_whatsapp') or ts > conectado_desde)
                 and horario(cfg, agora_local) and horario(cfg, datetime.fromtimestamp(ts, zona))):
             tratar(loja, g, cfg, jid, mid, ts)
 
@@ -452,14 +516,45 @@ def instalar(Handler, g):
         g['registrar']('agentes_api_erro', repetir=300, erro=type(exc).__name__)
         return json_req(req, dict(success=False, erro='Os agentes estão indisponíveis nesta conta.'), 503)
 
+    def numero_local():
+        return numero_conectado(conexao_whatsapp(g))
+
+    def dados_conta(conta):
+        if conta == g['CONTA_ID']:
+            return armazenar().caminho, modelos_conectados(g)
+        alvo = urlsplit(g['PAINEL_ACCOUNT_BACKENDS'][conta])
+        conn = http.client.HTTPConnection(alvo.hostname, alvo.port, timeout=5)
+        try:
+            conn.request('GET', LOCAL)
+            r = conn.getresponse()
+            dados = json.loads(r.read(128_000)) if r.status == 200 else {}
+            caminho = Path(dados.get('banco', ''))
+            if dados.get('conta') != conta or not caminho.is_absolute() or caminho.name != 'agentes.db':
+                raise ValueError('Painel de destino indisponível')
+            return caminho, dados['modelos']
+        except (OSError, ValueError, KeyError, http.client.HTTPException) as exc:
+            raise Conflito('O painel de um dos números está indisponível. Tente novamente.') from exc
+        finally:
+            conn.close()
+
     def get(req):
         url = urlsplit(req.path)
-        if url.path not in (PAGINA, API):
+        if url.path not in (PAGINA, API, API_NUMEROS, LOCAL):
             return get0(req)
         if not req.portaria(False):
             return
         try:
             gestor(req)
+            if url.path == LOCAL:
+                if req.remoto or req.headers.get('Origin') or req.headers.get('Sec-Fetch-Site'):
+                    return json_req(req, dict(success=False, erro='Rota inexistente.'), 404)
+                return json_req(req, dict(conta=g['CONTA_ID'], banco=str(armazenar().caminho),
+                                          modelos=modelos_conectados(g)))
+            if url.path == API_NUMEROS:
+                return json_req(req, dict(success=True, numeros=[
+                    dict(id=conta, nome=g['_cn_nome'](conta), **g['_cn_identidade'](conta))
+                    for conta in g['ACCOUNT_IDS']
+                ]))
             if url.path == PAGINA:
                 html = (pasta / 'agentes.html').read_text(encoding='utf-8')
                 return req.enviar(200, html, 'text/html; charset=utf-8',
@@ -474,7 +569,7 @@ def instalar(Handler, g):
 
     def post(req):
         caminho = urlsplit(req.path).path
-        if caminho not in (API, API_IMPORTAR):
+        if caminho not in (API, API_IMPORTAR, API_MOVER):
             return post0(req)
         if not req.portaria(True):
             return
@@ -495,21 +590,38 @@ def instalar(Handler, g):
             acao = dados.get('acao')
             if acao == 'buscar_conversas':
                 busca = campo(dados, 'busca', 100)
+                if numero := campo(dados, 'numero_whatsapp', 15):
+                    exigir_numero(numero, numero_local)
                 return json_req(req, dict(success=True, conversas=buscar_conversas(g, busca)))
-            banco = armazenar()
             if acao == 'retomar':
                 jid = campo(dados, 'jid', 100, True)
-                banco.retomar(jid)
+                armazenar().retomar(jid)
                 return json_req(req, dict(success=True))
-            modelos = modelos_conectados(g)
             id_ = campo(dados, 'id', 32)
             revisao = dados.get('revisao', 0)
             if type(revisao) is not int or not 0 <= revisao <= 2**31:
                 raise ValueError('Revisão inválida.')
+            if caminho == API_MOVER:
+                origem = campo(dados, 'origem', 40, True)
+                destino = campo(dados, 'destino', 40, True)
+                if not id_ or origem == destino or any(c not in g['ACCOUNT_IDS'] for c in (origem, destino)):
+                    raise ValueError('Selecione um número de WhatsApp válido.')
+                banco_destino, modelos = dados_conta(destino)
+                cfg = validar(dados.get('config'), modelos, rascunho=True)
+                numero = cfg.get('numero_whatsapp')
+                if not numero:
+                    raise ValueError('Escolha o número de WhatsApp no perfil.')
+                exigir_numero(numero, lambda: numero_conectado(g['_cn_identidade'](destino)))
+                banco_origem, _ = dados_conta(origem)
+                banco = armazenar() if origem == g['CONTA_ID'] else Agentes(banco_origem)
+                item = banco.mover(banco_destino, cfg, id_, revisao)
+                return json_req(req, dict(success=True, agente=item))
+            banco = armazenar()
+            modelos = modelos_conectados(g)
             if acao == 'salvar':
-                item = banco.salvar(validar(dados.get('config'), modelos, rascunho=True), id_, revisao)
+                item = banco.salvar(validar(dados.get('config'), modelos, rascunho=True), id_, revisao, conexao=numero_local)
             elif acao in ('ativar', 'pausar') and id_:
-                item = banco.ativar(id_, revisao, acao == 'ativar', modelos)
+                item = banco.ativar(id_, revisao, acao == 'ativar', modelos, conexao=numero_local)
             elif acao == 'testar':
                 cfg = validar(dados.get('config'), modelos)
                 texto = campo(dados, 'mensagem', 4000)
@@ -517,6 +629,8 @@ def instalar(Handler, g):
                 canal = campo(dados, 'canal_teste', 20) or cfg['canal']
                 if canal not in cfg['canais']:
                     raise ValueError('Selecione um dos canais do agente para simular.')
+                if canal == CANAL_WHATSAPP and jid and cfg.get('numero_whatsapp'):
+                    exigir_numero(cfg['numero_whatsapp'], numero_local)
                 quem = req._ac_quem
                 chave = 'dono' if quem['tipo'] == 'dono' else quem['pessoa']['id']
                 with banco.lock:
