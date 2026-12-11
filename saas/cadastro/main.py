@@ -162,6 +162,8 @@ class Handler(BaseHTTPRequestHandler):
                         return self.responder(200, {"url": "/app/"}, {"Set-Cookie": cookie})
                     if resposta.status == 425:
                         return self.responder(425, {"erro": "Estamos preparando o acesso ao painel."})
+                    if resposta.status == 503:
+                        return self.responder(503, {"erro": "O acesso automático está temporariamente indisponível."})
             except (OSError, http.client.HTTPException):
                 return self.responder(503, {"erro": "O acesso automático está temporariamente indisponível."})
             return self.responder(410, {"erro": "Entre com o e-mail e a senha do cadastro."})

@@ -20,6 +20,7 @@ const tokenValido = /^[A-Za-z0-9_-]{43}$/;
 
 let token = "";
 let chave = "";
+let entradaCadastro = "";
 let captcha = "";
 let config;
 let buscandoPergunta = false;
@@ -176,16 +177,16 @@ async function completar(situacao) {
   if (situacao.estado === "teste" || situacao.estado === "pago") {
     const url = new URL(situacao.url, location.origin);
     if (url.origin !== location.origin || url.pathname !== "/entrar/") return false;
-    if (situacao.estado === "teste") {
+    if (situacao.estado === "teste" && (chave || entradaCadastro)) {
       try {
-        const acesso = await api("entrar", chave ? { chave } : { token });
+        const acesso = await api("entrar", chave ? { chave } : { token, entrada: entradaCadastro });
         if (acesso.url === "/app/") {
           guardarToken("");
           location.replace("/app/");
           return true;
         }
       } catch (erro) {
-        if (erro.status === 425) return false;
+        if (erro.status === 425 || erro.status === 503) return false;
       }
     }
     document.getElementById("acessar").href = url;
@@ -329,6 +330,7 @@ confirmar.addEventListener("submit", async (event) => {
   enviarCodigo.textContent = "Confirmando…";
   try {
     const situacao = await api("confirmar", { token, codigo: confirmar.elements.codigo.value });
+    entradaCadastro = situacao.entrada || "";
     confirmar.elements.codigo.value = "";
     if (!(await completar(situacao))) acompanhar();
   } catch (error) {

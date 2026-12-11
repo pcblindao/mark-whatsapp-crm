@@ -139,6 +139,17 @@ class CadastroTest(unittest.TestCase):
             capacidade.write_text('{"ativos": 1, "limite": 2}', encoding="utf-8")
             self.assertIn("token", self.iniciar())
 
+    def test_entrada_automatica_exige_prova_da_confirmacao_do_email(self):
+        dados = self.iniciar()
+        resultado = self.app.confirmar(dados, self.ip)
+        self.assertTrue(processar_fila(self.app))
+        self.assertIsNone(self.app.entrada_confirmada({"token": dados["token"]}, self.ip))
+        credencial = {"token": dados["token"], "entrada": resultado["entrada"]}
+        self.assertEqual(self.app.entrada_confirmada(credencial, self.ip)["slug"], self.dados["slug"])
+        self.assertNotIn("entrada", self.app.progresso(dados, self.ip))
+        self.agora += 15 * MINUTO
+        self.assertIsNone(self.app.entrada_confirmada(credencial, self.ip))
+
     def test_captcha_vinculado_ao_ip_consumido_e_expira(self):
         dados = self.dados | self.captcha()
         with self.assertRaises(ErroCadastro):

@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS cadastros (
     termos_versao TEXT NOT NULL,
     privacidade_versao TEXT NOT NULL,
     verificado_em INTEGER,
+    entrada_hash TEXT,
     estado TEXT NOT NULL DEFAULT 'pendente',
     trial_expira_em INTEGER,
     boas_vindas_pendente INTEGER NOT NULL DEFAULT 0,

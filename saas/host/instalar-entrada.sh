@@ -22,20 +22,18 @@ install -d -m 750 -o markcloud-entrada -g markcloud-entrada "$EDGE/entrada-run" 
 install -m 644 "$SAAS"/entrada/*.py /opt/markcloud/entrada/
 install -m 755 "$SAAS/bin/markctl" /usr/local/bin/markctl
 install -m 644 "$SAAS"/entrada/markcloud-entrada* /etc/systemd/system/
+if [ -f /etc/systemd/system/markcloud-cadastro.service ]; then
+  install -d -m 755 /etc/systemd/system/markcloud-entrada.service.d /etc/systemd/system/markcloud-cadastro.service.d
+  install -m 644 "$SAAS/entrada/cadastro.conf" /etc/systemd/system/markcloud-entrada.service.d/cadastro.conf
+  install -m 644 "$SAAS/cadastro/systemd-entrada.conf" /etc/systemd/system/markcloud-cadastro.service.d/entrada.conf
+fi
 systemctl daemon-reload
 systemd-analyze verify /etc/systemd/system/markcloud-entrada*.service /etc/systemd/system/markcloud-entrada-indice.timer
 systemctl start markcloud-entrada-indice.service
 systemctl enable markcloud-entrada.service markcloud-entrada-indice.timer
 systemctl restart markcloud-entrada.service markcloud-entrada-indice.timer
 if [ -f /etc/systemd/system/markcloud-cadastro.service ]; then
-  install -d -m 755 /etc/systemd/system/markcloud-cadastro.service.d
-  cat > /etc/systemd/system/markcloud-cadastro.service.d/entrada.conf <<'UNIT'
-[Service]
-SupplementaryGroups=markcloud-entrada
-LoadCredential=entrada-cadastro.key:/etc/markcloud/entrada-cadastro.key
-UNIT
   install -m 644 "$SAAS"/cadastro/*.py "$SAAS/cadastro/schema.sql" /opt/markcloud/cadastro/
-  systemctl daemon-reload
   systemctl restart markcloud-cadastro.service markcloud-cadastro-fila.service
 fi
 for _ in $(seq 1 15); do

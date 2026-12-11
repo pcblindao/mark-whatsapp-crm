@@ -49,6 +49,7 @@ class Cadastro:
             for coluna, tipo in (
                 ("exclusao_prevista_em", "INTEGER"), ("aviso_exclusao_em", "INTEGER"),
                 ("confirmacao_link_hash", "TEXT"), ("reenvio_liberado_em", "INTEGER"),
+                ("entrada_hash", "TEXT"),
                 ("boas_vindas_pendente", "INTEGER NOT NULL DEFAULT 0"),
             ):
                 if coluna not in colunas:
@@ -113,6 +114,8 @@ class Cadastro:
             conn.execute("DELETE FROM cadastros WHERE estado=? AND criado_em<=?", (PENDENTE, agora - DIA))
             conn.execute("UPDATE cadastros SET confirmacao_link_hash=NULL WHERE codigo_expira_em<=? "
                          "AND confirmacao_link_hash IS NOT NULL", (agora,))
+            conn.execute("UPDATE cadastros SET entrada_hash=NULL WHERE verificado_em<=? AND entrada_hash IS NOT NULL",
+                         (agora - VIDA_CODIGO,))
 
     def configuracao_publica(self):
         publico = {
@@ -361,7 +364,11 @@ class Cadastro:
                 row["codigo_hash"], self.digest(row["token_hash"], codigo),
             )
             if certo:
-                return self.verificar(conn, row)
+                situacao = self.verificar(conn, row)
+                entrada = secrets.token_urlsafe(32)
+                conn.execute("UPDATE cadastros SET entrada_hash=? WHERE id=?",
+                             (self.digest("entrada", entrada), row["id"]))
+                return situacao | {"entrada": entrada}
             conn.execute("UPDATE cadastros SET chances=chances-1 WHERE id=?", (row["id"],))
         raise ErroCadastro(400, "O código não confere. Verifique o e-mail recebido.", "codigo")
 
@@ -381,7 +388,15 @@ class Cadastro:
     def entrada_confirmada(self, dados, ip):
         self.limite("entrada", ip, 30, MINUTO)
         with self.conexao() as conn:
-            row = self.localizar_link(conn, dados) if dados.get("chave") else self.localizar(conn, dados)
+            if dados.get("chave"):
+                row = self.localizar_link(conn, dados)
+            else:
+                row = self.localizar(conn, dados)
+                entrada = dados.get("entrada")
+                if (not isinstance(entrada, str) or not TOKEN.fullmatch(entrada)
+                        or not row["entrada_hash"] or self.agora() >= row["verificado_em"] + VIDA_CODIGO
+                        or not hmac.compare_digest(row["entrada_hash"], self.digest("entrada", entrada))):
+                    return None
             if row["estado"] == "teste" and row["verificado_em"] and self.agora() < row["trial_expira_em"]:
                 return {"slug": row["slug"], "pedido": row["token_hash"]}
 

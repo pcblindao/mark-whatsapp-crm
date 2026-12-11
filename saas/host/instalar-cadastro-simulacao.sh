@@ -97,6 +97,11 @@ install -m 644 "$SAAS"/cadastro/systemd/* "$SAAS/cobranca/markcloud-cobranca.ser
 install -m 644 "$SAAS/edge/errors/teste-expirado.html" "$EDGE/errors/"
 install -m 644 "$SAAS/edge/cadastro.caddy" "$EDGE/markcrm-http/"
 
+if [ -f /etc/systemd/system/markcloud-entrada.service ]; then
+  install -d -m 755 /etc/systemd/system/markcloud-entrada.service.d /etc/systemd/system/markcloud-cadastro.service.d
+  install -m 644 "$SAAS/entrada/cadastro.conf" /etc/systemd/system/markcloud-entrada.service.d/cadastro.conf
+  install -m 644 "$SAAS/cadastro/systemd-entrada.conf" /etc/systemd/system/markcloud-cadastro.service.d/entrada.conf
+fi
 systemctl daemon-reload
 systemd-analyze verify /etc/systemd/system/markcloud-cadastro-* /etc/systemd/system/markcloud-cadastro.service \
   /etc/systemd/system/markcloud-cobranca.service
@@ -104,6 +109,9 @@ systemctl enable markcloud-cobranca.service markcloud-cadastro.service markcloud
   markcloud-cadastro-verificar.timer
 systemctl restart markcloud-cobranca.service markcloud-cadastro.service markcloud-cadastro-fila.service \
   markcloud-cadastro-verificar.timer
+if systemctl is-active --quiet markcloud-entrada.service; then
+  systemctl restart markcloud-entrada.service
+fi
 for _ in $(seq 1 20); do
   [ ! -S "$EDGE/cadastro-run/cadastro.sock" ] || break
   sleep 1
