@@ -74,16 +74,16 @@ envset() { # envset slug CHAVE valor
 }
 envset_file() {
   local f="$1" tmp linha achou=0
-  tmp="$(mktemp "$f.XXXXXX")"
+  tmp="$(mktemp "$f.XXXXXX")" || return 1
   while IFS= read -r linha || [ -n "$linha" ]; do
     if [[ "$linha" == "$2="* ]]; then
-      printf '%s=%s\n' "$2" "$3"
+      printf '%s=%s\n' "$2" "$3" || return 1
       achou=1
     else
-      printf '%s\n' "$linha"
+      printf '%s\n' "$linha" || return 1
     fi
-  done < "$f" > "$tmp"
-  [ "$achou" -eq 1 ] || printf '%s=%s\n' "$2" "$3" >> "$tmp"
+  done < "$f" > "$tmp" || return 1
+  [ "$achou" -eq 1 ] || printf '%s=%s\n' "$2" "$3" >> "$tmp" || return 1
   mv -f "$tmp" "$f"
 }
 
@@ -100,11 +100,11 @@ smtp_apply() { # smtp_apply slug; credenciais nunca entram no log.
   host="$(smtp_get SMTP_HOST)"; port="$(smtp_get SMTP_PORT)"; user="$(smtp_get SMTP_USER)"
   password="$(smtp_get SMTP_PASSWORD)"; sender="$(smtp_get SMTP_FROM)"; name="$(smtp_get SMTP_FROM_NAME)"
   [ -n "$host" ] || return 0
-  envset "$slug" PAINEL_SMTP_HOST "$host"
-  envset "$slug" PAINEL_SMTP_PORT "${port:-587}"
-  envset "$slug" PAINEL_SMTP_USER "$user"
-  envset "$slug" PAINEL_SMTP_PASSWORD "$password"
-  envset "$slug" PAINEL_SMTP_FROM "${sender:-no-reply@markcloud.com.br}"
+  envset "$slug" PAINEL_SMTP_HOST "$host" || return 1
+  envset "$slug" PAINEL_SMTP_PORT "${port:-587}" || return 1
+  envset "$slug" PAINEL_SMTP_USER "$user" || return 1
+  envset "$slug" PAINEL_SMTP_PASSWORD "$password" || return 1
+  envset "$slug" PAINEL_SMTP_FROM "${sender:-no-reply@markcloud.com.br}" || return 1
   envset "$slug" PAINEL_SMTP_FROM_NAME "${name:-MarkCloud}"
 }
 
@@ -116,9 +116,9 @@ reg_set() { # reg_set slug estado  (atualiza coluna 7 do registro)
 }
 reg_ver() {
   [ -f "$REGISTRO" ] || return 0
-  local tmp; tmp="$(mktemp "$REGISTRO.XXXXXX")"
-  awk -F'\t' -v OFS='\t' -v s="$1" -v e="$2" '$1==s{$6=e} {print}' "$REGISTRO" > "$tmp"
-  chown --reference="$REGISTRO" "$tmp"; chmod --reference="$REGISTRO" "$tmp"; mv -f "$tmp" "$REGISTRO"
+  local tmp; tmp="$(mktemp "$REGISTRO.XXXXXX")" || return 1
+  awk -F'\t' -v OFS='\t' -v s="$1" -v e="$2" '$1==s{$6=e} {print}' "$REGISTRO" > "$tmp" &&
+    chown --reference="$REGISTRO" "$tmp" && chmod --reference="$REGISTRO" "$tmp" && mv -f "$tmp" "$REGISTRO"
 }
 reg_del() {
   [ -f "$REGISTRO" ] || return 0
@@ -978,24 +978,115 @@ cmd_status() {
   return "$falha"
 }
 
-atualizar_um() { # atualizar_um versao slug -> 0 ok
-  local v="$1" s="$2" antiga
-  antiga="$(envget "$s" MARK_VERSION)"
-  gerar_backup_quente "$s" deploy || return 1
-  smtp_apply "$s"
-  install -m 644 "$MODELOS/compose.tenant.yaml" "$TENANTS/$s/compose.yaml"
-  envset "$s" MARK_VERSION "$v"
-  echo "-> $s: $antiga => $v"
-  if dc "$s" up -d && aguardar_login "$s" 120; then
-    reg_ver "$s" "$v"; log "atualizar $s $antiga -> $v"
-    return 0
-  fi
-  echo "Falhou em $s; voltando para $antiga" >&2
-  envset "$s" MARK_VERSION "$antiga"
-  dc "$s" up -d || true
-  log "atualizar $s $antiga -> $v FALHOU (rollback)"
+trocar_arquivo() { # copia com troca atômica no destino
+  local tmp
+  tmp="$(mktemp "$2.XXXXXX")" || return 1
+  if cp -p -- "$1" "$tmp" && mv -fT -- "$tmp" "$2"; then return 0; fi
+  rm -f -- "$tmp"
   return 1
 }
+
+gravar_manifesto_publicacao() {
+  python3 -B - "$@" <<'PY'
+import hashlib
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+pasta, slug, versao, anterior, digest, digest_anterior, repos, backup, resultado = sys.argv[1:]
+pasta = Path(pasta)
+arquivo = pasta / "manifesto.json"
+agora = datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+def compose(subpasta):
+    return [
+        {"arquivo": str(p.relative_to(pasta)), "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+        for p in (pasta / subpasta / "compose.yaml", pasta / subpasta / "compose.matriz.yaml") if p.is_file()
+    ]
+
+dados = {
+    "cliente": slug,
+    "versao": versao,
+    "digest_imagem": digest,
+    "digests_repositorio": json.loads(repos) or [],
+    "compose": compose("publicacao"),
+    "anterior": {"versao": anterior, "digest_imagem": digest_anterior, "compose": compose("anterior")},
+    "backup_previo": backup,
+    "iniciada_em": json.loads(arquivo.read_text(encoding="utf-8"))["iniciada_em"] if arquivo.exists() else agora,
+    "atualizada_em": agora,
+    "resultado": resultado,
+}
+temporario = pasta / ".manifesto.tmp"
+temporario.write_text(json.dumps(dados, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+temporario.replace(arquivo)
+PY
+}
+
+subir_e_aguardar() {
+  dc "$1" up -d && aguardar_login "$1" 120 &&
+    [ "$(docker inspect -f '{{.Image}}' "crm-$1")" = "$2" ]
+}
+
+atualizar_um() (
+  local v="$1" s="$2" dir="$TENANTS/$2" antiga digest digest_anterior repos anterior_tag backup pasta resultado
+  local preservar_env=0
+  antiga="$(envget "$s" MARK_VERSION)" || exit 1
+  [[ "$antiga" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "versão anterior inválida para $s"
+  digest="$(docker image inspect -f '{{.Id}}' "mark-crm:$v")" || exit 1
+  repos="$(docker image inspect -f '{{json .RepoDigests}}' "$digest")" || exit 1
+  digest_anterior="$(docker inspect -f '{{.Image}}' "crm-$s")" || die "contêiner anterior ausente para $s"
+  anterior_tag="$(docker image inspect -f '{{.Id}}' "mark-crm:$antiga")" || exit 1
+  [ "$digest_anterior" = "$anterior_tag" ] || die "a tag anterior não corresponde ao contêiner de $s"
+  backup="$(gerar_backup_quente "$s" deploy)" || exit 1
+  [ -f "$backup" ] && [ -f "$backup.sha256" ] || die "cópia prévia sem arquivo ou checksum"
+  local publicacoes="$RAIZ/releases/publicacoes/$s"
+  install -d -m 700 "$publicacoes" || exit 1
+  pasta="$(mktemp -d "$publicacoes/$(date -u +%Y%m%d-%H%M%S).XXXXXX")" || exit 1
+  mkdir "$pasta/anterior" "$pasta/publicacao" || exit 1
+  trap 'if [ "$preservar_env" -eq 0 ]; then rm -f -- "$pasta/anterior/tenant.env"; fi' EXIT
+  cp -p -- "$dir/tenant.env" "$dir/compose.yaml" "$pasta/anterior/" || exit 1
+  install -m 644 "$MODELOS/compose.tenant.yaml" "$pasta/publicacao/compose.yaml" || exit 1
+  if [ -f "$dir/compose.matriz.yaml" ]; then
+    cp -p -- "$dir/compose.matriz.yaml" "$pasta/anterior/" || exit 1
+    cp -p -- "$dir/compose.matriz.yaml" "$pasta/publicacao/" || exit 1
+  fi
+  manifesto() {
+    gravar_manifesto_publicacao "$pasta" "$s" "$v" "$antiga" "$digest" "$digest_anterior" "$repos" "$backup" "$1"
+  }
+  voltar() {
+    trap '' INT TERM
+    echo "Falhou em $s; voltando para $antiga" >&2
+    resultado=retorno_falhou
+    if trocar_arquivo "$pasta/anterior/compose.yaml" "$dir/compose.yaml" &&
+       trocar_arquivo "$pasta/anterior/tenant.env" "$dir/tenant.env" &&
+       subir_e_aguardar "$s" "$digest_anterior" && reg_ver "$s" "$antiga"; then
+      resultado=retorno_pronto
+      preservar_env=0
+      echo "Retorno de $s verificado: versão $antiga pronta." >&2
+    else
+      echo "Retorno de $s sem prontidão confirmada. Recuperação em $pasta." >&2
+    fi
+    manifesto "$resultado" || echo "Falha ao atualizar o manifesto em $pasta." >&2
+    log "atualizar $s $antiga -> $v FALHOU ($resultado) $pasta" || echo "Falha ao registrar o retorno no log." >&2
+  }
+  manifesto em_andamento || exit 1
+  echo "-> $s: $antiga => $v"
+  preservar_env=1
+  trap 'voltar; exit 130' INT
+  trap 'voltar; exit 143' TERM
+  if smtp_apply "$s" && trocar_arquivo "$pasta/publicacao/compose.yaml" "$dir/compose.yaml" &&
+     envset "$s" MARK_VERSION "$v" && subir_e_aguardar "$s" "$digest" &&
+     reg_ver "$s" "$v" && manifesto publicado; then
+    preservar_env=0
+    trap - INT TERM
+    log "atualizar $s $antiga -> $v publicado $pasta" || echo "Falha ao registrar a publicação no log." >&2
+    echo "Manifesto: $pasta/manifesto.json"
+    exit 0
+  fi
+  voltar
+  exit 1
+)
 
 cmd_email_teste() {
   [ $# -eq 1 ] || die "uso: email-teste <destino>"
@@ -1076,7 +1167,7 @@ cmd_atualizar() {
   done < "$REGISTRO"
   local falhas=0
   for s in "${lista[@]}"; do atualizar_um "$v" "$s" || falhas=$((falhas + 1)); done
-  [ "$falhas" -eq 0 ] || die "$falhas cliente(s) falharam (voltaram a versao anterior)"
+  [ "$falhas" -eq 0 ] || die "$falhas cliente(s) falharam; confira o resultado de cada retorno acima"
   echo "Atualizacao concluida."
 }
 
