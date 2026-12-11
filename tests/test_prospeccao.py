@@ -8,12 +8,14 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "painel"))
 
 import acessos
 import crm
 import prospeccao
+import prospeccao_geo
 import quota_plano
 
 
@@ -83,6 +85,85 @@ class ProspeccaoTest(unittest.TestCase):
         item = self.carteira.pesquisa({"uf":"SP", "cidade":"Campinas"})["empresas"][0]
         self.assertEqual((item["cnpj"], item["porte"], item["telefone"], item["abertura"]),
                          ("000XYZ1200A100", "pequena", "551100000001", "2012-01-15"))
+
+    def arquivos_geocodificacao(self):
+        cadastros = [
+            ("Av.", "Dr. Árvore", "000100-A", "", "13000-001"),
+            ("Avenida", "Doutor Árvore", "100", "", "13000001"),
+            ("Rua", "Conflito", "2", "", "13000002"),
+            ("Rua", "Estimativa", "3", "", "13000003"),
+            ("Rua", "Setor", "4", "", "13000004"),
+            ("Rua", "Ignorada", "S/N", "Bairro A", ""),
+            ("", "", "", "", "00000000"),
+        ]
+        empresas, estabelecimentos = [], []
+        for indice, cadastro in enumerate(cadastros, 1):
+            cnpj = f"{indice:08d}"
+            linha = [""] * 30
+            linha[:6] = [cnpj, "0001", "00", "1", "", "02"]
+            linha[10:12] = ["20120115", "4721102"]
+            linha[13:21] = [*cadastro[:3], "", *cadastro[3:], "SP", "6291"]
+            estabelecimentos.append(linha)
+            empresas.append([cnpj, f"Empresa fictícia {indice}", "", "", "", "01", ""])
+        caminhos = [self.raiz / nome for nome in ("estabelecimentos", "empresas", "cnaes")]
+        for caminho, linhas in zip(caminhos, (estabelecimentos, empresas, [["4721102", "Padaria"]])):
+            with caminho.open("w", encoding="latin-1", newline="") as arquivo:
+                csv.writer(arquivo, delimiter=";").writerows(linhas)
+
+        csv_cnefe = self.raiz / "cnefe.csv"
+        campos = sorted(prospeccao_geo.CAMPOS_CNEFE)
+        endereco = dict(COD_MUNICIPIO="3509502", CEP="13000001", DSC_LOCALIDADE="Bairro A",
+                        NOM_TIPO_SEGLOGR="AVENIDA", NOM_TITULO_SEGLOGR="DOUTOR", NOM_SEGLOGR="ÁRVORE",
+                        NUM_ENDERECO="100", DSC_MODIFICADOR="A", LATITUDE="-22,9",
+                        LONGITUDE="-47,1", NV_GEO_COORD="1")
+        conflito = dict(endereco, CEP="13000002", NOM_TIPO_SEGLOGR="RUA", NOM_TITULO_SEGLOGR="",
+                        NOM_SEGLOGR="CONFLITO", DSC_MODIFICADOR="", NUM_ENDERECO="2")
+        linhas = [
+            endereco,
+            dict(endereco, LATITUDE="-22,8", DSC_MODIFICADOR="1"),
+            dict(endereco, LATITUDE="NaN"),
+            conflito,
+            dict(conflito, LATITUDE="-22,88", NV_GEO_COORD="2"),
+            dict(conflito, CEP="13000003", NOM_SEGLOGR="ESTIMATIVA", NUM_ENDERECO="3", NV_GEO_COORD="3"),
+            dict(conflito, CEP="13000004", NOM_SEGLOGR="SETOR", NUM_ENDERECO="4", NV_GEO_COORD="6"),
+        ]
+        with csv_cnefe.open("w", encoding="utf-8-sig", newline="") as arquivo:
+            gravador = csv.DictWriter(arquivo, campos, delimiter=";")
+            gravador.writeheader()
+            gravador.writerows(linhas)
+        return caminhos, csv_cnefe
+
+    def test_geocodifica_importacao_e_expoe_precisao_sem_inventar_raio_municipal(self):
+        caminhos, csv_cnefe = self.arquivos_geocodificacao()
+        zip_cnefe = self.raiz / "municipio.zip"
+        with ZipFile(zip_cnefe, "w") as arquivo:
+            arquivo.write(csv_cnefe, arcname="3509502_CAMPINAS.csv")
+        linhas = prospeccao.recorte_receita(*caminhos, "6291", "Campinas", "SP",
+                                           cnefe=(zip_cnefe, "3509502"))
+        self.assertEqual(prospeccao.gravar_catalogo(linhas, self.base, "2026-11-14"), 7)
+        cidade = self.carteira.pesquisa(dict(uf="SP", cidade="Campinas"))["empresas"]
+        self.assertEqual([e["localizacao_fonte"] for e in cidade], [
+            prospeccao_geo.PRECISOES[1], prospeccao_geo.FONTE_CEP, prospeccao_geo.FONTE_CEP,
+            prospeccao_geo.PRECISOES[3], prospeccao_geo.PRECISOES[6], prospeccao_geo.PRECISOES[5],
+            prospeccao_geo.FONTE_MUNICIPIO,
+        ])
+        self.assertTrue(all(e["lat"] is not None and e["lon"] == -47.1 for e in cidade))
+        self.assertEqual([e["lat"] for e in cidade[:3]], [-22.9, -22.85, -22.89])
+        perto = self.carteira.pesquisa(dict(raio=20, lat=cidade[-1]["lat"], lon=-47.1))["empresas"]
+        self.assertEqual(len(perto), 6)
+        self.assertNotIn(cidade[-1]["cnpj"], {e["cnpj"] for e in perto})
+
+    def test_cnefe_de_outro_municipio_ou_layout_invalido_preserva_catalogo(self):
+        caminhos, csv_cnefe = self.arquivos_geocodificacao()
+        for codigo, mensagem in (("9999999", "apenas o município"), ("3509502", "cabeçalho")):
+            if codigo == "3509502":
+                csv_cnefe.write_text("cep;latitude;longitude\n", encoding="utf-8")
+            com_erro = prospeccao.recorte_receita(*caminhos, "6291", "Campinas", "SP",
+                                                cnefe=(csv_cnefe, codigo))
+            with self.assertRaisesRegex(ValueError, mensagem):
+                prospeccao.gravar_catalogo(com_erro, self.base, "2026-11-14")
+            self.assertEqual(len(self.carteira.pesquisa({"uf": "SP"})["empresas"]), 2)
+            self.assertFalse(self.base.with_suffix(".importando").exists())
 
     def test_lista_situacao_e_bloqueio_por_telefone(self):
         self.outra["telefone"] = self.item["telefone"]

@@ -19,7 +19,31 @@ python -B painel/prospeccao.py estabelecimentos.csv catalogo-cnpj.db \
   --edicao AAAA-MM-DD --receita empresas.csv cnaes.csv CODIGO_RFB "Cidade piloto" SP
 ```
 
-O importador preserva o catálogo anterior se encontrar dados inválidos. O recorte nativo fornece endereços. Para usar mapa e raio, faça a carga com um CSV preparado que inclua coordenadas de fonte autorizada. Os dados sem coordenadas continuam pesquisáveis pelos demais filtros. O raio mede a distância em linha reta a partir do centro escolhido no mapa. O mapa base usa MapLibre e OpenFreeMap com dados do OpenStreetMap e atribuição no mapa. [OpenFreeMap](https://openfreemap.org/)
+### Geocodificar o recorte da Receita na importação
+
+Baixe a edição pública do CNEFE 2022 do **mesmo município** e passe o ZIP municipal ou o CSV UTF-8 descompactado. O segundo argumento de `--cnefe` é o código de sete dígitos **do IBGE**. No exemplo de Campinas, a Receita usa `6291` e o IBGE usa `3509502`. [Microdados municipais do CNEFE](https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/Municipio/)
+
+```sh
+python -B painel/prospeccao.py campinas-estabelecimentos.csv catalogo-cnpj.db \
+  --edicao 2026-11-14 --receita campinas-empresas.csv cnaes.csv 6291 Campinas SP \
+  --cnefe 3509502_CAMPINAS.zip 3509502
+```
+
+A carga funciona com arquivos locais. Cruza CEP, tipo e nome do logradouro e número, incluindo seu sufixo. A ficha recebe somente as coordenadas e `localizacao_fonte`, que indica a precisão. Um cruzamento com endereço cadastrado no CNEFE identifica o local do endereço da Receita, que pode ser fiscal ou residencial e pode ter mudado desde as edições das fontes. [Nota de uso do CNEFE](https://www.ibge.gov.br/biblioteca/visualizacao/livros/liv102089.pdf) · [Níveis de localização do CNEFE](https://www.ibge.gov.br/biblioteca/visualizacao/livros/liv102091.pdf#page=20)
+
+- **Endereço** usa pontos do CNEFE nos níveis 1 e 2. Candidatos para a mesma chave com dispersão acima de 100 m seguem para a aproximação.
+- **Endereço estimado ou face de quadra** preservam os níveis 3 e 4 do IBGE quando a chave coincide.
+- **CEP aproximado** usa a média dos pontos de endereço do mesmo CEP dentro do município, inclusive quando o número está ausente ou o cruzamento é ambíguo.
+- **Localidade ou setor aproximado** usa o ponto publicado pelo IBGE quando há cruzamento de endereço nesses níveis, ou a média dos pontos da localidade quando o bairro da Receita coincide com ela.
+- **Município aproximado** é o último recurso, calculado pela média dos pontos de endereço do município. Empresas com essa precisão aparecem no mapa da busca por cidade e ficam fora do filtro por raio, pois o pino não indica a distância até a empresa.
+
+O raio usa a distância em linha reta a partir do ponto escolhido no mapa. Coordenadas de CEP, localidade, setor e face de quadra dão distâncias aproximadas. Para conferir a cobertura antes de instalar, rode `SELECT localizacao_fonte, count(*) FROM empresas GROUP BY localizacao_fonte;` no SQLite. O importador preserva o catálogo anterior se encontrar entradas inválidas. Os catálogos antigos e a opção de CSV com coordenadas próprias continuam compatíveis.
+
+Credite a Receita pelos dados cadastrais e o IBGE/CNEFE pelas posições derivadas dos microdados públicos de endereços. Preserve a distinção de precisão ao exibir o mapa. A política federal prevê o cruzamento e o uso dos dados abertos com crédito à fonte. [Nota metodológica do CNEFE](https://www.ibge.gov.br/biblioteca/visualizacao/livros/liv102091.pdf) · [Política de Dados Abertos](https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2016/decreto/d8777.htm)
+
+O mapa base usa MapLibre e OpenFreeMap, com dados e atribuição do OpenStreetMap. [OpenFreeMap](https://openfreemap.org/)
+
+No piloto de Campinas, o recorte de `Estabelecimentos1.zip` da Receita de novembro de 2026 contém 9.698 estabelecimentos ativos. O importador atribuiu um par de coordenadas a todos eles. Foram 5.798 cruzamentos no nível de endereço (59,79%) e 159 pontos com precisão apenas de município (1,64%). A medição usa a classificação do cruzamento, sem verificação de campo. Comparado à malha municipal do IBGE, um pino aproximado por CEP caiu cerca de 195 m além da divisa. [Dados públicos do CNPJ](https://arquivos.receitafederal.gov.br/index.php/s/YggdBLfdninEJX9) · [Malhas do IBGE](https://servicodados.ibge.gov.br/api/docs/malhas?versao=3)
 
 ## Uso
 
