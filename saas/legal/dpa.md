@@ -1,6 +1,8 @@
 # Acordo de Tratamento de Dados Pessoais (DPA)
 
-Este Acordo integra os Termos de Uso do Mark CRM e regula o tratamento de dados pessoais do Cliente pela **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com endereço em **[ENDEREÇO]** (“Operadora”), quando o Cliente contrata o serviço. O Cliente é o **Controlador**. Os termos devem ser lidos junto com a Política de Privacidade. Canal para instruções e incidentes: **[E-MAIL DE CONTATO]**.
+**Versão:** 1.0 · **Documento:** final · **Vigência:** a partir da aceitação deste Acordo
+
+Este Acordo integra os Termos de Uso do Mark CRM e regula o tratamento de dados pessoais do Cliente pela **MarkCloud (Mark CRM)** (“Operadora”), quando o Cliente contrata o serviço. O Cliente é o **Controlador**. Os termos devem ser lidos junto com a Política de Privacidade. Para instruções e incidentes, use o botão de Suporte dentro do painel ou o canal de atendimento do site crm.markcloud.com.br.
 
 ## 1. Escopo e papéis
 
@@ -53,7 +55,7 @@ Mediante solicitação razoável, a Operadora fornecerá informações necessár
 
 ## 8. Incidentes de segurança
 
-A Operadora notificará o Cliente sem demora injustificada após confirmar incidente de segurança que afete dados pessoais tratados em nome dele, por **[E-MAIL DE CONTATO]**, e fornecerá as informações disponíveis para permitir que o Cliente avalie risco, medidas de contenção e eventual comunicação à ANPD e aos titulares. A notificação incluirá, na medida conhecida, a natureza do incidente, categorias e volume aproximado de dados e titulares afetados, consequências prováveis e providências adotadas ou planejadas. As partes atualizarão as informações conforme a apuração avance. O Cliente, como controlador, decide e realiza as comunicações exigidas pela lei, considerando o prazo regulatório aplicável.
+A Operadora notificará o Cliente sem demora injustificada após confirmar incidente de segurança que afete dados pessoais tratados em nome dele, pelo botão de Suporte dentro do painel ou pelo canal de atendimento do site crm.markcloud.com.br, e fornecerá as informações disponíveis para permitir que o Cliente avalie risco, medidas de contenção e eventual comunicação à ANPD e aos titulares. A notificação incluirá, na medida conhecida, a natureza do incidente, categorias e volume aproximado de dados e titulares afetados, consequências prováveis e providências adotadas ou planejadas. As partes atualizarão as informações conforme a apuração avance. O Cliente, como controlador, decide e realiza as comunicações exigidas pela lei, considerando o prazo regulatório aplicável.
 
 ## 9. Uso de IA e conexão de WhatsApp
 
@@ -63,12 +65,12 @@ A conexão de WhatsApp por QR Code utiliza biblioteca não oficial. O Cliente de
 
 ## 10. Retorno e eliminação ao término
 
-Durante a vigência, o Cliente pode consultar e exportar dados pelas funções disponíveis no painel ou solicitar uma exportação pelo canal **[E-MAIL DE CONTATO]**. Para o teste grátis, se não houver pagamento confirmado, os dados ativos da conta e as cópias isoladas associadas são excluídos definitivamente sete dias corridos após o bloqueio, com avisos no bloqueio e 24 horas antes da exclusão, conforme os Termos. Se o aviso final atrasar, a exclusão só ocorre depois de completadas 24 horas do envio. Cópias de segurança e snapshots que ainda contenham dados da conta são apagados em até 30 dias após a exclusão. Identificadores protegidos por chave usados para evitar repetição abusiva do teste podem ser mantidos por 12 meses após a exclusão, conforme a Política de Privacidade. Para contas pagas encerradas, a Operadora mantém os dados ativos por até 30 dias para permitir o pedido de exportação ou devolução e, se não houver instrução diferente, os elimina ao fim desse prazo. Cópias remanescentes são eliminadas em até 30 dias após a exclusão dos dados ativos, ressalvadas retenções obrigatórias e o exercício regular de direitos.
+Durante a vigência, o Cliente pode consultar e exportar dados pelas funções disponíveis no painel ou solicitar uma exportação pelo botão de Suporte dentro do painel ou pelo canal de atendimento do site crm.markcloud.com.br. Para o teste grátis, se não houver pagamento confirmado, os dados ativos da conta e as cópias isoladas associadas são excluídos definitivamente sete dias corridos após o bloqueio, com avisos no bloqueio e 24 horas antes da exclusão, conforme os Termos. Se o aviso final atrasar, a exclusão só ocorre depois de completadas 24 horas do envio. Cópias de segurança e snapshots que ainda contenham dados da conta são apagados em até 30 dias após a exclusão. Identificadores protegidos por chave usados para evitar repetição abusiva do teste podem ser mantidos por 12 meses após a exclusão, conforme a Política de Privacidade. Para contas pagas encerradas, a Operadora mantém os dados ativos por até 30 dias para permitir o pedido de exportação ou devolução e, se não houver instrução diferente, os elimina ao fim desse prazo. Cópias remanescentes são eliminadas em até 30 dias após a exclusão dos dados ativos, ressalvadas retenções obrigatórias e o exercício regular de direitos.
 
 ## 11. Prevalência e lei
 
-Em caso de conflito sobre tratamento de dados pessoais, este Acordo prevalece sobre os Termos na matéria específica. Aplicam-se a LGPD e demais normas brasileiras pertinentes. Fica eleito o foro de **[FORO]**, respeitadas as regras legais de competência.
+Em caso de conflito sobre tratamento de dados pessoais, este Acordo prevalece sobre os Termos na matéria específica. Aplicam-se a LGPD e demais normas brasileiras pertinentes. Aplica-se o foro definido pela legislação aplicável, inclusive o domicílio do consumidor quando couber.
 
 ---
 
-O canal de privacidade e incidentes é **[E-MAIL DE CONTATO]**. A identidade de fornecedores de backup externo será comunicada antes de habilitar o envio de dados para esse destino.
+Para questões de privacidade e incidentes, use o botão de Suporte dentro do painel ou o canal de atendimento do site crm.markcloud.com.br. A identidade de fornecedores de backup externo será comunicada antes de habilitar o envio de dados para esse destino.

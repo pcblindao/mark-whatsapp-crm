@@ -9,7 +9,7 @@ O acesso de todos os clientes começa pela tela única de login em `https://crm.
 3. Se o sistema solicitar, troque a senha inicial por uma senha forte e exclusiva.
 4. Confirme se você entrou no espaço da empresa correta. Não compartilhe a senha do gestor; crie um acesso próprio para cada pessoa da equipe.
 
-Se não recebeu o endereço ou as credenciais, fale com o suporte da MarkCloud em **[E-MAIL DE CONTATO]**.
+Se não recebeu o endereço ou as credenciais, fale com o suporte pelo botão de Suporte dentro do painel ou pelo canal de atendimento do site crm.markcloud.com.br.
 
 ## 2. Conectar o WhatsApp
 
@@ -48,4 +48,4 @@ Use a chave apenas em uma conta autorizada, não a envie em conversas e revise a
 - Em **Contatos**, confira os registros disponíveis.
 - Antes de ativar uma automação ou agente de IA, teste com cuidado e confirme as permissões de envio.
 
-O painel organiza dados e pode sugerir respostas ou preparar rascunhos. Confira informações, propostas, registros financeiros e textos gerados antes de usá-los. Dúvidas sobre sua conta: **[E-MAIL DE CONTATO]**.
+O painel organiza dados e pode sugerir respostas ou preparar rascunhos. Confira informações, propostas, registros financeiros e textos gerados antes de usá-los. Para dúvidas sobre sua conta, use o botão de Suporte dentro do painel ou o canal de atendimento do site crm.markcloud.com.br.

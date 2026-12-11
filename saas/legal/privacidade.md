@@ -1,8 +1,8 @@
 # Política de Privacidade e Dados Pessoais (LGPD) do Mark CRM
 
-**Versão:** 1.0 · **Vigência:** a partir da publicação
+**Versão:** 1.0 · **Documento:** final · **Vigência:** a partir da publicação
 
-Esta Política explica como **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com endereço em **[ENDEREÇO]** (“MarkCloud”), trata dados pessoais relacionados ao site comercial, à contratação e à operação do Mark CRM. O canal de privacidade e do encarregado é **[E-MAIL DE CONTATO]**. Dúvidas e solicitações podem ser enviadas por esse canal.
+Esta Política explica como **MarkCloud (Mark CRM)** (“MarkCloud”) trata dados pessoais relacionados ao site comercial, à contratação e à operação do Mark CRM. Para falar com a MarkCloud sobre privacidade e pedidos de titulares relativos a dados tratados por ela como controladora, use o botão de Suporte dentro do painel ou o canal de atendimento do site crm.markcloud.com.br.
 
 ## 1. Quem decide sobre os dados
 
@@ -63,7 +63,7 @@ Cópias de segurança e snapshots que ainda contenham dados de uma conta excluí
 
 As pessoas podem exercer os direitos previstos na LGPD, incluindo confirmação e acesso, correção, anonimização, bloqueio ou eliminação quando cabível, portabilidade nos termos da regulamentação, informação sobre compartilhamento, revogação de consentimento e revisão de decisões unicamente automatizadas quando aplicável.
 
-Para dados tratados pelo Cliente no painel, procure o próprio Cliente controlador. Para dados de conta e contratação tratados pela MarkCloud como controladora, escreva para **[E-MAIL DE CONTATO]**. O Cliente também pode pedir por esse canal a exportação ou exclusão dos dados do painel; a MarkCloud confirmará a identidade e o escopo do pedido e executará a devolução ou eliminação dentro dos prazos desta Política e do DPA. A MarkCloud pode pedir informações para confirmar a identidade e encaminhar pedidos relacionados a dados sob responsabilidade de um Cliente.
+Para dados tratados pelo Cliente no painel, procure o próprio Cliente controlador. Para dados de conta e contratação tratados pela MarkCloud como controladora, use o botão de Suporte dentro do painel ou o canal de atendimento do site crm.markcloud.com.br. O Cliente também pode pedir por esse canal a exportação ou exclusão dos dados do painel; a MarkCloud confirmará a identidade e o escopo do pedido e executará a devolução ou eliminação dentro dos prazos desta Política e do DPA. A MarkCloud pode pedir informações para confirmar a identidade e encaminhar pedidos relacionados a dados sob responsabilidade de um Cliente.
 
 ## 8. Cookies e navegação
 
@@ -71,7 +71,7 @@ O painel usa cookies técnicos necessários para manter a sessão e proteger o a
 
 ## 9. Atualizações e contato
 
-Esta Política pode ser atualizada para refletir mudanças no serviço ou na lei. A versão vigente e sua data serão publicadas nesta página. Encarregado e canal de privacidade: **[E-MAIL DE CONTATO]**.
+Esta Política pode ser atualizada para refletir mudanças no serviço ou na lei. A versão vigente e sua data serão publicadas nesta página. Para questões de privacidade, use o botão de Suporte dentro do painel ou o canal de atendimento do site crm.markcloud.com.br.
 
 ---
 

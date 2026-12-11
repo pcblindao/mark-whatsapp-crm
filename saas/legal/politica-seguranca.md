@@ -1,6 +1,6 @@
 # Política de Segurança da Informação do Mark CRM
 
-**Versão:** 1.0 · **Vigência:** a partir da publicação
+**Versão:** 1.0 · **Documento:** final · **Vigência:** a partir da publicação
 
 Esta política descreve, em linguagem simples, as principais medidas usadas para proteger o Mark CRM e os dados tratados por conta dos clientes.
 
@@ -22,7 +22,7 @@ A operação acompanha verificações periódicas de saúde do serviço e do uso
 
 ## 4. Incidentes de segurança
 
-Quando identificar um incidente que possa afetar dados pessoais tratados em nome do Cliente, a MarkCloud inicia a contenção e a apuração e avisa o Cliente controlador sem demora injustificada, pelo canal **[E-MAIL DE CONTATO]**. A MarkCloud fornece as informações disponíveis e atualiza o Cliente conforme a apuração avançar.
+Quando identificar um incidente que possa afetar dados pessoais tratados em nome do Cliente, a MarkCloud inicia a contenção e a apuração e avisa o Cliente controlador sem demora injustificada, pelo botão de Suporte dentro do painel ou pelo canal de atendimento do site crm.markcloud.com.br. A MarkCloud fornece as informações disponíveis e atualiza o Cliente conforme a apuração avançar.
 
 O Cliente, como controlador dos dados que insere no painel, avalia e realiza as comunicações à ANPD e às pessoas afetadas exigidas pela LGPD. A regra geral da Resolução CD/ANPD nº 15/2024 prevê até três dias úteis para o controlador comunicar incidente que possa causar risco ou dano relevante, ressalvadas regras específicas e o prazo em dobro aplicável a agentes de pequeno porte quando cabível. A MarkCloud fornece informações ao Cliente tão logo seja razoavelmente possível, para permitir que ele cumpra o prazo aplicável.
 
@@ -34,6 +34,6 @@ Nenhuma medida elimina todos os riscos. O Cliente também deve usar senhas forte
 
 ## 6. Contato e revisão
 
-Para informar suspeita de incidente ou pedir informações de segurança, escreva para **[E-MAIL DE CONTATO]**. Esta política será revista quando houver mudanças relevantes no serviço ou nos controles de segurança.
+Para informar suspeita de incidente ou pedir informações de segurança, use o botão de Suporte dentro do painel ou o canal de atendimento do site crm.markcloud.com.br. Esta política será revista quando houver mudanças relevantes no serviço ou nos controles de segurança.
 
 **Referências:** [Resolução CD/ANPD nº 15/2024, Regulamento de Comunicação de Incidente de Segurança](https://www.gov.br/anpd/pt-br/canais_atendimento/agente-de-tratamento/comunicado-de-incidente-de-seguranca-cis); [Lei nº 13.709/2018 (LGPD)](https://planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm).

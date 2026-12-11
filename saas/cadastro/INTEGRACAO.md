@@ -37,7 +37,7 @@ O site confirma o e-mail, a fila cria o cliente e o prazo começa quando o paine
 ### Site e documentos
 
 - Aponte o botão de teste do site principal para /cadastro/. Publique site/cadastro/, site/planos/ e os arquivos novos cadastro* em site/assets/.
-- Publique saas/legal/termos.md e saas/legal/privacidade.md em site/legal/. Os Termos atuais precisam descrever o teste completo, o bloqueio, o prazo padrão de sete dias sem pagamento, os avisos e a exclusão dos dados. O item 10 ainda tem um prazo em aberto. Alinhe também o aviso de privacidade e o DPA com o tratamento dos backups e dos identificadores de prevenção de abuso. Mantenha as versões em cadastro.conf alinhadas com os arquivos publicados.
+- Publique saas/legal/termos.md e saas/legal/privacidade.md em site/legal/. Os Termos descrevem o teste, o bloqueio, o prazo de sete dias sem pagamento, os avisos e a exclusão dos dados. A Política de Privacidade e o DPA descrevem a retenção de backups e identificadores de prevenção de abuso. Mantenha as versões em cadastro.conf alinhadas com os arquivos publicados.
 - O formulário gera o identificador interno pelo nome da empresa e acrescenta um número quando necessário. A entrada é sempre em `/entrar/` na origem configurada. Publique o cadastro e seus arquivos estáticos junto com a API e a entrada central.
 
 ## Como ligar no host após integrar os ganchos

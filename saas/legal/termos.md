@@ -1,8 +1,8 @@
 # Termos de Uso do Mark CRM
 
-**Versão:** 1.0 · **Vigência:** a partir da aceitação pelo cliente
+**Versão:** 1.0 · **Documento:** final · **Vigência:** a partir da aceitação pelo cliente
 
-Estes Termos regulam o uso do Mark CRM, serviço de gestão de conversas e relacionamento com clientes fornecido pela **[RAZÃO SOCIAL]**, inscrita no CNPJ sob nº **[CNPJ]**, com endereço em **[ENDEREÇO]** e contato em **[E-MAIL DE CONTATO]** (“MarkCloud”). Ao contratar ou acessar o serviço, a empresa cliente (“Cliente”) aceita estes Termos. Se você não puder aceitar em nome da empresa, não conclua a contratação.
+Estes Termos regulam o uso do Mark CRM, serviço fornecido por **MarkCloud (Mark CRM)** (“MarkCloud”). Ao contratar ou acessar o serviço, a empresa cliente (“Cliente”) aceita estes Termos. Se você não puder aceitar em nome da empresa, não conclua a contratação.
 
 ## 1. O serviço
 
@@ -14,7 +14,7 @@ O sistema organiza registros e pode montar rascunhos, propostas ou informações
 
 O Cliente deve fornecer dados empresariais corretos, manter suas credenciais em sigilo e cadastrar apenas pessoas autorizadas. O Cliente administra os acessos e funções de sua equipe, revisa permissões e remove acessos quando necessário. É responsável pelas atividades feitas com suas contas, ressalvadas as responsabilidades que a lei atribui à MarkCloud.
 
-Avise a MarkCloud pelo **[E-MAIL DE CONTATO]** se suspeitar de acesso indevido. Não compartilhe senhas ou chaves de API em conversas abertas ou com pessoas sem autorização.
+Avise a MarkCloud pelo botão de Suporte dentro do painel ou pelo canal de atendimento do site crm.markcloud.com.br se suspeitar de acesso indevido. Não compartilhe senhas ou chaves de API em conversas abertas ou com pessoas sem autorização.
 
 ## 3. Plano, preços e pagamento
 
@@ -22,7 +22,7 @@ O Cliente recebe um **teste grátis de 24 horas** com todos os recursos do plano
 
 Para continuar depois do teste, o Cliente deve contratar e pagar o plano. O plano Essencial custa **R$ 97,00 por mês**, com um número de WhatsApp e 5 GB de armazenamento. Cada WhatsApp adicional custa **R$ 47,00 por mês** e cada bloco adicional de 10 GB custa **R$ 29,90 por mês**. O valor final, o meio e as condições de pagamento são apresentados antes da contratação. O pagamento é processado pelo provedor indicado na tela de cobrança.
 
-Alterações de plano, preço ou condições serão comunicadas ao Cliente com antecedência razoável e só se aplicarão após a data indicada na comunicação, respeitados direitos legais e condições já contratadas. O Cliente pode pedir cancelamento pelo canal **[E-MAIL DE CONTATO]**. A data efetiva, cobranças proporcionais, valores vencidos e eventual reembolso seguem a oferta contratada e a legislação aplicável; não há cobrança futura por período posterior ao cancelamento efetivo, salvo compromisso previamente aceito e permitido por lei.
+Alterações de plano, preço ou condições serão comunicadas ao Cliente com antecedência razoável e só se aplicarão após a data indicada na comunicação, respeitados direitos legais e condições já contratadas. O Cliente pode pedir cancelamento pelo botão de Suporte dentro do painel ou pelo canal de atendimento do site crm.markcloud.com.br. A data efetiva, cobranças proporcionais, valores vencidos e eventual reembolso seguem a oferta contratada e a legislação aplicável; não há cobrança futura por período posterior ao cancelamento efetivo, salvo compromisso previamente aceito e permitido por lei.
 
 ## 4. WhatsApp e outros serviços de terceiros
 
@@ -58,7 +58,7 @@ O Cliente mantém seus direitos sobre os dados e conteúdos que inserir. Concede
 
 ## 10. Encerramento e dados
 
-O Cliente pode solicitar o encerramento da conta pelo canal **[E-MAIL DE CONTATO]**. No teste grátis, se não houver pagamento confirmado, a conta e os dados ativos do painel serão excluídos definitivamente **sete dias corridos após o bloqueio**. A MarkCloud enviará um aviso no momento do bloqueio e outro 24 horas antes da exclusão. Se o segundo aviso atrasar, a exclusão só ocorrerá depois de completadas 24 horas do envio. O pagamento confirmado antes do início da exclusão reativa a conta e preserva seus dados. Em contas pagas, após o cancelamento, os dados ativos ficam disponíveis por até 30 dias para o Cliente solicitar exportação ou indicar devolução; sem essa instrução, serão eliminados ao fim do prazo.
+O Cliente pode solicitar o encerramento da conta pelo botão de Suporte dentro do painel ou pelo canal de atendimento do site crm.markcloud.com.br. No teste grátis, se não houver pagamento confirmado, a conta e os dados ativos do painel serão excluídos definitivamente **sete dias corridos após o bloqueio**. A MarkCloud enviará um aviso no momento do bloqueio e outro 24 horas antes da exclusão. Se o segundo aviso atrasar, a exclusão só ocorrerá depois de completadas 24 horas do envio. O pagamento confirmado antes do início da exclusão reativa a conta e preserva seus dados. Em contas pagas, após o cancelamento, os dados ativos ficam disponíveis por até 30 dias para o Cliente solicitar exportação ou indicar devolução; sem essa instrução, serão eliminados ao fim do prazo.
 
 A exclusão remove o espaço do Cliente e seus dados de operação do Mark CRM, inclusive as cópias isoladas associadas àquela conta. Cópias de segurança e snapshots que ainda contenham esses dados serão apagados em até 30 dias após a exclusão dos dados ativos. Identificadores protegidos usados para evitar repetição abusiva do teste podem permanecer por 12 meses após a exclusão, conforme a Política de Privacidade. Registros de cobrança podem ser mantidos quando necessário para cumprir a lei ou exercer direitos. Para contas pagas, dados devolvidos ao Cliente deixam de ser mantidos pela MarkCloud; as cópias remanescentes serão apagadas em até 30 dias após a exclusão dos dados ativos, salvo retenção exigida por lei.
 
@@ -70,8 +70,6 @@ Cada parte responde pelos danos que causar nos termos da legislação aplicável
 
 Alterações materiais destes Termos serão comunicadas ao Cliente. O uso após a data de vigência indicada na comunicação significa aceitação das alterações, quando permitido por lei; se o Cliente não concordar, poderá pedir encerramento antes da vigência.
 
-Aplicam-se as leis da República Federativa do Brasil. Fica eleito o foro de **[FORO]**, respeitadas as regras legais de competência e o foro do consumidor quando aplicável.
+Aplicam-se as leis da República Federativa do Brasil. Aplica-se o foro definido pela legislação aplicável, inclusive o domicílio do consumidor quando couber.
 
 ---
-
-**Antes de publicar:** preencher e validar os campos entre colchetes, especialmente a razão social, o foro, o canal de contato, as condições de pagamento e as informações de retenção e eliminação descritas na Política de Privacidade e no DPA.

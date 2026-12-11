@@ -1,6 +1,6 @@
 # Política de Senhas e Acesso do Mark CRM
 
-**Versão:** 1.1 · **Vigência:** a partir da publicação
+**Versão:** 1.0 · **Documento:** final · **Vigência:** a partir da publicação
 
 Esta política explica como proteger e administrar os acessos ao Mark CRM. O Cliente administra a conta e os usuários da própria equipe. A MarkCloud não precisa conhecer a senha pessoal de cada usuário para prestar o serviço.
 
@@ -22,7 +22,7 @@ As sessões expiram depois de um período sem uso ou ao alcançar o limite de du
 
 ## 4. Responsabilidades do Cliente
 
-O Cliente deve proteger dispositivos e e-mails usados no acesso, não compartilhar senhas pessoais, revisar os usuários e permissões da equipe e avisar a MarkCloud pelo **[E-MAIL DE CONTATO]** se suspeitar de acesso indevido. O canal também pode ser usado para solicitar ajuda com recuperação, revogação ou proteção da conta.
+O Cliente deve proteger dispositivos e e-mails usados no acesso, não compartilhar senhas pessoais, revisar os usuários e permissões da equipe e avisar a MarkCloud pelo botão de Suporte dentro do painel ou pelo canal de atendimento do site crm.markcloud.com.br se suspeitar de acesso indevido. O canal também pode ser usado para solicitar ajuda com recuperação, revogação ou proteção da conta.
 
 ## 5. Atualizações
 
