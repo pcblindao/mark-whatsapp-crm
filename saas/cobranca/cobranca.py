@@ -76,6 +76,7 @@ class Config:
     carencia: int
     bind: str
     porta: int
+    token_gestao: str = ""
 
     @classmethod
     def carregar(cls):
@@ -110,6 +111,7 @@ class Config:
             markctl, ler("ASAAS_WEBHOOK_TOKEN"), ler("COBRANCA_CHECKOUT_TOKEN"),
             ler("ASAAS_API_KEY"), inteiro(int(ler("COBRANCA_CARENCIA_DIAS", "5")), 0, 365, "carência"),
             ler("COBRANCA_BIND", "127.0.0.1"), inteiro(int(ler("COBRANCA_PORTA", "8787")), 1, 65535, "porta"),
+            ler("COBRANCA_GESTAO_TOKEN"),
         )
 
 
@@ -203,6 +205,13 @@ class Banco:
                     conferir_apos INTEGER,
                     autorizado INTEGER NOT NULL DEFAULT 0
                 );
+                CREATE TABLE IF NOT EXISTS alteracoes_plano (
+                    slug TEXT PRIMARY KEY, plano TEXT NOT NULL, numeros INTEGER NOT NULL,
+                    extra INTEGER NOT NULL, valor TEXT NOT NULL, descricao TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS cancelamentos (
+                    slug TEXT PRIMARY KEY, conferir_apos INTEGER, concluido INTEGER NOT NULL DEFAULT 0
+                );
             """)
 
     @contextmanager
@@ -266,6 +275,46 @@ class Banco:
     def encerramento(self, slug):
         with self.conectar() as db:
             return db.execute("SELECT * FROM encerramentos WHERE slug = ?", (slug,)).fetchone()
+
+    def alteracao_plano(self, slug):
+        with self.conectar() as db:
+            return db.execute("SELECT * FROM alteracoes_plano WHERE slug = ?", (slug,)).fetchone()
+
+    def reservar_alteracao(self, pedido):
+        with self.conectar() as db:
+            db.execute("INSERT INTO alteracoes_plano VALUES (?, ?, ?, ?, ?, ?)",
+                       (pedido.slug, pedido.plano, pedido.numeros, pedido.extra, str(pedido.valor), pedido.descricao))
+
+    def concluir_alteracao(self, slug):
+        with self.conectar() as db:
+            db.execute("""
+                UPDATE assinaturas SET (plano, numeros, extra, valor) = (
+                    SELECT plano, numeros, extra, valor FROM alteracoes_plano WHERE slug = ?
+                ) WHERE slug = ?
+            """, (slug, slug))
+            db.execute("DELETE FROM alteracoes_plano WHERE slug = ?", (slug,))
+
+    def descartar_alteracao(self, slug):
+        with self.conectar() as db:
+            db.execute("DELETE FROM alteracoes_plano WHERE slug = ?", (slug,))
+
+    def cancelamento(self, slug):
+        with self.conectar() as db:
+            return db.execute("SELECT * FROM cancelamentos WHERE slug = ?", (slug,)).fetchone()
+
+    def reservar_cancelamento(self, slug):
+        with self.conectar() as db:
+            db.execute("INSERT INTO cancelamentos (slug) VALUES (?)", (slug,))
+
+    def confirmar_baixa(self, slug, conferir_apos):
+        with self.conectar() as db:
+            db.execute("UPDATE cancelamentos SET conferir_apos = ? WHERE slug = ?", (conferir_apos, slug))
+
+    def concluir_cancelamento(self, slug, versao):
+        with self.conectar() as db:
+            if db.execute("UPDATE assinaturas SET revisar = NULL WHERE slug = ? AND versao = ?",
+                          (slug, versao)).rowcount:
+                db.execute("UPDATE cancelamentos SET concluido = 1 WHERE slug = ?", (slug,))
 
     def bloquear_checkout(self, slug, boleto=False):
         with self.conectar() as db:

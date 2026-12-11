@@ -74,6 +74,7 @@ COBRANCA_MARKCTL=/usr/local/bin/markctl-cobranca
 ASAAS_API_KEY=
 ASAAS_WEBHOOK_TOKEN=
 COBRANCA_CHECKOUT_TOKEN=
+COBRANCA_GESTAO_TOKEN=
 ~~~
 
 Instale a pasta em `/opt/markcloud/saas/cobranca`, com `planos.json` na pasta acima. Configure Python, `tzdata` e o `markctl` da VPS. Crie o usuário e grupo dedicados `markcloud-cobranca` com leitura da configuração e de `/srv/markcloud/apps/markcrm/registro.tsv`. Se os caminhos mudarem, ajuste `COBRANCA_PLANOS`, `COBRANCA_REGISTRO` ou `COBRANCA_MARKCTL`. Crie `/etc/systemd/system/markcloud-cobranca.service`:
@@ -154,8 +155,35 @@ Cliques repetidos reaproveitam a assinatura. Um `200` retorna `slug`, `assinatur
 
 Quando o encerramento começa, o checkout fica bloqueado para aquele slug, inclusive após reinício. A cobrança cancela a assinatura e confere se sobraram faturas abertas. Se o pedido permitia boleto, aguarda dois dias bancários completos pela compensação de um pagamento iniciado antes da baixa. Nos demais casos, aguarda pelo menos 15 segundos antes de conferir novamente. Testes sem pedido podem ser liberados sem recorrer ao Asaas. Se a exclusão local falhar, consulte novamente o mesmo slug. A produção em simulação não autoriza exclusão nem cancela assinaturas. [Remoção da assinatura](https://docs.asaas.com/reference/remover-assinatura) · [Prazos de confirmação](https://central.ajuda.asaas.com/hc/pt-br/articles/56350666127771-O-que-fazer-quando-o-cliente-pagou-uma-cobran%C3%A7a-mas-o-pagamento-n%C3%A3o-consta-no-Asaas) · [Calendário bancário](https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=4880&tipo=RESOLU%C3%87%C3%83O+CMN)
 
+## Gestão privada da matriz
+
+Configure `COBRANCA_GESTAO_TOKEN` com pelo menos 32 caracteres e use a mesma chave no backend da matriz. Use uma chave própria para a gestão, diferente das chaves do checkout, do webhook e da API do Asaas. Mantenha as três rotas na rede privada. O navegador fala com a matriz, que valida a sessão e as permissões do operador antes de chamar a cobrança. Sem a chave configurada, as rotas ficam desativadas.
+
+Envie `POST` com `Content-Type: application/json` e `X-MarkCloud-Token`. Os exemplos usam um slug fictício.
+
+| Rota | Corpo JSON | Resposta HTTP 200 |
+| --- | --- | --- |
+| `/interno/gestao/status` | `{"slug":"firma-teste"}` | Situação, plano e adicionais, pagamento confirmado e vencimentos. |
+| `/interno/gestao/plano` | `{"slug":"firma-teste","plano":"essencial","numeros":3,"armazenamento_extra":2}` | Plano confirmado na cobrança e valor mensal calculado pelo catálogo. |
+| `/interno/gestao/cancelar` | `{"slug":"firma-teste","confirmar":"firma-teste"}` | Situação do cancelamento e a decisão sobre a exclusão local. |
+
+**Consultar.** `estado` pode ser `sem_assinatura`, `criacao_pendente`, `aguardando_pagamento`, `ativa`, `inadimplente`, `inativa`, `expirada`, `encerramento_teste`, `cancelamento_pendente` ou `cancelada`. `pagamento_confirmado` indica que a conta já teve pagamento reconhecido. `assinatura` e `alteracao_pendente` são `null` ou objetos com `plano`, `numeros`, `armazenamento_extra` e `valor_mensal` em reais, como `"250.80"`. `vencimentos` lista as faturas pendentes já emitidas com data de hoje ou posterior, como `[{"data":"2027-01-15","valor":"97.00"}]`. `proximo_vencimento` traz a data da próxima cobrança a gerar, quando informada pelo Asaas. Consulte sob demanda ao abrir o detalhe do cliente. [Consulta de assinatura](https://docs.asaas.com/reference/recuperar-uma-unica-assinatura) · [Listagem de faturas](https://docs.asaas.com/reference/listar-cobrancas-de-uma-assinatura)
+
+**Alterar plano.** Passe todos os valores desejados. `numeros` é o total de WhatsApps e `armazenamento_extra` é o total de blocos extras de 10 GB. A mudança exige pagamento confirmado e, para contas de teste, a primeira ativação paga concluída. O retorno inclui `assinatura` e `aplicacao: "proximas_faturas_a_gerar"`. A atualização vale para as faturas geradas depois da mudança e preserva as já emitidas. Se a resposta ficar inconclusiva, reenvie os mesmos valores para confirmar a alteração pendente. A aplicação dos novos limites no painel é responsabilidade da matriz, após a confirmação da cobrança. No cartão, uma alteração de valor pode exigir tokenização habilitada na conta Asaas. [Atualização da assinatura](https://docs.asaas.com/reference/atualizar-assinatura-existente)
+
+**Cancelar antes de excluir.** A matriz confirma a ação com o operador e envia `confirmar` com o mesmo slug. O pedido bloqueia novo checkout e alteração de plano. `estado: "cancelamento_pendente"` exige repetir o mesmo POST. Se `repetir_a_partir_de` trouxer um número, ele indica o primeiro instante de conferência em segundos Unix. Aguarde o provedor encerrar a assinatura e as faturas abertas. O histórico de pagamentos fica no Asaas. A conferência leva pelo menos 15 segundos, ou dois dias bancários completos quando o pedido pode ter boleto. Pagamentos, estornos e disputas em processamento adiam a conclusão. A matriz só pode excluir localmente quando receber `exclusao_autorizada: true` e `simulacao: false`. Se a exclusão local falhar, o mesmo POST confirma o cancelamento novamente. [Remoção da assinatura](https://docs.asaas.com/reference/remover-assinatura) · [Eventos das cobranças](https://docs.asaas.com/docs/webhook-para-cobrancas)
+
+Os três retornos incluem `slug` e `simulacao`. Na simulação, use a base isolada de cobrança. As rotas de gestão operam só no SQLite, sem consultar o Asaas. O status não inventa vencimentos e o cancelamento simulado sempre retorna `exclusao_autorizada: false`.
+
+| HTTP | Como a matriz deve tratar |
+| --- | --- |
+| `400` | Revise os dados da solicitação. |
+| `403` / `404` | Confira a chave privada ou se a rota está habilitada. |
+| `409` | Há outra operação em curso, o pedido diverge ou a conta ainda não está apta. Exiba a mensagem devolvida pela cobrança. |
+| `502` / `503` | A confirmação está indisponível. Consulte novamente ou repita o mesmo pedido. Aguarde a confirmação antes de aplicar o plano no painel ou excluir. |
+
 ## Acompanhamento
 
 - O webhook responde depois de gravar o sinal no SQLite. O serviço confere os pagamentos vinculados ao cliente e à assinatura, inclusive quando a carência termina. Reenvios do mesmo evento e pagamentos antigos não causam reativações indevidas.
-- Se a criação de cadastro ou assinatura terminar sem resposta, consulte a referência `markcloud-markcrm-<slug>` no Asaas. A próxima solicitação recupera o registro encontrado. Se o Asaas confirmar que nada foi criado, pare o serviço para evitar outro pedido durante a conferência e execute `criar_assinatura.py <slug> --liberar-pendente` como o usuário da cobrança. O comando consulta o Asaas e libera apenas a tentativa local. Depois, religue o serviço e reabra o checkout. Mudanças de plano, cancelamentos e estornos exigem revisão pelo dono. Apagar ou estornar uma fatura pendente não registra uma quitação.
+- Se a criação de cadastro ou assinatura terminar sem resposta, consulte a referência `markcloud-markcrm-<slug>` no Asaas. A próxima solicitação recupera o registro encontrado. Se o Asaas confirmar que nada foi criado, pare o serviço para evitar outro pedido durante a conferência e execute `criar_assinatura.py <slug> --liberar-pendente` como o usuário da cobrança. O comando consulta o Asaas e libera apenas a tentativa local. Depois, religue o serviço e reabra o checkout. Apagar ou estornar uma fatura pendente não registra uma quitação.
 - Rode uma única instância por banco. Durante a homologação, confira os registros do serviço e o painel de webhooks, além do acesso do cliente após as mudanças de estado.
