@@ -9,9 +9,10 @@ import secrets
 import socket
 import socketserver
 import sqlite3
+import threading
 import time
 from contextlib import closing, contextmanager
-from http.cookies import SimpleCookie
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler
 from ipaddress import IPv4Address, ip_address
 from pathlib import Path
@@ -115,7 +116,7 @@ def teste_aberto(slug, conta):
 
 
 def painel(conta, path, ip, dados, nativa=None):
-    with closing(http.client.HTTPConnection(str(IPv4Address(conta["ip"])), 8780, timeout=8)) as http:
+    with closing(http.client.HTTPConnection(str(IPv4Address(conta["ip"])), 8780, timeout=8)) as conexao:
         host = conta["host"]
         headers = {
             "Host": host, "Origin": f"https://{host}", "X-Painel": "1", "Content-Type": "application/json",
@@ -123,8 +124,8 @@ def painel(conta, path, ip, dados, nativa=None):
         }
         if nativa:
             headers["Cookie"] = f"painel_sessao={nativa}"
-        http.request("POST", path, body=json.dumps(dados), headers=headers)
-        resposta = http.getresponse()
+        conexao.request("POST", path, body=json.dumps(dados), headers=headers)
+        resposta = conexao.getresponse()
         cookie = SimpleCookie(resposta.headers.get("Set-Cookie", ""))
         if resposta.status == 200 and (valor := cookie.get("painel_sessao")) and IDENTIFICADOR.fullmatch(valor.value):
             return valor.value
@@ -154,7 +155,10 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(corpo)
 
     def token(self):
-        cookie = SimpleCookie(self.headers.get("Cookie", ""))
+        try:
+            cookie = SimpleCookie(self.headers.get("Cookie", ""))
+        except CookieError:
+            return ""
         return cookie[COOKIE].value if COOKIE in cookie else ""
 
     def ip(self):
@@ -270,6 +274,23 @@ class Handler(BaseHTTPRequestHandler):
 class Servidor(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     daemon_threads = True
     request_queue_size = 32
+    vagas = threading.BoundedSemaphore(32)
+
+    def process_request(self, request, client_address):
+        if not self.vagas.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self.vagas.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.vagas.release()
 
 
 if __name__ == "__main__":

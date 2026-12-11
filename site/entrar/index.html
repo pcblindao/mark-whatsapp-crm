@@ -201,6 +201,8 @@ label{font-weight:700;display:block;margin-bottom:8px}
 .cx .ou{text-align:center;margin-top:22px;color:var(--sub);font-size:.95rem}.cx .ou a{color:var(--verde-txt);font-weight:700}
 .cx .vt{text-align:center;margin-top:14px;font-size:.9rem}.cx .vt a{color:var(--sub)}
 .cp span{min-width:0;max-width:52%;white-space:normal;overflow-wrap:anywhere;text-align:right;font-size:.67rem}
+.cp .mostrar-senha{background:transparent;border:0;padding:0 14px;color:var(--sub);cursor:pointer}
+.mostrar-senha:focus-visible{outline:2px solid var(--verde-txt);outline-offset:-3px}
 </style></head><body>
 <main class="lg"><div class="cx">
 <a href="/" aria-label="Mark CRM, página inicial"><img src="../assets/logo.svg" alt="Mark CRM by MarkCloud" width="200" height="44"></a>
@@ -210,7 +212,12 @@ label{font-weight:700;display:block;margin-bottom:8px}
  <label for="email">E-mail</label>
  <div class="cp"><input id="email" name="username" type="email" autocomplete="username" autocapitalize="none" required maxlength="254"></div>
  <label for="senha" style="margin-top:16px">Senha</label>
- <div class="cp"><input id="senha" name="password" type="password" autocomplete="current-password" required maxlength="200"></div>
+ <div class="cp">
+  <input id="senha" name="password" type="password" autocomplete="current-password" required maxlength="200">
+  <button type="button" class="mostrar-senha" id="mostrar-senha" aria-label="Mostrar senha" aria-pressed="false">
+   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+  </button>
+ </div>
  <div class="msg" id="msg" role="alert"></div>
  <button class="btn" type="submit">Entrar <span aria-hidden="true">→</span></button>
 </form>

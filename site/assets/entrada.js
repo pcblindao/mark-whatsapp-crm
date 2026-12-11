@@ -1,9 +1,18 @@
 const entrada = document.getElementById("entrada");
 const escolha = document.getElementById("escolha");
 const conta = document.getElementById("contas");
+const senha = document.getElementById("senha");
+const mostrarSenha = document.getElementById("mostrar-senha");
+
+mostrarSenha.addEventListener("click", () => {
+  const visivel = senha.type === "password";
+  senha.type = visivel ? "text" : "password";
+  mostrarSenha.setAttribute("aria-pressed", String(visivel));
+  mostrarSenha.setAttribute("aria-label", visivel ? "Ocultar senha" : "Mostrar senha");
+});
 
 async function enviar(form, caminho, dados, mensagem) {
-  const botao = form.querySelector("button");
+  const botao = form.querySelector("button[type=submit]");
   botao.disabled = true;
   mensagem.textContent = "";
   try {
@@ -30,7 +39,6 @@ async function enviar(form, caminho, dados, mensagem) {
 
 entrada.addEventListener("submit", async (evento) => {
   evento.preventDefault();
-  const senha = document.getElementById("senha");
   const retorno = await enviar(entrada, "/api/entrada/login",
     {email: document.getElementById("email").value.trim(), senha: senha.value},
     document.getElementById("msg"));
