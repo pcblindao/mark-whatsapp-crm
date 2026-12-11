@@ -120,10 +120,12 @@ class TestMatriz(unittest.TestCase):
     def test_catalogo_servidor_sem_dados_fora_da_matriz_ou_do_contrato(self):
         caminho = self.raiz / "servidor.json"
         caminho.write_text(json.dumps({
-            "coletado_em": 100, "cpu_percentual": 83.5,
+            "coletado_em": 1796986800, "cpu_percentual": 83.5,
             "rede": {"enviados_bytes": 1024, "ip": "dado-ficticio"},
             "backups": {"clientes": {"outro-cliente": {"externo_em": 55, "caminho": "dado-ficticio"}}},
-            "clientes": {"outro-cliente": {"ram_bytes": 99}, "conta-alheia": {"ram_bytes": 123}},
+            "clientes": {"outro-cliente": {"ram_bytes": 99, "disco_diario": [
+                {"data":"2026-12-11","usado_bytes":0,"interno":"dado-ficticio"},
+                {"data":"invalida","usado_bytes":99}]}, "conta-alheia": {"ram_bytes": 123}},
             "historico": {"24h": [{"em": 70, "cpu_percentual": 30, "mensagem": "dado-ficticio"}]},
         }), encoding="utf-8")
         dados = publicador.catalogo(self.registro, "matriz", "crm.example.invalid", self.banco_cadastro)
@@ -136,9 +138,44 @@ class TestMatriz(unittest.TestCase):
             servidor = matriz.resposta("matriz", True)[1]["servidor"]
         self.assertEqual(servidor["clientes"]["outro-cliente"]["ram_bytes"], 99)
         self.assertEqual(servidor["backups"]["clientes"]["outro-cliente"]["externo_em"], 55)
+        self.assertEqual(servidor["clientes"]["outro-cliente"]["disco_diario"],
+                         [{"data":"2026-12-11","usado_bytes":0}])
         publico = json.dumps(servidor)
         self.assertNotIn("dado-ficticio", publico)
         self.assertNotIn("conta-alheia", publico)
+
+    def test_ranking_por_crescimento_independe_do_volume_atual(self):
+        def recurso(dias):
+            return {"disco_bytes": dias[-1][1], "disco_diario": [
+                {"data": dia, "usado_bytes": uso} for dia, uso in dias]}
+        clientes = {
+            "maior-volume": recurso([("2026-11-01", 0), ("2026-11-12", 900), ("2026-12-11", 910)]),
+            "maior-crescimento": recurso([("2026-12-05", 20), ("2026-12-11", 100)]),
+            "estavel": recurso([("2026-12-07", 60), ("2026-12-11", 60)]),
+            "reducao": recurso([("2026-12-07", 70), ("2026-12-11", 40)]),
+            "um-dia": recurso([("2026-12-11", 999)]),
+        }
+        arquivo = self.raiz / "servidor.json"
+        arquivo.write_text(json.dumps({"coletado_em": 1796986800, "clientes": clientes}), encoding="utf-8")
+        resumo = matriz.servidor(arquivo, {*clientes, "sem-medicao"})
+        self.assertEqual(resumo["ranking_crescimento_disco"], [
+            "maior-crescimento", "maior-volume", "estavel", "reducao", "sem-medicao", "um-dia"])
+        self.assertEqual([resumo["clientes"][slug]["variacao_disco_bytes"] for slug in clientes],
+                         [10, 80, 0, -30, None])
+
+    def test_disco_diario_guarda_ultima_medicao_valida_dos_30_dias(self):
+        with patch.dict(sys.modules, {"publicar": publicador}):
+            coleta = carregar("coleta_disco", "saas/matriz/metricas.py")
+        hoje = datetime(2026, 12, 11).date()
+        anterior = {"loja": [{"data": "2026-11-11", "usado_bytes": 1},
+                             {"data": "2026-11-12", "usado_bytes": 2}],
+                    "removido": []}
+        def medir(valor, historico):
+            return coleta.atualizar_disco_diario(historico, {"loja": {"disco_bytes": valor}}, hoje)
+        diario = medir(10, anterior)
+        self.assertEqual(medir(None, diario), diario)
+        self.assertEqual(medir(0, diario), {"loja": [{"data": "2026-11-12", "usado_bytes": 2},
+                                                     {"data": "2026-12-11", "usado_bytes": 0}]})
 
     def test_sonda_soma_mensagens_e_contatos_sem_misturar_instancias(self):
         hoje = datetime(2026, 12, 10, 18, tzinfo=timezone.utc)

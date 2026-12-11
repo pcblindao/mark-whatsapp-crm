@@ -1,13 +1,15 @@
 """Entrega os limites comerciais aos volumes já montados, sem provisionamento."""
 import json
 import os
+import re
+import time
 import sqlite3
 import tempfile
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
-from publicar import APP, CONFIG, TRAVA, carregar_config, data_iso, entradas_registro
+from publicar import APP, CONFIG, TRAVA, carregar_config, data_iso, entradas_registro, ler_json, numero_tsv
 
 NOME = "quota-plano.json"
 
@@ -32,8 +34,43 @@ def limites(estado, cliente):
     return quota
 
 
-def entregar(pasta, quota):
-    destino = pasta / NOME
+def disco_contratado(cliente, planos, tenant):
+    base = cliente.get("disco_limite_bytes")
+    if type(base) is int and base > 0:
+        return base
+    gib = planos.get(cliente["plano"], {}).get("disco_gb")
+    if type(gib) is int and gib > 0:
+        return (gib + 10 * numero_tsv(cliente.get("armaz_extra_10gb"), 0, 0)) * 1024**3
+    try:
+        with (tenant / "tenant.env").open(encoding="utf-8") as arq:
+            for linha in arq:
+                valor = re.fullmatch(r"MARK_DISCO_GB=([1-9][0-9]{0,4})", linha.strip())
+                if valor:
+                    return int(valor[1]) * 1024**3
+    except FileNotFoundError:
+        pass
+    return None
+
+
+def quota_conta(estado, cliente, planos, tenant):
+    quota = limites(estado, cliente)
+    base = disco_contratado(cliente, planos, tenant)
+    criado = data_iso(cliente.get("criado_em"), datetime)
+    vinculo = estado["vinculos"].get(cliente["slug"])
+    if base:
+        extra = vinculo["extras"].get("disco", 0) if vinculo and vinculo["criado_em"] == criado else 0
+        if type(extra) is not int or not 0 <= extra <= 99999:
+            raise ValueError("Adicional de disco inválido.")
+        quota["disco_limite_bytes"] = base + extra * 1024**3
+    r = estado.get("retencoes", {}).get(cliente["slug"])
+    if r and criado and r["criado_em"] == criado and r["dias"] in (30, 90, 180):
+        quota.update(retencao_midia_dias=r["dias"], retencao_conta=cliente["slug"],
+                     retencao_valida_ate=(int(time.time()) // 60 + 2) * 60)
+    return quota
+
+
+def entregar(pasta, quota, nome=NOME):
+    destino = pasta / nome
     if not quota:
         destino.unlink(missing_ok=True)
         return
@@ -45,7 +82,8 @@ def entregar(pasta, quota):
         pass
     else:
         with os.fdopen(fd, "rb") as anterior:
-            if anterior.read(len(conteudo) + 1) == conteudo:
+            st = os.fstat(fd)
+            if st.st_uid == os.geteuid() and not st.st_mode & 0o022 and st.st_nlink == 1 and anterior.read(len(conteudo) + 1) == conteudo:
                 return
     with tempfile.NamedTemporaryFile(dir=pasta, delete=False) as saida:
         temporario = Path(saida.name)
@@ -67,23 +105,35 @@ def sincronizar(app=APP, config=CONFIG, trava=TRAVA):
         fcntl.flock(lock, fcntl.LOCK_EX)
         clientes = entradas_registro(app / "registro.tsv", matriz, cfg["dominio"])
         banco = app / "tenants" / matriz / "data/store/saas-planos.db"
-        if not banco.is_file():
-            return
-        with closing(sqlite3.connect(banco.as_uri() + "?mode=ro", uri=True)) as db:
-            db.execute("PRAGMA trusted_schema=OFF")
-            linha = db.execute("SELECT dados FROM registro WHERE id=1").fetchone()
-        if not linha:
-            return
-        estado = json.loads(linha[0])
+        estado = {"vinculos": {}, "planos": {}}
+        if banco.is_file():
+            with closing(sqlite3.connect(banco.as_uri() + "?mode=ro", uri=True)) as db:
+                db.execute("PRAGMA trusted_schema=OFF")
+                tabela = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='registro'").fetchone()
+                linha = db.execute("SELECT dados FROM registro WHERE id=1").fetchone() if tabela else None
+            if linha:
+                estado = json.loads(linha[0])
+        planos = ler_json(app / "templates/planos.json")
         falhas = []
+        destino = app / "matriz/catalogo"
+        indice = {}
+        anterior = ler_json(destino / "quotas-disco.json")
         for cliente in clientes:
             slug = cliente["slug"]
             if slug == "marcos" or cliente["estado"] not in ("ativo", "suspenso"):
                 continue
             try:
-                entregar(app / "tenants" / slug / "data", limites(estado, cliente))
+                tenant = app / "tenants" / slug
+                quota = quota_conta(estado, cliente, planos, tenant)
+                entregar(tenant / "data", quota)
+                indice[slug] = {"criado_em": data_iso(cliente.get("criado_em"), datetime),
+                                "disco_limite_bytes": quota.get("disco_limite_bytes")}
             except OSError:
                 falhas.append(slug)
+                if slug in anterior:
+                    indice[slug] = anterior[slug]
+        destino.mkdir(parents=True, exist_ok=True)
+        entregar(destino, indice, "quotas-disco.json")
         if falhas:
             raise OSError("Entrega de quotas pendente: " + ", ".join(falhas))
 

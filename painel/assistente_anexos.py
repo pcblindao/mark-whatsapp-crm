@@ -15,6 +15,7 @@ import secrets
 import shutil
 import subprocess
 import tempfile
+import disco_conta
 import threading
 import time
 from pathlib import Path
@@ -32,7 +33,6 @@ TEXTO = {"txt", "csv", "tsv", "md", "json", "xml", "html", "htm", "log", "ini", 
 
 _jobs = {}
 _jobs_lock = threading.Lock()
-_transcrever_sem = threading.Semaphore(1)
 _extrair_sem = threading.Semaphore(2)
 
 
@@ -97,12 +97,14 @@ def _transcrever(g, caminho):
     cmd = [python, os.path.join(g["AQUI"], "transcrever_audio.py"), caminho, os.environ.get("PAINEL_WHISPER_MODELO") or "base"]
     if shutil.which("nice"):
         cmd = ["nice", "-n", "10", *cmd]
-    if not _transcrever_sem.acquire(timeout=300):
-        raise RuntimeError("transcritor ocupado; tente de novo")
-    try:
-        r = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", timeout=600)
-    finally:
-        _transcrever_sem.release()
+    trabalho = g["_submeter_transcricao"](_executar_transcricao_anexo, cmd)
+    if trabalho is None:
+        raise RuntimeError("transcritor ocupado. Tente de novo.")
+    return trabalho.result()
+
+
+def _executar_transcricao_anexo(cmd):
+    r = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", timeout=600)
     if r.returncode == 2:
         raise RuntimeError("áudio acima de 15 minutos")
     if r.returncode:
@@ -290,7 +292,8 @@ def iniciar(g, assistente, data, token):
     def rodar():
         pasta = tempfile.mkdtemp(prefix="painel-anexos-")
         try:
-            contexto, imagens, resumo, fala = preparar(g, arquivos, pasta, aceita_imagem(g))
+            with disco_conta.reservar(sum(len(dados) for _, _, dados, _ in arquivos)):
+                contexto, imagens, resumo, fala = preparar(g, arquivos, pasta, aceita_imagem(g))
             with _jobs_lock:
                 _jobs[chave]["etapa"] = "Consultando a IA…"
             res = assistente.ask(g, data, anexos=contexto, imagens=imagens, fala=fala)

@@ -32,6 +32,7 @@ import server
 from pathlib import Path
 server._whatsapp_oficial.pedir = lambda *args, **kwargs: {}
 server.quota_plano.ARQUIVO = Path(log_path).parent / "quota-teste.json"
+server.disco_conta.VOLUME = Path(log_path).parent
 os.environ["MARK_TENANT_SLUG"] = "loja-teste"
 def record(kind, route, body=None):
     with open(log_path, "a", encoding="utf-8") as f:
@@ -168,6 +169,19 @@ class TestSinglePanelMultiAccountHTTP(unittest.TestCase):
                 self.assertIn(code, (400, 409), body)
                 self.assertIn("1 número de WhatsApp", body["erro"])
         self.assertFalse(any(x["route"] == "/api/pair/start" for i in (0, 1) for x in self.logs(i)))
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Volume SaaS Linux")
+    def test_cota_cheia_recusa_upload_e_permite_enviar_texto(self):
+        (self.log_paths[0].parent / "quota-teste.json").write_text('{"disco_limite_bytes":1}')
+        code, estado = self.request("/api/disco/estado", self.ids[0])
+        self.assertEqual((code, estado["estado"]), (200, "bloqueado"))
+        code, erro = self.request("/api/upload?nome=teste.jpg", self.ids[0], payload="conteúdo")
+        self.assertEqual(code, 507, erro)
+        self.assertIn("Mensagens de texto", erro["erro"])
+        code, enviado = self.request("/api/enviar", self.ids[0], payload={
+            "jid": "15550000099@s.whatsapp.net", "texto": "Mensagem de teste", "sem_ler": True})
+        self.assertEqual(code, 200, enviado)
+        self.assertTrue(enviado["success"])
 
     def test_agentes_sao_isolados_por_numero_e_simulacao_nao_envia(self):
         code, page = self.request("/agentes")

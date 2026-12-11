@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from publicar import APP, SAIDA, SLUG
 
@@ -129,7 +131,7 @@ def medir_clientes(registro):
             pass
         clientes[slug] = dados | {
             "disco_bytes": disco, "disco_limite_bytes": limite, "ativo": ativo,
-            "disco_alerta": disco is not None and limite is not None and disco >= 0.85 * limite,
+            "disco_alerta": disco is not None and limite is not None and disco * 10 >= 9 * limite,
         }
     return clientes
 
@@ -168,6 +170,19 @@ def resumir(historico, agora, janela, intervalo):
     return list(grupos.values())
 
 
+def atualizar_disco_diario(anterior, clientes, hoje):
+    inicio = (hoje - timedelta(days=29)).isoformat()
+    fim = hoje.isoformat()
+    historico = {}
+    for slug, medicao in clientes.items():
+        dias = {p["data"]: p["usado_bytes"] for p in anterior.get(slug, [])
+                if inicio <= p["data"] <= fim}
+        if medicao["disco_bytes"] is not None:
+            dias[fim] = medicao["disco_bytes"]
+        historico[slug] = [{"data": dia, "usado_bytes": dias[dia]} for dia in sorted(dias)]
+    return historico
+
+
 def capacidade(registro, ram, disco, cpu):
     conf = Path("/etc/markcloud/markcrm.conf").read_text(encoding="utf-8")
     valor = re.search(r"^MAX_TENANTS=([1-9][0-9]{0,2})$", conf, re.M)
@@ -182,8 +197,9 @@ def capacidade(registro, ram, disco, cpu):
 
 def main():
     with (APP / "registro.tsv").open(encoding="utf-8") as arquivo:
-        registro = {c["slug"]: c["estado"] for c in csv.DictReader(arquivo, delimiter="\t")
-                    if SLUG.fullmatch(c.get("slug") or "")}
+        linhas = [c for c in csv.DictReader(arquivo, delimiter="\t") if SLUG.fullmatch(c.get("slug") or "")]
+    registro = {c["slug"]: c["estado"] for c in linhas}
+    criacoes = {c["slug"]: c.get("criado_em") for c in linhas}
     caminho = ESTADO / "historico.json"
     estado = ler_json(caminho, {})
     agora = int(time.time())
@@ -195,13 +211,20 @@ def main():
     carga = [round(n, 2) for n in os.getloadavg()]
     ponto = {"em": agora, "cpu_percentual": cpu, "ram_percentual": percentual(ram), "disco_percentual": percentual(disco)}
     pontos = resumir([*estado.get("pontos", ()), ponto], agora, 7 * 86400, 300)
+    clientes = medir_clientes(registro)
+    hoje = datetime.fromtimestamp(agora, ZoneInfo("America/Sao_Paulo")).date()
+    anteriores = {slug: serie for slug, serie in estado.get("disco_diario", {}).items()
+                  if slug in criacoes and criacoes[slug] == estado.get("criacoes", {}).get(slug)}
+    diario = atualizar_disco_diario(anteriores, clientes, hoje)
+    for slug, pontos_cliente in diario.items():
+        clientes[slug]["disco_diario"] = pontos_cliente
     resumo = {
         "coletado_em": agora, "cpu_percentual": cpu, "carga": carga, "ram": ram, "swap": swap, "disco": disco,
-        "rede": rede(), "capacidade": capacidade(registro, ram, disco, cpu), "clientes": medir_clientes(registro),
+        "rede": rede(), "capacidade": capacidade(registro, ram, disco, cpu), "clientes": clientes,
         "backups": estado_backups(registro),
         "historico": {"24h": resumir(pontos, agora, 86400, 900), "7d": resumir(pontos, agora, 7 * 86400, 3600)},
     }
-    gravar(caminho, {"cpu": atual, "pontos": pontos}, 0o600)
+    gravar(caminho, {"cpu": atual, "pontos": pontos, "disco_diario": diario, "criacoes": criacoes}, 0o600)
     gravar(SAIDA / "servidor.json", resumo, 0o640, 10001)
 
 

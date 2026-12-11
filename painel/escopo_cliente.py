@@ -1,9 +1,7 @@
 """Escopo sob demanda com fontes da conversa aberta e cobertura de mídia explícita."""
 import importlib.util
 import json
-import os
 import re
-import sys
 import logging
 import math
 import shutil
@@ -142,14 +140,12 @@ def normalizar_resultado(bruto):
 def montar_escopo(g, jid, progresso, midias, descrever):
     audios = midias_recebidas(g, jid, 'audio')
     pendentes = [item for item in audios if not g['_ler_transcricao_audio'](item[1], item[0])]
-    python = os.environ.get('PAINEL_WHISPER_PYTHON')
-    if not python:
-        padrao = Path.home() / '.local/share/mark-whatsapp-whisper/venv/bin/python'
-        python = str(padrao) if padrao.is_file() else sys.executable
     for i, (mid, chat, hora, _) in enumerate(pendentes[:AUDIOS_MAX], 1):
         progresso(f'Transcrevendo áudios do cliente ({i}/{min(len(pendentes), AUDIOS_MAX)})…')
         try:
-            g['_executar_transcricao_audio'](chat, mid, hora, python)
+            _, trabalho = g['_solicitar_transcricao_audio'](chat, mid, hora, recusar=False)
+            if trabalho is not None:
+                trabalho.result()
         except Exception:
             LOG.warning('Não foi possível transcrever um áudio do escopo.')
     audio_usados = sum(bool(g['_ler_transcricao_audio'](chat, mid)) for mid, chat, _, _ in audios)

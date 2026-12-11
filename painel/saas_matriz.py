@@ -46,6 +46,10 @@ def resposta(matriz, dono_autenticado, matriz_local=False):
         if catalogo["matriz"] != matriz or not DOMINIO.fullmatch(catalogo["dominio"]):
             return inexistente
 
+        try:
+            discos = json.loads(CATALOGO.with_name("quotas-disco.json").read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            discos = {}
         central = catalogo.get("entrada_unica") is True
         clientes = []
         for um in catalogo["clientes"]:
@@ -67,6 +71,9 @@ def resposta(matriz, dono_autenticado, matriz_local=False):
                 "url": (f"https://{catalogo['dominio']}/entrar/?conta={slug}"
                         if central else f"https://{slug}.{catalogo['dominio']}/"),
             })
+            disco = discos.get(slug)
+            if disco and disco.get("criado_em") == clientes[-1]["criado_em"]:
+                clientes[-1]["disco_limite_bytes"] = numero(disco.get("disco_limite_bytes"))
         ativos = [c for c in clientes if c["situacao"] == "ativo"]
         receita = sum(c["mensal_centavos"] for c in ativos) if all(c["mensal_centavos"] is not None for c in ativos) else None
         resumo = numeros(catalogo.get("resumo"), ("ativos", "testes", "inadimplentes", "cancelados",

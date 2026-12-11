@@ -147,12 +147,12 @@ def instalar(Handler, g):
                 return original(*args, **kwargs)
         return executar
 
-    transcrever = '_executar_transcricao_audio_sem_lock'
+    transcrever = '_executar_transcricao_audio'
     if transcrever in g:
         g[transcrever] = medir_transcricao(g[transcrever], 'transcrever')
     anexos = g.get('_assist_anexos')
-    if anexos and hasattr(anexos, '_transcrever'):
-        anexos._transcrever = medir_transcricao(anexos._transcrever, 'transcrever_anexo')
+    if anexos and hasattr(anexos, '_executar_transcricao_anexo'):
+        anexos._executar_transcricao_anexo = medir_transcricao(anexos._executar_transcricao_anexo, 'transcrever_anexo')
 
     testar0 = g['ia_testar']
 

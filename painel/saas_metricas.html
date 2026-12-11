@@ -33,6 +33,8 @@
   #saas-m-uso-clientes tbody th{grid-column:1/-1}
   [data-saas-metricas] .rotulo-recurso{display:block}
 }
+#saas-m-alerta-cota:not([hidden]){padding:10px 14px;border-inline-start:3px solid currentColor;color:var(--amb-txt);background:var(--sel);border-radius:6px}
+#saas-m-alerta-cota[data-estado=bloqueado]:not([hidden]){color:var(--err-txt)}
 #servidor{--espaco:14px;--raio:12px;--linha:1px solid var(--borda);--acento:var(--link)}
 #servidor .sv-topo,#servidor .sv-medidores{display:grid;gap:10px;margin:12px 0}
 #servidor .sv-topo{grid-template-columns:1.35fr 1fr}
@@ -80,9 +82,16 @@
         </div>
         <div class="sv-bloco"><h3>Backups</h3><dl id="saas-m-backups" class="servidor-metricas"></dl></div>
       </div>
-      <h3 class="sv-tabela-titulo">Uso por cliente</h3><p id="saas-m-clientes-vazios" class="muted" hidden>Nenhum cliente no catálogo.</p>
+      <section class="sv-bloco servidor-extra" aria-labelledby="saas-m-titulo-disco">
+        <div class="linha historico-controles"><h3 id="saas-m-titulo-disco">Disco por cliente · 30 dias</h3>
+          <select id="saas-m-cliente-disco" aria-label="Cliente do histórico de disco" style="max-width:100%"></select></div>
+        <figure id="saas-m-figura-disco"><canvas id="saas-m-grafico-disco" class="grafico" role="img"></canvas>
+          <figcaption><span id="saas-m-disco-inicio"></span><span id="saas-m-disco-fim"></span></figcaption></figure>
+        <p id="saas-m-disco-leitura" class="muted"></p>
+      </section>
+      <h3 class="sv-tabela-titulo">Crescimento de disco por cliente · 30 dias</h3><p id="saas-m-clientes-vazios" class="muted" hidden>Nenhum cliente no catálogo.</p>
       <div id="saas-m-uso-clientes" class="rolagem servidor-extra" role="region" aria-label="Uso de recursos por cliente" tabindex="0" hidden>
-        <table role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Cliente</th><th scope="col" role="columnheader">CPU</th><th scope="col" role="columnheader">RAM</th>
+        <table role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Cliente</th><th scope="col" role="columnheader">Variação no período</th><th scope="col" role="columnheader">CPU</th><th scope="col" role="columnheader">RAM</th>
           <th scope="col" role="columnheader">Disco</th><th scope="col" role="columnheader">Último backup</th><th scope="col" role="columnheader">Cópia externa</th></tr></thead>
           <tbody id="saas-m-recursos-clientes" role="rowgroup"></tbody></table>
       </div>
@@ -173,6 +182,7 @@
       } else {
         const passo = faixa / valores.length;
         valores.forEach((valor,i) => {
+          if (!valido(valor)) return;
           const h = Math.max(1, valor * (base-topo) / maximo);
           ctx.fillRect(margem + passo*i + 1, base-h, Math.max(1,passo-3), h);
         });
@@ -196,6 +206,29 @@
       ', RAM ' + pct(ultimo.ram_percentual) + ', disco ' + pct(ultimo.disco_percentual));
     desenhar('saas-m-grafico-servidor', [['cpu_percentual','--ok-txt'],['ram_percentual','--link'],['disco_percentual','--amb-txt']]
       .map(([campo,cor]) => [pontos.map(p => p[campo]),cor]),true);
+  }
+
+  function discoDiario(s) {
+    const serie = s?.clientes?.[$('saas-m-cliente-disco').value]?.disco_diario || [];
+    const figura = $('saas-m-figura-disco');
+    figura.hidden = !serie.length;
+    if (!serie.length) {
+      texto('saas-m-disco-leitura','Ainda não há medição diária para este cliente.');
+      return;
+    }
+    const fim = valido(s.coletado_em) ? new Date(s.coletado_em * 1000).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'}) : serie.at(-1).data;
+    const dias = Array.from({length:30}, (_,i) => new Date(Date.parse(fim+'T12:00:00Z')-(29-i)*86400000).toISOString().slice(0,10));
+    const mapa = new Map(serie.map(p => [p.data,p.usado_bytes]));
+    const pico = Math.max(...mapa.values());
+    const unidade = pico >= 1024**3 ? 3 : pico >= 1024**2 ? 2 : pico >= 1024 ? 1 : 0;
+    const sigla = ['B','KiB','MiB','GiB'][unidade];
+    const valores = dias.map(d => mapa.has(d) ? mapa.get(d)/1024**unidade : null);
+    const ultimo = serie.at(-1);
+    texto('saas-m-disco-inicio',data(dias[0])+' · '+sigla);
+    texto('saas-m-disco-fim',data(fim));
+    texto('saas-m-disco-leitura','Última medição em '+data(ultimo.data)+' · '+bytes(ultimo.usado_bytes));
+    $('saas-m-grafico-disco').setAttribute('aria-label',serie.map(p => data(p.data)+' · '+bytes(p.usado_bytes)).join(', '));
+    desenhar('saas-m-grafico-disco',[[valores,'--link']]);
   }
 
   function mostrarServidor(dados) {
@@ -272,11 +305,21 @@
       resumoBackup('Cópia externa',backups.externo_em,falhaExterna));
     $('saas-m-clientes-vazios').hidden = !!dados.clientes.length;
     $('saas-m-uso-clientes').hidden = !dados.clientes.length;
-    $('saas-m-recursos-clientes').replaceChildren(...dados.clientes.map(c => {
+    const posicoes = new Map((s.ranking_crescimento_disco || []).map((slug,i) => [slug,i]));
+    const ranking = [...dados.clientes].sort((a,b) => (posicoes.get(a.slug) ?? Infinity) - (posicoes.get(b.slug) ?? Infinity));
+    $('saas-m-recursos-clientes').replaceChildren(...ranking.map(c => {
       const recursos = s.clientes?.[c.slug] || {}, backup = s.backups?.clientes?.[c.slug] || {};
       const tr = elemento('tr'), cliente = elemento('th',c.empresa || c.slug);
       tr.setAttribute('role', 'row'); cliente.scope = 'row'; cliente.setAttribute('role', 'rowheader');
-      tr.append(cliente);
+      const delta = recursos.variacao_disco_bytes, serie = recursos.disco_diario || [];
+      const variacao = elemento('td');
+      variacao.append(elemento('small','Variação no período','rotulo-recurso'));
+      variacao.append(valido(delta) ? (delta > 0 ? '+' : delta < 0 ? '−' : '') + bytes(Math.abs(delta)) : 'Histórico insuficiente');
+      if (serie.length) {
+        const periodo = valido(delta) ? data(serie[0].data)+' a '+data(serie.at(-1).data) : 'Uma medição em '+data(serie[0].data);
+        variacao.append(elemento('small',periodo,'sv-sub'));
+      }
+      tr.append(cliente,variacao);
       for (const [rotulo, valor, classe, uso, cor] of [
         ['CPU', pct(recursos.cpu_percentual), '', recursos.cpu_percentual,'--ok-txt'], ['RAM', bytes(recursos.ram_bytes),'',ratio(recursos.ram_bytes,s.ram?.total_bytes),'--link'],
         ['Disco', bytes(recursos.disco_bytes ?? c.disco_usado_bytes),'',ratio(recursos.disco_bytes ?? c.disco_usado_bytes,discoTotal),'--amb-txt'],
@@ -293,6 +336,12 @@
       }
       return tr;
     }));
+    const seletor = $('saas-m-cliente-disco'), selecionado = seletor.value;
+    seletor.replaceChildren(...ranking.map(c => new Option(c.empresa || c.slug,c.slug)));
+    if (ranking.some(c => c.slug === selecionado)) seletor.value = selecionado;
+    seletor.hidden = !ranking.length;
+    seletor.onchange = () => discoDiario(s);
+    discoDiario(s);
     historico(s);
   }
 
@@ -316,6 +365,16 @@ let dadosServidor = null;
     alvo.hidden = !c;
     if (!c) return;
     const recurso = recursosServidor?.clientes?.[c.slug] || {};
+    const usado = c.disco_usado_bytes ?? recurso.disco_bytes, limite = c.disco_limite_bytes;
+    const alerta = $('saas-m-alerta-cota');
+    if (alerta) {
+      alerta.hidden = !(valido(usado) && limite > 0 && usado * 10 >= limite * 9);
+      if (!alerta.hidden) {
+        alerta.dataset.estado = usado >= limite ? 'bloqueado' : 'aviso';
+        alerta.textContent = (usado >= limite ? 'Limite de disco atingido' : 'Disco próximo do limite') +
+          ' · '+bytes(usado)+' de '+bytes(limite)+' ('+pct(100*usado/limite)+').';
+      }
+    }
     const quando = c.fim_teste || c.proxima_cobranca;
     const rotulo = c.fim_teste ? 'Fim do teste' : 'Próxima cobrança';
     cartoes('saas-m-metricas', [
@@ -337,7 +396,7 @@ let dadosServidor = null;
     }
   }
   addEventListener('resize', () => {
-    if (dadosServidor && $('saas-m-grafico-servidor')) historico(dadosServidor.servidor);
+    if (dadosServidor?.servidor && $('saas-m-grafico-servidor')) { historico(dadosServidor.servidor); discoDiario(dadosServidor.servidor); }
     if (clienteAtual?.[0].isConnected) cliente(...clienteAtual);
   });
   window.MarkSaasMetricas = {servidor, cliente};

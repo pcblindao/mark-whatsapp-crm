@@ -8,6 +8,7 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 from uuid import uuid4
+from disco_conta import reservar
 
 
 PAGINA = '/marketing'
@@ -301,7 +302,8 @@ class CalendarioEditorial:
             if len(corpo) > limite:
                 raise ValueError(f'O anexo excede o limite de {limite // (1024 * 1024)} MB.')
         chave = (dono, conteudo, id_)
-        with closing(self.conectar()) as banco, banco:
+        reserva = reservar(len(corpo)) if corpo is not None else nullcontext()
+        with reserva, closing(self.conectar()) as banco, banco:
             banco.execute('BEGIN IMMEDIATE')
             item = self.registro(banco, dono, conteudo)
             if item['arquivado'] or item['revisao'] != revisao:

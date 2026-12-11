@@ -91,10 +91,20 @@ PROXY_HOSTS = {host for host in (PROXY, PROXY_ALIAS) if host}
 import saas_matriz
 import saas_planos
 import quota_plano
+import disco_conta
 import saas_suporte
 from politica_senha import BASES_COMUNS, verificar as verificar_politica_senha
 import tenant as _tenant  # [saas] nomes do cliente por variável de ambiente (sem elas, os textos de sempre)
 ORIGENS_OK = {"http://" + h for h in HOSTS_OK}
+
+
+def _limite_env(nome, padrao, minimo, maximo):
+    try:
+        valor = int(os.environ.get(nome, ""))
+    except ValueError:
+        return padrao
+    return valor if minimo <= valor <= maximo else padrao
+
 
 # ---------- acesso pela rede local: só IPs privados, com senha ----------
 import base64, hashlib, hmac, ipaddress, socket as _socket
@@ -2406,6 +2416,7 @@ _briefing_cache = {}
 _briefing_fila = ThreadPoolExecutor(max_workers=1, thread_name_prefix="briefing-cliente")
 _briefing_pesquisas = {}
 _briefing_audio_falhas = {}
+_briefing_audios_vaga = threading.BoundedSemaphore(1)
 _BRIEFING_RELEVANTE = re.compile(
     r"\b(precis[oa]|quer[oe]|gostari[ao]|procur[oa]|orçament|preç|valor|prazo|"
     r"loja|empresa|cliente|vend[ae]|atend|integra|automat|ia|robô|bot|"
@@ -2597,6 +2608,21 @@ def _briefing_busca_publica(termo, tipo="setor"):
         _co_exec_sem.release()
 
 
+def _briefing_preparar_audios(jid, audios):
+    try:
+        for mid, chat, hora in audios[:4]:
+            try:
+                _, trabalho = _solicitar_transcricao_audio(chat, mid, hora, recusar=False)
+                if trabalho is not None:
+                    trabalho.result()
+            except Exception as exc:
+                _briefing_audio_falhas[(mid, chat)] = time.time()
+                print(f"[briefing] áudio sem transcrição: {type(exc).__name__}", flush=True)
+        _ac_corrigir_chat(jid, 3)
+    finally:
+        _briefing_audios_vaga.release()
+
+
 def _briefing_gerar(jid, assinatura):
     try:
         with _briefing_lock:
@@ -2604,24 +2630,16 @@ def _briefing_gerar(jid, assinatura):
                 return   # pedido antigo: já existe um mais novo na fila
         audios, _ = _briefing_audios_sem_transcricao(jid)
 
-        def preparar_audios():
-            for mid, chat, hora in audios[:4]:
-                try:
-                    import sys
-                    python = os.environ.get("PAINEL_WHISPER_PYTHON")
-                    padrao = Path.home() / ".local/share/mark-whatsapp-whisper/venv/bin/python"
-                    python = python or (str(padrao) if padrao.is_file() else sys.executable)
-                    _executar_transcricao_audio(chat, mid, str(hora or ""), python)
-                except Exception as exc:
-                    _briefing_audio_falhas[(mid, chat)] = time.time()
-                    print(f"[briefing] áudio sem transcrição: {type(exc).__name__}", flush=True)
-            _ac_corrigir_chat(jid, 3)   # [audio-contexto] áudios revisados pela IA com o contexto antes de entender a demanda
-
-        # O Entendimento não espera a fila de transcrição inteira: aguarda ~40 s e segue com o que já existe.
-        # O restante termina em segundo plano e a próxima atualização incorpora o que ficou pronto.
-        trabalho = threading.Thread(target=preparar_audios, name="briefing-audios", daemon=True)
-        trabalho.start()
-        trabalho.join(40)
+        # Só um preparo de áudio por conta. O Entendimento espera até 40 s e segue com o que já estiver pronto.
+        if _briefing_audios_vaga.acquire(blocking=False):
+            try:
+                trabalho = threading.Thread(target=_briefing_preparar_audios, args=(jid, audios),
+                                             name="briefing-audios", daemon=True)
+                trabalho.start()
+            except Exception:
+                _briefing_audios_vaga.release()
+                raise
+            trabalho.join(40)
         _, audios_pendentes = _briefing_audios_sem_transcricao(jid)
         nova =_briefing_assinatura(jid)   # as próprias transcrições/correções mudaram a impressão digital: acompanha
         with _briefing_lock:
@@ -2855,9 +2873,24 @@ def ia_resumir_audios(dados):
     return resp
 
 
-_transcritor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="transcrever-audio")
+_TRANSCRICAO_WORKERS = _limite_env("PAINEL_TRANSCRICAO_WORKERS", 1, 1, 4)
+_TRANSCRICAO_FILA = _limite_env("PAINEL_TRANSCRICAO_FILA", 2, 0, 12)
+_transcritor = ThreadPoolExecutor(max_workers=_TRANSCRICAO_WORKERS, thread_name_prefix="transcrever-audio")
+_transcricoes_pendentes = []
+_transcricoes_fila_lock = threading.Lock()
 _transcricoes_em_andamento = {}
 _transcricoes_lock = threading.Lock()
+
+
+def _submeter_transcricao(executar, *args):
+    """Compartilha os trabalhadores e a fila entre os tipos de transcrição."""
+    with _transcricoes_fila_lock:
+        _transcricoes_pendentes[:] = [t for t in _transcricoes_pendentes if not t.done()]
+        if len(_transcricoes_pendentes) >= _TRANSCRICAO_WORKERS + _TRANSCRICAO_FILA:
+            return None
+        trabalho = _transcritor.submit(executar, *args)
+        _transcricoes_pendentes.append(trabalho)
+        return trabalho
 
 
 def _ler_transcricao_audio(jid, mid):
@@ -2867,15 +2900,19 @@ def _ler_transcricao_audio(jid, mid):
     try:
         if not db.execute("select 1 from sqlite_master where name='transcricoes' and type='table'").fetchone():
             return ""
-        r = db.execute("select coalesce(corrigido, texto) from transcricoes where id=? and chat_jid=?", (mid, jid)).fetchone()
+        colunas = {c[1] for c in db.execute("pragma table_info(transcricoes)")}
+        texto_sql = "coalesce(corrigido, texto)" if "corrigido" in colunas else "texto"
+        r = db.execute(f"select {texto_sql} from transcricoes where id=? and chat_jid=?", (mid, jid)).fetchone()
     finally:
         db.close()
     texto = limpar_transcricao(r[0]) if r else ""
     return "" if texto.startswith("(falha") else texto
 
 
-def _executar_transcricao_audio_sem_lock(jid, mid, hora, python):
+def _executar_transcricao_audio(jid, mid, hora, python):
     import subprocess
+    if _ler_transcricao_audio(jid, mid):
+        return
     try:
         caminho, tipo, _ = baixar_midia(mid, jid)
     except PonteIndisponivel as exc:
@@ -2923,15 +2960,32 @@ def _executar_transcricao_audio_sem_lock(jid, mid, hora, python):
         db.close()
 
 
-_transcricao_exec_lock = threading.Lock()
-
-
-def _executar_transcricao_audio(jid, mid, hora, python):
-    """Uma transcrição por vez no worker, inclusive quando acionada manualmente."""
-    with _transcricao_exec_lock:
+def _solicitar_transcricao_audio(jid, mid, hora, *, recusar=True):
+    """Reaproveita pedidos para a mesma mensagem de áudio do WhatsApp."""
+    with _transcricoes_lock:
         if _ler_transcricao_audio(jid, mid):
-            return
-        return _executar_transcricao_audio_sem_lock(jid, mid, hora, python)
+            return None, None
+        concluidos = []
+        for chave, (alvo, trabalho) in _transcricoes_em_andamento.items():
+            if trabalho.done():
+                concluidos.append(chave)
+            elif alvo == (jid, mid):
+                return chave, trabalho
+
+        python = os.environ.get("PAINEL_WHISPER_PYTHON")
+        padrao = Path.home() / ".local/share/mark-whatsapp-whisper/venv/bin/python"
+        python = python or (str(padrao) if padrao.is_file() else sys.executable)
+        trabalho = _submeter_transcricao(_executar_transcricao_audio, jid, mid, str(hora or ""), python)
+        if trabalho is None:
+            if recusar:
+                raise ErroEnvio("O transcritor está ocupado. Tente novamente em instantes.", 503)
+            return None, None
+
+        for chave in concluidos[:-15]:
+            _transcricoes_em_andamento.pop(chave)
+        chave = secrets.token_urlsafe(18)
+        _transcricoes_em_andamento[chave] = ((jid, mid), trabalho)
+        return chave, trabalho
 
 
 def iniciar_transcricao_audio(dados):
@@ -2948,28 +3002,8 @@ def iniciar_transcricao_audio(dados):
     if not r:
         raise ErroEnvio("Mensagem de áudio indisponível.")
 
-    with _transcricoes_lock:
-        if _ler_transcricao_audio(jid, mid):
-            return {"estado": "pronto"}
-        pendentes = [(chave, alvo) for chave, (alvo, trabalho) in _transcricoes_em_andamento.items()
-                     if not trabalho.done()]
-        for chave, alvo in pendentes:
-            if alvo == (jid, mid):
-                return {"estado": "processando", "chave": chave}
-        if len(pendentes) >= 3:
-            raise ErroEnvio("O transcritor está ocupado. Tente novamente em instantes.", 503)
-
-        import sys
-        python = os.environ.get("PAINEL_WHISPER_PYTHON")
-        padrao = Path.home() / ".local/share/mark-whatsapp-whisper/venv/bin/python"
-        python = python or (str(padrao) if padrao.is_file() else sys.executable)
-        concluidos = [chave for chave, (_, trabalho) in _transcricoes_em_andamento.items() if trabalho.done()]
-        for chave in concluidos[:-15]:
-            _transcricoes_em_andamento.pop(chave)
-        chave = secrets.token_urlsafe(18)
-        trabalho = _transcritor.submit(_executar_transcricao_audio, jid, mid, str(r[0] or ""), python)
-        _transcricoes_em_andamento[chave] = ((jid, mid), trabalho)
-        return {"estado": "processando", "chave": chave}
+    chave, _ = _solicitar_transcricao_audio(jid, mid, r[0])
+    return {"estado": "processando", "chave": chave} if chave else {"estado": "pronto"}
 
 
 def status_transcricao_audio(chave):
@@ -4395,6 +4429,10 @@ def baixar_midia(mid, jid, timeout=120):
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             path = json.load(resp).get("path")
+    except urllib.error.HTTPError as e:
+        if e.code in (429, 507):
+            raise ErroEnvio(disco_conta.OCUPADO if e.code == 429 else disco_conta.COTA, e.code) from None
+        raise PonteIndisponivel(str(e)) from e
     except Exception as e:  # ponte fora do ar / reiniciando
         raise PonteIndisponivel(str(e))
     if path and os.path.isfile(path):
@@ -4482,6 +4520,15 @@ class ErroEnvio(Exception):
     def __init__(self, msg, code=400):
         super().__init__(msg)
         self.code = code
+
+
+@contextmanager
+def reservar_midia(tamanho):
+    try:
+        with disco_conta.reservar(tamanho):
+            yield
+    except disco_conta.Recusa as erro:
+        raise ErroEnvio(str(erro), erro.code) from None
 
 
 EXT_BLOQUEADAS = {"exe", "bat", "cmd", "com", "scr", "msi", "ps1", "vbs", "vbe", "wsf", "wsh", "lnk",
@@ -4937,6 +4984,7 @@ CAMP_GAP_GLOBAL = 20          # s entre dois envios quaisquer de campanha
 CAMP_ATRASO_MAX = 30 * 60     # s; mais atrasado que isso vira "pulado"
 CAMP_RETRY_SEG = 120          # nova tentativa após falha temporária
 CAMP_HIST_DIAS = 7
+_CAMP_WORKERS = _limite_env("PAINEL_CAMPANHA_WORKERS", 1, 1, 4)
 CAMP_MIDIA_MAX = 64 * 1024 * 1024
 CAMP_EXT = {".jpg": "image", ".jpeg": "image", ".png": "image", ".mp4": "video", ".3gp": "video", ".mov": "video"}
 CAMP_DIAS_NOME = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"]
@@ -4944,8 +4992,11 @@ _RE_CAMP_HM = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 _RE_CAMP_GRUPO = re.compile(r"[0-9]{5,25}(-[0-9]{5,15})?@g\.us")
 _RE_CAMP_ARQ = re.compile(r"[0-9a-f]{12}_[0-9a-f]{8}\.[a-z0-9]{2,4}")
 _camp_rng = _camp_random.SystemRandom()
-_camp_teste = {"t": 0.0}
-_camp_envio_lock = threading.Lock()   # um envio de campanha por vez (loop e "reenviar" nunca em paralelo)
+_camp_teste = {"t": None}
+_camp_teste_lock = threading.Lock()
+_camp_vagas = threading.BoundedSemaphore(_CAMP_WORKERS)
+_camp_envio_lock = threading.Lock()   # serializa a reserva de envios e coordena com as cadências
+_camp_envios_ativos = set()
 
 
 def _camp_agora():
@@ -5150,7 +5201,8 @@ def _camp_guardar_midia(cid, origem, nome_, dica=""):
     t, ext = _camp_tipo_arquivo(origem, dica)
     os.makedirs(CAMP_MIDIA, exist_ok=True)
     arq = f"{cid}_{secrets.token_hex(4)}{ext}"
-    _camp_shutil.copyfile(origem, os.path.join(CAMP_MIDIA, arq))
+    with reservar_midia(os.path.getsize(origem)):
+        _camp_shutil.copyfile(origem, os.path.join(CAMP_MIDIA, arq))
     base = os.path.splitext(os.path.basename(nome_ or "midia"))[0][:100] or "midia"
     return {"arquivo": arq, "nome": base + ext, "tipo": t, "bytes": os.path.getsize(os.path.join(CAMP_MIDIA, arq))}
 
@@ -5177,7 +5229,8 @@ def _camp_copia_envio(origem, dica=""):
     os.makedirs(UPLOADS, exist_ok=True)
     _, ext = _camp_tipo_arquivo(origem, dica)
     dest = os.path.join(UPLOADS, nome_seguro("campanha" + ext, ext))
-    _camp_shutil.copyfile(origem, dest)
+    with reservar_midia(os.path.getsize(origem)):
+        _camp_shutil.copyfile(origem, dest)
     return dest
 
 
@@ -5344,25 +5397,34 @@ def _camp_ja_saiu(jid, texto_hash, tipo_midia, desde_epoch):
 
 def campanhas_enviar_proximo(agora=None):
     """Trata no máximo 1 item vencido da fila (envia, pula ou reagenda). Devolve a chave tratada ou None."""
-    agora = agora or _camp_agora()
-    if not _camp_ro()["fila"]:
+    if not _camp_ro()["fila"] or not _camp_vagas.acquire(blocking=False):
         return None
+    try:
+        return _camp_tratar_proximo(agora)
+    finally:
+        _camp_vagas.release()
+
+
+def _camp_tratar_proximo(agora):
     with _camp_envio_lock:
+        agora = agora or _camp_agora()
         with _estado_lock:
             e = estado_ler()
             ce = _camp_estado(e)
             if not ce["fila"]:
                 return None
             ult = _camp_dt(ce.get("ultimo_envio"))
-            if ult and 0 <= (agora - ult).total_seconds() < CAMP_GAP_GLOBAL:
+            if ult and (agora - ult).total_seconds() < CAMP_GAP_GLOBAL:
                 return None
             ce["fila"].sort(key=lambda x: x.get("quando", ""))
             job = ce["fila"][0]
             if job.get("quando", "") > _camp_iso(agora):
                 return None
-            ce["fila"].pop(0)
             k = job.get("chave", "")
             rx = ce["execucoes"].get(k)
+            if rx and rx.get("jid") in _camp_envios_ativos:
+                return None
+            ce["fila"].pop(0)
             if not rx or rx.get("status") != "fila":  # já tratado (ex.: enviado): nunca duplica
                 estado_gravar(e)
                 return k or None
@@ -5405,6 +5467,8 @@ def campanhas_enviar_proximo(agora=None):
                       texto_hash=_camp_hash(texto.strip()), t_envio=time.time(), previa=texto[:140])
             ce["ultimo_envio"] = _camp_iso(agora)
             estado_gravar(e)  # a chave fica "enviando" ANTES de enviar: se o painel cair agora, não reenvia sozinho
+        _camp_envios_ativos.add(rx["jid"])
+    try:
         status, motivo, retry, copia = "enviado", "", False, ""
         try:
             if not jid_conhecido(rx["jid"]):
@@ -5445,6 +5509,9 @@ def campanhas_enviar_proximo(agora=None):
                     x.update(status=status, motivo=motivo, em=_camp_iso(agora))
                 estado_gravar(e)
         return k
+    finally:
+        with _camp_envio_lock:
+            _camp_envios_ativos.remove(rx["jid"])
 
 
 def campanhas_recuperar(agora=None):
@@ -5470,24 +5537,38 @@ def campanhas_recuperar(agora=None):
         return n
 
 
+def _campanhas_worker():
+    while True:
+        try:
+            for _ in range(20):
+                if not campanhas_enviar_proximo():
+                    break
+        except Exception as ex:
+            print("campanhas (envio):", type(ex).__name__, ex)
+        time.sleep(2)
+
+
+def _campanhas_iniciar_workers():
+    existentes = {thread.name for thread in threading.enumerate()}
+    for i in range(_CAMP_WORKERS):
+        nome = f"campanha-envio-{i + 1}"
+        if nome not in existentes:
+            threading.Thread(target=_campanhas_worker, name=nome, daemon=True).start()
+
+
 def _campanhas_loop():
     time.sleep(5)
     try:
         campanhas_recuperar()
     except Exception as ex:
         print("campanhas (recuperar):", type(ex).__name__, ex)
-    ultimo_tick = 0.0
+    _campanhas_iniciar_workers()
     while True:
         try:
-            if time.time() - ultimo_tick >= 15:
-                ultimo_tick = time.time()
-                campanhas_tick()
-            for _ in range(20):
-                if not campanhas_enviar_proximo():
-                    break
+            campanhas_tick()
         except Exception as ex:
             print("campanhas:", type(ex).__name__, ex)
-        time.sleep(2)
+        time.sleep(15)
 
 
 # ---------- API ----------
@@ -5746,8 +5827,6 @@ def campanhas_post(d):
             estado_gravar(e)
         return {"success": True}
     if acao == "enviar_agora_teste":
-        if time.time() - _camp_teste["t"] < 5:
-            raise ErroEnvio("aguarde alguns segundos entre um teste e outro", 429)
         cid = str(d.get("id") or "")
         c = next((x for x in _camp_ro()["lista"] if x.get("id") == cid), None) if cid else None
         if cid and not c:
@@ -5774,17 +5853,26 @@ def campanhas_post(d):
                 raise ErroEnvio("a mídia da campanha sumiu; escolha de novo")
         if not texto.strip() and not origem:
             raise ErroEnvio("escreva a mensagem ou escolha uma foto/vídeo")
-        _camp_teste["t"] = time.time()
+        if not _camp_vagas.acquire(blocking=False):
+            raise ErroEnvio("Os envios de campanha estão ocupados. Tente novamente em instantes.", 503)
         try:
+            with _camp_teste_lock:
+                momento = time.monotonic()
+                if _camp_teste["t"] is not None and momento - _camp_teste["t"] < 5:
+                    raise ErroEnvio("aguarde alguns segundos entre um teste e outro", 429)
+                _camp_teste["t"] = momento
             if origem:
                 copia = _camp_copia_envio(origem, dica)
             r = enviar_mensagem({"jid": CAMP_MEU_JID, "texto": texto, "path": copia, "nome": nome_m, "sem_ler": True})
         finally:
-            if copia and os.path.exists(copia):
-                try:
-                    os.remove(copia)
-                except OSError:
-                    pass
+            try:
+                if copia and os.path.exists(copia):
+                    try:
+                        os.remove(copia)
+                    except OSError:
+                        pass
+            finally:
+                _camp_vagas.release()
         return {"success": True, "para": CAMP_MEU_JID, "dry_run": bool((r or {}).get("dry_run"))}
     if acao == "importar":
         itens = d.get("campanhas")
@@ -6266,7 +6354,7 @@ class Handler(BaseHTTPRequestHandler):
         parcial = destino + ".part"
         restante = tam
         self.close_connection = True
-        with reservar_documento_grande(tam, recebendo=True):
+        with reservar_midia(tam), reservar_documento_grande(tam, recebendo=True):
             try:
                 with open(parcial, "xb") as f:
                     while restante:
@@ -6346,6 +6434,9 @@ class Handler(BaseHTTPRequestHandler):
                 atualizar_download_documento(chave, estado="erro", erro="Documento indisponível.")
                 return self.enviar(404, "documento indisponível", "text/plain; charset=utf-8")
             tamanho = os.path.getsize(path)
+        except ErroEnvio as erro:
+            atualizar_download_documento(chave, estado="erro", erro=str(erro))
+            return self.enviar(erro.code, str(erro), "text/plain; charset=utf-8")
         except PonteIndisponivel:
             atualizar_download_documento(chave, estado="erro", erro="Não foi possível obter o documento do WhatsApp.")
             return self.enviar(503, "documento indisponível na ponte", "text/plain; charset=utf-8")
@@ -6582,6 +6673,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.json({"jid": d.get("jid") or "", "lid": d.get("lid") or ""})
                 except Exception:
                     return self.json({"jid": "", "lid": ""})
+            if u.path == "/api/disco/estado":
+                try:
+                    return self.json(disco_conta.estado())
+                except disco_conta.Recusa as erro:
+                    return self.json({"erro": str(erro)}, erro.code)
             if u.path == "/api/sessao":
                 if (getattr(self, "_ac_quem", None) or {}).get("tipo") == "dono":
                     nome = str(_perfil_ler().get("nome") or "").strip()
@@ -6803,6 +6899,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.baixar_documento(q)
                 try:
                     path, mt, fn = baixar_midia(q.get("id", [""])[0], q.get("jid", [""])[0])
+                except ErroEnvio as erro:
+                    return self.enviar(erro.code, str(erro), "text/plain; charset=utf-8")
                 except PonteIndisponivel:
                     return self.enviar(503, "ponte do WhatsApp indisponível no momento; tente de novo",
                                        "text/plain; charset=utf-8", {"Retry-After": "5"})
@@ -8046,9 +8144,10 @@ def _fig_do_POST(self):
                 falta -= len(bloco)
             if falta:
                 raise ErroEnvio("upload incompleto")
-            if u.path == "/api/figurinhas/compor":
-                return self.json(fig_compor(b"".join(corpo)))
-            return self.json(fig_criar(parse_qs(u.query), b"".join(corpo)))
+            with reservar_midia(tam):
+                if u.path == "/api/figurinhas/compor":
+                    return self.json(fig_compor(b"".join(corpo)))
+                return self.json(fig_criar(parse_qs(u.query), b"".join(corpo)))
         if tam > 64 * 1024:
             raise ErroEnvio("requisição grande demais", 413)
         dados = json.loads(self.rfile.read(tam) or b"{}")
@@ -10256,6 +10355,8 @@ def cad_enviar_proximo(agora=None):
     agora = agora or _cad_agora()
     ats = _cad_epoch(agora)
     with _cad_lock_global():
+        if globals().get("_camp_envios_ativos", 0):
+            return "espera"
         # 1) escolhe o passo e decide pular / parar por resposta / esperar o intervalo
         with _estado_lock:
             e = estado_ler()
@@ -12760,7 +12861,8 @@ def _perfil_do_POST(self):
                 if isinstance(dados, dict) and dados.get("acao") == "remover":
                     return self.json(perfil_foto_tirar())
                 raise ErroEnvio("ação desconhecida")
-            return self.json(perfil_foto_salvar(tipo, corpo))
+            with reservar_midia(tam):
+                return self.json(perfil_foto_salvar(tipo, corpo))
         dados = json.loads(corpo or b"{}")
         if not isinstance(dados, dict):
             raise ErroEnvio("requisição inválida")
