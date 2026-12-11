@@ -34,7 +34,7 @@ TENANT="$APP/tenants/$SLUG"
 
 install -d -m 755 /usr/local/lib/markcrm/matriz
 install -d -o root -g 10001 -m 0750 "$MONTAGEM"
-install -m 644 "$AQUI"/{publicar,operacoes,dados_matriz,cobranca_matriz,metricas}.py "$AQUI/../cadastro/regras.py" /usr/local/lib/markcrm/matriz/
+install -m 644 "$AQUI"/{publicar,operacoes,dados_matriz,cobranca_matriz,metricas,sonda}.py "$AQUI/../cadastro/regras.py" /usr/local/lib/markcrm/matriz/
 install -m 644 "$AQUI"/markcloud-markcrm-matriz.{service,timer,path} "$AQUI"/markcloud-markcrm-matriz-operacoes.service /etc/systemd/system/
 install -m 644 "$AQUI"/markcloud-markcrm-metricas.{service,timer} /etc/systemd/system/
 python3 - "$SLUG" "$DOMINIO" "$CONFIG" "$TENANT" "$MONTAGEM" <<'PY'

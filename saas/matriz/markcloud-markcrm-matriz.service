@@ -4,5 +4,5 @@ ConditionPathExists=/etc/markcloud/markcrm-matriz.conf
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/flock -s /run/lock/markcloud-markcrm.lock /usr/bin/python3 /usr/local/lib/markcrm/matriz/publicar.py
+ExecStart=/usr/bin/python3 /usr/local/lib/markcrm/matriz/publicar.py
 UMask=0077

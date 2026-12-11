@@ -8,6 +8,7 @@ import tempfile
 import threading
 import unittest
 from contextlib import closing
+from datetime import datetime, timezone
 from email.message import Message
 from http.server import HTTPServer
 from pathlib import Path
@@ -24,9 +25,11 @@ def carregar(nome, caminho):
     return modulo
 
 
-matriz = carregar("saas_matriz", "painel/saas_matriz.py")
+with patch.dict(sys.modules, {"saas_metricas": carregar("saas_metricas", "painel/saas_metricas.py")}):
+    matriz = carregar("saas_matriz", "painel/saas_matriz.py")
 regras = carregar("regras_matriz", "saas/cadastro/regras.py")
 dados_matriz = carregar("dados_matriz", "saas/matriz/dados_matriz.py")
+sonda = carregar("sonda_matriz", "saas/matriz/sonda.py")
 with patch.dict(sys.modules, {"regras": regras}):
     cobranca_matriz = carregar("cobranca_matriz", "saas/matriz/cobranca_matriz.py")
 with patch.dict(sys.modules, {"dados_matriz": dados_matriz, "regras": regras, "cobranca_matriz": cobranca_matriz}):
@@ -66,6 +69,100 @@ class TestMatriz(unittest.TestCase):
         dados = publicador.catalogo(self.registro, "matriz", "crm.example.invalid")
         self.assertEqual([cliente["slug"] for cliente in dados["clientes"]], ["outro-cliente", "web-cliente"])
         self.assertNotIn("@example.invalid", json.dumps(dados))
+
+    def test_cliente_provisionado_pelo_cadastro_entra_na_matriz_com_expiracao(self):
+        instante = 2000000000
+        with closing(sqlite3.connect(self.banco_cadastro)) as db:
+            db.executescript("""
+                CREATE TABLE cadastros (slug TEXT, estado TEXT, trial_expira_em INTEGER, exclusao_prevista_em INTEGER);
+                INSERT INTO cadastros VALUES ('cadastro-novo', 'teste', 2000086400, NULL);
+            """)
+        with patch.object(publicador, "hora_atual", return_value=instante):
+            argumentos = (self.registro, "matriz", "crm.example.invalid", self.banco_cadastro)
+            self.assertNotIn("cadastro-novo", {c["slug"] for c in publicador.catalogo(*argumentos)["clientes"]})
+            with self.registro.open("a", encoding="utf-8") as arquivo:
+                arquivo.write("cadastro-novo\tCadastro Fictício\tcontato@example.invalid\tteste\tativo\n")
+            atual = publicador.catalogo(*argumentos)
+        conta = next(c for c in atual["clientes"] if c["slug"] == "cadastro-novo")
+        self.assertEqual((conta["situacao"], conta["fim_teste"]), ("teste", instante + 86400))
+        self.assertNotIn("contato@example.invalid", json.dumps(atual))
+
+    def test_resumo_precifica_catalogo_e_separa_inadimplente_do_suspenso(self):
+        modelos = self.raiz / "templates"
+        modelos.mkdir()
+        (modelos / "planos.json").write_bytes((RAIZ / "saas" / "planos.json").read_bytes())
+        self.registro.write_text(
+            "slug\tempresa\tplano\testado\tnumeros\tarmaz_extra_10gb\tcriado_em\n"
+            "matriz\tMatriz\tessencial\tativo\t1\t0\t2026-12-01T12:00:00+00:00\n"
+            "pago-exemplo\tPago Demo\tessencial\tativo\t3\t2\t2026-12-02T12:00:00+00:00\n"
+            "mora-exemplo\tAtraso Demo\tessencial\tsuspenso\t1\t0\t2026-12-03T12:00:00+00:00\n"
+            "fechada-exemplo\tFechado Demo\tessencial\tsuspenso\t1\t0\t2026-12-04T12:00:00+00:00\n"
+            "parada-exemplo\tInativo Demo\tessencial\tsuspenso\t1\t0\t2026-12-05T12:00:00+00:00\n",
+            encoding="utf-8",
+        )
+        medicoes = {
+            "pago-exemplo": {"criado_em": "2026-12-02T12:00:00+00:00", "disco_usado_bytes": 8000,
+                             "mensagens_por_dia": [{"total": 1}] * 30},
+            "mora-exemplo": {"criado_em": "2026-12-03T12:00:00+00:00", "cobranca_estado": "inadimplente"},
+            "fechada-exemplo": {"criado_em": "2026-12-04T12:00:00+00:00", "cobranca_estado": "cancelada"},
+            "parada-exemplo": {"criado_em": "2025-12-05T12:00:00+00:00", "usuarios": 99},
+        }
+        dados = publicador.catalogo(self.registro, "matriz", "crm.example.invalid", self.banco_cadastro,
+                                    medicoes=medicoes)
+        contas = {conta["slug"]: conta for conta in dados["clientes"]}
+        self.assertEqual(dados["resumo"], {"ativos": 1, "testes": 0, "inadimplentes": 1, "cancelados": 1,
+                                          "receita_centavos": 25080, "disco_usado_bytes": 8000, "discos_medidos": 1})
+        paga = contas["pago-exemplo"]
+        self.assertEqual((paga["mensagens_7d"], paga["mensagens_30d"], paga["disco_limite_bytes"]),
+                         (7, 30, 25 * 1024**3))
+        self.assertNotIn("usuarios", contas["parada-exemplo"])
+
+    def test_catalogo_servidor_sem_dados_fora_da_matriz_ou_do_contrato(self):
+        caminho = self.raiz / "servidor.json"
+        caminho.write_text(json.dumps({
+            "coletado_em": 100, "cpu_percentual": 83.5,
+            "rede": {"enviados_bytes": 1024, "ip": "dado-ficticio"},
+            "backups": {"clientes": {"outro-cliente": {"externo_em": 55, "caminho": "dado-ficticio"}}},
+            "clientes": {"outro-cliente": {"ram_bytes": 99}, "conta-alheia": {"ram_bytes": 123}},
+            "historico": {"24h": [{"em": 70, "cpu_percentual": 30, "mensagem": "dado-ficticio"}]},
+        }), encoding="utf-8")
+        dados = publicador.catalogo(self.registro, "matriz", "crm.example.invalid", self.banco_cadastro)
+        self.catalogo.write_text(json.dumps(dados), encoding="utf-8")
+        with patch.object(matriz, "CATALOGO", self.catalogo), patch.object(matriz, "SERVIDOR", caminho):
+            self.assertFalse(matriz.autoriza_pagina("web-cliente", True, False))
+            self.assertFalse(matriz.autoriza_pagina("matriz", False, False))
+            self.assertTrue(matriz.autoriza_pagina("matriz", True, False))
+            self.assertEqual(matriz.resposta("outro-cliente", True)[0], 404)
+            servidor = matriz.resposta("matriz", True)[1]["servidor"]
+        self.assertEqual(servidor["clientes"]["outro-cliente"]["ram_bytes"], 99)
+        self.assertEqual(servidor["backups"]["clientes"]["outro-cliente"]["externo_em"], 55)
+        publico = json.dumps(servidor)
+        self.assertNotIn("dado-ficticio", publico)
+        self.assertNotIn("conta-alheia", publico)
+
+    def test_sonda_soma_mensagens_e_contatos_sem_misturar_instancias(self):
+        hoje = datetime(2026, 12, 10, 18, tzinfo=timezone.utc)
+        lojas = [self.raiz / nome for nome in ("instancia-demo", "instancia-alheia")]
+        for pasta in lojas:
+            pasta.mkdir()
+            with closing(sqlite3.connect(pasta / "messages.db")) as db:
+                db.executescript("""
+                    CREATE TABLE messages (timestamp TEXT, chat_jid TEXT, content TEXT);
+                    INSERT INTO messages VALUES
+                        ('2026-12-10 02:59:00+00:00', '123456@s.whatsapp.net', 'mensagem-ficticia'),
+                        ('2026-12-10 03:00:00+00:00', 'grupo@g.us', 'mensagem-ficticia'),
+                        ('2026-12-10 03:01:00+00:00', 'status@broadcast', 'evento-ficticio');
+                """)
+            with closing(sqlite3.connect(pasta / "whatsapp.db")) as db:
+                db.executescript("""
+                    CREATE TABLE whatsmeow_contacts(their_jid TEXT);
+                    INSERT INTO whatsmeow_contacts VALUES ('123456@s.whatsapp.net'), ('123456:1@s.whatsapp.net');
+                """)
+        serie, contatos = sonda.atividade([lojas[0]], hoje)
+        self.assertEqual((serie[-2]["total"], serie[-1]["total"], contatos), (1, 1, 1))
+        self.assertEqual(sum(dia["total"] for dia in serie), 2)
+        self.assertNotIn("mensagem-ficticia", json.dumps(serie))
+        self.assertEqual(sonda.atividade([self.raiz / "sem-banco"], hoje), (None, None))
 
     def test_matriz_precisa_ser_conta_existente(self):
         with self.assertRaises(ValueError):

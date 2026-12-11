@@ -115,6 +115,34 @@ print("@@" + json.dumps([len(rejeitadas), resultado["success"], server.senha_con
         self.assertEqual(self.saida(codigo, {"MARK_ADMIN_SENHA_INICIAL": "SenhaOriginal727",
                                             "MARK_EMPRESA_NOME": "Empresa2Ficticia"}), [6, True, True])
 
+    def test_pagina_saas_privada_inclui_a_ficha_e_as_metricas(self):
+        codigo = '''
+import http.client, threading
+from http.server import ThreadingHTTPServer
+import server
+with ThreadingHTTPServer(("127.0.0.1", 0), server.Handler) as servidor:
+    ciclo = threading.Thread(target=servidor.serve_forever, daemon=True)
+    ciclo.start()
+    def ler():
+        conn = http.client.HTTPConnection("127.0.0.1", servidor.server_port, timeout=3)
+        try:
+            conn.request("GET", "/saas", headers={"Host": "127.0.0.1:8780"})
+            resp = conn.getresponse()
+            return resp.status, resp.read().decode("utf-8"), resp.getheader("Content-Security-Policy")
+        finally:
+            conn.close()
+    try:
+        os.environ.update({"MARK_SAAS_MATRIZ_LOCAL": "1", "SLUG": "outra-conta"})
+        comum, _, _ = ler()
+        os.environ["SLUG"] = "matriz"
+        matriz, html, csp = ler()
+        print("@@" + json.dumps([comum, matriz, "id=\\\"ficha\\\"" in html, "window.MarkSaasMetricas" in html, "sha256-" in csp]))
+    finally:
+        servidor.shutdown()
+        ciclo.join()
+'''
+        self.assertEqual(self.saida(codigo), [404, 200, True, True, True])
+
 
 class TestProxyEBackup(Base):
     def test_proxy_confiavel_por_ambiente(self):

@@ -1,9 +1,12 @@
+import socketserver
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from servico import Handler
 from indexar import email_id
+with patch.object(socketserver, "UnixStreamServer", getattr(socketserver, "UnixStreamServer", socketserver.TCPServer),
+                  create=True):
+    from servico import Handler
 
 
 class RotaDoPainelTest(unittest.TestCase):
@@ -52,3 +55,25 @@ class RotaDoPainelTest(unittest.TestCase):
             handler.login(dados, "192.0.2.2")
         handler.concluir.assert_not_called()
         self.assertEqual(handler.responder.call_args.args[0], 401)
+
+    def test_abrir_cliente_pela_matriz_autentica_apenas_a_conta_solicitada(self):
+        handler = Handler.__new__(Handler)
+        controle = Mock()
+        controle.chave = b"c" * 32
+        email = "pessoa@example.invalid"
+        digest = email_id(controle.chave, email)
+        outras = {"empresa": "Outra fictícia", "teste": False, "emails": [digest]}
+        alvo = {"empresa": "Empresa fictícia", "teste": False, "emails": [digest]}
+        controle.indice.return_value = {"outra-conta": outras, "conta-ficticia": alvo}
+        handler.server = SimpleNamespace(controle=controle)
+        handler.responder = Mock()
+        handler.concluir = Mock()
+        dados = {"email": email, "senha": "Ficticia123", "conta": "conta-ficticia"}
+        with patch("servico.painel", return_value="sessao-ficticia") as painel:
+            handler.login(dados, "192.0.2.7")
+            painel.assert_called_once_with(alvo, "/api/login", "192.0.2.7", {"email": email, "senha": "Ficticia123"})
+            handler.concluir.assert_called_once_with("conta-ficticia", "sessao-ficticia")
+            painel.reset_mock()
+            handler.login(dados | {"conta": "conta-ausente"}, "192.0.2.7")
+            painel.assert_not_called()
+            handler.responder.assert_called_once_with(401, {"erro": "E-mail ou senha inválidos."})

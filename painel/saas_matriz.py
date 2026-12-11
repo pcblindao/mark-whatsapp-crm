@@ -4,15 +4,31 @@ import json
 import re
 import socket
 from contextlib import closing
+from datetime import datetime
 from pathlib import Path
+
+from saas_metricas import NUMEROS_CLIENTE, data, numero, numeros, serie_cliente, servidor
 
 
 ROTA = "/api/saas/clientes"
 CATALOGO = Path("/run/markcrm-matriz/clientes.json")
+SERVIDOR = Path("/run/markcrm-matriz/servidor.json")
 SOQUETE = Path("/run/markcrm-matriz/operacoes.sock")
 LIMITE = 4096
 SLUG = re.compile(r"[a-z](?:[a-z0-9-]{1,29}[a-z0-9])", re.ASCII)
 DOMINIO = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+", re.ASCII)
+
+
+def autoriza_pagina(matriz, dono_autenticado, matriz_local):
+    if not dono_autenticado:
+        return False
+    if matriz_local:
+        return matriz == "matriz"
+    try:
+        dados = json.loads(CATALOGO.read_text(encoding="utf-8"))
+        return dados["matriz"] == matriz and bool(DOMINIO.fullmatch(dados["dominio"]))
+    except (OSError, TypeError, ValueError, KeyError):
+        return False
 
 
 def resposta(matriz, dono_autenticado, matriz_local=False):
@@ -43,12 +59,21 @@ def resposta(matriz, dono_autenticado, matriz_local=False):
                 "estado": str(um["estado"])[:32],
                 "situacao": str(um.get("situacao") or ("bloqueado" if um["estado"] == "suspenso" else
                                 "teste" if um["estado"] == "ativo" and um["plano"] == "teste" else um["estado"]))[:32],
-                "exclusao_prevista": um.get("exclusao_prevista") if type(um.get("exclusao_prevista")) is int else None,
-                "mensal_centavos": um.get("mensal_centavos") if type(um.get("mensal_centavos")) is int else None,
+                **numeros(um, NUMEROS_CLIENTE),
+                "criado_em": data(um.get("criado_em"), datetime),
+                "proxima_cobranca": data(um.get("proxima_cobranca")),
+                "mensagens_por_dia": serie_cliente(um.get("mensagens_por_dia")),
                 "url": (f"https://{catalogo['dominio']}/entrar/?conta={slug}"
                         if central else f"https://{slug}.{catalogo['dominio']}/"),
             })
-        return 200, {"clientes": clientes, "operacoes": SOQUETE.is_socket(), "entrada_unica": central}
+        ativos = [c for c in clientes if c["situacao"] == "ativo"]
+        receita = sum(c["mensal_centavos"] for c in ativos) if all(c["mensal_centavos"] is not None for c in ativos) else None
+        resumo = numeros(catalogo.get("resumo"), ("ativos", "testes", "inadimplentes", "cancelados",
+                                                  "disco_usado_bytes", "discos_medidos"))
+        resumo["receita_centavos"] = receita
+        return 200, {"clientes": clientes, "operacoes": SOQUETE.is_socket(), "entrada_unica": central,
+                     "atualizado_em": numero(catalogo.get("atualizado_em")), "resumo": resumo,
+                     "servidor": servidor(SERVIDOR, {c["slug"] for c in clientes})}
     except (OSError, TypeError, ValueError, KeyError):
         return 503, {"erro": "Não foi possível carregar os clientes."}
 
@@ -65,10 +90,9 @@ class ConexaoPrivada(http.client.HTTPConnection):
 
 
 def operacao(matriz, dono_autenticado, matriz_local, cabecalhos, entrada):
-    status, resposta_atual = resposta(matriz, dono_autenticado, matriz_local)
-    if status != 200:
-        return status, resposta_atual
-    if not resposta_atual.get("operacoes"):
+    if not autoriza_pagina(matriz, dono_autenticado, matriz_local):
+        return 404, {"erro": "Rota inexistente."}
+    if matriz_local or not SOQUETE.is_socket():
         return 503, {"erro": "As operações da matriz estão indisponíveis."}
     tamanhos = cabecalhos.get_all("Content-Length") or []
     if (cabecalhos.get_content_type() != "application/json" or cabecalhos.get("Transfer-Encoding")

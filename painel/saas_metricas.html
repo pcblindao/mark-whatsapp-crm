@@ -1,0 +1,238 @@
+<style>
+[data-saas-metricas][hidden],[data-saas-metricas] [hidden]{display:none!important}
+[data-saas-metricas] h2,[data-saas-metricas] h3,[data-saas-metricas] p,[data-saas-metricas] figure{margin:0}
+[data-saas-metricas] h3{font-size:15px;margin:0 0 8px}
+[data-saas-metricas] .linha{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+[data-saas-metricas] small,[data-saas-metricas] .muted,[data-saas-metricas] .atualizacao{color:var(--sub)}
+[data-saas-metricas] .painel{background:var(--painel);border:1px solid var(--borda);border-radius:12px;margin-top:18px;padding:16px;scroll-margin:12px;min-width:0}
+[data-saas-metricas] .cartao{background:var(--sel);border:1px solid var(--borda);border-radius:12px;min-width:0;padding:13px 14px}
+[data-saas-metricas] .cartao dt{color:var(--sub);font-size:12px}
+[data-saas-metricas] .cartao dd{margin:4px 0 0;font-size:18px;font-weight:700;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+[data-saas-metricas] .bom{color:var(--ok-txt)}[data-saas-metricas] .alerta{color:var(--amb-txt)}[data-saas-metricas] .critico{color:var(--err-txt)}
+[data-saas-metricas] .detalhe-grade{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;margin-top:14px}
+[data-saas-metricas] .detalhe-metricas,[data-saas-metricas] .servidor-metricas{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+[data-saas-metricas] .grafico{display:block;width:100%;height:160px;margin:6px 0;background:var(--sel);border:1px solid var(--borda);border-radius:8px}
+[data-saas-metricas] figcaption,[data-saas-metricas] .legenda{display:flex;gap:12px;color:var(--sub);font-size:12px}
+[data-saas-metricas] figcaption{justify-content:space-between}
+[data-saas-metricas] .legenda b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--cor);margin-right:4px}
+[data-saas-metricas] .servidor-extra{margin-top:14px}
+[data-saas-metricas] .historico-controles{display:flex;align-items:center;gap:8px}
+[data-saas-metricas] .historico-controles select{min-height:38px;border:1px solid var(--borda);border-radius:8px;background:var(--painel);padding:7px;color:var(--texto);font:inherit}
+[data-saas-metricas] .atualizacao{margin-top:8px}
+[data-saas-metricas] .rolagem{overflow:auto}
+[data-saas-metricas] table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-saas-metricas] th,[data-saas-metricas] td{padding:10px;border-top:1px solid var(--borda)}
+[data-saas-metricas] thead th{background:var(--sel);color:var(--sub);font-size:12px;font-weight:650}
+@media(max-width:690px){[data-saas-metricas] .detalhe-grade{grid-template-columns:minmax(0,1fr)}}
+</style>
+<template id="template-saas-servidor">
+  <section id="servidor" class="painel interior" aria-labelledby="saas-m-titulo-servidor">
+    <div class="linha"><h2 id="saas-m-titulo-servidor">Servidor</h2><small id="saas-m-atualizado-servidor"></small></div>
+    <p id="saas-m-estado-servidor" class="muted">Carregando métricas da VPS…</p>
+    <div id="saas-m-conteudo-servidor" hidden>
+      <dl id="saas-m-recursos" class="servidor-metricas servidor-extra"></dl>
+      <div class="detalhe-grade servidor-extra">
+        <div>
+          <div class="historico-controles"><h3>Histórico</h3><select id="saas-m-periodo" aria-label="Período do servidor">
+            <option value="24h">Últimas 24 horas</option><option value="7d">Últimos 7 dias</option>
+          </select></div>
+          <figure id="saas-m-figura-servidor"><canvas id="saas-m-grafico-servidor" class="grafico" role="img" aria-label="Histórico de CPU, RAM e disco"></canvas>
+          <figcaption><span id="saas-m-inicio-historico"></span><span id="saas-m-fim-historico"></span></figcaption>
+          <div class="legenda"><b style="--cor:var(--ok-txt)">CPU</b><b style="--cor:var(--link)">RAM</b><b style="--cor:var(--amb-txt)">Disco</b></div></figure>
+          <p id="saas-m-sem-historico" class="muted" hidden>Histórico indisponível para este período.</p>
+        </div>
+        <div><h3>Backups</h3><dl id="saas-m-backups" class="servidor-metricas"></dl></div>
+      </div>
+      <div id="saas-m-uso-clientes" class="rolagem servidor-extra" role="region" aria-label="Uso de recursos por cliente" tabindex="0" hidden>
+        <table><thead><tr><th scope="col">Cliente</th><th scope="col">CPU</th><th scope="col">RAM</th>
+          <th scope="col">Disco</th><th scope="col">Último backup</th><th scope="col">Cópia externa</th></tr></thead>
+          <tbody id="saas-m-recursos-clientes"></tbody></table>
+      </div>
+    </div>
+  </section>
+</template>
+<template id="template-saas-uso">
+    <div class="detalhe-grade">
+      <div><h3>Uso e conta</h3><dl id="saas-m-metricas" class="detalhe-metricas"></dl><p id="saas-m-medicao" class="atualizacao"></p></div>
+      <div><h3>Mensagens por dia</h3><figure id="saas-m-figura-mensagens">
+        <canvas id="saas-m-grafico-mensagens" class="grafico" role="img" aria-label="Mensagens dos últimos 30 dias"></canvas>
+        <figcaption><span id="saas-m-primeira-data"></span><span id="saas-m-ultima-data"></span></figcaption>
+        </figure><p id="saas-m-sem-mensagens" class="muted" hidden>Histórico de mensagens indisponível.</p></div>
+    </div>
+</template>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const texto = (id, valor) => { $(id).textContent = valor; };
+  const elemento = (tag, conteudo, classe) => {
+    const el = document.createElement(tag);
+    if (conteudo !== undefined) el.textContent = conteudo;
+    if (classe) el.className = classe;
+    return el;
+  };
+  const indisponivel = '—';
+  const situacoes = {ativo:'Ativo', teste:'Teste de 24h', inadimplente:'Inadimplente', cancelado:'Cancelado',
+    suspenso:'Suspenso', teste_encerrado:'Teste encerrado', indisponivel:'Indisponível'};
+  const tons = {ativo:'bom', teste:'bom', inadimplente:'critico', suspenso:'alerta', teste_encerrado:'alerta'};
+  const numeros = new Intl.NumberFormat('pt-BR', {maximumFractionDigits:1});
+  const calendario = new Intl.DateTimeFormat('pt-BR', {dateStyle:'short', timeZone:'America/Sao_Paulo'});
+  const relogio = new Intl.DateTimeFormat('pt-BR', {dateStyle:'short', timeStyle:'short', timeZone:'America/Sao_Paulo'});
+  const valido = n => Number.isFinite(n);
+  const n = v => valido(v) ? numeros.format(v) : indisponivel;
+  const pct = v => valido(v) ? n(v) + '%' : indisponivel;
+  const mesmoDia = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const data = (v, horas=false) => {
+    if (!v) return indisponivel;
+    const d = new Date(valido(v) ? v * 1000 : mesmoDia(v) ? v + 'T12:00:00Z' : v);
+    return valido(d.valueOf()) ? (horas && !mesmoDia(v) ? relogio : calendario).format(d) : indisponivel;
+  };
+  const bytes = v => {
+    if (!valido(v)) return indisponivel;
+    let i = 0;
+    for (; v >= 1024 && i < 4; i++) v /= 1024;
+    return n(v) + ' ' + ['B','KiB','MiB','GiB','TiB'][i];
+  };
+  const par = (a, b, formatar=n) => formatar(a) + ' / ' + formatar(b);
+  function cartoes(id, itens) {
+    $(id).replaceChildren(...itens.map(([rotulo, valor, classe]) => {
+      const cartao = elemento('div', undefined, 'cartao');
+      cartao.append(elemento('dt', rotulo), elemento('dd', valor, classe));
+      return cartao;
+    }));
+  }
+
+  function desenhar(id, series, porcentagem=false) {
+    const canvas = $(id), largura = canvas.clientWidth, altura = canvas.clientHeight;
+    if (!largura || !altura) return;
+    const escala = window.devicePixelRatio || 1;
+    canvas.width = largura * escala; canvas.height = altura * escala;
+    const ctx = canvas.getContext('2d'); ctx.scale(escala, escala);
+    const cores = getComputedStyle(canvas);
+    const maximo = porcentagem ? 100 : Math.max(1, ...series[0][0]);
+    const margem = 30, base = altura - 12, topo = 14, faixa = largura - margem - 10;
+    ctx.font = '11px "Segoe UI", sans-serif';
+    for (let i = 0; i <= 2; i++) {
+      const y = base - i * (base - topo) / 2;
+      ctx.strokeStyle = cores.getPropertyValue('--borda'); ctx.beginPath();ctx.moveTo(margem,y);ctx.lineTo(largura-8,y);ctx.stroke();
+      ctx.fillStyle = cores.getPropertyValue('--sub');
+      ctx.fillText(n(maximo * i / 2), 3, y + 3);
+    }
+    for (const [valores, cor] of series) {
+      ctx.fillStyle = ctx.strokeStyle = cores.getPropertyValue(cor);
+      if (porcentagem) {
+        ctx.beginPath(); ctx.lineWidth = 2;
+        let anterior = false;
+        valores.forEach((valor,i) => {
+          if (!valido(valor)) { anterior = false; return; }
+          const x = margem + faixa * i / Math.max(1,valores.length-1);
+          const y = base - Math.min(maximo,valor) * (base-topo) / maximo;
+          if (anterior) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+          anterior = true;
+          if (valores.length === 1) ctx.fillRect(x,y,3,3);
+        });
+        ctx.stroke();
+      } else {
+        const passo = faixa / valores.length;
+        valores.forEach((valor,i) => {
+          const h = Math.max(1, valor * (base-topo) / maximo);
+          ctx.fillRect(margem + passo*i + 1, base-h, Math.max(1,passo-3), h);
+        });
+      }
+    }
+  }
+
+  function historico(servidor) {
+    const pontos = servidor?.historico?.[$('saas-m-periodo').value] || [];
+    $('saas-m-figura-servidor').hidden = !pontos.length; $('saas-m-sem-historico').hidden = !!pontos.length;
+    if (!pontos.length) return;
+    texto('saas-m-inicio-historico',data(pontos[0].em,true)); texto('saas-m-fim-historico',data(pontos.at(-1).em,true));
+    const ultimo = pontos.at(-1);
+    $('saas-m-grafico-servidor').setAttribute('aria-label', 'Última amostra: CPU ' + pct(ultimo.cpu_percentual) +
+      ', RAM ' + pct(ultimo.ram_percentual) + ', disco ' + pct(ultimo.disco_percentual));
+    desenhar('saas-m-grafico-servidor', [['cpu_percentual','--ok-txt'],['ram_percentual','--link'],['disco_percentual','--amb-txt']]
+      .map(([campo,cor]) => [pontos.map(p => p[campo]),cor]),true);
+  }
+
+  function mostrarServidor(dados) {
+    const s = dados.servidor;
+    $('saas-m-conteudo-servidor').hidden = !s; $('saas-m-estado-servidor').hidden = !!s;
+    texto('saas-m-estado-servidor','Métricas da VPS indisponíveis.');
+    texto('saas-m-atualizado-servidor',s?.coletado_em ? 'Medição de ' + data(s.coletado_em,true) : '');
+    if (!s) return;
+    const ocupacao = s.capacidade?.ocupacao_percentual;
+    const tom = ocupacao >= 90 ? 'critico' : ocupacao >= 75 ? 'alerta' : valido(ocupacao) ? 'bom' : '';
+    const nivel = tom === 'critico' ? 'Crítica' : tom === 'alerta' ? 'Atenção' : tom === 'bom' ? 'Normal' : '';
+    cartoes('saas-m-recursos', [
+      ['Uso de CPU', pct(s.cpu_percentual)], ['Carga 1 / 5 / 15 min', (s.carga || []).map(n).join(' / ') || indisponivel],
+      ['RAM usada / total', par(s.ram?.usado_bytes,s.ram?.total_bytes,bytes)],
+      ['Swap usada / total', par(s.swap?.usado_bytes,s.swap?.total_bytes,bytes)],
+      ['Disco usado / livre', par(s.disco?.usado_bytes,s.disco?.livre_bytes,bytes)],
+      ['Rede recebida / enviada', par(s.rede?.recebidos_bytes,s.rede?.enviados_bytes,bytes)],
+      ['Clientes restantes (estimativa)', n(s.capacidade?.clientes_restantes),tom],
+      ['Ocupação da capacidade', nivel ? pct(ocupacao) + ' · ' + nivel : indisponivel,tom],
+    ]);
+    const copia = v => valido(v) && v > 0 ? data(v,true) : 'Sem cópia confirmada';
+    const falha = b => valido(b?.falha_em) && b.falha_em > (b.externo_em || 0);
+    cartoes('saas-m-backups', [['Último backup local',data(s.backups?.ultimo_em,true)],
+      ['Cópia externa',falha(s.backups) ? 'Falha em ' + data(s.backups.falha_em,true) : copia(s.backups?.externo_em),
+        falha(s.backups) ? 'critico' : '']]);
+    $('saas-m-uso-clientes').hidden = !dados.clientes.length;
+    $('saas-m-recursos-clientes').replaceChildren(...dados.clientes.map(c => {
+      const recursos = s.clientes?.[c.slug] || {}, backup = s.backups?.clientes?.[c.slug] || {};
+      const tr = elemento('tr'), cliente = elemento('th',c.empresa || c.slug); cliente.scope = 'row';
+      tr.append(cliente,elemento('td',pct(recursos.cpu_percentual)),elemento('td',bytes(recursos.ram_bytes)),
+        elemento('td',bytes(recursos.disco_bytes ?? c.disco_usado_bytes)),elemento('td',data(backup.ultimo_em,true)),
+        elemento('td',falha(backup) ? 'Falha em ' + data(backup.falha_em,true) : copia(backup.externo_em),
+          falha(backup) ? 'critico' : ''));
+      return tr;
+    }));
+    historico(s);
+  }
+
+let dadosServidor = null;
+  let clienteAtual = null;
+  function montar(alvo, template) {
+    if (alvo.dataset.saasMetricas !== template) {
+      alvo.dataset.saasMetricas = template;
+      alvo.replaceChildren($(template).content.cloneNode(true));
+    }
+  }
+  function servidor(alvo, dados) {
+    montar(alvo, 'template-saas-servidor');
+    dadosServidor = dados || {};
+    $('saas-m-periodo').onchange = () => historico(dadosServidor.servidor);
+    mostrarServidor(dadosServidor);
+  }
+  function cliente(alvo, c, recursosServidor) {
+    montar(alvo, 'template-saas-uso');
+    clienteAtual = [alvo, c, recursosServidor];
+    alvo.hidden = !c;
+    if (!c) return;
+    const recurso = recursosServidor?.clientes?.[c.slug] || {};
+    const quando = c.fim_teste || c.proxima_cobranca;
+    const rotulo = c.fim_teste ? 'Fim do teste' : 'Próxima cobrança';
+    cartoes('saas-m-metricas', [
+      ['WhatsApps conectados / contratados', par(c.whatsapp_conectados,c.whatsapp_contratados)],
+      ['Usuários ativos', n(c.usuarios)], ['Mensagens 7 / 30 dias', par(c.mensagens_7d,c.mensagens_30d)],
+      ['Contatos', n(c.contatos)], ['Disco usado / limite', par(c.disco_usado_bytes,c.disco_limite_bytes,bytes)],
+      ['Último acesso', data(c.ultimo_acesso,true)], [rotulo, data(quando,!!c.fim_teste)],
+      ['CPU do contêiner', pct(recurso.cpu_percentual)], ['RAM do contêiner', bytes(recurso.ram_bytes)],
+    ]);
+    texto('saas-m-medicao', c.sonda_em ? 'Uso medido em ' + data(c.sonda_em,true) : 'N?o h? medi??o de atividade dispon?vel.');
+    const serie = c.mensagens_por_dia || [];
+    $('saas-m-figura-mensagens').hidden = !serie.length;
+    $('saas-m-sem-mensagens').hidden = !!serie.length;
+    if (serie.length) {
+      texto('saas-m-primeira-data',data(serie[0].data));
+      texto('saas-m-ultima-data',data(serie.at(-1).data));
+      $('saas-m-grafico-mensagens').setAttribute('aria-label', serie.map(p => data(p.data) + ': ' + n(p.total)).join('; '));
+      desenhar('saas-m-grafico-mensagens', [[serie.map(p => p.total),'--ok-txt']]);
+    }
+  }
+  addEventListener('resize', () => {
+    if (dadosServidor && $('saas-m-grafico-servidor')) historico(dadosServidor.servidor);
+    if (clienteAtual?.[0].isConnected) cliente(...clienteAtual);
+  });
+  window.MarkSaasMetricas = {servidor, cliente};
+})();
+</script>
