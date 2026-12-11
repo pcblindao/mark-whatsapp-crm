@@ -16103,7 +16103,7 @@ except Exception as _e:
     print("[log-atividades] desativado:", type(_e).__name__, _e, flush=True)
 # ---------- fim [log-atividades 10/12] ----------
 
-# [usuarios] o CRM e a ficha na conversa recebem a lista de usuários para o campo Responsável
+# O CRM recebe a lista de responsáveis. Na conversa, a rota também considera o perfil logado.
 def _com_usuarios(funcao):
     def com(*args, **kw):
         r = funcao(*args, **kw)
@@ -16114,7 +16114,6 @@ def _com_usuarios(funcao):
 
 if globals().get("_crm_domain"):
     _crm_domain.listar = _com_usuarios(_crm_domain.listar)
-    _crm_domain.contexto_conversa = _com_usuarios(_crm_domain.contexto_conversa)
 
 if __name__ == "__main__":
     import socket, sys
