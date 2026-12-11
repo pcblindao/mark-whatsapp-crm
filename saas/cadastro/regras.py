@@ -5,6 +5,7 @@ SLUG = re.compile(r"[a-z][a-z0-9-]{1,29}[a-z0-9]")
 EMAIL = re.compile(r"[a-zA-Z0-9_+.'%-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+")
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 RESERVADOS = frozenset("""
+matriz
     admin api app assets cadastro checkout demo docs entrar faturamento mail markcloud
     markcrm pagamento pagamentos planos postmaster root smtp status suporte site www
 """.split())

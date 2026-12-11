@@ -103,7 +103,7 @@ def install(handler_class, context):
         central_metricas = context.get("_metricas_central")
         if central_metricas and path.startswith("/api/metricas/") and central_metricas(path):
             return original[method](self)
-        if path in ("/api/login", "/api/contas") or not path.startswith("/api/"):
+        if path in ("/api/login", "/api/contas", "/api/saas/clientes") or not path.startswith("/api/"):
             return original[method](self)
         query_ids = parse_qs(urlsplit(self.path).query).get("account_id", [])
         header_id = self.headers.get("X-WhatsApp-Account-ID", "").strip()
