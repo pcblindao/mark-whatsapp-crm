@@ -184,16 +184,18 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
   .agenda-nav button svg{width:17px;height:17px}
   .versao-painel{display:none}
 }
-@media (min-width:701px) and (max-height:720px){
-  .agenda-nav{gap:1px;padding:4px 5px}
-  .agenda-nav button{gap:1px;padding:3px 2px;line-height:1.05}
-  .agenda-nav button svg{width:15px;height:15px}
+/* Telas baixas (notebook): só ícones, botões confortáveis; o nome aparece no title (passar o mouse) */
+@media (min-width:701px) and (max-height:760px){
+  .agenda-nav{gap:4px;padding:6px 6px}
+  .agenda-nav button{position:relative;gap:0;padding:8px 2px;min-height:36px}
+  .agenda-nav button svg{width:20px;height:20px}
+  .agenda-nav button > span:not(.cd-badge){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .agenda-nav .cd-badge{position:absolute;top:2px;right:6px}
 }
 @media (min-width:701px) and (max-height:600px){
-  .agenda-nav{gap:2px}
-  .agenda-nav button{position:relative;padding:7px 2px}
-  .agenda-nav button svg{width:19px;height:19px}
-  .agenda-nav button > span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .agenda-nav{gap:2px;padding:4px 6px}
+  .agenda-nav button{padding:6px 2px;min-height:32px}
+  .agenda-nav button svg{width:18px;height:18px}
 }
 #aba-pergunte-ia svg{color:#7c3aed}
 #aba-pergunte-ia:hover svg{color:#6d28d9}
