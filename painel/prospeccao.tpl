@@ -478,7 +478,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     $('sugerir').disabled = Boolean(esperando);
     $('ia-aba').disabled = ocupado || !pronto;
     $('pesquisa-iniciar').disabled = editando || iniciandoPesquisa || pesquisando();
-    $('pesquisa-pedido').readOnly = pesquisando();
+    $('pesquisa-iniciar').hidden = $('pesquisa-pedido').readOnly = pesquisando();
     $('pesquisa-cancelar').hidden = !pesquisando();
   }
   const localizado = item => Number.isFinite(item.lat) && Number.isFinite(item.lon);
@@ -1129,6 +1129,13 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       botoes(); estadoResultados();
     }
     if (fim && !itens.some(localizado) && mobile.matches) mostrarVista('lista');
+    if (fim && !atual && mapa && $('mapa').clientWidth) {
+      requestAnimationFrame(() => {
+        if (modo === 'ia' && pesquisaAtual?.id === p.id && !atual && $('mapa').clientWidth) {
+          mapa.resize(); desenharMapa(true);
+        }
+      });
+    }
     if (fim && $('pesquisa-historico').open) mostrarHistorico().catch(e=>sinalPesquisa(e.message,true));
   }
   function acompanhar(id) {
