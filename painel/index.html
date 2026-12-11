@@ -592,7 +592,15 @@ button.nome-editar .nome-wa{grid-column:1/-1}
 .reacoes small{color:var(--sub);margin-left:3px;font-size:11px}
 .local,.vcard{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:6px;background:rgba(127,127,127,.12);color:var(--texto);text-decoration:none;white-space:normal;min-width:220px}
 .local .pin{font-size:28px}.local small,.vcard small{color:var(--sub)}
-.vcard .av{flex:0 0 36px;height:36px}
+.vcard{display:grid;align-items:start;gap:8px;min-width:0;width:260px;max-width:100%;box-sizing:border-box;padding:12px;background:var(--painel);border:1px solid var(--borda);border-radius:10px}
+.vcard+.vcard{margin-top:8px}.vcard header{display:flex;align-items:center;gap:8px}.vcard header b{overflow-wrap:anywhere}
+.vcard .av{flex:0 0 36px;height:36px}.vcard label{display:grid;gap:4px;color:var(--sub);font-size:12px}
+.vcard select,.vcard button{box-sizing:border-box;min-width:0;width:100%;height:40px;padding:0 8px;border:1px solid var(--borda);border-radius:6px;background:var(--sel);color:var(--texto);font:inherit}
+.vcard .vc-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vcard button{cursor:pointer;font-weight:600}
+.vcard [data-vc=conversar]{background:var(--verde);color:var(--sobre-verde,#fff);border-color:transparent}
+:root[data-tema=escuro] .vcard [data-vc=conversar]{color:var(--fundo-conv)}
+.vcard .vc-menu:not([hidden]){display:grid;gap:4px}.vcard :is(button,select):focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+@media(max-width:700px){.vcard select,.vcard button{height:44px}}
 .b.piscar{animation:piscar 1.2s}
 @keyframes piscar{30%{box-shadow:0 0 0 3px var(--verde2)}}
 .b{position:relative}
@@ -3051,14 +3059,44 @@ function htmlTexto(m){ // escapa, destaca @menções e links e aplica a formata�
   t = formatarWA(t);
   return t.replace(/\u0001(\d+)\u0001/g, (_, i) => `<a href="${/^https?:/i.test(links[i]) ? links[i] : "https://" + links[i]}" target="_blank" rel="noopener noreferrer">${links[i]}</a>`);
 }
+function lerVCard(c){
+  const linhas = String(c?.vcard || "").replace(/\r?\n[ \t]/g,"").split(/\r\n|\n|\r/);
+  let nome = String(c?.nome || "").trim();
+  const numeros = new Set();
+  for(const linha of linhas){
+    if(!nome && /^(?:[\w-]+\.)?FN[;:]/i.test(linha)){
+      nome = linha.slice(linha.indexOf(":")+1).replace(/\\([,;\\])/g,"$1").trim();
+    }
+    const tel = linha.match(/^(?:[\w-]+\.)?TEL((?:;[^:]*)?):(.*)$/i);
+    if(!tel) continue;
+    const waid = tel[1].match(/;waid="?([1-9]\d{9,14})"?(?:;|$)/i);
+    const valor = tel[2].trim().replace(/^tel:/i,"").replace(/;ext=\d+$/i,"");
+    const digitos = valor.replace(/\D/g,"");
+    let num = waid?.[1];
+    if(!num && /^\+[\d\s().-]+$/.test(valor) && /^[1-9]\d{9,14}$/.test(digitos)) num = digitos;
+    if(!num && /^[\d\s().-]+$/.test(valor)) num = window.numeroValidar?.(valor);
+    if(num) numeros.add(num);
+  }
+  return {nome:nome || "Contato",numeros:[...numeros]};
+}
+function htmlCartaoContato(c){
+  const {nome,numeros} = lerVCard(c);
+  const numero = numeros.length > 1 ? `<label>Número<select>${numeros.map(n=>`<option value="${n}">${fmtTel(n)}</option>`).join("")}</select></label>` :
+    numeros.length ? `<small>${fmtTel(numeros[0])}</small>` : "<small>Este contato veio sem número utilizável.</small>";
+  return `<section class="vcard" data-nome="${esc(nome)}" data-numero="${numeros[0] || ""}">
+    <header><span class="av">${esc(iniciais(nome))}</span><b>${esc(nome)}</b></header>${numero}
+    ${numeros.length ? `<div class="vc-acoes"><button type="button" data-vc="conversar">Conversar</button>
+      <button type="button" data-vc="mais" aria-expanded="false">Mais ações</button></div>
+      <div class="vc-menu" hidden><button type="button" data-vc="copiar">Copiar número</button>
+      <button type="button" data-vc="salvar">Salvar contato</button><button type="button" data-vc="crm">Criar oportunidade no CRM</button></div>` : ""}</section>`;
+}
 function htmlExtra(m){
   const x = m.extra || {};
   if(x.tipo === "local"){
     const url = `https://www.google.com/maps?q=${encodeURIComponent(x.lat + "," + x.lng)}`;
     return `<a class="local" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><span class="pin">📍</span><span><b>${esc(x.nome || (x.aovivo ? "Localização em tempo real" : "Localização"))}</b>${x.endereco ? "<br>" + esc(x.endereco) : ""}<br><small>${Number(x.lat).toFixed(5)}, ${Number(x.lng).toFixed(5)} · abrir no mapa</small></span></a>`;
   }
-  if(x.tipo === "contato") return (x.contatos || []).map(c => { const tel = ((c.vcard || "").match(/TEL[^:]*:([+\d\s()-]+)/) || [])[1] || "";
-    return `<div class="vcard"><span class="av">${esc(iniciais(c.nome))}</span><span><b>${esc(c.nome)}</b>${tel ? "<br><small>" + esc(tel.trim()) + "</small>" : ""}</span></div>`; }).join("");
+  if(x.tipo === "contato") return (Array.isArray(x.contatos) ? x.contatos : []).map(htmlCartaoContato).join("");
   return "";
 }
 function estiloMidia(m, max){ if(!m.dim) return ""; const [w, h] = m.dim; if(!w || !h) return "";
@@ -10892,7 +10930,7 @@ function avisarCRM(conta){
     }));
     return registro;
   }
-  function abrirOportunidade(d, jid, chat){
+  function abrirOportunidade(d, jid, chat, origem = jid){
     usuariosCrm = d.usuarios || [];
     const c = d.cliente, local = d.contato || {};
     const cliente = {nome:c?.nome || local.nome || chat.nome || jid, telefone:c?.telefone || local.telefone || chat.tel || "",
@@ -10950,7 +10988,7 @@ function avisarCRM(conta){
     };
     $("#crm-op-cancelar").onclick = () => { if(!bt.disabled) fecharDlg2(); };
     form.onsubmit = async e => {
-      e.preventDefault(); if(bt.disabled || st.jid !== jid) return;
+      e.preventDefault(); if(bt.disabled || st.jid !== origem) return;
       const conta = window.__WA_ACCOUNT_ID;
       const dados = new FormData(form);
       const cli = lerCamposCRM(dados,"crm-cli-",dadosCliente,cliCampos);
@@ -10966,12 +11004,44 @@ function avisarCRM(conta){
           cliente_id:c?.id || "",versao_cliente:c?.atualizado || ""});
         avisarCRM(conta);
         toast("Oportunidade criada no CRM","ok");
-        if(form.isConnected && $("#dlg2").classList.contains("on") && st.jid === jid) crmLink.click();
+        if(form.isConnected && $("#dlg2").classList.contains("on")) { if(st.jid === jid) crmLink.click(); else fecharDlg2(); }
       } catch(ex){ erro.textContent = ex.message; }
       finally{ bt.disabled = false; }
     };
     $("#crm-cli-nome").focus();
   }
+  async function agirCartaoContato(bt){
+    const cartao = bt.closest(".vcard"), nome = cartao.dataset.nome;
+    const numero = cartao.querySelector("select")?.value || cartao.dataset.numero;
+    if(bt.dataset.vc === "mais"){
+      const menu = cartao.querySelector(".vc-menu");
+      menu.hidden = !menu.hidden; bt.setAttribute("aria-expanded",String(!menu.hidden)); return;
+    }
+    if(!/^[1-9]\d{9,14}$/.test(numero) || bt.disabled) return;
+    const origem = st.jid, conta = window.__WA_ACCOUNT_ID;
+    bt.disabled = true;
+    try {
+      switch(bt.dataset.vc){
+        case "conversar": await window.conversarNumero(numero,bt,nome); break;
+        case "copiar": await navigator.clipboard.writeText("+"+numero); toast("Número copiado","ok"); break;
+        case "salvar": editarCadastroContato({nome,telefone:numero}); break;
+        case "crm": {
+          const jid = numero + "@s.whatsapp.net";
+          const d = await get("/api/crm?conversa=" + encodeURIComponent(jid));
+          if(!bt.isConnected || st.jid !== origem || conta !== window.__WA_ACCOUNT_ID) return;
+          if(!d.pode_criar) throw new Error("Seu perfil não pode criar oportunidades.");
+          abrirDlg2("Nova oportunidade","","Fechar",fecharDlg2);
+          abrirOportunidade(d,jid,{nome,tel:"+"+numero},origem);
+          break;
+        }
+      }
+    } catch(e){ toast(bt.dataset.vc === "copiar" ? "Não foi possível copiar o número." : e.message,"erro"); }
+    finally { bt.disabled = false; }
+  }
+  $("#msgs").addEventListener("click", e => {
+    const bt = e.target.closest(".vcard [data-vc]");
+    if(bt){ e.stopPropagation(); agirCartaoContato(bt); }
+  });
   if(crmLink) crmLink.addEventListener("click",async ev => {
     ev.preventDefault(); if(!st.jid) return;
     const jid = st.jid, chat = chatInfo(jid) || {};
