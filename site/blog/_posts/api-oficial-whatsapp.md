@@ -27,7 +27,7 @@ Clique em **Personalizar** no caso de uso do WhatsApp. Na **Etapa 1 – Experime
 
 ## 3. Abra a configuração de produção
 
-Ainda no caso de uso, abra a **Etapa 2 – Produção**. Ela tem quatro tarefas: **Configurar webhooks**, **Registre seu número de telefone do WhatsApp**, **Pagamento** e **Enviar mensagem**. Vamos fazer cada uma nos próximos passos. Deixe os webhooks para o final, porque o endereço vem do Mark CRM.
+Ainda no caso de uso, abra a **Etapa 2 – Produção**. Ela tem quatro tarefas: **Configurar webhooks**, **Registre seu número de telefone do WhatsApp**, **Pagamento** e **Enviar mensagem**. Vamos fazer cada uma nos próximos passos. Deixe os webhooks para o final: o Mark CRM liga o recebimento por você.
 
 ![Etapa 2 de produção com as quatro tarefas: webhooks, número, pagamento e envio.](prints/03-etapa2-producao.webp)
 
@@ -63,20 +63,26 @@ No Mark CRM, abra **Configurações** › **Canais** e, na parte da API oficial,
 
 ![Formulário Conectar um número da API oficial no Mark CRM, com os cinco campos e o botão Salvar e testar.](prints/10-mark-crm-api-oficial.webp)
 
-## 9. Ligue o recebimento de mensagens (webhook)
+## 9. Ligue o recebimento de mensagens
 
-Depois de salvar, o Mark CRM mostra o **endereço de recebimento** e o **código de verificação** do número. Na Meta, volte à **Etapa 2** e abra **Configurar webhooks**. Cole o endereço em **URL de callback**, cole o código em **Verificar token** e clique em **Verificar e salvar**.
+No Mark CRM, no cartão do número que você acabou de salvar, abra **Recebimento de mensagens** e clique em **Ligar para este número**. O painel pede à Meta para entregar as mensagens desse número direto no Mark CRM, sem trocar o endereço padrão do app. Quando a Meta confirma, o cartão mostra **Endereço de recebimento configurado**. Se todos os números da conta vão ser atendidos pelo Mark CRM, use **Configurar para a conta inteira**.
 
-![Configurar webhooks na Meta, com URL de callback de exemplo, Verificar token e o botão Verificar e salvar.](prints/04-webhook-callback.webp)
+![Cartão do número oficial no Mark CRM, com Recebimento de mensagens aberto e o botão Ligar para este número.](prints/12-recebimento-mark-crm.webp)
 
-Logo abaixo, na lista de campos do webhook, assine o campo **messages**. Ele é o que avisa o Mark CRM quando chega mensagem nova ou muda o status de uma mensagem enviada. Por fim, volte ao Mark CRM e clique em **Ligar recebimento** no número cadastrado.
+Para isso funcionar, o app precisa receber o campo **messages** na Meta. Na **Etapa 2**, abra **Configurar webhooks** e confira, na lista de campos, se **messages** está assinado. Ele é o que avisa quando chega mensagem nova ou muda o status de uma mensagem enviada.
 
 ![Lista de campos do webhook com o campo messages assinado.](prints/05-webhook-messages.webp)
+
+## 10. Atenda pela tela Conversas
+
+Pronto: as conversas do número oficial aparecem em **Conversas** com o selo **API oficial**. Dá para ler textos, fotos, áudios e documentos e acompanhar se cada resposta foi enviada, entregue ou lida. Pelas regras da Meta, você responde com texto livre por até **24 horas** depois da última mensagem do cliente; o painel mostra quanto tempo falta. Passado esse prazo, escolha um **modelo aprovado** e preencha os campos dele.
+
+![Conversa pelo número oficial no Mark CRM, com o selo API oficial, mídias e o aviso do prazo de 24 horas para responder.](prints/11-conversa-oficial.webp)
 
 ## Dicas
 
 - Nunca envie o token ou a chave secreta por WhatsApp ou e-mail. Cole direto no Mark CRM.
 - Se o teste falhar, confira se o usuário do sistema tem acesso ao app **e** à conta do WhatsApp e se as duas permissões foram marcadas.
-- Se o app já usa um webhook de outro sistema, não troque a URL de callback sem falar com o suporte: isso desliga o outro sistema.
-- Nesta versão, o Mark CRM cadastra o número oficial, testa a conexão e recebe os avisos da Meta. A conversa desses números dentro da tela **Conversas** e o envio pelo painel estão chegando nas próximas atualizações.
+- Se o app já usa um webhook de outro sistema, não troque a URL de callback na Meta: isso desliga o outro sistema. O botão **Ligar para este número** resolve sem mexer nela.
+- Agentes de IA e automações continuam usando os números conectados por QR Code. Nos números oficiais, o atendimento é feito por pessoas da equipe.
 - Para atender muitos clientes com números próprios, a Meta pede verificação do negócio e acesso avançado às permissões do app. Fale com o suporte para saber o andamento.
