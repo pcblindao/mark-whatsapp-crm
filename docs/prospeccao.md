@@ -45,6 +45,51 @@ O mapa base usa MapLibre e OpenFreeMap, com dados e atribuição do OpenStreetMa
 
 No piloto de Campinas, o recorte de `Estabelecimentos1.zip` da Receita de novembro de 2026 contém 9.698 estabelecimentos ativos. O importador atribuiu um par de coordenadas a todos eles. Foram 5.798 cruzamentos no nível de endereço (59,79%) e 159 pontos com precisão apenas de município (1,64%). A medição usa a classificação do cruzamento, sem verificação de campo. Comparado à malha municipal do IBGE, um pino aproximado por CEP caiu cerca de 195 m além da divisa. [Dados públicos do CNPJ](https://arquivos.receitafederal.gov.br/index.php/s/YggdBLfdninEJX9) · [Malhas do IBGE](https://servicodados.ibge.gov.br/api/docs/malhas?versao=3)
 
+## Catálogo completo do ABC paulista
+
+A edição cadastral de 14/11/2026 foi identificada pelo nome interno dos arquivos da Receita. A carga leu os dez ZIPs de Estabelecimentos, os dez de Empresas, CNAEs e Municípios da mesma edição. O recorte mantém matrizes e filiais com situação ativa. As coordenadas foram calculadas com os ZIPs municipais do CNEFE 2022. Os códigos de município estão abaixo. [Espelho dos ZIPs da Receita](https://dados-abertos-rf-cnpj.casadosdados.com.br/arquivos/2026-11-16/) · [Microdados do IBGE](https://ftp.ibge.gov.br/Cadastro_Nacional_de_Enderecos_para_Fins_Estatisticos/Censo_Demografico_2022/Arquivos_CNEFE/CSV/Municipio/35_SP/)
+
+| Município | Receita | IBGE | Estabelecimentos ativos | Precisão de endereço |
+| --- | --- | --- | ---: | ---: |
+| Diadema | 6377 | 3513801 | 54.552 | 61,16% |
+| Mauá | 6689 | 3529401 | 49.912 | 66,26% |
+| Ribeirão Pires | 6967 | 3543303 | 15.666 | 66,93% |
+| Rio Grande da Serra | 6983 | 3544103 | 4.248 | 31,07% |
+| Santo André | 7057 | 3547809 | 130.837 | 76,76% |
+| São Bernardo do Campo | 7075 | 3548708 | 136.535 | 51,78% |
+| São Caetano do Sul | 7077 | 3548807 | 41.129 | 75,71% |
+| **Total ABC** | | | **432.879** | **64,80%** |
+
+Todos receberam coordenadas, incluindo 766 pontos aproximados em nível municipal. O arquivo do ABC tem 222.777.344 bytes. A carga local levou 333,45 segundos, incluindo o recorte dos arquivos nacionais, além do download. Campinas completa tem 234.693 estabelecimentos ativos, 60,04% no nível de endereço e 117.895.168 bytes. A cobertura mede o resultado do cruzamento com o IBGE.
+
+Para juntar dois recortes da mesma edição com municípios distintos, copie o catálogo do ABC para um arquivo novo. Abra essa cópia no SQLite e anexe Campinas completa somente para leitura. O SQLite rejeita CNPJs duplicados pela chave primária. Se houver divergência de edição ou de esquema, regenere os recortes a partir da mesma fonte antes de unir.
+
+~~~sql
+ATTACH DATABASE 'file:catalogo-cnpj-campinas-completo.db?mode=ro' AS campinas;
+SELECT DISTINCT edicao FROM main.empresas;
+SELECT DISTINCT edicao FROM campinas.empresas;
+BEGIN;
+INSERT INTO main.empresas SELECT * FROM campinas.empresas;
+COMMIT;
+DETACH DATABASE campinas;
+PRAGMA integrity_check;
+SELECT count(*) FROM main.empresas;
+~~~
+
+A contagem esperada para os dois recortes desta edição juntos é **667.572**. Depois de verificar a contagem e o resultado 'ok', use a cópia validada como catálogo da conta.
+
+## Pesquisar empresas com IA
+
+Em **Prospecção > IA pesquisar**, descreva o segmento, a região e o contato que procura. A pesquisa usa o provedor escolhido pela conta em **Integrações**. A tela mostra as consultas, as fontes em análise, a validação dos CNPJs e os lotes concluídos. A ficha e o resultado trazem um link para a fonte. Abra **Pesquisas salvas** para reabrir resultados, renomear ou apagar uma pesquisa. Salvar um estabelecimento na carteira é uma ação separada e aplica a cota de contatos do plano. Continuar em Conversas exige a permissão de contato já usada pelo módulo.
+
+- **OpenAI por chave** usa a Responses API com a ferramenta 'web_search', incluindo as fontes retornadas. A ferramenta pode abrir páginas nos modelos de raciocínio compatíveis do provedor. [Documentação da OpenAI](https://developers.openai.com/api/docs/guides/tools-web-search)
+- **Claude por chave** usa Messages com 'web_search_20250305' e 'web_fetch_20250910'. Essas versões básicas mantêm limites explícitos de uso e aceitam o modelo compatível selecionado em Integrações. Se a chave ou o modelo recusar as ferramentas, a tela explica onde conferir a conexão. [Busca do Claude](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool) · [Leitura de páginas do Claude](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool)
+- **Conta OpenAI via Codex, Conta Claude e Qwen** usam a IA para interpretar o pedido e consultar o catálogo, com aviso na tela. O Codex CLI tem busca web, mas a integração atual não estabelece o mesmo limite de chamadas e a mesma trilha verificável de URLs que as APIs de pesquisa. O modo web com OpenAI ou Claude por chave funciona em uma conta sem o catálogo. [Configuração de busca do Codex](https://developers.openai.com/codex/config-reference/)
+- **CNPJ e endereços** passam pelo catálogo, cache e consultas pontuais à Minha Receita, BrasilAPI e CNPJá Open. BrasilAPI oferece redundância para a mesma base da Minha Receita. Inativos são descartados. O CNPJá Open serve à validação e o módulo guarda apenas o resultado da confirmação com a fonte e a data. O cache positivo dos outros provedores dura 30 dias e uma ausência confirmada por todas as fontes dura 7 dias. CNPJ numérico e alfanumérico passam pelo cálculo dos dígitos verificadores. O cache filtra a lista de campos e exclui sócios, CPF em nomes e caixas pessoais de e-mail. [Minha Receita](https://docs.minhareceita.org/) · [BrasilAPI](https://github.com/BrasilAPI/BrasilAPI#termos-de-uso) · [Limites do CNPJá Open](https://cnpja.com/docs/api/migration/cnpja-open)
+- **Pinos** reaproveitam o CNEFE por cruzamento com o catálogo existente. Se o endereço não puder ser localizado e a empresa informar um município conhecido, a sede municipal do IBGE recebe um pino identificado como aproximado. Sem localização disponível, a empresa permanece na lista. As consultas aos provedores e CNPJs partem do painel. A política de segurança do navegador continua com as mesmas origens.
+- **Limites e tempo** usam o volume da conta. Por padrão, 5 pesquisas por dia, 40 por mês, 40 chamadas externas por pesquisa, até 3 rodadas, até 2.500 tokens de saída por rodada e prazo de 100 segundos. Configure os três primeiros tetos por conta com 'PAINEL_PROSPECCAO_IA_DIA', 'PAINEL_PROSPECCAO_IA_MES' e 'PAINEL_PROSPECCAO_IA_CHAMADAS' (até 40). Cancelar preserva lotes já salvos e interrompe a busca local. Uma consulta já entregue ao provedor pode ser cobrada. Cada conta guarda seu histórico, cache de CNPJ e cotas no próprio banco.
+
+
 ## Uso
 
 - O mapa agrupa pinos próximos e amplia o grupo quando você o abre. A lista inclui empresas sem localização e o rodapé do mapa indica a cobertura da página.

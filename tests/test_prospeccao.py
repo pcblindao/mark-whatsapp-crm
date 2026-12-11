@@ -1,14 +1,19 @@
 import csv
 import json
+import os
 import sqlite3
 import sys
+import threading
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from io import BytesIO
 from pathlib import Path
 from types import SimpleNamespace
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib.error import HTTPError
 from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "painel"))
@@ -17,6 +22,9 @@ import acessos
 import crm
 import prospeccao
 import prospeccao_geo
+import prospeccao_cnpj
+import prospeccao_pesquisas
+import prospeccao_web
 import quota_plano
 
 
@@ -30,7 +38,7 @@ class ProspeccaoTest(unittest.TestCase):
         self.item = dict(cnpj="00000000000100", nome="Padaria Horizonte Fictícia",
                          cnae="4721102", segmento="Padaria e confeitaria", cidade="São Paulo", uf="SP",
                          porte="micro", abertura="2012-01-01", endereco="Rua de Exemplo, 100",
-                         telefone="(11) 0000-0001", email="padaria@example.invalid", site="",
+                         telefone="(11) 0000-0001", email="contato@example.invalid", site="",
                          lat="-23.55", lon="-46.63", localizacao_fonte="Simulada")
         self.outra = dict(self.item, cnpj="00000000000200", nome="Padaria Nuvem Fictícia",
                           telefone="", email="", lat="", lon="", localizacao_fonte="")
@@ -112,7 +120,7 @@ class ProspeccaoTest(unittest.TestCase):
         estab[:6] = ["000XYZ12", "00A1", "00", "1", "", "02"]
         estab[10:12] = ["20120115", "4721102"]
         estab[19:25] = ["SP", "0001", "", "", "11", "00000001"]
-        estab[27] = "padaria@example.invalid"
+        estab[27] = "contato@example.invalid"
         outro = list(estab)
         outro[5] = "08"
         paths = [self.raiz / nome for nome in ("estabelecimentos", "empresas", "cnaes")]
@@ -273,6 +281,252 @@ class ProspeccaoTest(unittest.TestCase):
         for metodo, rota in (("GET", "/modulos/prospeccao"), ("GET", "/api/prospeccao"),
                              ("POST", "/api/prospeccao/buscar"), ("POST", "/api/prospeccao")):
             self.assertEqual(acessos.classificar(metodo, rota), ("prospeccao", 1))
+
+
+class PesquisaWebTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.raiz = Path(self.tmp.name)
+        self.carteira = prospeccao.Carteira(self.raiz / "carteira.db", self.raiz / "sem-catalogo.db")
+        self.config = {"provedor": "openai", "chave_openai": "chave-ficticia-do-cliente"}
+        self.pesquisas = prospeccao_pesquisas.Pesquisas(self.carteira, {"_ia_cfg": lambda: self.config})
+        self.fonte = "https://example.com/fonte-ficticia"
+        self.empresa = dict(nome="Padaria Oficina Fictícia", endereco="Rua da Demostração, 42",
+                            segmento="Padaria", telefone="(11) 0000-0000", cidade="Santo André",
+                            uf="SP", fonte=self.fonte, site="https://example.com")
+
+    def esperar(self, id_pesquisa):
+        prazo = time.monotonic() + 3
+        while time.monotonic() < prazo:
+            r = self.pesquisas.detalhe(id_pesquisa)
+            if r["estado"] != "em_curso" and not self.pesquisas.vaga.locked():
+                return r
+            time.sleep(.02)
+        self.fail("A pesquisa não terminou.")
+
+    def test_fonte_precisa_vir_da_ferramenta_e_conteudo_e_limitado(self):
+        resposta = json.dumps({"empresas": [
+            dict(self.empresa, cnpj="99999999000191"),
+            dict(self.empresa, fonte="https://example.org/inventada"),
+            dict(self.empresa, fonte="javascript:alert(1)"),
+            dict(self.empresa, fonte="https://127.0.0.1/"),
+        ], "proxima": " padarias artesanais "})
+        itens, proxima = prospeccao_web.interpretar(resposta, [self.fonte, "javascript:alert(1)", "https://127.0.0.1"])
+        self.assertEqual(len(itens), 1)
+        self.assertEqual(itens[0]["fonte"], self.fonte)
+        self.assertEqual(itens[0]["cnpj_web"], "99999999000191")
+        self.assertEqual(proxima, "padarias artesanais")
+
+    def test_cliente_com_ia_propria_sem_catalogo_salve_reabra_e_isole(self):
+        bateu = threading.Event()
+        seguir = threading.Event()
+
+        def rodada(config, pergunta, termo, anteriores, progresso, conferir, prazo, g, max_ferramentas):
+            self.assertEqual(config, self.config)
+            if not anteriores:
+                progresso("Abrindo fonte 1…")
+                return [self.empresa], "outro termo"
+            bateu.set()
+            self.assertTrue(seguir.wait(2))
+            return [self.empresa, dict(self.empresa, nome="Forno Fictício", cidade="", telefone="")], ""
+
+        with patch.object(prospeccao_web, "rodada", side_effect=rodada) as prov:
+            consulta = self.pesquisas.iniciar("Padarias artesanais", "Operador do cliente")
+            self.assertTrue(bateu.wait(2))
+            parcial = self.pesquisas.detalhe(consulta["id"])
+            self.assertEqual(parcial["estado"], "em_curso")
+            self.assertEqual(len(parcial["empresas"]), 1)
+            with self.assertRaises(prospeccao_web.Falha):
+                self.pesquisas.iniciar("Outra pesquisa", "Operador do cliente")
+            seguir.set()
+            resultado = self.esperar(consulta["id"])
+            self.assertEqual(resultado["estado"], "concluida")
+            self.assertEqual(resultado["autor"], "Operador do cliente")
+            self.assertEqual(resultado["provedor"], "openai")
+            self.assertEqual(len(resultado["empresas"]), 2)
+            mapeada, sem_pino = resultado["empresas"]
+            self.assertIn("município aproximado", mapeada["localizacao_fonte"])
+            self.assertIsNone(sem_pino["lat"])
+            self.assertIn("Abrindo fonte 1…", resultado["etapas"])
+            self.assertFalse(mapeada["salvo"])
+            self.assertEqual(self.carteira.lista(1)["empresas"], [])
+            with self.carteira.abrir() as db, db:
+                self.assertEqual(db.execute("SELECT count(*) FROM prospeccao_cota").fetchone()[0], 0)
+                self.carteira.atualizar(db, mapeada, "salvar", {}, "Operador do cliente")
+                self.assertEqual(db.execute("SELECT usos FROM prospeccao_cota WHERE tipo='contatos'").fetchone()[0], 1)
+            self.pesquisas.alterar(consulta["id"], "pesquisa_renomear", "Pesquisa da semana")
+            self.assertEqual(self.pesquisas.lista()[0]["titulo"], "Pesquisa da semana")
+            self.assertTrue(self.pesquisas.detalhe(consulta["id"])["empresas"][0]["salvo"])
+            outra = prospeccao_pesquisas.Pesquisas(
+                prospeccao.Carteira(self.raiz / "outro-cliente.db", self.raiz / "sem-catalogo.db"), {})
+            self.assertEqual(outra.lista(), [])
+            with self.assertRaises(prospeccao_web.Falha) as erro:
+                outra.detalhe(consulta["id"])
+            self.assertEqual(erro.exception.status, 404)
+            self.pesquisas.alterar(consulta["id"], "pesquisa_apagar")
+            self.assertEqual(len(self.carteira.lista(1)["empresas"]), 1)
+            with self.assertRaises(prospeccao_web.Falha):
+                self.pesquisas.detalhe(consulta["id"])
+            self.assertEqual(prov.call_count, 2)
+
+    def test_cancelar_impede_lote_posterior_e_apagar_nao_devolve_cota(self):
+        bateu, seguir = threading.Event(), threading.Event()
+
+        def rodada(config, pergunta, termo, anteriores, progresso, conferir, prazo, g, max_ferramentas):
+            bateu.set()
+            self.assertTrue(seguir.wait(2))
+            return [self.empresa], ""
+
+        with patch.dict(os.environ, {"PAINEL_PROSPECCAO_IA_DIA": "1"}), patch.object(
+                prospeccao_web, "rodada", side_effect=rodada):
+            r = self.pesquisas.iniciar("Padarias", "Operador")
+            self.assertTrue(bateu.wait(2))
+            self.pesquisas.alterar(r["id"], "pesquisa_cancelar")
+            seguir.set()
+            self.assertEqual(self.esperar(r["id"])["empresas"], [])
+            self.pesquisas.alterar(r["id"], "pesquisa_apagar")
+            with self.assertRaises(prospeccao_web.Falha) as erro:
+                self.pesquisas.iniciar("Padarias", "Operador")
+            self.assertEqual(erro.exception.status, 429)
+
+    def test_fallback_catalogo_com_cobertura_e_cota(self):
+        p = self.raiz / "sp.db"
+        prospeccao.gravar_catalogo([dict(cnpj="00000000000100", nome="Padaria Fictícia", cnae="4721102",
+            segmento="Padaria", cidade="Santo André", uf="SP")], p, "2026-11-14")
+        self.carteira.catalogo = p
+        self.config["provedor"] = "chatgpt"
+        self.pesquisas.g["ia_chamar"] = lambda *a, **kw: '{"segmento":"floricultura","cidade":"Santo André","uf":"SP"}'
+        with patch.object(prospeccao_web, "rodada") as web:
+            r = self.pesquisas.iniciar("Floriculturas", "Operador")
+            final = self.esperar(r["id"])
+            self.assertIn("só o catálogo", final["aviso"])
+            self.assertEqual(final["empresas"], [])
+            self.assertEqual(self.carteira.cobertura(), ["Santo André · SP"])
+            with self.carteira.abrir() as db:
+                self.assertEqual(db.execute("SELECT usos FROM prospeccao_cota WHERE tipo='buscas'").fetchone()[0], 1)
+            web.assert_not_called()
+
+    def test_api_cnpj_limites_cache_timeout_e_baixada(self):
+        cnpj = next("999999990001" + str(n).zfill(2) for n in range(100)
+                    if prospeccao_cnpj.digitos("999999990001" + str(n).zfill(2)))
+        payload = dict(cnpj=cnpj, situacao_cadastral=8, municipio="Santo André", uf="SP",
+                       razao_social="Pessoa Fictícia 12345678901", edicao_receita="2026-11", qsa=[{"cpf": "deve ser descartado"}])
+        ficha = prospeccao_cnpj.Cadastros(self.carteira)
+        limites, pausas = {}, {}
+        now = time.monotonic()
+        with patch.object(prospeccao_cnpj, "_proxima", limites), patch.object(prospeccao_cnpj, "_aguardar", pausas), patch.object(
+                prospeccao_cnpj, "_http", side_effect=[HTTPError("",429,"",{"Retry-After":"90"},None), payload]) as http:
+            self.assertIsNone(ficha.validar("123", lambda: None, now + 30))
+            http.assert_not_called()
+            item = ficha.validar(cnpj, lambda: None, now + 30)
+            self.assertFalse(item["ativo"])
+            self.assertEqual(item["cadastro_fonte"], "BrasilAPI")
+            self.assertEqual(ficha.validar(cnpj, lambda: None, now + 30), item)
+            self.assertEqual(http.call_count, 2)
+            self.assertGreaterEqual(pausas["Minha Receita"], now + 89)
+            with self.carteira.abrir() as db:
+                cache = db.execute("SELECT dados FROM prospeccao_cnpj_cache").fetchone()[0]
+                self.assertNotIn("deve ser descartado", cache)
+                self.assertNotIn("12345678901", cache)
+
+        with patch.object(prospeccao_cnpj, "_proxima", {}), patch.object(prospeccao_cnpj, "_aguardar", {}), patch.object(
+                prospeccao_cnpj, "_http", side_effect=TimeoutError) as http:
+            self.assertEqual(prospeccao_cnpj._consultar("BrasilAPI", "https://example.com/", 1, lambda: None, now + 30), (0,None))
+            self.assertEqual(http.call_count, 1)
+
+    def test_descarta_cnpj_baixado_e_enriquece_ativo_sem_catalogo(self):
+        base1, base2 = "999999990001", "999999980001"
+        chaves = [next(b + str(n).zfill(2) for n in range(100) if prospeccao_cnpj.digitos(b + str(n).zfill(2)))
+                  for b in (base1, base2)]
+        empresas = [dict(self.empresa, nome="Padaria Fictícia " + str(i), cnpj_web=c)
+                    for i,c in enumerate(chaves)]
+        respostas = [dict(cnpj=chaves[0], situacao_cadastral=8),
+                     dict(cnpj=chaves[1], situacao_cadastral=2, municipio="Santo André", uf="SP",
+                          logradouro="Rua Fictícia", numero="20", email="contato@example.invalid",
+                          ddd_telefone_1="1100000000", cnae_fiscal=4721102, cnae_fiscal_descricao="Padaria",
+                          codigo_porte="01", data_inicio_atividade="2020-01-03")]
+        itens = [prospeccao_cnpj._normalizar(p,c,"BrasilAPI") for p,c in zip(respostas,chaves)]
+        verificadas = [dict(i,cadastro_fonte="BrasilAPI",edicao="",cadastro_consultado="2026-11-15") for i in itens]
+        with patch.object(prospeccao_web, "rodada", return_value=(empresas,"")), patch.object(
+                prospeccao_cnpj.Cadastros,"validar",side_effect=verificadas):
+            r = self.pesquisas.iniciar("Padarias", "Operador")
+            final = self.esperar(r["id"])
+        (empresa,) = final["empresas"]
+        self.assertEqual(empresa["cnpj"], chaves[1])
+        self.assertTrue(empresa["confirmado"])
+        self.assertEqual(empresa["email"], "contato@example.invalid")
+        self.assertEqual(empresa["porte"], "micro")
+        self.assertIn("Rua Fictícia", empresa["endereco"])
+
+    def test_rota_exige_ia_e_prospeccao_antes_de_iniciar(self):
+        class Erro(Exception):
+            code = 502
+
+        class Handler:
+            def __init__(self, liberado=True):
+                self.path = prospeccao.ROTA
+                payload = b'{"acao":"pesquisa_iniciar","pergunta":"Padarias"}'
+                self.headers = {"Content-Length": len(payload)}
+                self.rfile = BytesIO(payload)
+                self.liberado = liberado
+            def portaria(self, post):
+                return self.liberado
+            def json(self, dados, status=200):
+                return status, dados
+            do_GET = do_POST = lambda self: None
+
+        niveis = {"prospeccao": 1, "ia": 0}
+        prospeccao.instalar(Handler, {
+            "AQUI": self.raiz, "CONTA_ID": "cliente-ficticio", "usuarios_do_painel": lambda: [],
+            "_acessos_mod": SimpleNamespace(resumo_eu=lambda _: {"success": True, "niveis": niveis, "tipo": "dono"}),
+            "ErroEnvio": Erro, "_ia_cfg": lambda: self.config,
+        })
+        self.assertIsNone(Handler(False).do_POST())
+        self.assertEqual(Handler().do_POST()[0], 403)
+        niveis["ia"] = 1
+        with patch.object(prospeccao_web, "rodada", return_value=([], "")):
+            status, payload = Handler().do_POST()
+            self.assertEqual(status, 202)
+            self.assertTrue(payload["success"])
+            limite = time.monotonic() + 2
+            while time.monotonic() < limite:
+                handler = Handler()
+                handler.path += "?pesquisa=" + payload["pesquisa"]["id"]
+                if handler.do_GET()[1]["pesquisa"]["estado"] != "em_curso":
+                    break
+                time.sleep(.02)
+            else:
+                self.fail("Busca da rota não concluiu.")
+
+    def test_cnpj_alfanumerico_e_limites_por_pedido(self):
+        self.assertEqual(prospeccao_cnpj.digitos("12.ABC.345/01DE-35"), "12ABC34501DE35")
+        self.assertEqual(prospeccao_cnpj.digitos("12.ABC.345/01DE-36"), "")
+        self.assertEqual(prospeccao_cnpj.digitos("99.999.999/0001-92"), "")
+        numerico = next("999999990001" + str(i).zfill(2) for i in range(100)
+                        if prospeccao_cnpj.digitos("999999990001" + str(i).zfill(2)))
+        self.assertEqual(prospeccao_cnpj.digitos(numerico), numerico)
+        with patch.dict(os.environ, {"PAINEL_PROSPECCAO_IA_CHAMADAS": "1"}), patch.object(
+                prospeccao_web, "rodada", return_value=([self.empresa],"outra busca")) as rodada:
+            r = self.pesquisas.iniciar("Padarias", "Operador")
+            self.assertIn("limite de chamadas", self.esperar(r["id"])["aviso"])
+            self.assertEqual(rodada.call_count, 1)
+            self.assertEqual(rodada.call_args.args[-1], 1)
+
+    def test_cnpja_open_confirma_sem_persistir_ficha(self):
+        chave = "12ABC34501DE35"
+        ficha = prospeccao_cnpj.Cadastros(self.carteira, consultar=lambda prov, *_: (404,None) if prov != "CNPJá Open"
+             else (200, dict(taxId=chave, status={"id":2}, alias="Empresa Fictícia",
+                             company={"members":[{"sobrenome":"Informação descartada"}]})))
+        r = ficha.validar(chave, lambda:None, time.monotonic()+20)
+        self.assertTrue(r["ativo"])
+        self.assertTrue(r["validacao_sem_ficha"])
+        r = prospeccao_pesquisas.Referencias(None, prospeccao.normalizar, prospeccao.numero,
+                                            prospeccao.centros_cidades(), prospeccao.CAMPOS).enriquecer(self.empresa,r)
+        self.assertEqual(r["cadastro_fonte"], "CNPJá Open")
+        self.assertEqual(r["nome"], self.empresa["nome"])
+        with self.carteira.abrir() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM prospeccao_cnpj_cache").fetchone()[0], 0)
 
 
 if __name__ == "__main__":

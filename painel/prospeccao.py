@@ -14,7 +14,10 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+import prospeccao_cnpj
 import prospeccao_geo
+import prospeccao_pesquisas
+import prospeccao_web
 import quota_plano
 
 ROTA = "/api/prospeccao"
@@ -180,7 +183,9 @@ def recorte_receita(estabelecimentos, empresas, cnaes, municipio, cidade, uf, *,
         abertura = l[10]
         endereco = ", ".join(filter(None, (" ".join(filter(None, l[13:15])), *l[15:19])))
         ponto = geo.localizar(prospeccao_geo.chave_endereco(l[18], *l[13:16]), l[17]) if geo else {}
-        yield dict(cnpj="".join(l[:3]), nome=l[4] or nome, cnae=l[11], segmento=atividades[l[11]],
+        cnpj = "".join(l[:3])
+        nome_publico = prospeccao_cnpj.nome_comercial(l[4]) or prospeccao_cnpj.nome_comercial(nome)
+        yield dict(cnpj=cnpj, nome=nome_publico or "Estabelecimento " + cnpj, cnae=l[11], segmento=atividades[l[11]],
                    cidade=cidade, uf=uf, porte=portes.get(porte, ""), endereco=endereco,
                    abertura="-".join((abertura[:4], abertura[4:6], abertura[6:])) if abertura not in ("", "00000000") else "",
                    telefone=numero(l[21]+l[22]) or numero(l[23]+l[24]), email=l[27], **ponto)
@@ -269,6 +274,8 @@ class Carteira:
             permissao TEXT NOT NULL DEFAULT '', permissao_por TEXT NOT NULL DEFAULT '',
             permissao_em TEXT NOT NULL DEFAULT '', atualizado TEXT NOT NULL)""")
         db.execute("CREATE INDEX IF NOT EXISTS prospeccao_telefone ON prospeccao(telefone)")
+        prospeccao_pesquisas.dados(db)
+        prospeccao_cnpj.dados(db)
         db.execute("""CREATE TABLE IF NOT EXISTS prospeccao_cota (
             mes TEXT, tipo TEXT, usos INTEGER NOT NULL, PRIMARY KEY(mes, tipo))""")
 
@@ -289,6 +296,7 @@ class Carteira:
         salvos = {r["cnpj"]: r for r in db.execute("SELECT * FROM prospeccao WHERE cnpj IN (" +
                                                   ",".join("?" for _ in ids) + ")", ids)}
         for item in itens:
+            item["nome"] = prospeccao_cnpj.nome_comercial(item["nome"]) or "Estabelecimento " + item["cnpj"]
             salvo = salvos.get(item["cnpj"])
             item.update(salvo=bool(salvo and salvo["salvo"]), situacao=salvo["situacao"] if salvo else "novo",
                         bloqueado=bool(salvo and salvo["bloqueado"]) or item["telefone"] in bloqueados,
@@ -304,12 +312,16 @@ class Carteira:
             self.dados(db)
             yield db
 
-    def item(self, db, cnpj):
-        if not isinstance(cnpj, str) or not CNPJ.fullmatch(cnpj):
+    def item(self, db, cnpj, pesquisa=""):
+        if not isinstance(cnpj, str) or not (CNPJ.fullmatch(cnpj) or prospeccao_pesquisas.ID_WEB.fullmatch(cnpj)):
             raise Problema("Selecione uma empresa.")
         salvo = db.execute("SELECT dados FROM prospeccao WHERE cnpj=?", (cnpj,)).fetchone()
         if salvo:
             return json.loads(salvo["dados"])
+        if pesquisa:
+            return prospeccao_pesquisas.empresa(db, pesquisa, cnpj)
+        if prospeccao_pesquisas.ID_WEB.fullmatch(cnpj):
+            raise Problema("Reabra a pesquisa para consultar esta empresa.", 404)
         with self.fonte() as ref:
             linha = ref.execute("SELECT " + ",".join(CAMPOS) + " FROM empresas WHERE cnpj=?", (cnpj,)).fetchone()
         if not linha:
@@ -327,6 +339,8 @@ class Carteira:
             quota_plano.consumir_prospeccao(db, agora()[:7], "buscas")
             itens, mais = buscar(fonte, params, pagina)
             resultado = dict(empresas=self.info(db, itens), mais=mais, pagina=pagina)
+            if not itens:
+                resultado["cobertura"] = self.cobertura(fonte)
             if params["cidade"] and "raio" not in params and not any(item["lat"] is not None for item in itens):
                 regiao = (params["uf"], normalizar(params["cidade"]))
                 local = centros_cidades().get(regiao)
@@ -338,6 +352,15 @@ class Carteira:
                 if local is not None:
                     resultado["centro_regiao"] = list(local)
             return resultado
+
+    def cobertura(self, fonte=None):
+        if fonte is not None:
+            cidades = fonte.execute("SELECT DISTINCT uf, cidade FROM empresas ORDER BY uf, cidade LIMIT 61").fetchall()
+            return [" · ".join((cidade, uf)) for uf, cidade in cidades[:60]] + (["outras cidades"] if len(cidades) > 60 else [])
+        if not self.catalogo.is_file():
+            return []
+        with self.fonte() as fonte:
+            return self.cobertura(fonte)
 
     def lista(self, pagina):
         with self.abrir() as db:
@@ -354,7 +377,7 @@ class Carteira:
                 raise Problema("Salve a empresa primeiro.")
             if acao == "salvar" and (item["telefone"] or item["email"]):
                 quota_plano.consumir_prospeccao(db, ts[:7], "contatos")
-            snapshot = {k: item[k] for k in CAMPOS}
+            snapshot = {k: item[k] for k in (*CAMPOS, "fonte", "confirmado", "cadastro_fonte", "cadastro_consultado") if k in item}
             db.execute("""INSERT INTO prospeccao(cnpj,dados,telefone,atualizado,salvo) VALUES(?,?,?,?,?)
                           ON CONFLICT(cnpj) DO UPDATE SET salvo=MAX(salvo, excluded.salvo), atualizado=excluded.atualizado""",
                        (cnpj, json.dumps(snapshot, ensure_ascii=False), item["telefone"], ts, int(acao == "salvar")))
@@ -405,9 +428,12 @@ def oportunidade(crm, item, autor, escopo):
                 raise Problema("A ficha existente está fora do seu acesso no CRM.", 403)
             cid = cli["id"]
         else:
+            notas = (f"CNPJ {cnpj} · " + (item.get("cadastro_fonte") or "Receita Federal") +
+                     (f" · edição {item['edicao']}" if item["edicao"] else "")) if CNPJ.fullmatch(cnpj) else (
+                "Empresa encontrada em pesquisa web. Fonte: " + item["fonte"])
             cid = crm.salvar(dict(entidade="clientes", nome=item["nome"][:200], empresa=item["nome"],
                                   telefone=tel, email=email, origem="Prospecção", responsavel=autor,
-                                  notas=f"CNPJ {cnpj} · Receita Federal · edição {item['edicao']}"), db)["id"]
+                                  notas=notas), db)["id"]
         existente = db.execute("""SELECT id,arquivado FROM oportunidades WHERE cliente_id=?
                                AND (arquivado=0 OR id=?) ORDER BY (id=?) DESC, atualizado DESC LIMIT 1""",
                                (cid, vinculo["oportunidade_id"] if vinculo else "", vinculo["oportunidade_id"] if vinculo else "")).fetchone()
@@ -467,6 +493,7 @@ def instalar(handler, g):
     conta = g["CONTA_ID"]
     raiz = Path(g["AQUI"])
     carteira = Carteira(raiz / "prospeccao.db", os.getenv("PAINEL_PROSPECCAO_CATALOGO", str(raiz / "catalogo-cnpj.db")))
+    pesquisas = prospeccao_pesquisas.Pesquisas(carteira, g)
     get_ant, post_ant = handler.do_GET, handler.do_POST
     template = Path(__file__).with_name("prospeccao.tpl")
 
@@ -485,7 +512,9 @@ def instalar(handler, g):
         pode_crm = bool(edicao and niveis.get("crm", 0) >= 2 and autor and ("*" in permitidas or conta in permitidas))
         return dict(salvar=edicao, ia=niveis.get("ia", 0) >= 1,
                     conversar=edicao and niveis.get("conversas", 0) >= 2, crm=pode_crm, desbloquear=niveis.get("prospeccao", 0) >= 3,
-                    responsavel=autor, escopo=eu.get("crm_escopo", "todos"), conta_crm=conta)
+                    responsavel=autor, escopo=eu.get("crm_escopo", "todos"), conta_crm=conta,
+                     nome=eu.get("nome") or autor or "Dono da conta",
+                     autor_id="dono" if eu["tipo"] == "dono" else (quem or {}).get("pessoa", {}).get("id", ""))
 
     def exigir(p, chave):
         if not p[chave]:
@@ -512,13 +541,27 @@ def instalar(handler, g):
                 return self.enviar(200, html, "text/html; charset=utf-8",
                                    {"Content-Security-Policy": csp, "Cache-Control": "no-store"})
             q = parse_qs(url.query)
+            if "pesquisa" in q or "pesquisas" in q:
+                exigir(p, "ia")
+                if "pesquisa" in q:
+                    resultado = pesquisas.detalhe(q["pesquisa"][0])
+                    if not resultado["empresas"] and resultado["estado"] != prospeccao_pesquisas.EM_CURSO:
+                        resultado["cobertura"] = carteira.cobertura()
+                    return self.json(dict(success=True, pesquisa=resultado))
+                return self.json(dict(success=True, pesquisas=pesquisas.lista()))
             pagina = int(q.get("pagina", ["1"])[0])
             if not 1 <= pagina <= 100:
                 raise Problema("Página inválida.")
-            return self.json(dict(success=True, **carteira.lista(pagina), permissoes=p, catalogo=carteira.catalogo.is_file()))
+            cfg = g.get("_ia_cfg", lambda: {})() if p["ia"] else {}
+            prov = cfg.get("provedor")
+            return self.json(dict(success=True, **carteira.lista(pagina), permissoes=p, catalogo=carteira.catalogo.is_file(),
+                                  pesquisa_web=prov in prospeccao_web.MODELOS_PADRAO,
+                                  pesquisa_aviso=prospeccao_web.SEM_WEB if prov and prov not in prospeccao_web.MODELOS_PADRAO else "",
+                                  pesquisa_limites=prospeccao_pesquisas.limites(),
+                                  pesquisa_chamadas=prospeccao_pesquisas.limite_chamadas()))
         except (OSError, sqlite3.Error):
             return self.json({"success": False, "erro": "A lista está indisponível. Tente novamente."}, 503)
-        except Problema as exc:
+        except (Problema, prospeccao_web.Falha) as exc:
             return self.json({"success": False, "erro": str(exc)}, exc.status)
         except ValueError as exc:
             return self.json({"success": False, "erro": str(exc)}, 400)
@@ -541,13 +584,28 @@ def instalar(handler, g):
             if rota.endswith("/buscar"):
                 return self.json(dict(success=True, **carteira.pesquisa(dados)))
             acao = dados.get("acao")
+            pesquisa = texto(dados, "pesquisa", 32)
+            if pesquisa:
+                exigir(p, "ia")
+            if acao == "pesquisa_iniciar":
+                exigir(p, "ia")
+                pergunta = texto(dados, "pergunta", 400)
+                if not pergunta:
+                    raise Problema("Escreva quais empresas você deseja encontrar.")
+                return self.json(dict(success=True, pesquisa=pesquisas.iniciar(pergunta, p["nome"], p["autor_id"])), 202)
+            if acao in ("pesquisa_cancelar", "pesquisa_renomear", "pesquisa_apagar"):
+                exigir(p, "ia")
+                if acao != "pesquisa_cancelar" or not pesquisas.do_autor(pesquisa, p["autor_id"]):
+                    exigir(p, "salvar")
+                pesquisas.alterar(pesquisa, acao, texto(dados, "titulo", 120))
+                return self.json(dict(success=True))
             if acao in ("filtros_ia", "avaliar"):
                 exigir(p, "ia")
                 item = None
                 if acao == "avaliar":
                     exigir(p, "salvar")
                     with carteira.abrir() as db:
-                        item = carteira.item(db, dados.get("cnpj"))
+                        item = carteira.item(db, dados.get("cnpj"), pesquisa)
                 medidor = g.get("_ia_uso_recurso")
                 if medidor:
                     with medidor("prospeccao"):
@@ -558,7 +616,7 @@ def instalar(handler, g):
             if acao == "crm":
                 exigir(p, "crm")
                 with carteira.abrir() as db:
-                    item = carteira.item(db, dados.get("cnpj"))
+                    item = carteira.item(db, dados.get("cnpj"), pesquisa)
                 resultado = oportunidade(g["_crm_domain"], item, p["responsavel"], p["escopo"])
                 if not resultado["existente"] and g.get("_emit_integracao"):
                     g["_emit_integracao"]("crm.updated", {"id": resultado["id"]})
@@ -566,7 +624,7 @@ def instalar(handler, g):
             if acao == "conversa":
                 exigir(p, "conversar")
                 with carteira.abrir() as db:
-                    item = carteira.info(db, [carteira.item(db, dados.get("cnpj"))])[0]
+                    item = carteira.info(db, [carteira.item(db, dados.get("cnpj"), pesquisa)])[0]
                 if item["bloqueado"] or not item["permissao"]:
                     raise Problema("O contato está bloqueado ou ainda não tem permissão registrada.", 403)
                 return self.json(dict(success=True, telefone=item["telefone"], nome=item["nome"]))
@@ -575,10 +633,10 @@ def instalar(handler, g):
             exigir(p, "desbloquear" if acao == "desbloquear" else "salvar")
             with carteira.abrir() as db, db:
                 db.execute("BEGIN IMMEDIATE")
-                item = carteira.info(db, [carteira.item(db, dados.get("cnpj"))])[0]
+                item = carteira.info(db, [carteira.item(db, dados.get("cnpj"), pesquisa)])[0]
                 resultado = carteira.atualizar(db, item, acao, dados, p["responsavel"])
             return self.json(dict(success=True, empresa=resultado))
-        except Problema as exc:
+        except (Problema, prospeccao_web.Falha) as exc:
             return self.json({"success": False, "erro": str(exc)}, exc.status)
         except g["ErroEnvio"] as exc:
             return self.json({"success": False, "erro": str(exc)}, exc.code)

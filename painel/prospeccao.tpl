@@ -70,6 +70,28 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 .consulta-ia { margin-top:8px; border-top:1px solid var(--line) }
 .grade { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
 .ia-busca { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:end }
+.pesquisa-card { display:grid; gap:6px; padding:8px 12px }
+.pesquisa-card label { font-size:12px }
+.pesquisa-card .linha { flex-wrap:nowrap }
+.pesquisa-card .linha > :first-child { min-width:0; flex:1 }
+.pesquisa-card button { white-space:nowrap }
+.pesquisa-card details { min-width:0 }
+.pesquisa-card summary { width:fit-content; cursor:pointer; color:var(--focus); font-weight:650; padding-block:4px }
+.pesquisa-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 16px }
+#pesquisa-progresso { margin:0 }
+#pesquisa-etapas { max-height:100px; overflow:auto; margin:4px 0; padding-inline-start:22px; color:var(--sub); font-size:12px }
+#pesquisa-historico[open] .linha { margin:4px 0 }
+#pesquisa-historico-status:empty { display:none }
+.resultado-web { border-bottom:1px solid var(--line) }
+.resultado-web .resultado { border:0 }
+.resultado-fonte { display:block; width:fit-content; max-width:90%; margin:0 12px 8px 56px; color:var(--focus); font-size:12px; overflow-wrap:anywhere }
+.pino-entrada span { animation:entrada-pino .28s ease-out both }
+@keyframes entrada-pino { from { opacity:.25; scale:.65 } to { opacity:1; scale:1 } }
+@media(prefers-reduced-motion:reduce) { .pino-entrada span { animation:none } }
+@media(max-width:440px) {
+  .cab .abas button { padding-inline:10px }
+  .pesquisa-card button { padding-inline:8px }
+}
 .chip { display:inline-flex; align-items:center; font-size:12px; padding:2px 8px; border-radius:999px; background:var(--muted); color:var(--sub) }
 #total-filtros { margin-inline-start:4px; padding:0 5px; background:var(--accent); color:var(--accent-text) }
 .status { margin:8px 0 0; color:var(--sub); font-size:14px }
@@ -205,7 +227,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 <main id="prospeccao" data-vista="mapa">
 <header class="cab">
   <h1>Prospecção</h1>
-  <nav class="abas" aria-label="Prospecção"><button id="buscar-aba" type="button" aria-pressed="true">Busca</button><button id="salvas-aba" type="button" aria-pressed="false">Empresas salvas</button></nav>
+  <nav class="abas" aria-label="Prospecção"><button id="buscar-aba" type="button" aria-pressed="true">Busca</button><button id="ia-aba" type="button" aria-pressed="false" hidden>IA pesquisar</button><button id="salvas-aba" type="button" aria-pressed="false">Empresas salvas</button></nav>
 </header>
 <form id="buscar" class="card barra-busca">
   <div class="filtros">
@@ -238,6 +260,34 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     <p id="status" class="status" role="status"></p>
   </div>
 </form>
+<section id="pesquisa-card" class="card pesquisa-card" aria-label="Pesquisar empresas com IA" hidden>
+  <form id="pesquisa-form">
+    <label for="pesquisa-pedido">Quais empresas você procura?</label>
+    <div class="linha"><input id="pesquisa-pedido" maxlength="400" required placeholder="Ex.: padarias em Santo André com telefone" aria-describedby="pesquisa-custo">
+      <button type="submit" id="pesquisa-iniciar" class="primary">Pesquisar</button>
+      <button type="button" id="pesquisa-cancelar" hidden>Cancelar</button>
+    </div>
+  </form>
+  <small id="pesquisa-custo"></small>
+  <div class="pesquisa-meta">
+    <details id="pesquisa-historico">
+      <summary>Pesquisas salvas</summary>
+      <label for="pesquisa-selecao">Escolha uma pesquisa</label>
+      <div class="linha"><select id="pesquisa-selecao"></select><button id="pesquisa-abrir" type="button">Abrir</button></div>
+      <div class="linha" id="pesquisa-editar" hidden>
+        <input id="pesquisa-titulo" maxlength="120" aria-label="Novo nome da pesquisa">
+        <button id="pesquisa-renomear" type="button">Renomear</button>
+        <button id="pesquisa-apagar" type="button">Apagar</button>
+      </div>
+      <p class="status" id="pesquisa-historico-status" role="status"></p>
+    </details>
+    <details id="pesquisa-andamento" hidden>
+      <summary>Etapas da pesquisa</summary><ol id="pesquisa-etapas"></ol>
+    </details>
+  </div>
+  <p class="status" id="pesquisa-progresso" role="status" aria-atomic="true"></p>
+  <small id="pesquisa-info" hidden></small>
+</section>
 <nav class="abas vistas" aria-label="Visualização da busca">
   <button id="ver-mapa" type="button" aria-pressed="true" aria-controls="mapa-card">Mapa</button>
   <button id="ver-lista" type="button" aria-pressed="false" aria-controls="painel-resultados">Lista<span id="total-lista"></span></button>
@@ -346,6 +396,13 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   const marcadores = new Map();
   let erroMapa = false;
   let ocupado = false, editando = false, esperando = '';
+  let pesquisaAtual = null, iniciandoPesquisa = false, timerPesquisa, versaoPesquisa = 0;
+  let cobertura = [], historico = [];
+  const pinosMostrados = new Set();
+  const avisoCobertura = () => cobertura.length ? 'Cidades cobertas pelo catálogo: ' + cobertura.join('; ') + '.' :
+    'Esta conta não tem um catálogo da Receita disponível.';
+  const pesquisando = () => pesquisaAtual?.estado === 'em_curso';
+  const eWeb = item => Boolean(item.fonte);
   function mostrarVista(vista) {
     $('prospeccao').dataset.vista = vista;
     $('ver-mapa').setAttribute('aria-pressed',String(vista === 'mapa'));
@@ -419,6 +476,10 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     $('anterior').disabled = ocupado || pagina <= 1;
     $('proxima').disabled = ocupado || !mais || pagina >= 100;
     $('sugerir').disabled = Boolean(esperando);
+    $('ia-aba').disabled = ocupado || !pronto;
+    $('pesquisa-iniciar').disabled = editando || iniciandoPesquisa || pesquisando();
+    $('pesquisa-pedido').readOnly = pesquisando();
+    $('pesquisa-cancelar').hidden = !pesquisando();
   }
   const localizado = item => Number.isFinite(item.lat) && Number.isFinite(item.lon);
   const situacaoEmpresa = item => item.bloqueado ? 'bloqueado' : item.salvo && Object.hasOwn(estados,item.situacao) ? item.situacao : 'novo';
@@ -444,9 +505,13 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       titulo = 'Nenhuma empresa salva nesta página';
       texto = 'Abra uma empresa nos resultados e selecione Salvar empresa.';
       rotulo = 'Voltar à busca'; agir = () => $('buscar-aba').click();
+    } else if (modo === 'ia') {
+      titulo = pesquisando() ? 'A pesquisa está em andamento' : pesquisaAtual ? 'Nenhuma empresa encontrada' : 'Pesquise empresas com IA';
+      texto = pesquisando() ? 'As empresas aparecem aqui conforme as fontes são analisadas.' :
+        pesquisaAtual ? avisoCobertura() : 'Descreva o segmento e a região que você procura.';
     } else if (aplicada) {
       titulo = 'Nenhuma empresa encontrada';
-      texto = 'Tente buscar em outra cidade ou remova um filtro.';
+      texto = avisoCobertura();
       rotulo = 'Limpar filtros'; agir = limparFiltros;
     } else if (catalogo) {
       titulo = 'Encontre sua próxima oportunidade';
@@ -455,7 +520,8 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     } else {
       titulo = 'A busca precisa de um catálogo de empresas';
       texto = 'Peça ao administrador da conta para ativar o catálogo.';
-      rotulo = 'Ver empresas salvas'; agir = () => $('salvas-aba').click();
+      rotulo = permissoes.ia ? 'Pesquisar com IA' : 'Ver empresas salvas';
+      agir = () => $(permissoes.ia ? 'ia-aba' : 'salvas-aba').click();
     }
     const icone = document.createElement('span');
     icone.className = 'estado-icone';
@@ -485,10 +551,18 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   lista.addEventListener('scroll',sinalizarRolagem,{passive:true});
   new ResizeObserver(sinalizarRolagem).observe(lista);
 
+  function linkFonte(item) {
+    const link = document.createElement('a');
+    link.href = item.fonte;
+    link.target = '_blank'; link.rel = 'noopener noreferrer';
+    link.textContent = 'Fonte da web';
+    link.setAttribute('aria-label','Fonte da web de ' + item.nome);
+    return link;
+  }
   function escreverResultados() {
     lista.replaceChildren();
     $('quantidade').hidden = !itens.length;
-    $('quantidade').textContent = itens.length + (itens.length === 1 ? ' empresa nesta página' : ' empresas nesta página');
+    $('quantidade').textContent = itens.length + (itens.length === 1 ? ' empresa' : ' empresas') + (modo === 'ia' ? '' : ' nesta página');
     $('total-lista').textContent = itens.length ? ' (' + itens.length + ')' : '';
     itens.forEach((item,i) => {
       const b = document.createElement('button'), indice = document.createElement('span');
@@ -498,19 +572,28 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       b.setAttribute('aria-pressed', String(item.cnpj === atual?.cnpj));
       indice.className = 'indice'; indice.textContent = i + 1; indice.setAttribute('aria-hidden','true');
       nome.textContent = item.nome;
-      local.textContent = [item.cidade + ' · ' + item.uf, item.segmento].filter(Boolean).join(' · ');
+      local.textContent = [item.cidade, item.uf, item.segmento].filter(Boolean).join(' · ');
       const situacao = situacaoEmpresa(item);
       meta.className = 'resultado-meta';
       selo.className = 'chip selo-situacao pino-' + situacao; selo.textContent = estados[situacao];
       meta.append(local,selo);
-      if (!localizado(item)) {
-        const chip = document.createElement('span'); chip.className = 'chip'; chip.textContent = 'Sem localização';
+      if (eWeb(item)) {
+        const fonte = document.createElement('span');
+        fonte.className = 'chip'; fonte.textContent = item.confirmado ? 'CNPJ confirmado' : 'Confira antes de contatar';
+        meta.append(fonte);
+      }
+      if (!localizado(item) || eWeb(item) && item.localizacao_fonte.includes('aproximado')) {
+        const chip = document.createElement('span'); chip.className = 'chip'; chip.textContent = localizado(item) ? 'Pino aproximado' : 'Sem localização';
         meta.append(chip);
       }
       conteudo.append(nome,meta);
       b.append(indice,conteudo);
       b.onclick = () => selecionar(item,b);
-      lista.append(b);
+      if (eWeb(item)) {
+        const linha = document.createElement('div'), fonte = linkFonte(item);
+        linha.className = 'resultado-web'; fonte.className = 'resultado-fonte';
+        linha.append(b,fonte); lista.append(linha);
+      } else lista.append(b);
     });
     sinalizarRolagem();
     $('paginacao').hidden = pagina === 1 && !mais;
@@ -555,21 +638,25 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     if (!atual) return;
     const d = atual;
     $('empresa-nome').textContent = d.nome;
-    $('empresa-cnae').textContent = d.segmento + ' · Código da atividade ' + d.cnae;
+    $('empresa-cnae').textContent = [d.segmento,d.cnae && 'Código da atividade ' + d.cnae].filter(Boolean).join(' · ');
     const linhas = [
-      ['CNPJ',d.cnpj.replace(/^(..)(...)(...)(....)(..)$/, '$1.$2.$3/$4-$5')],
+      ['CNPJ',d.cnpj.startsWith('web-') ? 'Ainda não confirmado' : d.cnpj.replace(/^(..)(...)(...)(....)(..)$/, '$1.$2.$3/$4-$5')],
       ['Porte',portes[d.porte]],
       ['Endereço',[d.endereco,d.cidade,d.uf].filter(Boolean).join(', ')],
       ['Em atividade desde',d.abertura && d.abertura.split('-').reverse().join('/')],
       ['Telefone',d.telefone ? '+' + d.telefone : ''],
-      ['E-mail',d.email], ['Site',d.site], ['Fonte cadastral','Receita Federal · ' + d.edicao],
-      ['Fonte da coordenada', d.localizacao_fonte]
+      ['E-mail',d.email], ['Site',d.site], ['Fonte cadastral',[d.cadastro_fonte || (d.edicao && 'Receita Federal'),d.edicao,d.cadastro_consultado && 'Consultado em ' + d.cadastro_consultado.split('-').reverse().join('/')].filter(Boolean).join(' · ')],
+      ['Fonte da coordenada', d.localizacao_fonte || 'Sem localização no mapa']
     ];
     const lista = $('empresa-dados'); lista.replaceChildren();
     for (const [rotulo,valor] of linhas) {
       if (rotulo === 'Fonte da coordenada' && !valor) continue;
       const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
       dt.textContent = rotulo; dd.textContent = valor || 'Não informado'; box.append(dt,dd); lista.append(box);
+    }
+    if (eWeb(d)) {
+      const box = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = 'Confira antes de contatar'; dd.append(linkFonte(d)); box.append(dt,dd); lista.append(box);
     }
     $('empresa-bloqueio').hidden = !d.bloqueado;
     $('ficha-acesso').hidden = Boolean(permissoes.salvar);
@@ -621,8 +708,10 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       aplicada ? 'Nenhum pino nesta página.' : 'Busque empresas para ver os pinos.';
     $('mapa-contexto').hidden = $('mapa').hidden || Boolean(erroInicial) || !escolhendoCentro && Boolean(quantidade);
     $('mapa-legenda').hidden = !quantidade || $('mapa').hidden;
+    const aproximados = modo === 'ia' && itens.some(item => eWeb(item) && item.localizacao_fonte.includes('aproximado'));
     $('mapa-aviso').textContent = (erroMapa ? 'Mapa base indisponível. Os endereços continuam na lista. ' : '') +
-      (itens.length ? quantidade + ' de ' + itens.length + ' no mapa nesta página.' : '');
+      (itens.length ? quantidade + ' de ' + itens.length + ' no mapa.' : '') +
+      (aproximados ? ' Há pinos aproximados do IBGE.' : '');
     $('mapa-estilos').hidden = !mapa?.getLayer(camadaPinos) || semRegiao || $('mapa').hidden;
     $('satelite-creditos').hidden = $('mapa-estilos').hidden || !mapa?.getSource(fonteSatelite);
     $('acoes-centro').hidden = !escolhendoCentro;
@@ -639,7 +728,8 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       const limites = new maplibregl.LngLatBounds();
       locais.forEach(({item}) => limites.extend([item.lon,item.lat]));
       // Reserve espaço para o zoom à esquerda e os créditos no rodapé.
-      mapa.fitBounds(limites,{padding:{top:48,right:48,bottom:76,left:76},maxZoom:14,duration:0});
+      const suave = modo === 'ia' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+      mapa.fitBounds(limites,{padding:{top:48,right:48,bottom:76,left:76},maxZoom:14,duration:suave ? 350 : 0});
     } else if (parValido(centroRegiao) || !aplicada && parValido(ultimaRegiao?.centro)) {
       mapa.jumpTo({center:centroRegiao || ultimaRegiao.centro,zoom:12});
     } else if (!aplicada && centro) {
@@ -712,6 +802,8 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       const {item,numero} = dados;
       const situacao = situacaoEmpresa(item);
       b.className = 'pin pino-' + situacao; rotulo.textContent = numero;
+      if (modo === 'ia' && !pinosMostrados.has(item.cnpj)) b.classList.add('pino-entrada');
+      if (modo === 'ia') pinosMostrados.add(item.cnpj);
       b.setAttribute('aria-label',item.nome + ' · ' + estados[situacao]);
       b.onclick = () => selecionar(item,b);
       const mostrar = () => {
@@ -908,19 +1000,19 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   window.addEventListener('DOMContentLoaded',iniciarMapa);
   async function carregar(destino, numero, pesquisa) {
     if (!pronto || ocupado || editando || destino === 'buscar' && !catalogo) return;
-    ocupado = true; destinoPendente = destino; falhaBusca = null;
+    pausarPesquisa(); ocupado = true; destinoPendente = destino; falhaBusca = null;
     abrirFiltros(false); escolhendoCentro = false;
     botoes(); estadoResultados(); atualizarMapaTexto(); status('');
     $('resultados').setAttribute('aria-busy','true');
     try {
       const r = destino === 'salvas' ? await api(rota+'?pagina='+numero) : await api(rota+'/buscar',{...pesquisa,pagina:numero});
-      modo = destino; pagina = numero; mais = r.mais; aplicada = pesquisa;
+      modo = destino; pagina = numero; mais = r.mais; aplicada = pesquisa; cobertura = r.cobertura || [];
       escolhendoCentro = false;
       centroRegiao = parValido(r.centro_regiao) ? r.centro_regiao : null;
       $('buscar-aba').setAttribute('aria-pressed',String(modo==='buscar'));
       $('salvas-aba').setAttribute('aria-pressed',String(modo==='salvas'));
       $('resultado-titulo').textContent = modo === 'salvas' ? 'Empresas salvas' : 'Resultados';
-      form.hidden = modo === 'salvas';
+      form.hidden = modo === 'salvas'; $('pesquisa-card').hidden = true; $('ia-aba').setAttribute('aria-pressed','false');
       itens = r.empresas; atual = null;
       if (aplicada?.cidade) {
         const nome = regiaoBusca(aplicada);
@@ -957,6 +1049,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   }
   $('buscar-aba').onclick = () => {
     if (editando || modo === 'buscar' && !falhaBusca) return;
+    pausarPesquisa(); $('pesquisa-card').hidden = true; $('ia-aba').setAttribute('aria-pressed','false');
     modo = 'buscar'; pagina = 1; mais = false; aplicada = null; itens = []; atual = null;
     centroRegiao = falhaBusca = null; escolhendoCentro = false;
     form.hidden = false;
@@ -981,11 +1074,156 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     } catch(e) { status(e.message,true); }
     finally { esperando = ''; botoes(); }
   };
+  function pausarPesquisa() {
+    clearTimeout(timerPesquisa);
+    versaoPesquisa += 1;
+  }
+  function sinalPesquisa(texto, erro=false) {
+    const alvo = $('pesquisa-progresso');
+    if (alvo.textContent !== texto) alvo.textContent = texto;
+    alvo.classList.toggle('erro',erro);
+  }
+  async function mostrarHistorico() {
+    const {pesquisas} = await api(rota+'?pesquisas=1');
+    historico = pesquisas;
+    const select = $('pesquisa-selecao');
+    const anterior = select.value || pesquisaAtual?.id;
+    select.replaceChildren();
+    for (const p of historico) {
+      const data = new Intl.DateTimeFormat('pt-BR',{dateStyle:'short'}).format(new Date(p.inicio*1000));
+      select.add(new Option(p.titulo + ' · ' + data,p.id));
+    }
+    if (!historico.length) select.add(new Option('Nenhuma pesquisa salva',''));
+    if (historico.some(p=>p.id===anterior)) select.value = anterior;
+    editarHistorico();
+  }
+  function editarHistorico() {
+    const p = historico.find(p=>p.id===$('pesquisa-selecao').value);
+    $('pesquisa-abrir').disabled = !p;
+    $('pesquisa-editar').hidden = !p || !permissoes.salvar;
+    $('pesquisa-titulo').value = p?.titulo || '';
+    $('pesquisa-apagar').disabled = p?.estado === 'em_curso';
+  }
+  function retratoPesquisa(p) {
+    const antigas = new Set(itens.map(e=>e.cnpj));
+    const listaMudou = p.empresas.length !== itens.length || p.empresas.some(e=>!antigas.has(e.cnpj));
+    const fim = pesquisando() && p.estado !== 'em_curso';
+    pesquisaAtual = p; cobertura = p.cobertura || [];
+    const prov = {openai:'OpenAI',claude:'Claude',chatgpt:'Conta OpenAI',claude_conta:'Conta Claude',qwen:'Qwen'};
+    const quando = new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(new Date(p.inicio*1000));
+    $('pesquisa-info').textContent = [p.autor,prov[p.provedor] || 'IA da conta',quando].filter(Boolean).join(' · ');
+    $('pesquisa-info').hidden = p.estado === 'em_curso';
+    itens = p.empresas;
+    if (atual && !editando) atual = itens.find(e=>e.cnpj===atual.cnpj) || null;
+    $('pesquisa-andamento').hidden = !p.etapas.length;
+    const log = $('pesquisa-etapas');
+    if (log.childElementCount !== p.etapas.length || log.lastElementChild?.textContent !== p.etapas.at(-1)) {
+      log.replaceChildren(...p.etapas.map(e=>{ const li=document.createElement('li'); li.textContent=e; return li; }));
+    }
+    sinalPesquisa([p.estado === 'em_curso' && p.aviso, p.estado === 'em_curso' || p.estado === 'concluida' ? p.etapas.at(-1) : '',
+      p.estado !== 'em_curso' && p.aviso, !itens.length && p.estado === 'concluida' && avisoCobertura()].filter(Boolean).join(' '),p.estado === 'erro');
+    if (listaMudou) {
+      ficha(); escreverResultados(); desenharMapa(!atual);
+    } else {
+      botoes(); estadoResultados();
+    }
+    if (fim && !itens.some(localizado) && mobile.matches) mostrarVista('lista');
+    if (fim && $('pesquisa-historico').open) mostrarHistorico().catch(e=>sinalPesquisa(e.message,true));
+  }
+  function acompanhar(id) {
+    const versao = versaoPesquisa;
+    const ler = async () => {
+      try {
+        const {pesquisa} = await api(rota+'?pesquisa='+encodeURIComponent(id));
+        if (versao !== versaoPesquisa) return;
+        retratoPesquisa(pesquisa);
+        if (pesquisando()) timerPesquisa = setTimeout(ler,650);
+      } catch (e) {
+        if (versao !== versaoPesquisa) return;
+        sinalPesquisa(e.message + ' Reabra a pesquisa em Pesquisas salvas para acompanhar.',true);
+        pesquisaAtual = null; botoes();
+      }
+    };
+    ler();
+  }
+  function limparPesquisa() {
+    pausarPesquisa(); pesquisaAtual = null; pagina = 1; mais = false;
+    aplicada = centroRegiao = atual = falhaBusca = null; itens = []; pinosMostrados.clear();
+    $('pesquisa-andamento').hidden = $('pesquisa-info').hidden = true;
+    $('pesquisa-etapas').replaceChildren();
+    sinalPesquisa(''); ficha(); escreverResultados(); marcarCentro(); desenharMapa(true);
+  }
+  $('ia-aba').onclick = () => {
+    if (modo === 'ia' || ocupado || editando) return;
+    modo = 'ia'; escolhendoCentro = false;
+    $('buscar-aba').setAttribute('aria-pressed','false');
+    $('salvas-aba').setAttribute('aria-pressed','false');
+    $('ia-aba').setAttribute('aria-pressed','true');
+    abrirFiltros(false); form.hidden = true; $('pesquisa-card').hidden = false;
+    $('resultado-titulo').textContent = 'Resultados da pesquisa';
+    limparPesquisa();
+    mostrarVista('mapa');
+    if ($('pesquisa-historico').open) mostrarHistorico().catch(e=>sinalPesquisa(e.message,true));
+  };
+  $('pesquisa-form').onsubmit = async e => {
+    e.preventDefault();
+    if (editando || iniciandoPesquisa || pesquisando()) return;
+    const pergunta = $('pesquisa-pedido').value.trim();
+    if (!pergunta) { sinalPesquisa('Escreva quais empresas deseja encontrar.',true); return; }
+    limparPesquisa(); $('pesquisa-historico').open = false;
+    const versao = versaoPesquisa;
+    iniciandoPesquisa = true; botoes(); sinalPesquisa('Preparando a pesquisa…');
+    try {
+      const {pesquisa} = await api(rota,{acao:'pesquisa_iniciar',pergunta});
+      if (versao !== versaoPesquisa) return;
+      retratoPesquisa(pesquisa); acompanhar(pesquisa.id);
+    } catch (err) {
+      if (versao === versaoPesquisa) sinalPesquisa(err.message,true);
+    } finally { iniciandoPesquisa = false; botoes(); }
+  };
+  $('pesquisa-cancelar').onclick = async () => {
+    if (!pesquisaAtual) return;
+    const id = pesquisaAtual.id;
+    $('pesquisa-cancelar').disabled = true;
+    try {
+      await api(rota,{acao:'pesquisa_cancelar',pesquisa:id});
+      if (modo === 'ia' && pesquisaAtual?.id === id) {
+        pausarPesquisa(); acompanhar(id);
+      }
+    } catch (e) { sinalPesquisa(e.message,true); }
+    finally { $('pesquisa-cancelar').disabled = false; }
+  };
+  $('pesquisa-historico').ontoggle = () => {
+    if ($('pesquisa-historico').open) mostrarHistorico().catch(e=>sinalPesquisa(e.message,true));
+  };
+  $('pesquisa-selecao').onchange = editarHistorico;
+  $('pesquisa-abrir').onclick = () => {
+    const id = $('pesquisa-selecao').value;
+    if (!id || editando) return;
+    limparPesquisa(); acompanhar(id); $('pesquisa-historico').open = false; mostrarVista('mapa');
+  };
+  async function alterarHistorico(acao) {
+    const id = $('pesquisa-selecao').value;
+    if (!id) return;
+    if (acao === 'pesquisa_apagar' && !window.confirm('Apagar esta pesquisa salva? As empresas da carteira serão mantidas.')) return;
+    const titulo = $('pesquisa-titulo').value.trim(), sinal = $('pesquisa-historico-status');
+    sinal.textContent = '';
+    try {
+      await api(rota,{acao,pesquisa:id,titulo});
+      if (acao === 'pesquisa_apagar' && pesquisaAtual?.id === id) limparPesquisa();
+      await mostrarHistorico();
+      sinal.textContent = acao === 'pesquisa_apagar' ? 'Pesquisa apagada.' : 'Pesquisa renomeada.';
+      sinal.classList.remove('erro');
+    } catch(e) { sinal.textContent = e.message; sinal.classList.add('erro'); }
+  }
+  $('pesquisa-renomear').onclick = () => alterarHistorico('pesquisa_renomear');
+  $('pesquisa-apagar').onclick = () => alterarHistorico('pesquisa_apagar');
+
   async function acao(nome, dados={}) {
     if (!atual || editando) return;
-    editando = true; ficha(); status('Processando…',false,true);
+    editando = true; ficha(); botoes(); status('Processando…',false,true);
     try {
-      const r = await api(rota,{acao:nome,cnpj:atual.cnpj,...dados});
+      const r = await api(rota,{acao:nome,cnpj:atual.cnpj,...(modo === 'ia' && pesquisaAtual ? {pesquisa:pesquisaAtual.id} : {}),...dados});
       if (r.empresa) {
         itens = itens.map(x=>{
           if(x.cnpj === r.empresa.cnpj) return r.empresa;
@@ -1008,7 +1246,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
         status(nome==='crm' ? (r.existente ? 'Oportunidade existente encontrada.' : 'Oportunidade criada.') : 'Abrindo Conversas…',false,true);
       }
     } catch(e) { status(e.message,true,true); }
-    finally { editando = false; ficha(); }
+    finally { editando = false; ficha(); botoes(); }
   }
   window.addEventListener('message',e=>{
     if (e.source === pai && e.origin === location.origin && e.data?.tipo === 'mark-prospeccao-retorno')
@@ -1048,6 +1286,11 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       const r = await api(rota);
       permissoes = r.permissoes; catalogo = r.catalogo; pronto = true;
       $('consulta-ia').hidden = !permissoes.ia;
+      $('ia-aba').hidden = !permissoes.ia;
+      const [dia,mes] = r.pesquisa_limites || [];
+      $('pesquisa-custo').textContent = [r.pesquisa_aviso, 'Usa a IA conectada à sua conta.',
+        dia !== undefined ? 'Até ' + dia + ' pesquisas por dia e ' + mes + ' por mês.' : '',
+        r.pesquisa_chamadas ? 'Até ' + r.pesquisa_chamadas + ' chamadas externas por pesquisa.' : ''].filter(Boolean).join(' ');
       $('busca-ajuda').textContent = catalogo ? '' : 'A busca fica disponível quando o catálogo é ativado.';
     } catch (e) {
       erroInicial = e;
