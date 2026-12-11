@@ -50,6 +50,12 @@ Para registrar uma quitação fictícia, um operador usa a rota privada `POST /i
 
 Quando o SMTP estiver aprovado e configurado, mantenha `/etc/markcloud/smtp.conf` como `0600` e entregue a configuração à API com um ajuste da unidade systemd `LoadCredential=smtp.conf:/etc/markcloud/smtp.conf`. Reinicie a API após alterar essa credencial. Com `CADASTRO_SIMULACAO=0`, o formulário abre automaticamente quando a configuração SMTP está legível, completa e usa `no-reply@markcloud.com.br`. Confirme a entrega na homologação antes de abrir cadastro público. O modo explícito `CADASTRO_SIMULACAO=1` continua reservado à operação com cobrança e correio fictícios. A cobrança real exige configuração e validação próprias. A exclusão de um teste em cobrança real permanece bloqueada até existir confirmação segura do provedor.
 
+### Abertura com cobrança manual
+
+Na VPS, rode `sudo bash saas/host/abrir-cadastro-manual.sh --verificar` para conferir a configuração sem abrir o cadastro. Depois do teste ponta a ponta e da autorização de publicação, use o mesmo comando com `--abrir`. A ativação requer uma vaga no host e Termos e Política de Privacidade publicados. Ela guarda a configuração anterior, habilita o e-mail de confirmação e deixa a cobrança automática em simulação, com o pagamento online desabilitado.
+
+O teste começa quando o painel fica pronto e dura 24 horas. Até a integração de cobrança entrar em produção, a equipe acompanha manualmente os pedidos de contratação e o encerramento após o bloqueio. A exclusão automática exige confirmação de cobrança, indisponível no modo manual.
+
 ### Configuração para operação real
 
 1. Instale Python 3.10 ou mais recente e o utilitário setfacl. Na primeira instalação, crie o usuário de sistema e coloque os arquivos nos locais abaixo. O usuário da API fica sem acesso de escrita aos executáveis.

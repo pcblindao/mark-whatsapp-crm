@@ -216,7 +216,8 @@ class Handler(BaseHTTPRequestHandler):
                     })
         except (OSError, ValueError, http.client.HTTPException, sqlite3.Error):
             return self.responder(503, {"erro": "Painel temporariamente indisponível."})
-        if self.headers.get("X-MarkCloud-Caminho", "").startswith("/api/"):
+        caminho = self.headers.get("X-MarkCloud-Caminho", "")
+        if caminho in ("/saas", "/saas/") or caminho.startswith("/api/"):
             return self.responder(401, {"erro": "Entre novamente para continuar."})
         return self.responder(303, headers={"Location": "/entrar/"})
 
