@@ -39,7 +39,7 @@ Criado por **Marcos Roberto**. Distribuição gratuita. A VPS, o domínio e os s
 - Mensagens agendadas, rascunhos para aprovação e fila de downloads de documentos.
 - Programação de mensagens em grupos, sequências de retorno e acompanhamento de orçamento. São envios automáticos: só funcionam quando você cria e liga.
 - Indicadores de tempo de resposta, clientes esperando retorno e relatório do dia.
-- **API oficial da Meta** (WhatsApp Business Platform), em *Configurações > Canais > WhatsApp*: cadastro do número, teste da conexão, webhook com assinatura conferida e registro das mensagens e status recebidos. Token e chave secreta ficam criptografados no servidor.
+- **API oficial da Meta** (WhatsApp Business Platform), em *Configurações > Canais > WhatsApp*. Cadastre o número, teste a conexão e configure o endereço de recebimento por número ou conta. Em *Conversas*, leia mensagens, abra mídias e responda com texto ou modelo aprovado. Token e chave secreta ficam criptografados no servidor.
 - **Marketing > Conexões com login**: botões *Entrar com Facebook / Google / LinkedIn* (OAuth 2.0) no lugar de colar token. O gestor cadastra o app de cada plataforma (ID e chave secreta, criptografados e mostrados só mascarados); o painel guarda o token de longa duração (Meta) ou o refresh token (Google). Endereço de retorno: `https://SEU-DOMINIO/marketing/oauth/retorno`. Google Ads exige token de desenvolvedor aprovado e tela de consentimento publicada; Meta exige Análise do app (`ads_read`); LinkedIn exige o produto Advertising API aprovado. Colar token manualmente continua disponível em *Avançado*.
 
 ### CRM
@@ -322,7 +322,7 @@ docker compose exec crm tail -n 60 /data/bridge.log
 - Estoque com um depósito por produto e quantidades inteiras; sem estorno de movimento nem ligação automática entre estoque e financeiro.
 - Financeiro sem edição de lançamento, estorno de baixa, contas bancárias, recorrência ou exportação. Não substitui contabilidade nem emite nota fiscal.
 - Webhooks de estoque e financeiro disparam para operações feitas pela API, não pelas telas.
-- Números da API oficial da Meta já são cadastrados, testados e recebem os avisos, mas as conversas deles ainda não aparecem na tela Conversas e o painel ainda não envia por eles.
+- Números da API oficial da Meta permitem atendimento manual em Conversas. Texto livre fica disponível por 24 horas após a última mensagem do cliente. Depois desse prazo, use um modelo aprovado com campos de texto. Agentes de IA e automações usam os números conectados por QR Code.
 - A instalação Docker configura **um** número. O uso de [vários números](docs/MULTI-CONTA.md) está em homologação e exige configuração manual.
 - O cadastro de agentes de atendimento automático ainda não existe.
 - A instalação foi testada com Docker em Linux x86_64. Outras arquiteturas não foram verificadas.

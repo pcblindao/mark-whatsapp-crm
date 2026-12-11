@@ -216,7 +216,7 @@ class CRM:
    local=c.execute('SELECT nome,telefone,email,empresa FROM agenda_contatos WHERE jid IN ('+
                    ','.join('?' for _ in jids)+') OR (telefone<>\'\' AND telefone=?) OR (crm_id<>\'\' AND crm_id=?) '+
                    'ORDER BY (crm_id<>\'\' AND crm_id=?) DESC, rowid DESC LIMIT 1', (*jids,telefone,cid,cid)).fetchone()
-   oportunidades=[dict(r) for r in c.execute('SELECT titulo,funil_id,etapa,valor_centavos FROM oportunidades WHERE cliente_id=? AND arquivado=0 ORDER BY atualizado DESC',(cid,))] if cliente else []
+   oportunidades=[dict(r) for r in c.execute('SELECT id,titulo,funil_id,etapa,valor_centavos,responsavel FROM oportunidades WHERE cliente_id=? AND arquivado=0 ORDER BY atualizado DESC',(cid,))] if cliente else []
    tarefas=[dict(r) for r in c.execute('SELECT titulo,prazo FROM tarefas WHERE cliente_id=? AND arquivado=0 AND concluida=0 ORDER BY prazo',(cid,))] if cliente else []
    equipe=[r['nome'] for r in c.execute('SELECT nome FROM equipe WHERE arquivado=0 ORDER BY nome')]
    motivos_perda=self.motivos_perda(c,cfg)
@@ -241,6 +241,8 @@ class CRM:
    if (atual['id'] if atual else '')!=(d.get('cliente_id') or ''):
     raise Conflito('O vínculo com o cliente mudou. Reabra o formulário antes de salvar.')
    if atual:
+    if c.execute('SELECT 1 FROM oportunidades WHERE cliente_id=? AND arquivado=0 LIMIT 1',(atual['id'],)).fetchone():
+     raise Conflito('Esta conversa já tem uma oportunidade. Reabra a lista para consultá-la.')
     if d.get('versao_cliente')!=atual['atualizado']:
      raise Conflito('Os dados do cliente mudaram. Reabra o formulário antes de salvar.')
     cid=atual['id']
@@ -406,6 +408,14 @@ def instalar_crm(Handler,g):
    telefone=str(lid2pn.get(jid.split('@')[0]) or '')
    if re.fullmatch(r'[0-9]{5,25}',telefone):jids.append(telefone+'@s.whatsapp.net')
   return list(dict.fromkeys(jids))
+ def atribuicao(self):
+  usuarios=g['usuarios_do_painel']()
+  quem=getattr(self,'_ac_quem',None)
+  eu=g['_acessos_mod'].resumo_eu(quem)
+  nome=(usuarios[0] if usuarios else '') if eu.get('tipo')=='dono' else eu.get('nome','')
+  atual=next((u for u in usuarios if u.casefold()==nome.casefold()),'')
+  if eu.get('crm_escopo')=='proprio':usuarios=[atual] if atual else []
+  return dict(usuarios=usuarios,usuario_atual=atual,pode_criar=eu.get('niveis',{}).get('crm',0)>=2)
  def get(self):
   p=urlparse(self.path).path
   if p not in ('/crm','/api/crm','/api/crm/contatos','/api/contatos'):return anterior_get(self)
@@ -422,7 +432,7 @@ def instalar_crm(Handler,g):
   if p=='/api/crm':
    q=parse_qs(urlparse(self.path).query)
    if 'conversa' in q:
-    try:return self.json(crm.contexto_conversa(jids_conversa(q['conversa'][0])))
+    try:return self.json(dict(crm.contexto_conversa(jids_conversa(q['conversa'][0])),**atribuicao(self)))
     except ValueError as e:return self.json({'success':False,'erro':str(e)},400)
     except (OSError,sqlite3.Error):return self.json({'success':False,'erro':'Não foi possível carregar o cliente'},503)
    return self.json(crm.listar())
@@ -447,7 +457,17 @@ def instalar_crm(Handler,g):
    if p=='/api/contatos':
     result=agenda.salvar(d)
     if g.get('_nomes_cache'):g['_nomes_cache']['t']=0   # o nome novo aparece já na lista de conversas
-   elif d.get('acao')=='criar_oportunidade_conversa':result=crm.criar_oportunidade_conversa(d,jids_conversa(d.get('jid')))
+   elif d.get('acao')=='criar_oportunidade_conversa':
+    atrib=atribuicao(self)
+    if not atrib['pode_criar']:return self.json({'success':False,'erro':'Seu perfil não pode criar oportunidades.'},403)
+    for chave in ('cliente','oportunidade'):
+     registro=d.get(chave)
+     if not isinstance(registro,dict):raise ValueError('Informe os dados do cliente e da oportunidade')
+     if chave=='cliente' and d.get('cliente_id') and 'responsavel' not in registro:continue
+     nome=registro.get('responsavel') or atrib['usuario_atual']
+     if nome not in atrib['usuarios']:raise ValueError('Selecione um usuário ativo como responsável.')
+     registro['responsavel']=nome
+    result=crm.criar_oportunidade_conversa(d,jids_conversa(d.get('jid')))
    else:result=crm.salvar(d)
    if p=='/api/crm' and result.get('success') and d.get('entidade')=='produtos' and g.get('gestao_mod'):
     try:g['gestao_mod'].sync_from_crm(result.get('id'))   # catálogo único: o item salvo aqui vai para a Gestão

@@ -65,9 +65,9 @@ def servidor(caminho, slugs):
             for p in pontos[-limite:] if numero(objeto(p).get("em")) is not None
         ]
     backups = objeto(origem.get("backups"))
-    dados["backups"] = numeros(backups, ("ultimo_em", "externo_em", "falha_em"))
+    dados["backups"] = numeros(backups, ("ultimo_em", "publicacao_em", "externo_em", "falha_em"))
     dados["backups"]["clientes"] = {
-        slug: numeros(objeto(backups.get("clientes")).get(slug), ("ultimo_em", "externo_em", "falha_em"))
+        slug: numeros(objeto(backups.get("clientes")).get(slug), ("ultimo_em", "publicacao_em", "externo_em", "falha_em"))
         for slug in slugs if slug in objeto(backups.get("clientes"))
     }
     dados["clientes"] = {slug: numeros(objeto(origem.get("clientes")).get(slug),

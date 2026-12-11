@@ -97,7 +97,7 @@ def install(handler_class, context):
         # The central panel owns login, the account list and the static SPA/CRM page.
         # [canais 03/12] A tela Canais fala com todos os números: é do painel central, nunca de um worker.
         # [meta-eventos 10/12] Evento Meta: o painel central usa a conexão Meta dele e pede o contato à instância do número.
-        if path.startswith(("/api/canais", "/api/meta-eventos/", "/api/convites/")):
+        if path.startswith(("/api/canais", "/api/meta-eventos/", "/api/convites/", "/api/conversas-oficiais/")) or path == "/api/conversas-oficiais":
             return original[method](self)
         # [metricas] catálogo, arrumação do Início e fontes da empresa (Gestão, calendário) ficam no painel central.
         central_metricas = context.get("_metricas_central")

@@ -164,6 +164,21 @@ class TestMatriz(unittest.TestCase):
         self.assertNotIn("mensagem-ficticia", json.dumps(serie))
         self.assertEqual(sonda.atividade([self.raiz / "sem-banco"], hoje), (None, None))
 
+    def test_backup_de_publicacao_nao_substitui_diario_e_limite_de_vagas(self):
+        with patch.dict(sys.modules, {"publicar": publicador}):
+            coleta = carregar("coleta_servidor", "saas/matriz/metricas.py")
+        with patch.object(coleta, "APP", self.raiz):
+            pasta = self.raiz / "backups" / "exemplo" / "deploy"
+            pasta.mkdir(parents=True)
+            (pasta / "exemplo-20261211.tar.zst").touch()
+            copia = coleta.estado_backups(["exemplo"])["clientes"]["exemplo"]
+            self.assertIsNone(copia["ultimo_em"])
+            self.assertGreater(copia["publicacao_em"], 0)
+        with patch.object(Path, "read_text", return_value="MAX_TENANTS=2"):
+            cap = coleta.capacidade({"um":"ativo", "dois":"ativo"}, {"livre_bytes":3*coleta.GIB},
+                                    coleta.bytes_uso(100,70),20)
+        self.assertEqual((cap["clientes_restantes"],cap["ocupacao_percentual"]), (0,100))
+
     def test_matriz_precisa_ser_conta_existente(self):
         with self.assertRaises(ValueError):
             publicador.catalogo(self.registro, "nao-existe", "crm.example.invalid")
@@ -240,15 +255,36 @@ class TestMatriz(unittest.TestCase):
         self.assertEqual(dados_matriz.estado_cliente(registro, {}, 0), "pausado")
         self.assertEqual(dados_matriz.estado_cliente(registro, {}, 0, "inadimplente"), "inadimplente")
 
+    def test_exclusao_por_nome_valida_cliente_e_repassa_codigo(self):
+        self.operacoes.agir("matriz", {"acao": "excluir", "slug": "outro-cliente", "confirmar": "Empresa Manual"})
+        self.comando.assert_called_once_with("excluir", "outro-cliente", "--confirmar", "outro-cliente")
+
+    def test_manutencao_confirmada_apenas_com_versao_publicada(self):
+        releases = self.raiz / "releases"
+        releases.mkdir()
+        (releases / "atual").write_text("git-demo")
+        base = {"slug": "web-cliente", "confirmar": "web-cliente"}
+        for erro in (base | {"acao": "backup", "confirmar": ""},
+                     base | {"acao": "atualizar", "versao": "outra"},
+                     {"acao": "atualizar", "slug": "outro-cliente", "confirmar": "outro-cliente", "versao": "git-demo"}):
+            with self.assertRaises(regras.ErroCadastro):
+                self.operacoes.agir("matriz", erro)
+        self.comando.assert_not_called()
+        self.operacoes.agir("matriz", base | {"acao": "backup"})
+        self.comando.assert_called_once_with("backup", "web-cliente")
+        self.operacoes.agir("matriz", base | {"acao": "atualizar", "versao": "git-demo"})
+        self.comando.assert_called_with("atualizar", "git-demo", "web-cliente", "--somente-ativo")
+
     def test_edicao_preserva_registro_e_valida_vencimento(self):
         dados = {"acao": "editar", "slug": "outro-cliente", "empresa": "Empresa Fictícia",
-                 "email": "contato@example.invalid", "vencimento_manual": "2027-01-16"}
+                 "email": "contato@example.invalid", "responsavel": "Responsável fictício", "vencimento_manual": "2027-01-16"}
         self.operacoes.agir("matriz", dados)
         _, ficha = self.operacoes.agir("matriz", {"slug": dados["slug"], "acao": "detalhar"})
         for campo in ("empresa", "email", "vencimento_manual"):
             self.assertEqual(ficha[campo], dados[campo])
+        self.assertEqual(ficha["contato"], dados["responsavel"])
         anterior = self.registro.read_bytes()
-        for alteracao in ({"email": "inválido"}, {"vencimento_manual": "2027-02-30"}, {"slug": "web-cliente"}):
+        for alteracao in ({"responsavel": "linha\ninválida"}, {"email": "inválido"}, {"vencimento_manual": "2027-02-30"}, {"slug": "web-cliente"}):
             with self.assertRaises(regras.ErroCadastro):
                 self.operacoes.agir("matriz", dados | alteracao)
             self.assertEqual(anterior, self.registro.read_bytes())

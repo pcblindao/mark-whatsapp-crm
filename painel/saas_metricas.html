@@ -33,15 +33,43 @@
   #saas-m-uso-clientes tbody th{grid-column:1/-1}
   [data-saas-metricas] .rotulo-recurso{display:block}
 }
+#servidor{--espaco:14px;--raio:12px;--linha:1px solid var(--borda);--acento:var(--link)}
+#servidor .sv-topo,#servidor .sv-medidores{display:grid;gap:10px;margin:12px 0}
+#servidor .sv-topo{grid-template-columns:1.35fr 1fr}
+#servidor .sv-resumo,#servidor .sv-medidor,#servidor .sv-bloco{border:var(--linha);border-radius:var(--raio);padding:var(--espaco);min-width:0;background:var(--painel)}
+#servidor .sv-resumo{border-inline-start:4px solid var(--acento);background:linear-gradient(110deg,color-mix(in srgb,var(--acento) 9%,var(--painel)),var(--painel) 80%)}
+#servidor .sv-resumo strong{display:block;font-size:clamp(22px,2.3vw,32px);line-height:1.2;margin:5px 0}
+#servidor .sv-medidores{grid-template-columns:repeat(4,minmax(0,1fr))}
+#servidor .sv-medidor dt,#servidor .sv-resumo small{color:var(--sub);font-size:13px;font-weight:600}
+#servidor .sv-medidor dd{margin:4px 0 0;font-size:24px;font-weight:700;line-height:1.3}
+#servidor .sv-medidor small{font-size:12px}
+#servidor .sv-barra{display:block;height:5px;background:var(--sel);border-radius:6px;overflow:hidden;margin:9px 0}
+#servidor .sv-barra i{display:block;height:100%;background:var(--acento);border-radius:inherit}
+#servidor .sv-rede{font-size:12px;color:var(--sub)}
+#servidor .detalhe-grade{grid-template-columns:minmax(0,1.8fr) minmax(220px,1fr)}
+#servidor .historico-controles{justify-content:space-between}
+#servidor .grafico{height:190px;background:var(--painel)}
+#servidor .legenda{margin-top:6px}
+#servidor #saas-m-backups{display:grid;grid-template-columns:minmax(0,1fr);gap:0;margin:6px 0 0}
+#servidor .sv-copia{padding:10px 0;border-top:var(--linha)}
+#servidor .sv-copia dt{font-weight:650}
+#servidor .sv-copia dd{margin:3px 0 0;font-size:13px}
+#servidor .sv-tabela-titulo{margin:18px 0 8px}
+#servidor td .sv-barra{max-width:85px;margin:4px 0;height:3px}
+#servidor td small.sv-sub{display:block;font-size:11px}
+@media(max-width:850px){#servidor .detalhe-grade{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){#servidor .sv-topo{grid-template-columns:minmax(0,1fr)}#servidor .sv-medidores{grid-template-columns:repeat(2,minmax(0,1fr))}#servidor{--espaco:11px}#servidor .grafico{height:165px}}
 </style>
 <template id="template-saas-servidor">
   <section id="servidor" class="painel interior" aria-labelledby="saas-m-titulo-servidor">
     <div class="linha"><h2 id="saas-m-titulo-servidor">Servidor</h2><small id="saas-m-atualizado-servidor"></small></div>
     <p id="saas-m-estado-servidor" class="muted">Carregando métricas da VPS…</p>
     <div id="saas-m-conteudo-servidor" hidden>
-      <dl id="saas-m-recursos" class="servidor-metricas servidor-extra"></dl>
+      <div class="sv-topo"><div id="saas-m-saude" class="sv-resumo"></div><div id="saas-m-vagas" class="sv-resumo"></div></div>
+      <dl id="saas-m-recursos" class="sv-medidores"></dl>
+      <p id="saas-m-rede" class="sv-rede"></p>
       <div class="detalhe-grade servidor-extra">
-        <div>
+        <div class="sv-bloco">
           <div class="historico-controles"><h3>Histórico</h3><select id="saas-m-periodo" aria-label="Período do servidor">
             <option value="24h">Últimas 24 horas</option><option value="7d">Últimos 7 dias</option>
           </select></div>
@@ -50,8 +78,9 @@
           <div class="legenda"><b style="--cor:var(--ok-txt)">CPU</b><b style="--cor:var(--link)">RAM</b><b style="--cor:var(--amb-txt)">Disco</b></div></figure>
           <p id="saas-m-sem-historico" class="muted" hidden>Histórico indisponível para este período.</p>
         </div>
-        <div><h3>Backups</h3><dl id="saas-m-backups" class="servidor-metricas"></dl></div>
+        <div class="sv-bloco"><h3>Backups</h3><dl id="saas-m-backups" class="servidor-metricas"></dl></div>
       </div>
+      <h3 class="sv-tabela-titulo">Uso por cliente</h3><p id="saas-m-clientes-vazios" class="muted" hidden>Nenhum cliente no catálogo.</p>
       <div id="saas-m-uso-clientes" class="rolagem servidor-extra" role="region" aria-label="Uso de recursos por cliente" tabindex="0" hidden>
         <table role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Cliente</th><th scope="col" role="columnheader">CPU</th><th scope="col" role="columnheader">RAM</th>
           <th scope="col" role="columnheader">Disco</th><th scope="col" role="columnheader">Último backup</th><th scope="col" role="columnheader">Cópia externa</th></tr></thead>
@@ -118,13 +147,14 @@
     const ctx = canvas.getContext('2d'); ctx.scale(escala, escala);
     const cores = getComputedStyle(canvas);
     const maximo = porcentagem ? 100 : Math.max(1, ...series[0][0]);
-    const margem = 30, base = altura - 12, topo = 14, faixa = largura - margem - 10;
+    const margem = porcentagem ? 40 : 30, base = altura - 12, topo = 14, faixa = largura - margem - 10;
     ctx.font = '11px "Segoe UI", sans-serif';
-    for (let i = 0; i <= 2; i++) {
-      const y = base - i * (base - topo) / 2;
+    const divisoes = porcentagem ? 4 : 2;
+    for (let i = 0; i <= divisoes; i++) {
+      const y = base - i * (base - topo) / divisoes;
       ctx.strokeStyle = cores.getPropertyValue('--borda'); ctx.beginPath();ctx.moveTo(margem,y);ctx.lineTo(largura-8,y);ctx.stroke();
       ctx.fillStyle = cores.getPropertyValue('--sub');
-      ctx.fillText(n(maximo * i / 2), 3, y + 3);
+      ctx.fillText(n(maximo * i / divisoes) + (porcentagem ? "%" : ""), 3, y + 3);
     }
     for (const [valores, cor] of series) {
       ctx.fillStyle = ctx.strokeStyle = cores.getPropertyValue(cor);
@@ -155,6 +185,12 @@
     $('saas-m-figura-servidor').hidden = !pontos.length; $('saas-m-sem-historico').hidden = !!pontos.length;
     if (!pontos.length) return;
     texto('saas-m-inicio-historico',data(pontos[0].em,true)); texto('saas-m-fim-historico',data(pontos.at(-1).em,true));
+    const canvas = $('saas-m-grafico-servidor');
+    canvas.onpointermove = evento => {
+      const fracao = (evento.offsetX - 40) / Math.max(1,canvas.clientWidth - 50);
+      const ponto = pontos[Math.max(0,Math.min(pontos.length-1,Math.round(fracao*(pontos.length-1))))];
+      canvas.title = data(ponto.em,true)+' · CPU '+pct(ponto.cpu_percentual)+' · RAM '+pct(ponto.ram_percentual)+' · Disco '+pct(ponto.disco_percentual);
+    };
     const ultimo = pontos.at(-1);
     $('saas-m-grafico-servidor').setAttribute('aria-label', 'Última amostra: CPU ' + pct(ultimo.cpu_percentual) +
       ', RAM ' + pct(ultimo.ram_percentual) + ', disco ' + pct(ultimo.disco_percentual));
@@ -168,39 +204,91 @@
     texto('saas-m-estado-servidor','Métricas da VPS indisponíveis.');
     texto('saas-m-atualizado-servidor',s?.coletado_em ? 'Medição de ' + data(s.coletado_em,true) : '');
     if (!s) return;
-    const ocupacao = s.capacidade?.ocupacao_percentual;
-    const tom = ocupacao >= 90 ? 'critico' : ocupacao >= 75 ? 'alerta' : valido(ocupacao) ? 'bom' : '';
-    const nivel = tom === 'critico' ? 'Crítica' : tom === 'alerta' ? 'Atenção' : tom === 'bom' ? 'Normal' : '';
-    cartoes('saas-m-recursos', [
-      ['Uso de CPU', pct(s.cpu_percentual)], ['Carga 1 / 5 / 15 min', (s.carga || []).map(n).join(' / ') || indisponivel],
-      ['RAM usada / total', par(s.ram?.usado_bytes,s.ram?.total_bytes,bytes)],
-      ['Swap usada / total', par(s.swap?.usado_bytes,s.swap?.total_bytes,bytes)],
-      ['Disco usado / livre', par(s.disco?.usado_bytes,s.disco?.livre_bytes,bytes)],
-      ['Rede recebida / enviada', par(s.rede?.recebidos_bytes,s.rede?.enviados_bytes,bytes)],
-      ['Clientes restantes (estimativa)', n(s.capacidade?.clientes_restantes),tom],
-      ['Ocupação da capacidade', nivel ? pct(ocupacao) + ' · ' + nivel : indisponivel,tom],
-    ]);
-    const copia = v => valido(v) && v > 0 ? data(v,true) : 'Sem cópia confirmada';
+    const cap = s.capacidade || {};
+    const ratio = (usado,total) => valido(usado) && total > 0 ? 100 * usado / total : null;
+    const discoTotal = s.disco?.total_bytes ?? (valido(s.disco?.usado_bytes) && valido(s.disco?.livre_bytes)
+      ? s.disco.usado_bytes + s.disco.livre_bytes : null);
+    const ram = ratio(s.ram?.usado_bytes,s.ram?.total_bytes);
+    const disco = ratio(s.disco?.usado_bytes,discoTotal);
+    const principais = [['CPU',s.cpu_percentual],['RAM',ram],['Disco',disco]];
+    const pico = principais.filter(v => valido(v[1])).sort((a,b) => b[1]-a[1])[0];
+    const vencida = !s.coletado_em || Date.now()/1000 - s.coletado_em > 15*60;
+    const resumo = (id,rotulo,valor,detalhe,tom) => {
+      const alvo = $(id);
+      alvo.style.setProperty('--acento','var('+tom+')');
+      alvo.replaceChildren(elemento('small',rotulo),elemento('strong',valor),elemento('p',detalhe));
+    };
+    let nivel = 'Saudável', motivo = 'CPU, RAM e disco estão abaixo de 85% de uso.', cor = '--ok-txt';
+    if (vencida || principais.some(v => !valido(v[1]))) {
+      nivel = 'Atenção'; cor = '--amb-txt';
+      motivo = vencida ? 'A coleta está atrasada. Confira o horário da última medição.' : 'A coleta de recursos está incompleta.';
+    } else if (pico[1] >= 85) {
+      nivel = pico[1] >= 95 ? 'Crítico' : 'Atenção'; cor = pico[1] >= 95 ? '--err-txt' : '--amb-txt';
+      motivo = pico[0] + ' chegou a ' + pct(pico[1]) + ' de uso.';
+    }
+    resumo('saas-m-saude','Saúde dos recursos',nivel,motivo,cor);
+    const motivos = [];
+    if (valido(cap.limite_configurado) && cap.clientes_ativos >= cap.limite_configurado)
+      motivos.push(n(cap.clientes_ativos)+' contas ativas para um limite de '+n(cap.limite_configurado));
+    if (disco >= 85) motivos.push('disco a '+pct(disco));
+    if (s.cpu_percentual >= 85) motivos.push('CPU a '+pct(s.cpu_percentual));
+    if (valido(s.ram?.livre_bytes) && s.ram.livre_bytes < 1792*1024**2) motivos.push('RAM insuficiente após reservar 768 MiB');
+    const vagas = cap.clientes_restantes;
+    resumo('saas-m-vagas','Capacidade para novas contas',valido(vagas) ? n(vagas)+(vagas===1?' vaga':' vagas') : indisponivel,
+      motivos.length ? motivos.join(' · ')+'.' : valido(cap.limite_configurado) ? n(cap.clientes_ativos)+' contas ativas de '+n(cap.limite_configurado)+' permitidas.' : 'Estimativa conforme os recursos e o limite da instalação.','--link');
+    const barra = (v,cor) => {
+      const trilho = elemento('span',undefined,'sv-barra'), faixa = elemento('i');
+      trilho.setAttribute('aria-hidden','true');
+      trilho.style.setProperty('--acento','var('+cor+')');
+      faixa.style.width = Math.min(100,Math.max(0,v))+'%';
+      trilho.append(faixa);return trilho;
+    };
+    const detalhes = (usado,total) => bytes(usado)+' de '+bytes(total);
+    const itens = [
+      ['CPU',s.cpu_percentual,'Carga em 1 / 5 / 15 min · '+((s.carga || []).map(n).join(' / ') || indisponivel),'--ok-txt'],
+      ['RAM',ram,detalhes(s.ram?.usado_bytes,s.ram?.total_bytes),'--link'],
+      ['Disco',disco,bytes(s.disco?.livre_bytes)+' livres de '+bytes(discoTotal),'--amb-txt'],
+      ['Swap',ratio(s.swap?.usado_bytes,s.swap?.total_bytes),s.swap?.total_bytes===0?'Desativada':detalhes(s.swap?.usado_bytes,s.swap?.total_bytes),'--sub']
+    ];
+    $('saas-m-recursos').replaceChildren(...itens.map(([rotulo,v,detalhe,cor])=>{
+      const item=elemento('div',undefined,'sv-medidor');
+      item.append(elemento('dt',rotulo),elemento('dd',pct(v)),barra(v??0,cor),elemento('small',detalhe));
+      return item;
+    }));
+    texto('saas-m-rede','Tráfego de rede acumulado · '+bytes(s.rede?.recebidos_bytes)+' recebidos · '+bytes(s.rede?.enviados_bytes)+' enviados');
+    const copia = v => v > 0 ? data(v,true) : 'Sem cópia confirmada';
     const falha = b => valido(b?.falha_em) && b.falha_em > (b.externo_em || 0);
-    cartoes('saas-m-backups', [['Último backup local',data(s.backups?.ultimo_em,true)],
-      ['Cópia externa',falha(s.backups) ? 'Falha em ' + data(s.backups.falha_em,true) : copia(s.backups?.externo_em),
-        falha(s.backups) ? 'critico' : '']]);
+    const backups = s.backups || {};
+    const falhasExternas = Object.values(backups.clientes || {}).filter(falha);
+    const falhaExterna = falhasExternas.length ? Math.max(...falhasExternas.map(b=>b.falha_em)) : falha(backups) && backups.falha_em;
+    const resumoBackup = (rotulo,quando,erro) => {
+      const item = elemento('div',undefined,'sv-copia');
+      item.append(elemento('dt',rotulo),elemento('dd',erro ? '× Falha em '+data(erro,true) : (quando?'✓ ':'⚠ ')+copia(quando),
+        erro?'critico':quando?'bom':'alerta'));
+      return item;
+    };
+    $('saas-m-backups').replaceChildren(resumoBackup('Última cópia diária',backups.ultimo_em),
+      resumoBackup('Última cópia de publicação',backups.publicacao_em),
+      resumoBackup('Cópia externa',backups.externo_em,falhaExterna));
+    $('saas-m-clientes-vazios').hidden = !!dados.clientes.length;
     $('saas-m-uso-clientes').hidden = !dados.clientes.length;
     $('saas-m-recursos-clientes').replaceChildren(...dados.clientes.map(c => {
       const recursos = s.clientes?.[c.slug] || {}, backup = s.backups?.clientes?.[c.slug] || {};
       const tr = elemento('tr'), cliente = elemento('th',c.empresa || c.slug);
       tr.setAttribute('role', 'row'); cliente.scope = 'row'; cliente.setAttribute('role', 'rowheader');
       tr.append(cliente);
-      for (const [rotulo, valor, classe] of [
-        ['CPU', pct(recursos.cpu_percentual)], ['RAM', bytes(recursos.ram_bytes)],
-        ['Disco', bytes(recursos.disco_bytes ?? c.disco_usado_bytes)],
-        ['Último backup', data(backup.ultimo_em,true)],
+      for (const [rotulo, valor, classe, uso, cor] of [
+        ['CPU', pct(recursos.cpu_percentual), '', recursos.cpu_percentual,'--ok-txt'], ['RAM', bytes(recursos.ram_bytes),'',ratio(recursos.ram_bytes,s.ram?.total_bytes),'--link'],
+        ['Disco', bytes(recursos.disco_bytes ?? c.disco_usado_bytes),'',ratio(recursos.disco_bytes ?? c.disco_usado_bytes,discoTotal),'--amb-txt'],
+        ['Último backup', backup.ultimo_em ? data(backup.ultimo_em,true) : '⚠ Sem cópia diária',backup.ultimo_em?'':'alerta'],
         ['Cópia externa', falha(backup) ? 'Falha em ' + data(backup.falha_em,true) : copia(backup.externo_em),
-          falha(backup) ? 'critico' : ''],
+          falha(backup) ? 'critico' : backup.externo_em ? '' : 'alerta'],
       ]) {
         const celula = elemento('td', undefined, classe);
         celula.setAttribute('role', 'cell');
         celula.append(elemento('small', rotulo, 'rotulo-recurso'), valor);
+        if (valido(uso)) celula.append(barra(uso,cor));
+        if (rotulo === 'Último backup' && backup.publicacao_em) celula.append(elemento('small','Publicação · '+data(backup.publicacao_em,true),'sv-sub'));
         tr.append(celula);
       }
       return tr;
