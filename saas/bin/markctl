@@ -786,6 +786,7 @@ excluir_teste() {
   [[ "$pedido" =~ ^[0-9a-f]{64}$ && -f "$PEDIDOS/$slug" ]] || die "pedido inválido"
   [ "$pedido" = "$(cat "$PEDIDOS/$slug")" ] || die "pedido não pertence ao cliente"
   [ ! -f "$PEDIDOS/$slug.encerrado" ] || return 0
+  [ ! -f "$dir/assinatura-ativa" ] || die "assinatura ativa"
 
   if [ ! -f "$PEDIDOS/$slug.encerrando" ]; then
     exigir "$slug"
@@ -797,11 +798,15 @@ excluir_teste() {
     ); then
       die "confira a eliminação das cópias no destino externo antes de excluir o teste"
     fi
+  fi
+  python3 -B "$CADASTRO_HELPER" confirmar-exclusao "$slug" "$pedido" "$TRAVA_COBRANCA" \
+    || die "o encerramento precisa da liberação do cadastro e da confirmação atual da cobrança"
+
+  if [ ! -f "$PEDIDOS/$slug.encerrando" ]; then
     temporario="$(mktemp "$PEDIDOS/.encerrando.XXXXXX")"
     printf '%s\n' "$pedido" > "$temporario"
     mv "$temporario" "$PEDIDOS/$slug.encerrando"
   fi
-  [ ! -f "$dir/assinatura-ativa" ] || die "assinatura ativa"
   if [ -f "$dir/tenant.env" ]; then
     dc "$slug" down
     tls_cliente "$slug" revogar
