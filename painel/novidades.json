@@ -1,4 +1,6 @@
 [
+  {"id": "2026-12-11-nome-perfil-cadastro", "data": "2026-12-11", "titulo": "O nome do cadastro aparece no perfil",
+   "itens": ["Em contas novas, o nome que você informa no cadastro aparece em Meu perfil e na saudação do Início."]},
   {"id": "2026-12-11-menu-cabe-na-tela", "data": "2026-12-11", "titulo": "Menu lateral cabe em qualquer altura de tela",
    "itens": ["O menu encolhe só o necessário para mostrar todos os itens, sem cortar nada no rodapé."]},
   {"id": "2026-12-11-saas-integrado", "data": "2026-12-11", "titulo": "O SaaS agora abre dentro do painel",

@@ -443,7 +443,7 @@ cmd_novo() (
     if [ "$cadastro" -eq 1 ]; then
       local convite=()
       if [ -d "$ENTRADAS_CADASTRO" ]; then convite=("$estagio/.entrada-grant"); fi
-      printf '%s\n%s\n%s\n' "$hash" "$email" "$pedido" | python3 -B "$CADASTRO_HELPER" gravar \
+      printf '%s\n%s\n%s\n%s\n' "$hash" "$email" "$pedido" "$nome" | python3 -B "$CADASTRO_HELPER" gravar \
         "$estagio/data/WhatsApp-Assistente/painel/config.json" "${convite[@]}"
     fi
     chown -R 10001:10001 "$estagio/data"

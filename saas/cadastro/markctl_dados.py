@@ -31,10 +31,17 @@ def ler(slug):
 
 
 def gravar(caminho, convite=None):
-    senha, email, pedido = sys.stdin.read().splitlines()
+    linhas = sys.stdin.buffer.read().decode("utf-8").splitlines()
+    # O markctl anterior ainda envia apenas os três campos das credenciais.
+    if len(linhas) not in (3, 4):
+        raise ValueError
+    senha, email, pedido = linhas[:3]
     caminho.parent.mkdir(parents=True, exist_ok=True)
     with caminho.open("x", encoding="utf-8") as arquivo:
         json.dump({"senha_hash": senha, "email_login": email}, arquivo)
+    if len(linhas) == 4:
+        with caminho.with_name("perfil.json").open("x", encoding="utf-8") as arquivo:
+            json.dump({"nome": linhas[3]}, arquivo, ensure_ascii=False)
     if convite:
         token = secrets.token_urlsafe(32)
         expira = int(time.time()) + 900

@@ -110,6 +110,31 @@ class CadastroTest(unittest.TestCase):
         self.assertTrue(processar_fila(self.app))
         return dados
 
+    def test_provisionamento_grava_nome_do_cadastro_no_perfil(self):
+        nome = "Pessoa Fictícia d'Ávila"
+        dados = self.iniciar(nome=f"  {nome}  ")
+        self.app.confirmar(dados, self.ip)
+        self.assertTrue(processar_fila(self.app))
+        args, entrada = self.cli.comandos[0]
+        self.assertEqual(args, ("novo", self.dados["slug"], "--plano", "teste", "--cadastro-stdin"))
+        helper = Path(__file__).resolve().parents[1] / "markctl_dados.py"
+        comando = [sys.executable, "-B", str(helper)]
+        lido = subprocess.run(comando + ["ler", args[1]], input=entrada.encode("utf-8"),
+                              capture_output=True, check=True)
+        pedido, email, _, nome_validado, senha, _ = lido.stdout.split(b"\0")
+        pasta = self.app.config.dados / "painel"
+        config = pasta / "config.json"
+        campos = b"\n".join((senha, email, pedido, nome_validado, b""))
+        subprocess.run(comando + ["gravar", str(config)], input=campos, check=True)
+        perfil = pasta / "perfil.json"
+        self.assertEqual(json.loads(perfil.read_text(encoding="utf-8")), {"nome": nome})
+
+        # Uma repetição fora da pasta provisória também não sobrescreve o perfil.
+        perfil.write_text('{"nome":"Nome Editado"}', encoding="utf-8")
+        repeticao = subprocess.run(comando + ["gravar", str(config)], input=campos, capture_output=True)
+        self.assertNotEqual(repeticao.returncode, 0)
+        self.assertEqual(json.loads(perfil.read_text(encoding="utf-8")), {"nome": "Nome Editado"})
+
     def test_markctl_exige_liberacao_do_pedido_e_cobranca_atual(self):
         self.criar()
         slug = self.dados["slug"]
