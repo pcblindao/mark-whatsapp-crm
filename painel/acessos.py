@@ -91,6 +91,8 @@ def _r(prefixos, area, g=1, p=2):
 _r("/ /index.html /login /api/login /api/sair /api/sessao /api/vivo /api/contas /api/csp-violacao /gestao "
    "/api/gestao/login /api/gestao/logout /api/gestao/eu /api/acessos/eu /api/acessos/minha-senha "
    "/api/password-reset /fundo /api/ponte/estado", LIVRE, 0, 0)
+_r("/api/convites/previa", "conversas", 1, 1)
+_r("/api/convites/participar", "conversas", 2, 2)
 _r("/api/meta-eventos", "conversas", 1, 2)   # [meta-eventos] informar resultado da conversa à Meta
 _r("/api/agendamento", LIVRE, 0, 0)   # [multiagenda] cada pessoa vê a sua; permissões checadas em agendamento.py
 _r("/api/chats /api/mensagens /api/history /api/historico /api/historico-sync /api/buscar /api/midia /api/midias "
@@ -801,7 +803,7 @@ def instalar(Handler, g):
                 return negar(self, post, "Você não tem acesso a este número de WhatsApp.")
         if post and caminho not in RUIDO and nv >= 2 and area not in ("conversas",):
             auditar(pes["email"], "acao", caminho, ip, conta=_conta_pedida(self))
-        elif post and caminho in ("/api/enviar", "/api/send", "/api/apagar", "/api/encaminhar", "/api/forward"):
+        elif post and caminho in ("/api/convites/participar", "/api/enviar", "/api/send", "/api/apagar", "/api/encaminhar", "/api/forward"):
             auditar(pes["email"], "acao", caminho, ip, conta=_conta_pedida(self))
         return True
     Handler.portaria = portaria

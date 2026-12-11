@@ -113,6 +113,7 @@ class LogAtividadesTest(unittest.TestCase):
 
     def test_erro_rota_desconhecida_e_sem_sessao(self):
         self.pedir("POST", "/api/falha", {"x": 1}, quem="pessoa:Dr. Teste:0")
+        self.linhas(1)  # O servidor grava o log depois de responder ao primeiro pedido.
         self.pedir("POST", "/api/qualquer-coisa", {"x": 1})
         self.pedir("POST", "/api/crm", {"x": 1}, quem="")      # sem sessão: não é ação feita no painel
         self.pedir("POST", "/api/presenca", {"x": 1})          # barulho
@@ -124,6 +125,15 @@ class LogAtividadesTest(unittest.TestCase):
         self.assertEqual(itens[1]["usuario"], "Dr. Teste")
         self.assertEqual((itens[1]["resultado"], itens[1]["status"]), ("erro", 400))
         self.assertEqual(itens[1]["detalhe"]["_erro"], "Não deu certo")
+
+    def test_convite_registra_acao_sem_codigo(self):
+        pedido = {"tipo": "grupo", "codigo": "ConviteDeExemplo"}
+        self.pedir("POST", "/api/convites/previa", pedido)
+        self.pedir("POST", "/api/convites/participar", dict(pedido, confirmar=True))
+        linhas = self.linhas(1)
+        self.assertEqual(len(linhas), 1)
+        self.assertEqual(linhas[0]["detalhe"], {"tipo": "grupo"})
+        self.assertNotIn("ConviteDeExemplo", json.dumps(linhas))
 
     def test_redacao_e_corte(self):
         longo = "a b " * 200

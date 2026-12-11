@@ -1407,6 +1407,7 @@ func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, ln ne
 	registerDeviceDiag(client)
 	registerOnWhatsApp(client)               // números clicáveis do painel (numeros.go)
 	registerHistorico()                      // progresso da sincronização de histórico (historico.go)
+	registrarConvites(http.DefaultServeMux, client)
 	registerPareamento(client, messageStore) // pareamento QR sob demanda e retomar sessão (pareamento.go)
 
 	// The default listener is loopback; container deployments may bind to the private container interface.

@@ -5999,6 +5999,8 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         q = parse_qs(u.query)
         try:
+            if u.path in ("/api/convites/previa", "/api/convites/participar"):
+                return _convites_post(self, u.path, q)
             if u.path == saas_matriz.ROTA:
                 self.close_connection = True
                 if q.get("vista") == ["planos"]:
@@ -9503,6 +9505,42 @@ def _pa_corpo(self, maximo=4096):
     if not isinstance(d, dict):
         raise ErroEnvio("requisição inválida")
     return d
+
+
+def _convites_post(self, rota, q):
+    participar = rota.endswith("/participar")
+    tamanho = self.headers.get("Content-Length", "")
+    if not tamanho.isascii() or not tamanho.isdigit() or len(tamanho) > 4 or not 0 < int(tamanho) <= 2048:
+        self.close_connection = True
+        return self.json({"erro": "Tamanho do convite inválido."}, 400)
+    try:
+        d = _pa_corpo(self, 2048)
+    except (ValueError, ErroEnvio):
+        return self.json({"erro": "Convite inválido."}, 400)
+    codigo, tipo = d.get("codigo"), d.get("tipo")
+    if (tipo not in ("grupo", "canal") or not isinstance(codigo, str)
+            or not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", codigo)
+            or d.get("confirmar", False) is not participar):
+        return self.json({"erro": "Convite ou confirmação inválidos."}, 400)
+    conta_header = self.headers.get("X-WhatsApp-Account-ID", "").strip()
+    contas_url = q.get("account_id", [])
+    if len(contas_url) > 1 or (conta_header and contas_url and conta_header != contas_url[0]):
+        return self.json({"erro": "O número solicitado difere do número selecionado."}, 409)
+    conta = conta_header or next(iter(contas_url), CONTA_ID)
+    if conta not in ACCOUNT_IDS:
+        return self.json({"erro": "Número indisponível."}, 404)
+    nivel = _acessos_mod.nivel(getattr(self, "_ac_quem", None), "conversas")
+    if nivel < (2 if participar else 1):
+        return self.json({"erro": "Seu acesso a Conversas não permite esta ação."}, 403)
+    st, bruto = _cn_req(conta, "POST", rota, dict(tipo=tipo, codigo=codigo, confirmar=participar), timeout=22)
+    if participar:
+        _pa_registrar(self, "convite_participacao", conta=conta, tipo=tipo, status=st)
+    dados = _pa_json(bruto)
+    if not dados:
+        return self.json({"erro": "A prévia e a participação estão indisponíveis neste número. Use o link abaixo."}, 503)
+    if st == 200 and not participar:
+        dados["pode_participar"] = nivel >= 2
+    return self.json(dados, st, extra={"Cache-Control": "no-store"})
 
 
 def _pa_resposta(self, st, b, legado_msg=None):

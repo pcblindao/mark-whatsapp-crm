@@ -51,7 +51,7 @@ PARECE_SEGREDO = re.compile(r"^(bearer\s+)?[A-Za-z0-9_\-.+/=]{40,}$", re.I)
 # rotas que não são "ação" (marcar como lida, presença, rascunho salvo sozinho...) e as do próprio log
 RUIDO = {"/api/presenca", "/api/presence", "/api/lida", "/api/read", "/api/visto", "/api/seg-visto", "/api/csp-violacao",
          "/api/stream", "/api/live", "/api/subscribe", "/api/vivo", "/api/rascunhos", "/api/rascunho-chat",
-         "/api/link-previa", "/api/miniatura", "/api/ia/transcrever-audio", "/api/historico-sync", "/api/history",
+         "/api/convites/previa", "/api/link-previa", "/api/miniatura", "/api/ia/transcrever-audio", "/api/historico-sync", "/api/history",
          "/api/download-documento-status", "/api/pair/status", "/api/sessao",
          "/api/ia/resumo-geral", "/api/ia/uso"}  # resumo do Início roda sozinho a cada poucos minutos
 ACOES_LEITURA = {"list", "get", "report", "photo_get", "fiscal_list", "fiscal_file_get", "product_history", "status",
@@ -80,6 +80,7 @@ _ROTAS = [
     ("/api/acessos", "acessos", "Alterou acessos e funções"),
     ("/api/enviar", "conversas", "Enviou mensagem"),
     ("/api/send", "conversas", "Enviou mensagem"),
+    ("/api/convites/participar", "conversas", "Respondeu a convite do WhatsApp"),
     ("/api/encaminhar", "conversas", "Encaminhou mensagem"),
     ("/api/forward", "conversas", "Encaminhou mensagem"),
     ("/api/reagir", "conversas", "Reagiu a uma mensagem"),
@@ -512,6 +513,10 @@ def instalar(Handler, g, pasta=None):
         usuario = usuario_de(req, rota, corpo, ok)
         if not usuario:
             return     # sem sessão (robôs, sessão vencida): não é ação feita no painel
+        if rota == "/api/convites/participar":
+            # O código concede acesso ao grupo ou canal e não deve ir para o histórico.
+            tipo = corpo.get("tipo") if isinstance(corpo, dict) else ""
+            corpo = {"tipo": tipo} if tipo in ("grupo", "canal") else {}
         if eh_leitura(corpo):
             return
         query = parse_qs(urlsplit(req.path).query, max_num_fields=20)
@@ -523,7 +528,7 @@ def instalar(Handler, g, pasta=None):
         else:
             det = limpar(corpo) if isinstance(corpo, dict) else {}
             seguros = {k: v[0] for k, v in query.items() if k != "account_id" and not SENSIVEL.search(k)}
-            if seguros:
+            if seguros and rota != "/api/convites/participar":
                 det["_url"] = limpar(seguros)
         if erro:
             det["_erro"] = _texto(erro)
