@@ -145,15 +145,19 @@ def estado_backups(registro):
     raiz = APP / "backups"
     clientes = {}
     for slug in registro:
-        copias = (raiz / slug).glob(f"{slug}-*.tar.zst")
+        def ultima(pasta):
+            return max((m for p in pasta.glob(f"{slug}-*.tar.zst") if (m := mtime(p)) is not None), default=None)
+        diaria = ultima(raiz / slug)
+        publicacao = ultima(raiz / slug / "deploy")
         estado = ler_json(raiz / slug / ".estado.json", {})
         clientes[slug] = {
-            "ultimo_em": max((m for p in copias if (m := mtime(p)) is not None), default=None),
+            "ultimo_em": diaria,
+            "publicacao_em": publicacao,
             "externo_em": estado.get("externo_em"),
             "falha_em": estado.get("falha_em"),
         }
     return {campo: max((c[campo] for c in clientes.values() if c[campo] is not None), default=None)
-            for campo in ("ultimo_em", "externo_em", "falha_em")} | {"clientes": clientes}
+            for campo in ("ultimo_em", "publicacao_em", "externo_em", "falha_em")} | {"clientes": clientes}
 
 
 def resumir(historico, agora, janela, intervalo):
