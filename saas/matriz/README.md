@@ -126,3 +126,25 @@ A capacidade exibida respeita o limite de clientes da configuração. A estimati
 3. No arquivo de ambiente da migração, configure `MARK_PONTE_OAUTH_URL=https://crm.markcloud.com.br` em `painel` e em `painel-conta2`. Mantenha `MARK_PONTE_OAUTH=1` no painel principal, que atende a ponte. Reinicie somente esses dois processos se a imagem já estiver em uso.
 4. Confira o valor nos dois processos, a saúde dos painéis, `GET /ponte/oauth/status` com HTTP 200 e o retorno com um estado fictício `ponte.*` recusado com HTTP 400. `/app/` sem sessão deve redirecionar para `/entrar/`. Retornos que pertencem a uma conta seguem o roteamento da sessão. A rota legada continua disponível durante a transição.
 5. Para voltar, restaure a imagem e as configurações guardadas, recarregue o Caddy, reinicie os painéis afetados e confira a ponte no endereço anterior.
+
+## Planos comerciais
+
+O dono da matriz abre **SaaS → Planos** para precificar as funções e os adicionais
+por número de WhatsApp ou GiB. O catálogo inicial em `painel/saas_catalogo.json`
+acompanha o painel. Os preços começam em zero. Preços, planos e vínculos ficam
+no arquivo SQLite `saas-planos.db` do volume privado `BRIDGE_STORE` da matriz.
+Inclua esse banco nas cópias dos dados da matriz.
+
+Crie um plano, marque seus módulos e informe um preço fixo mensal ou deixe o
+campo vazio para somar as funções. Em **Clientes**, abra a empresa e use
+**Escolher plano** para registrar o plano e as quantidades adicionais. A
+mensalidade soma a base e os adicionais. Mudanças de preço valem imediatamente
+para a estimativa dos clientes vinculados. A receita do topo considera as contas
+ativas e usa o valor do registro operacional enquanto a conta estiver sem plano
+comercial. O registro de cobrança e o provisionamento seguem seus fluxos próprios.
+
+Para uma futura etapa de controle de acesso, após aprovação do dono, publique por
+conta os identificadores de funções contratadas e valide cada operação no servidor.
+Use o mesmo conjunto na navegação do cliente. Defina antes a migração das contas
+antigas e o comportamento na falta de dados. O registro comercial atual serve
+apenas à gestão da matriz.

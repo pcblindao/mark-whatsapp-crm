@@ -89,6 +89,7 @@ PROXY = (os.environ.get("PAINEL_PROXY") or "").strip().lower()
 PROXY_ALIAS = (os.environ.get("PAINEL_PROXY_ALIAS") or "").strip().lower()
 PROXY_HOSTS = {host for host in (PROXY, PROXY_ALIAS) if host}
 import saas_matriz
+import saas_planos
 import saas_suporte
 from politica_senha import BASES_COMUNS, verificar as verificar_politica_senha
 import tenant as _tenant  # [saas] nomes do cliente por variável de ambiente (sem elas, os textos de sempre)
@@ -5999,6 +6000,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if u.path == saas_matriz.ROTA:
                 self.close_connection = True
+                if q.get("vista") == ["planos"]:
+                    status, corpo = saas_matriz.resposta(*self._sessao_matriz())
+                    if status == 200:
+                        status, corpo = saas_planos.resposta(os.path.join(STORE, "saas-planos.db"),
+                                                            corpo["clientes"], self.headers, self.rfile)
+                    return self.json(corpo, status, extra={"Cache-Control": "no-store"})
                 status, corpo = saas_matriz.operacao(*self._sessao_matriz(), self.headers, self.rfile)
                 return self.json(corpo, status, extra={"Cache-Control": "no-store"})
             if u.path == saas_suporte.ROTA_NOVO:
@@ -6595,6 +6602,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.enviar(200, imagem, SAAS_SUPORTE.imagem_tipo(codigo), {"Cache-Control": "private, no-store"})
             if u.path == saas_matriz.ROTA:
                 status, corpo = saas_matriz.resposta(*self._sessao_matriz())
+                if status == 200:
+                    resultado, planos = saas_planos.resposta(os.path.join(STORE, "saas-planos.db"), corpo["clientes"])
+                    if resultado == 200:
+                        corpo["comercial"] = planos
+                        ativos = [c for c in corpo["clientes"] if c.get("situacao") == "ativo"]
+                        totais = [planos["vinculos"].get(c["slug"], {}).get("mensal", c.get("mensal_centavos")) for c in ativos]
+                        corpo.setdefault("resumo", {})["receita_centavos"] = sum(totais) if None not in totais else None
+                    else:
+                        corpo["erro_planos"] = planos["erro"]
                 return self.json(corpo, status, extra={"Cache-Control": "no-store"})
             if u.path == "/gestao":
                 html = Path(os.path.join(AQUI, "gestao_portal.html")).read_text(encoding="utf-8")
