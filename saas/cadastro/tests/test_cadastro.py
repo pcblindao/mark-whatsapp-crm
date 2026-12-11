@@ -76,6 +76,9 @@ class CadastroTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         root = Path(tmp.name)
+        capacidade = patch("servico.CAPACIDADE", root / "capacidade.json")
+        capacidade.start()
+        self.addCleanup(capacidade.stop)
         tenants = root / "tenants"
         tenants.mkdir()
         self.agora = 2_000_000_000
