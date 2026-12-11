@@ -12647,6 +12647,7 @@ function avisarCRM(conta){
           const d=await r.json().catch(()=>null);
           if(!r.ok||!d||!d.success)throw new Error((d&&d.erro)||'Não foi possível concluir o login. Tente de novo.');
           const c=d.conexao||{};
+          if(c.plataforma==='meta'&&c.status==='ok')try{sessionStorage.setItem('mkMetaAutoWizard','1')}catch(_){ }
           if(c.status==='ok')toast('Conectado! '+(c.nome||'Plataforma')+' com '+((c.recursos||[]).length)+' conta(s) de anúncios.','ok');
           else toast('Login feito, mas o teste da conexão falhou: '+(c.erro||'tente testar de novo.'),'erro');
         }catch(e){toast(e.message||'Não foi possível concluir o login.','erro');}

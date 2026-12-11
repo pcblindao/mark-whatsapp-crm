@@ -571,7 +571,12 @@ const CX = { conexoes: [], plataformas: {}, perm: {}, editando: null, plataforma
 async function carregarConexoes() {
   status('cx-status', 'Carregando…');
   try { const d = await api('/api/marketing/conexoes'); Object.assign(CX, { conexoes: d.conexoes, plataformas: d.plataformas, perm: d.permissoes });
-    status('cx-status', ''); desenharConexoes(); }
+    status('cx-status', ''); desenharConexoes();
+    if (sessionStorage.getItem('mkMetaAutoWizard') === '1') {
+      sessionStorage.removeItem('mkMetaAutoWizard');
+      const meta = CX.conexoes.find(x => x.plataforma === 'meta' && x.status === 'ok');
+      if (meta) setTimeout(() => abrirMetaWizard(meta), 80);
+    } }
   catch (e) { status('cx-status', e.message, true); }
 }
 const quando = t => t ? new Date(t * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca';
@@ -669,8 +674,7 @@ function oauthHTML(plat, x) {
       : `<details class="discreto" id="oa-app"><summary>Configuração da plataforma (somente matriz)</summary><div class="oa-cfg"><p class="ajuda">Cadastre o app MKT PAINEL uma única vez. A chave fica criptografada no servidor e nunca é exibida ou enviada ao cliente.</p>${oaCadastroHTML(plat, pv, true)}</div></details>`;
     return `${topo}${intro}${entrar}${st}${app}`;
   }
-  if (!OA.dados.pode_configurar) return `${topo}${intro}<button type="button" class="primario" disabled aria-describedby="oa-expl">${esc(rotulo)}</button>
-    <p class="ajuda" id="oa-expl" style="margin-top:6px">Peça ao gestor para ligar o login com ${nome}.</p>`;
+  if (!OA.dados.pode_configurar) return `${topo}${intro}<div class="aviso" role="status">Conexão com a Meta em preparação. O administrador da plataforma ainda precisa configurar o app central.</div>`;
   return `${topo}${intro}<div class="aviso" role="status">Conexão com a Meta em preparação. O administrador da plataforma ainda precisa configurar o app central.</div>
     <button type="button" class="primario" id="oa-abrir-cfg" aria-expanded="false" aria-controls="oa-cfg">Configurar a plataforma</button>
     <section class="oa-cfg" id="oa-cfg" hidden aria-labelledby="oa-cfg-tit">

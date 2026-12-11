@@ -168,6 +168,22 @@ EXTRAS_OAUTH = ('refresh_token', 'expira', 'origem')   # guardados junto das cre
 
 def pedir(url, *, cab=None, corpo=None, formulario=False, metodo=None, nome='A plataforma', timeout=25):
     """GET/POST JSON sem seguir redirecionamentos. Erros viram ErroPlataforma com uma mensagem legível."""
+    if os.environ.get('MARK_META_MOCK') == '1' and 'graph.facebook.com' in url:
+        if '/me/businesses' in url:
+            return {'data': [{'id': '1001', 'name': 'BM Fictícia'}]}
+        if '/owned_ad_accounts' in url or '/client_ad_accounts' in url:
+            return {'data': [{'id': 'act_2001', 'name': 'Conta Demonstração BR', 'currency': 'BRL', 'account_status': 1}]}
+        if '/adspixels' in url:
+            return {'data': [{'id': '3001', 'name': 'Pixel Loja Exemplo'}]}
+        if '/insights' in url:
+            return {'data': [{'campaign_name': 'Captação Dezembro', 'adset_name': 'Brasil amplo', 'ad_name': 'Oferta A',
+                              'spend': '820', 'impressions': '18000', 'reach': '12000', 'clicks': '932',
+                              'inline_link_clicks': '840', 'ctr': '5.18', 'cpc': '0.88', 'cpm': '45.55',
+                              'actions': [{'action_type': 'lead', 'value': '58'}], 'account_currency': 'BRL'}]}
+        if '/me/adaccounts' in url:
+            return {'data': [{'id': 'act_2001', 'name': 'Conta Demonstração BR', 'currency': 'BRL', 'account_status': 1}]}
+        if '/owned_pixels' in url:
+            return {'data': [{'id': '3001', 'name': 'Pixel Loja Exemplo'}]}
     cabecalhos = {'Accept': 'application/json', 'User-Agent': 'painel-crm/1.0'}
     cabecalhos.update(cab or {})
     dados = None
