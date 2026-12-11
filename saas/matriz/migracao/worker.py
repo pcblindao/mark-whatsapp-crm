@@ -9,6 +9,7 @@ PRINCIPAL = HOME / "WhatsApp-Assistente"
 SEGUNDA = HOME / "WhatsApp-Assistente-conta2"
 PONTE = HOME / "whatsapp-mcp/whatsapp-bridge"
 PONTE2 = HOME / "whatsapp-mcp/whatsapp-bridge-conta2"
+PONTE_IMAGEM = "/usr/local/bin/whatsapp-bridge"
 RUNTIME = Path(__file__).parent
 ROTINAS = {
     "ponte": (PONTE, [str(PONTE / "whatsapp-bridge")]),
@@ -26,6 +27,8 @@ def executar(nome):
     ambiente = {k: os.environ[k] for k in ("PATH", "LANG", "TZ", "PYTHONUNBUFFERED") if k in os.environ} | anterior
     ambiente["HOME"] = str(HOME)
     if nome in ("ponte", "ponte-conta2"):
+        if os.environ.get("MARK_MATRIZ_BRIDGE_IMAGEM") == "1":
+            comando = [PONTE_IMAGEM]
         store = diretorio / "store"
         ambiente.update(
             BRIDGE_STORE=str(store),
@@ -50,6 +53,9 @@ def executar(nome):
         ambiente["TRANSCRICOES_DB"] = str(PRINCIPAL / "transcricoes.db")
     if nome == "painel-conta2":
         ambiente["PAINEL_HOST"] = "127.0.0.1"
+        ambiente["PAINEL_PORTA"] = "8781"
+        ambiente["BRIDGE_URL"] = "http://127.0.0.1:8081"
+        ambiente["BRIDGE_STORE"] = str(PONTE2 / "store")
     os.chdir(diretorio)
     os.execve(comando[0], comando, ambiente)
 

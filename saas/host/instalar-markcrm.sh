@@ -48,7 +48,7 @@ install -m 644 "$SAAS/tenant/tenant.env.template" "$APP/templates/tenant.env.tem
 install -m 644 "$SAAS/planos.json"                "$APP/templates/planos.json"
 install -m 755 "$SAAS/bin/markctl" /usr/local/bin/markctl
 install -d -m 755 /usr/local/lib/markcrm
-install -m 644 "$AQUI"/{snapshot-markcrm,limitar-io}.py /usr/local/lib/markcrm/
+install -m 644 "$AQUI"/{snapshot-markcrm,limitar-io,inventario}.py /usr/local/lib/markcrm/
 install -m 755 "$AQUI/backup-markcrm.sh" /usr/local/sbin/backup-markcrm
 if [ ! -f /etc/markcloud/backup-markcrm.conf ]; then
   install -m 600 "$AQUI/backup-markcrm.conf.example" /etc/markcloud/backup-markcrm.conf

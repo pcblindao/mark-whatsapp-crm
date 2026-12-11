@@ -3,6 +3,12 @@
 set -euo pipefail
 umask 077
 
+# O inventário não carrega markcrm.conf nem tenant.env.
+if [ "${1:-}" = inventario ]; then
+  shift
+  exec python3 -B /usr/local/lib/markcrm/inventario.py "$@"
+fi
+
 RAIZ=/srv/markcloud/markcrm
 EDGE=/srv/markcloud/edge
 CONF=/etc/markcloud/markcrm.conf
@@ -45,6 +51,7 @@ Uso: markctl <comando> [args]
   logs <slug> [-f] [-n N]                             logs do container
   uso                                                 consumo (docker stats + disco)
   status                                              saúde do Caddy, clientes, disco e memória
+  inventario [--repo DIR] [--ref REF]                  imagens e arquivos de código em uso (JSON)
   atualizar <versao> <slug>|--todos                   troca a imagem (demo primeiro)
   email-teste <destino>                               testa o SMTP configurado
   sincronizar-rede                                    reconecta o Caddy as redes mk-*
