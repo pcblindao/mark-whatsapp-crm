@@ -1,4 +1,10 @@
 [
+  {"id": "2026-12-10-menu-lateral", "data": "2026-12-10", "titulo": "Menu lateral se ajusta a telas menores",
+   "itens": ["Em notebooks com telas mais baixas, o menu fica mais compacto para manter os itens acessíveis, inclusive SaaS."]},
+  {"id": "2026-12-10-saas-suporte", "data": "2026-12-10", "titulo": "Novo botão de suporte na área SaaS",
+   "itens": ["Abra chamados pelo painel. A conta matriz acompanha os pedidos e os anexos na área SaaS."]},
+  {"id": "2026-12-10-politicas", "data": "2026-12-10", "titulo": "Políticas de segurança, senhas e privacidade publicadas",
+   "itens": ["Os documentos estão disponíveis no site. As versões preliminares indicam os dados que ainda precisam ser confirmados."]},
   {"id": "2026-12-10-cadastro", "data": "2026-12-10", "titulo": "Cadastro com acesso automático ao painel",
    "itens": ["Após confirmar o e-mail por código ou link, acompanhe a preparação da conta e entre no painel automaticamente.",
              "Se a preparação demorar, o cadastro envia por e-mail o link para entrar quando a conta estiver pronta."]},

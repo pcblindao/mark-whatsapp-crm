@@ -34,6 +34,7 @@ handle @painel {
 			header_up -X-MarkCloud-Upstream
 			header_up -X-MarkCloud-Host
 			header_up -X-MarkCloud-Nativo
+		header_up -X-MarkCloud-Account
 			header_up -X-Real-IP
 			header_up -Forwarded
 			header_down -Set-Cookie

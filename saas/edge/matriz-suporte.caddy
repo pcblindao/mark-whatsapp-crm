@@ -15,12 +15,15 @@ handle @matriz_suporte {
 		}
 		reverse_proxy @@MATRIX_CONTAINER@@:8780 {
 			header_up Host @@MATRIX_DOMAIN@@
-			header_up Origin https://@@MATRIX_DOMAIN@@
+			header_up Origin ^https://crm[.]markcloud[.]com[.]br$ https://@@MATRIX_DOMAIN@@
 			header_up X-MarkCloud-Account {http.request.header.X-MarkCloud-Upstream}
 			header_up Cookie "painel_sessao={http.request.header.X-MarkCloud-Nativo}"
 			header_up -X-MarkCloud-Upstream
 			header_up -X-MarkCloud-Host
 			header_up -X-MarkCloud-Nativo
+			header_up -X-Real-IP
+			header_up -Forwarded
+			header_down -Set-Cookie
 		}
 	}
 }

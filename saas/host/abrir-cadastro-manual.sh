@@ -69,6 +69,7 @@ fi
 
 python3 -B - <<'PY'
 import json
+import re
 import sqlite3
 import stat
 import sys
@@ -95,11 +96,13 @@ banco = "file:/var/lib/markcloud-cadastro/cadastro.sqlite3?mode=ro"
 with closing(sqlite3.connect(banco, uri=True, timeout=5)) as conn:
     if conn.execute("SELECT 1 FROM cadastros WHERE email LIKE '%.invalid' LIMIT 1").fetchone():
         problemas.append("Encerre os cadastros fictícios antes de habilitar o envio real.")
-for rota in ("termos.md", "privacidade.md"):
+for rota in ("termos.html", "privacidade.html"):
     try:
         with urlopen(f"https://crm.markcloud.com.br/legal/{rota}", timeout=8) as resposta:
             documento = resposta.read(200_000).decode("utf-8")
-            if "**Versão:** 1.0" not in documento or "**[" in documento:
+            if ("<strong>Versão:</strong> 1.0" not in documento
+                    or "Versão preliminar." in documento
+                    or re.search(r"<(?:strong|b)>\s*\[", documento)):
                 problemas.append(f"Publique a versão 1.0 preenchida de {rota}.")
     except (OSError, UnicodeError):
         problemas.append(f"Documento público indisponível em /legal/{rota}.")
