@@ -119,7 +119,18 @@ def medir_clientes(registro):
             disco = int(uso.stdout.split()[0])
         except (OSError, subprocess.SubprocessError, ValueError, IndexError):
             disco = None
-        clientes[slug] = dados | {"disco_bytes": disco, "ativo": ativo}
+        limite = None
+        try:
+            config = (pasta.parent / "tenant.env").read_text(encoding="utf-8")
+            valor = re.search(r"^MARK_DISCO_GB=([1-9][0-9]{0,4})$", config, re.M)
+            if valor:
+                limite = int(valor[1]) * GIB
+        except (OSError, UnicodeError):
+            pass
+        clientes[slug] = dados | {
+            "disco_bytes": disco, "disco_limite_bytes": limite, "ativo": ativo,
+            "disco_alerta": disco is not None and limite is not None and disco >= 0.85 * limite,
+        }
     return clientes
 
 

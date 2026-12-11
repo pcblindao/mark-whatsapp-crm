@@ -45,6 +45,12 @@ Cada produto tem um arquivo em `edge/produtos/`, que importa `sites/<produto>/*.
 - Os logs dos containers têm até três arquivos de 10 MiB cada. O `logrotate` gira o log do `markctl` e conserva sete rotações. [Rotação de logs no Docker](https://docs.docker.com/engine/logging/configure/)
 - O domínio oficial envia HSTS por um ano. O navegador conserva a obrigação de usar HTTPS para esse endereço. [Cabeçalhos no Caddy](https://caddyserver.com/docs/caddyfile/directives/header)
 - Cada contêiner do CRM usa o usuário 10001, limite de 512 processos e capabilities removidas. O host reaplica a cada minuto o teto por cliente de 64 MiB/s de leitura e 32 MiB/s de escrita. O disco atual é ext4 sem quota de projeto, por isso o armazenamento em GB segue acompanhado pelo catálogo. A quota rígida de espaço exige uma mudança planejada no sistema de arquivos.
+
+### Capacidade observada na KVM 1
+
+Com os dois clientes ativos e os dois números da matriz conectados, a leitura de 10 de dezembro registrou cerca de 2,7 GiB de RAM disponível, 303 MiB no contêiner da matriz e 103 MiB no cliente de teste. O disco tinha cerca de 24 GiB livres. Essa leitura mede a operação naquele momento. Durante os testes de cadastro, o cliente fictício antigo foi suspenso para liberar a única vaga usada pela homologação.
+
+O limite continua em dois clientes ativos, com as duas vagas ocupadas. Um terceiro cliente com teto de 1 GiB somaria aos tetos de 2 GiB da matriz e 1 GiB do teste mais memória do que a VPS tem antes de reservar espaço para o sistema. A VPS tem uma CPU e a matriz usa dois números. Use os históricos do catálogo para reavaliar com atividade real e reserve espaço para a cópia diária antes de elevar o limite.
 - `markctl status` mostra saúde do Caddy e dos clientes, disco, RAM e swap. A checagem roda a cada cinco minutos e registra o resultado no servidor. `markctl uso` detalha o consumo por cliente.
 
 ## Backups
