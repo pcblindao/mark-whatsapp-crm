@@ -11,7 +11,7 @@
   color-scheme: light;
   --bg:#f0eeea; --surface:#fff; --muted:#eef3f0; --text:#182822; --sub:#496158;
   --line:#c8d4cd; --accent:#007861; --accent-text:#fff; --focus:#007861; --error:#952e24;
-  --control:44px; --radius:12px; --gap:16px; --altura-mapa:clamp(360px,48vh,650px);
+  --control:40px; --radius:12px; --gap:16px;
   font: 14px/1.5 system-ui,sans-serif;
 }
 :root[data-tema=escuro] {
@@ -29,9 +29,9 @@
 * { box-sizing:border-box }
 [hidden] { display:none!important }
 body { margin:0; background:var(--bg); color:var(--text) }
-main { width:min(100%,1480px); margin:auto; padding:24px clamp(16px,3vw,40px) 32px }
+main { height:100dvh; display:flex; flex-direction:column; gap:8px; padding:12px var(--gap) }
 h1,h2,h3,p { margin:0; overflow-wrap:anywhere }
-h1 { font-size:28px; line-height:1.2; letter-spacing:-.03em }
+h1 { font-size:24px; line-height:1.2; letter-spacing:-.03em }
 h2,h3 { font-size:16px; line-height:1.35 }
 small,.muted { color:var(--sub) }
 small { font-size:12px }
@@ -46,38 +46,46 @@ input,select,textarea { width:100%; padding:8px 12px; min-width:0 }
 input::placeholder,textarea::placeholder { color:var(--sub); opacity:1 }
 textarea { min-height:96px; resize:vertical }
 input[type=checkbox] { width:18px; min-height:18px; accent-color:var(--accent); margin:0 }
-.detalhes-filtros summary,.ficha summary { width:fit-content; min-height:var(--control); padding-block:11px; cursor:pointer; font-weight:650; color:var(--focus) }
+.consulta-ia summary,.ficha summary { width:fit-content; min-height:var(--control); padding-block:10px; cursor:pointer; font-weight:650; color:var(--focus) }
 label { font-size:14px; font-weight:650; display:grid; gap:4px; min-width:0 }
 label.check { display:flex; min-height:var(--control); align-items:center; gap:8px }
 .card { min-width:0; padding:var(--gap); border:1px solid var(--line); border-radius:var(--radius); background:var(--surface) }
-.cab,.linha,.paginacao,.acoes,.detalhes-filtros { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
-.cab { justify-content:space-between; margin-bottom:16px; gap:var(--gap) }
-.cab p { margin-top:4px }
-.abas { display:flex; gap:4px; padding:4px; background:var(--muted); border:1px solid var(--line); border-radius:var(--radius) }
+.cab,.linha,.paginacao,.acoes { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.cab { justify-content:space-between }
+.abas { display:flex; gap:2px; padding:2px; background:var(--muted); border:1px solid var(--line); border-radius:var(--radius) }
 .abas button { border-color:transparent; background:transparent }
 .abas button[aria-pressed=true] { background:var(--surface); border-color:var(--line); color:var(--focus) }
-.filtros { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(104px,.45fr) auto; gap:12px; align-items:end }
+.barra-busca { position:relative; z-index:4; padding:8px 12px }
+.filtros { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(80px,.32fr) auto auto; gap:8px; align-items:end }
+.filtros label { font-size:12px }
 .filtros input,.filtros select,.filtros button { height:var(--control) }
-.grade { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
-.detalhes-filtros { gap:4px 24px; margin-top:8px; align-items:start }
-.detalhes-filtros details[open] { flex-basis:100% }
-.detalhes-filtros details[open] summary { margin-bottom:4px }
-.filtros-extra .linha { gap:4px 16px }
+#buscar-bt { min-width:96px }
+#mais-filtros[aria-expanded=true] { background:var(--muted); border-color:var(--accent); color:var(--focus) }
+.filtros-extra { position:absolute; top:calc(100% + 6px); right:0; width:min(100%,492px);
+  max-height:55dvh; overflow:auto; box-shadow:0 12px 32px #0004 }
+.filtros-extra .linha { gap:4px 12px }
+.filtros-extra .grade { margin-top:8px }
+.filtros-extra .centro { margin-top:8px }
+.consulta-ia { margin-top:8px; border-top:1px solid var(--line) }
+.grade { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
 .ia-busca { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:end }
 .chip { display:inline-flex; align-items:center; font-size:12px; padding:2px 8px; border-radius:999px; background:var(--muted); color:var(--sub) }
+#total-filtros { margin-inline-start:4px; padding:0 5px; background:var(--accent); color:var(--accent-text) }
 .status { margin:8px 0 0; color:var(--sub); font-size:14px }
 .status:empty { margin:0 }
 .erro { color:var(--error)!important }
-.area { display:grid; grid-template-columns:minmax(280px,1fr) minmax(0,1.65fr); align-items:start; gap:var(--gap); margin-top:16px }
-.painel { display:grid; min-width:0; gap:var(--gap) }
-.resultados,.mapa-card { padding:0 }
-.resultados header,.mapa-cab { min-height:68px; padding:12px 16px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap }
-.resultados header small,.mapa-cab small { display:block; margin-top:2px }
-.lista-moldura { position:relative }
+.vistas { display:none }
+.area { flex:1; display:grid; grid-template-columns:minmax(0,1fr) clamp(280px,24vw,360px); grid-template-rows:minmax(0,1fr); gap:12px; min-height:390px }
+.painel { display:grid; min-width:0; min-height:0 }
+.resultados,.mapa-card { padding:0; min-height:0; display:flex; flex-direction:column }
+.resultados header,.mapa-cab { min-height:44px; padding:6px 12px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:4px 8px; flex-wrap:wrap }
+.mapa-cab>div:first-child { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 8px }
+.resultados header small { display:block }
+.lista-moldura { position:relative; min-height:0; display:grid }
 .lista-moldura.tem-mais::after { content:""; position:absolute; inset:auto 1px 0; height:16px; background:linear-gradient(transparent,light-dark(#18282230,#0009)); pointer-events:none }
-.lista { display:grid; max-height:var(--altura-mapa); overflow:auto; scrollbar-color:var(--sub) var(--surface); scrollbar-width:thin }
+.lista { min-height:0; overflow:auto; scrollbar-color:var(--sub) var(--surface); scrollbar-width:thin }
 .resultados:has(#paginacao[hidden]) .lista { border-radius:0 0 var(--radius) var(--radius) }
-.painel:has(.ficha:not([hidden])) .lista { max-height:176px }
+.painel:has(.ficha:not([hidden])) .resultados { display:none }
 .resultado { width:100%; min-height:64px; text-align:left; border:0; border-radius:0; border-bottom:1px solid var(--line); padding:10px 16px; display:grid; grid-template-columns:28px minmax(0,1fr); align-items:start; gap:12px }
 .resultado:last-child { border-bottom:0 }
 .resultado:focus-visible { outline-offset:-3px }
@@ -89,7 +97,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 .resultado-meta { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; margin-top:2px }
 .selo-situacao { background:var(--pino); color:var(--pino-texto); font-weight:650 }
 .paginacao { padding:12px 16px; border-top:1px solid var(--line); justify-content:space-between }
-.estado { display:grid; justify-items:start; gap:8px; padding:24px 16px; color:var(--sub) }
+.estado { display:grid; justify-items:start; gap:8px; padding:16px; color:var(--sub) }
 .estado h3 { color:var(--text) }
 .estado button { margin-top:4px }
 .estado-icone { display:grid; place-items:center; width:40px; height:40px; border-radius:10px; color:var(--focus); background:var(--muted); margin-bottom:4px }
@@ -99,11 +107,12 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 .esqueleto span:last-child { width:66% }
 @keyframes mostrar-esqueleto { to { visibility:visible } }
 .mapa-card { overflow:hidden }
-.mapa-cab button { white-space:normal }
-.mapa-area { position:relative; isolation:isolate }
-#mapa { height:var(--altura-mapa); background:var(--muted); z-index:0 }
+.mapa-cab:has(#acoes-centro[hidden]) { position:absolute; width:1px; height:1px; min-height:0; padding:0; border:0; overflow:hidden; clip-path:inset(50%) }
+.mapa-area { position:relative; flex:1; min-height:0; isolation:isolate; background:var(--muted) }
+#mapa { position:absolute; inset:0; background:var(--muted); z-index:0 }
 .mapa-area.sem-regiao #mapa { visibility:hidden }
-.mapa-area.sem-regiao { background:var(--muted) }
+.mapa-area.escolhendo-centro::after { content:"+"; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1;
+  color:#172a23; font-size:32px; font-weight:700; text-shadow:0 0 3px white,0 0 6px white; pointer-events:none }
 .mapa-estilos { position:absolute; z-index:2; top:10px; right:10px; display:flex; gap:2px; padding:2px;
   background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:0 1px 2px #0002 }
 .mapa-estilos button { min-height:40px; padding:4px 10px; border-color:transparent; border-radius:6px; font-size:12px }
@@ -114,8 +123,11 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 #satelite-aviso:empty { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 .mapa-contexto { position:absolute; z-index:1; inset:auto 12px 32px; width:fit-content; max-width:calc(100% - 24px); padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--sub); font-size:12px; pointer-events:none }
 .mapa-area.sem-regiao .mapa-contexto { inset:50% auto auto 50%; width:max-content; transform:translate(-50%,-50%); text-align:center }
-#mapa-falha { min-height:132px; padding:24px 16px; display:grid; place-items:center; color:var(--sub) }
-.mapa-rodape { display:grid; gap:8px; border-top:1px solid var(--line); padding:12px 16px }
+#mapa-falha { height:100%; padding:16px; display:grid; place-items:center; color:var(--sub); text-align:center }
+.mapa-rodape { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 16px; border-top:1px solid var(--line); padding:6px 12px }
+.mapa-resumo { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 8px }
+.mapa-resumo strong { color:var(--text) }
+#satelite-creditos,#satelite-aviso:not(:empty) { flex-basis:100% }
 .legenda { display:flex; flex-wrap:wrap; gap:4px 12px; list-style:none; margin:0; padding:0; color:var(--sub); font-size:12px }
 .legenda li { display:flex; align-items:center; gap:5px }
 .pino-novo { --pino:light-dark(#205e83,#8dc9f1) }
@@ -145,6 +157,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 .pino-popup .maplibregl-popup-tip { display:none }
 .maplibregl-ctrl-attrib button,.maplibregl-ctrl-group button { padding:0; min-height:0 }
 .maplibregl-ctrl-group button { width:44px; height:44px }
+.ficha { min-height:0; overflow:auto; scrollbar-color:var(--sub) var(--surface); scrollbar-width:thin }
 .ficha header { display:flex; align-items:start; justify-content:space-between; gap:8px }
 .ficha h2 { font-size:16px }
 .ficha .empresa-meta { margin-top:4px }
@@ -157,68 +170,110 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 .ficha details>div,.ficha details>form { display:grid; gap:8px; margin-bottom:8px }
 #ia-resultado { display:grid; gap:8px; margin-top:8px }
 #conversa-ajuda { display:block; margin-top:8px }
-#ver-mapa { display:none }
 @media(max-width:760px) {
-  :root { --altura-mapa:340px }
+  :root { --control:44px }
+  main { padding:8px }
+  main[data-vista=lista] { height:auto; min-height:100dvh }
+  h1 { font-size:20px }
+  .cab { gap:4px }
+  .abas button { padding-inline:8px }
   .area { grid-template-columns:minmax(0,1fr) }
+  main[data-vista=mapa] .painel,main[data-vista=lista] .mapa-card { display:none }
+  main[data-vista=lista] .area { min-height:0; grid-template-rows:auto }
+  .vistas { display:flex; align-self:stretch }
+  .vistas button { flex:1 }
   .mapa-estilos button { min-height:44px }
   .mapa-contexto { bottom:64px }
-  .lista { max-height:none }
-  .painel:has(.ficha:not([hidden])) .resultados { display:none }
-  .filtros { grid-template-columns:minmax(0,1fr) minmax(96px,.55fr) }
-  .filtros label:first-child,.filtros>button { grid-column:1/-1 }
-  .grade { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .barra-busca { padding:6px 8px }
+  .filtros { grid-template-columns:minmax(0,1fr) auto auto; gap:4px 8px }
+  .filtros label:nth-child(2) { grid-column:2 / -1 }
+  .filtros input,.filtros select,.filtros button { padding-inline:8px }
+  input,select,textarea { font-size:16px }
+  .filtros-extra { max-height:54dvh }
   .ia-busca { grid-template-columns:1fr }
-  #ver-mapa:not([hidden]) { display:block }
 }
 @media(max-width:440px) {
-  .cab { display:grid }
-  .abas button { flex:1 }
-  .grade { grid-template-columns:1fr }
+  .grade { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .grade label:first-child { grid-column:1/-1 }
   .acoes { display:grid; grid-template-columns:minmax(0,1fr) }
   .acoes select { width:100% }
 }
 </style>
 </head>
 <body>
-<main>
+<main id="prospeccao" data-vista="mapa">
 <header class="cab">
-  <div><h1>Prospecção</h1><p class="muted">Encontre empresas e salve as que você quer acompanhar.</p></div>
-  <nav class="abas" aria-label="Prospecção"><button id="buscar-aba" type="button" aria-pressed="true">Buscar</button><button id="salvas-aba" type="button" aria-pressed="false">Empresas salvas</button></nav>
+  <h1>Prospecção</h1>
+  <nav class="abas" aria-label="Prospecção"><button id="buscar-aba" type="button" aria-pressed="true">Busca</button><button id="salvas-aba" type="button" aria-pressed="false">Empresas salvas</button></nav>
 </header>
-<form id="buscar" class="card">
+<form id="buscar" class="card barra-busca">
   <div class="filtros">
-    <label>Segmento ou código da atividade<input name="segmento" placeholder="Ex.: padaria" maxlength="100"></label>
+    <label>Segmento<input name="segmento" placeholder="Ex.: padaria" aria-describedby="segmento-ajuda" maxlength="100"></label>
     <label>Cidade<input name="cidade" placeholder="Ex.: Campinas" maxlength="100"></label>
     <label>Estado<select name="uf" id="uf"><option value="">Todos</option></select></label>
-    <button id="buscar-bt" type="submit" class="primary" aria-describedby="busca-ajuda" disabled>Buscar empresas</button>
+    <button id="buscar-bt" type="submit" class="primary" aria-describedby="busca-ajuda" disabled>Buscar</button>
+    <button id="mais-filtros" type="button" aria-expanded="false" aria-controls="filtros-extra">Mais filtros<span id="total-filtros" class="chip" hidden></span></button>
   </div>
-  <div class="detalhes-filtros">
-  <details class="filtros-extra">
-    <summary>Mais filtros <span id="total-filtros" class="chip" hidden></span></summary>
+  <p id="busca-ajuda" class="status"></p>
+  <div id="filtros-extra" class="card filtros-extra" role="region" aria-labelledby="mais-filtros" hidden>
+    <p id="segmento-ajuda" class="muted">Em Segmento, informe o nome ou o código da atividade.</p>
     <div class="grade">
       <label>Porte<select name="porte"><option value="">Todos</option><option value="micro">Microempresa</option><option value="pequena">Pequeno porte</option><option value="demais">Demais</option></select></label>
       <label>Idade mínima (anos)<input name="idade" type="number" min="0" max="200" step="1"></label>
       <label>Raio (km)<input name="raio" type="number" min="1" max="200" step="any" aria-describedby="centro-texto"></label>
     </div>
     <div class="linha"><label class="check"><input name="telefone" type="checkbox">Com telefone</label><label class="check"><input name="email" type="checkbox">Com e-mail</label></div>
-    <small id="centro-texto">Para buscar por raio, defina o centro no mapa.</small>
-  </details>
-  <details id="consulta-ia" class="consulta-ia" hidden>
-    <summary>Preencher filtros com IA</summary>
-    <div class="ia-busca"><label>Que tipo de empresa você procura?<input id="pergunta" maxlength="400" placeholder="Padarias em Campinas com mais de 5 anos"></label>
-    <button id="sugerir" type="button">Preencher filtros</button></div>
-  </details>
+    <div class="linha centro">
+      <button id="escolher-centro" type="button" disabled>Escolher centro no mapa</button>
+      <small id="centro-texto">Para buscar por raio, defina o centro no mapa.</small>
+    </div>
+    <details id="consulta-ia" class="consulta-ia" hidden>
+      <summary>Preencher filtros com IA</summary>
+      <div class="ia-busca"><label>Que tipo de empresa você procura?<input id="pergunta" maxlength="400" placeholder="Padarias em Campinas com mais de 5 anos"></label>
+      <button id="sugerir" type="button">Preencher filtros</button></div>
+    </details>
+    <p id="status" class="status" role="status"></p>
   </div>
-  <p id="busca-ajuda" class="status"></p>
-  <p id="status" class="status" role="status"></p>
 </form>
+<nav class="abas vistas" aria-label="Visualização da busca">
+  <button id="ver-mapa" type="button" aria-pressed="true" aria-controls="mapa-card">Mapa</button>
+  <button id="ver-lista" type="button" aria-pressed="false" aria-controls="painel-resultados">Lista<span id="total-lista"></span></button>
+</nav>
 <div class="area">
-  <div class="painel">
+  <section id="mapa-card" class="card mapa-card" aria-labelledby="mapa-titulo">
+    <div class="mapa-cab">
+      <div><h2 id="mapa-titulo" tabindex="-1">Mapa</h2></div>
+      <div id="acoes-centro" class="linha" hidden>
+        <button id="cancelar-centro" type="button">Cancelar</button>
+        <button id="definir-centro" class="primary" type="button">Confirmar centro</button>
+      </div>
+    </div>
+    <div class="mapa-area" id="mapa-area">
+      <div id="mapa" aria-label="Localização das empresas encontradas"></div>
+      <div class="mapa-estilos" id="mapa-estilos" role="group" aria-label="Visualização do mapa" hidden>
+        <button id="estilo-mapa" type="button" aria-pressed="true">Mapa</button>
+        <button id="estilo-satelite" type="button" aria-pressed="false">Satélite</button>
+      </div>
+      <p id="mapa-contexto" class="mapa-contexto">Busque empresas para ver os pinos.</p>
+      <p id="mapa-falha" hidden>O mapa está indisponível. Consulte os endereços na lista.</p>
+    </div>
+    <footer class="mapa-rodape">
+      <small id="satelite-creditos" hidden><a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> · <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> · Contém dados Copernicus Sentinel modificados (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" title="Licença CC BY 4.0" aria-label="Imagens de 2016, licença CC BY 4.0">2016</a>)</small>
+      <small class="erro" id="satelite-aviso" role="status"></small>
+      <small class="mapa-resumo"><strong id="mapa-regiao">Brasil</strong><span id="mapa-aviso"></span></small>
+      <ul class="legenda" id="mapa-legenda" aria-label="Situações dos pinos" hidden>
+        <li><i class="pino-novo"></i>Novo</li>
+        <li><i class="pino-contatado"></i>Contatado</li>
+        <li><i class="pino-respondeu"></i>Respondeu</li>
+        <li><i class="pino-descartado"></i>Descartado</li>
+        <li><i class="pino-bloqueado"></i>Bloqueado</li>
+      </ul>
+    </footer>
+  </section>
+  <div id="painel-resultados" class="painel">
     <section class="card resultados" aria-labelledby="resultado-titulo">
       <header>
         <div><h2 id="resultado-titulo" tabindex="-1">Resultados</h2><small id="quantidade" hidden></small></div>
-        <button type="button" id="ver-mapa" hidden>Ver mapa</button>
       </header>
       <div id="estado-resultados" class="estado" role="status" hidden></div>
       <div class="lista-moldura"><div class="lista" id="resultados"></div></div>
@@ -264,39 +319,14 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       </details>
     </section>
   </div>
-  <section class="card mapa-card" aria-labelledby="mapa-titulo">
-    <div class="mapa-cab">
-      <div><h2 id="mapa-titulo" tabindex="-1">Mapa</h2><small id="mapa-regiao">Brasil</small></div>
-      <button id="definir-centro" type="button" disabled>Usar centro do mapa</button>
-    </div>
-    <div class="mapa-area" id="mapa-area">
-      <div id="mapa" aria-label="Localização das empresas encontradas"></div>
-      <div class="mapa-estilos" id="mapa-estilos" role="group" aria-label="Visualização do mapa" hidden>
-        <button id="estilo-mapa" type="button" aria-pressed="true">Mapa</button>
-        <button id="estilo-satelite" type="button" aria-pressed="false">Satélite</button>
-      </div>
-      <p id="mapa-contexto" class="mapa-contexto">Busque empresas para ver os pinos nesta área.</p>
-      <p id="mapa-falha" hidden>O mapa está indisponível. Consulte os endereços na lista.</p>
-    </div>
-    <footer class="mapa-rodape">
-      <small id="satelite-creditos" hidden><a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> · <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> · Contém dados Copernicus Sentinel modificados (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" title="Licença CC BY 4.0" aria-label="Imagens de 2016, licença CC BY 4.0">2016</a>)</small>
-      <small class="erro" id="satelite-aviso" role="status"></small>
-      <small id="mapa-aviso">As empresas com localização aparecem aqui.</small>
-      <ul class="legenda" id="mapa-legenda" aria-label="Situações dos pinos" hidden>
-        <li><i class="pino-novo"></i>Novo</li>
-        <li><i class="pino-contatado"></i>Contatado</li>
-        <li><i class="pino-respondeu"></i>Respondeu</li>
-        <li><i class="pino-descartado"></i>Descartado</li>
-        <li><i class="pino-bloqueado"></i>Bloqueado</li>
-      </ul>
-    </footer>
-  </section>
 </div>
 </main>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
   const form = $('buscar'), campos = form.elements, rota = '/api/prospeccao';
+  const mobile = matchMedia('(max-width:760px)');
+  const filtrosExtra = $('filtros-extra'), maisFiltros = $('mais-filtros');
   const pai = window.parent === window ? null : window.parent;
   const preferencia = new URLSearchParams(location.search).get('preferencias') || '';
   const chave = /^(markcrm\.[a-z0-9-]+\.)?painel\.prospeccao\.filtros$/.test(preferencia) ? preferencia : 'painel.prospeccao.filtros';
@@ -313,6 +343,24 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   const marcadores = new Map();
   let erroMapa = false;
   let ocupado = false, editando = false, esperando = '';
+  function mostrarVista(vista) {
+    $('prospeccao').dataset.vista = vista;
+    $('ver-mapa').setAttribute('aria-pressed',String(vista === 'mapa'));
+    $('ver-lista').setAttribute('aria-pressed',String(vista === 'lista'));
+  }
+  $('ver-mapa').onclick = () => mostrarVista('mapa');
+  $('ver-lista').onclick = () => mostrarVista('lista');
+  function abrirFiltros(aberto) {
+    filtrosExtra.hidden = !aberto;
+    maisFiltros.setAttribute('aria-expanded',String(aberto));
+  }
+  maisFiltros.onclick = () => abrirFiltros(filtrosExtra.hidden);
+  document.addEventListener('pointerdown', e => {
+    if (!filtrosExtra.hidden && !filtrosExtra.contains(e.target) && !maisFiltros.contains(e.target)) abrirFiltros(false);
+  });
+  form.addEventListener('invalid', e => {
+    if (filtrosExtra.contains(e.target)) abrirFiltros(true);
+  },true);
   function status(mensagem, erro = false, detalhe = false) {
     const sinal = $(detalhe ? 'detalhe-status' : 'status');
     sinal.textContent = mensagem;
@@ -363,7 +411,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   }
   function botoes() {
     $('buscar-bt').disabled = ocupado || !catalogo;
-    $('buscar-bt').textContent = destinoPendente === 'buscar' ? 'Buscando…' : 'Buscar empresas';
+    $('buscar-bt').textContent = destinoPendente === 'buscar' ? 'Buscando…' : 'Buscar';
     $('buscar-aba').disabled = $('salvas-aba').disabled = ocupado || !pronto;
     $('anterior').disabled = ocupado || pagina <= 1;
     $('proxima').disabled = ocupado || !mais || pagina >= 100;
@@ -438,6 +486,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     lista.replaceChildren();
     $('quantidade').hidden = !itens.length;
     $('quantidade').textContent = itens.length + (itens.length === 1 ? ' empresa nesta página' : ' empresas nesta página');
+    $('total-lista').textContent = itens.length ? ' (' + itens.length + ')' : '';
     itens.forEach((item,i) => {
       const b = document.createElement('button'), indice = document.createElement('span');
       const nome = document.createElement('strong'), local = document.createElement('small'), conteudo = document.createElement('span');
@@ -481,16 +530,22 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     document.querySelectorAll('.resultado').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cnpj===item.cnpj)));
     ficha();
     popup?.remove();
-    if (mapa && localizado(item)) mapa.jumpTo({center:[item.lon,item.lat],zoom:Math.max(17,mapa.getZoom())});
+    if (mapa && localizado(item)) {
+      mapaAjustePendente = false;
+      mapa.jumpTo({center:[item.lon,item.lat],zoom:Math.max(17,mapa.getZoom())});
+    }
     mapa?.triggerRepaint();
-    focar($('empresa-nome'),matchMedia('(max-width:760px)').matches ? 'start' : 'nearest');
+    if (mobile.matches) mostrarVista('lista');
+    focar($('empresa-nome'),mobile.matches ? 'start' : 'nearest');
   }
   $('fechar-ficha').onclick = () => {
     if (editando) return;
     atual = null;
     document.querySelector('.resultado[aria-pressed=true]')?.setAttribute('aria-pressed','false');
     ficha(); mapa?.triggerRepaint();
-    focar(origemFicha?.isConnected ? origemFicha : $('resultado-titulo'));
+    const doMapa = origemFicha?.classList.contains('pin');
+    if (doMapa && mobile.matches) mostrarVista('mapa');
+    focar(origemFicha?.isConnected ? origemFicha : $(doMapa ? 'mapa-titulo' : 'resultado-titulo'));
   };
   function ficha() {
     $('ficha').hidden = !atual;
@@ -554,22 +609,21 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     const regiao = aplicada && regiaoBusca(aplicada);
     const semRegiao = !escolhendoCentro && Boolean(aplicada) && !aplicada.raio && !quantidade && !centroRegiao;
     $('mapa-area').classList.toggle('sem-regiao',semRegiao);
-    $('mapa-regiao').textContent = escolhendoCentro ? 'Escolha o centro do raio' :
+    $('mapa-area').classList.toggle('escolhendo-centro',escolhendoCentro);
+    $('mapa-regiao').textContent = escolhendoCentro ? 'Centro do raio' :
       aplicada?.raio ? 'Raio de ' + aplicada.raio + ' km' :
       regiao || (itens.length ? 'Localização das empresas' : ultimaRegiao?.nome || 'Brasil');
     $('mapa-contexto').textContent = escolhendoCentro ? 'Mova o mapa e confirme o centro.' :
       semRegiao ? 'A região ainda não tem uma localização no catálogo.' :
-      aplicada ? 'Nenhum pino nesta página.' : 'Busque empresas para ver os pinos nesta área.';
+      aplicada ? 'Nenhum pino nesta página.' : 'Busque empresas para ver os pinos.';
     $('mapa-contexto').hidden = $('mapa').hidden || Boolean(erroInicial) || !escolhendoCentro && Boolean(quantidade);
     $('mapa-legenda').hidden = !quantidade || $('mapa').hidden;
     $('mapa-aviso').textContent = (erroMapa ? 'Mapa base indisponível. Os endereços continuam na lista. ' : '') +
-      (itens.length ? quantidade + ' de ' + itens.length + ' no mapa nesta página.' : 'As empresas com localização aparecem aqui.');
-    $('ver-mapa').hidden = !quantidade || $('mapa').hidden;
+      (itens.length ? quantidade + ' de ' + itens.length + ' no mapa nesta página.' : '');
     $('mapa-estilos').hidden = !mapa?.getLayer(camadaPinos) || semRegiao || $('mapa').hidden;
     $('satelite-creditos').hidden = $('mapa-estilos').hidden || !mapa?.getSource(fonteSatelite);
-    $('definir-centro').hidden = modo === 'salvas';
-    $('definir-centro').disabled = !mapa || !pronto || ocupado;
-    $('definir-centro').textContent = semRegiao ? 'Escolher centro no mapa' : 'Usar centro do mapa';
+    $('acoes-centro').hidden = !escolhendoCentro;
+    $('escolher-centro').disabled = !mapa || !pronto || ocupado;
   }
 
   function ajustarMapa() {
@@ -602,8 +656,9 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     for (const {marca} of marcadores.values()) marca.remove();
     marcadores.clear();
     fonte.setData(colecao([...dadosPinos.values()].map(({item}) => ponto([item.lon,item.lat],{cnpj:item.cnpj}))));
-    if (mapaAjustePendente) ajustarMapa();
-    mapaAjustePendente = false;
+    if (mapaAjustePendente && $('mapa').clientWidth) {
+      ajustarMapa(); mapaAjustePendente = false;
+    }
   }
 
   function posicionarDica(botao) {
@@ -771,6 +826,14 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       $('mapa').hidden = true; $('mapa-falha').hidden = false; atualizarMapaTexto(); return;
     }
     ajustarMapa();
+    // Ao voltar da Lista no celular, recalcule o tamanho da área que estava oculta.
+    new ResizeObserver(() => {
+      if (!$('mapa').clientWidth) return;
+      mapa.resize();
+      if (mapaAjustePendente && mapa.getSource(fontePinos)) {
+        ajustarMapa(); mapaAjustePendente = false;
+      }
+    }).observe($('mapa'));
     popup = new maplibregl.Popup({className:'pino-popup',anchor:'bottom',maxWidth:'min(232px, calc(100% - 16px))',
       closeButton:false,closeOnClick:false,closeOnMove:true,focusAfterOpen:false});
     mapa.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');
@@ -821,16 +884,21 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     $('estilo-satelite').onclick = () => {
       if (!mapa.getSource(fonteSatelite)) mostrarSatelite(true);
     };
+    $('escolher-centro').onclick = () => {
+      abrirFiltros(false); mostrarVista('mapa');
+      escolhendoCentro = true; atualizarMapaTexto();
+      focar($('mapa-titulo'));
+    };
+    $('cancelar-centro').onclick = () => {
+      escolhendoCentro = false; atualizarMapaTexto();
+      abrirFiltros(true); $('escolher-centro').focus();
+    };
     $('definir-centro').onclick = () => {
-      if ($('mapa-area').classList.contains('sem-regiao')) {
-        escolhendoCentro = true; atualizarMapaTexto(); focar($('mapa-titulo')); return;
-      }
       const p = mapa.getCenter().wrap();
       centro = [p.lat,p.lng];
-      marcarCentro(); atualizarFiltros();
-      form.querySelector('details').open = true; campos.raio.focus();
+      escolhendoCentro = false; marcarCentro(); atualizarFiltros(); atualizarMapaTexto();
+      abrirFiltros(true); campos.raio.focus();
     };
-    $('ver-mapa').onclick = () => focar($('mapa-titulo'),'start');
     campos.raio.addEventListener('input',marcarCentro);
     atualizarMapaTexto();
   }
@@ -838,6 +906,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   async function carregar(destino, numero, pesquisa) {
     if (!pronto || ocupado || editando || destino === 'buscar' && !catalogo) return;
     ocupado = true; destinoPendente = destino; falhaBusca = null;
+    abrirFiltros(false); escolhendoCentro = false;
     botoes(); estadoResultados(); atualizarMapaTexto(); status('');
     $('resultados').setAttribute('aria-busy','true');
     try {
@@ -862,8 +931,14 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
         }
       }
       ficha(); escreverResultados(); marcarCentro(); desenharMapa(true);
+      if (mobile.matches && (destino === 'salvas' || !dadosPinos.size)) {
+        mostrarVista('lista'); focar($('resultado-titulo'));
+      }
     } catch(e) {
       falhaBusca = {message:e.message,tentar:() => carregar(destino,numero,pesquisa)};
+      if (mobile.matches) {
+        mostrarVista('lista'); focar($('resultado-titulo'));
+      }
     } finally {
       ocupado = false; destinoPendente = '';
       $('resultados').removeAttribute('aria-busy');
@@ -874,6 +949,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     form.reset(); centro = centroRegiao = aplicada = null; escolhendoCentro = false;
     pagina = 1; mais = false; falhaBusca = null;
     atualizarFiltros(); marcarCentro(); escreverResultados(); desenharMapa(true);
+    mostrarVista('mapa');
     campos.segmento.focus();
   }
   $('buscar-aba').onclick = () => {
@@ -884,6 +960,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     $('buscar-aba').setAttribute('aria-pressed','true'); $('salvas-aba').setAttribute('aria-pressed','false');
     $('resultado-titulo').textContent = 'Resultados';
     ficha(); escreverResultados(); marcarCentro(); desenharMapa(true); status('');
+    mostrarVista('mapa');
   };
   $('salvas-aba').onclick = () => carregar('salvas',1,null);
   $('anterior').onclick = () => carregar(modo,pagina-1,aplicada);
@@ -897,8 +974,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       const r = await api(rota,{acao:'filtros_ia',pergunta:$('pergunta').value});
       const {segmento,cidade,uf,porte,idade,telefone,email} = r.resultado;
       aplicar({segmento,cidade,uf,porte,idade:idade ?? '',telefone,email,raio:''});
-      form.querySelector('details').open = Boolean(porte || idade !== undefined || telefone || email);
-      status('Confira os filtros sugeridos e clique em Buscar empresas.');
+      status('Confira os filtros sugeridos e clique em Buscar.');
     } catch(e) { status(e.message,true); }
     finally { esperando = ''; botoes(); }
   };
@@ -939,10 +1015,19 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     const tema = () => document.documentElement.dataset.tema = pai.document.documentElement.dataset.tema || 'auto';
     tema();
     new MutationObserver(tema).observe(pai.document.documentElement,{attributes:true,attributeFilter:['data-tema']});
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') pai.postMessage({tipo:'mark-prospeccao-fechar'},location.origin);
-    });
   }
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    if (!filtrosExtra.hidden) {
+      e.preventDefault(); abrirFiltros(false); maisFiltros.focus();
+    } else if (escolhendoCentro) {
+      e.preventDefault(); $('cancelar-centro').click();
+    } else if (atual && !(mobile.matches && $('prospeccao').dataset.vista === 'mapa')) {
+      e.preventDefault(); $('fechar-ficha').click();
+    } else if (pai) {
+      pai.postMessage({tipo:'mark-prospeccao-fechar'},location.origin);
+    }
+  });
   $('salvar').onclick = () => acao('salvar');
   $('situacao').onchange = () => acao('situacao',{situacao:$('situacao').value});
   $('crm').onclick = () => acao('crm');
@@ -964,6 +1049,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     } catch (e) {
       erroInicial = e;
       form.hidden = true;
+      if (mobile.matches) mostrarVista('lista');
     }
     if (pronto) form.hidden = false;
     botoes(); estadoResultados(); atualizarMapaTexto();
