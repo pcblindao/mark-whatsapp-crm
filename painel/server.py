@@ -6568,7 +6568,10 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:
                     return self.json({"jid": "", "lid": ""})
             if u.path == "/api/sessao":
-                # [saudacao] nome do usuário logado (nunca fixo): só quando o login é um nome, não e-mail
+                if (getattr(self, "_ac_quem", None) or {}).get("tipo") == "dono":
+                    nome = str(_perfil_ler().get("nome") or "").strip()
+                    if nome:
+                        return self.json({"remoto": self.remoto, "nome": nome})
                 try: u_ses = gestao_mod.user_for_token(self._cookie("gestao_sessao")) if self.remoto else None
                 except Exception: u_ses = None
                 login = ((u_ses or {}).get("username") or "").strip()
@@ -12596,7 +12599,7 @@ def _perfil_gravar(d):
 def perfil_salvar(dados):
     with _perfil_trava:
         d = _perfil_ler()
-        for k, lim in (("nome", 80), ("cargo", 80), ("telefone", 40)):
+        for k, lim in (("nome", 100), ("cargo", 80), ("telefone", 40)):
             if k in dados:
                 v = dados[k]
                 if not isinstance(v, str) or len(v.strip()) > lim:

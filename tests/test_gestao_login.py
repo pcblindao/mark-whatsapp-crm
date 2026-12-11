@@ -1,4 +1,5 @@
 """Usuário individual de estoque/financeiro entrando pela rede, sem a senha principal do painel."""
+import hashlib
 import json
 import shutil
 import socket
@@ -61,13 +62,15 @@ class TestLoginDeUsuarioDaGestao(unittest.TestCase):
             self.proc.kill()
         self.tmp.cleanup()
 
-    def pedir(self, caminho, corpo=None):
+    def pedir(self, caminho, corpo=None, conta=None):
         """Faz o pedido como a tela /gestao faz: sem cabeçalho de conta do WhatsApp."""
         headers = {"Cookie": self.cookie} if self.cookie else {}
         dados = None
         if corpo is not None:
             dados = json.dumps(corpo).encode()
             headers.update({"Content-Type": "application/json", "X-Painel": "1", "Origin": self.url})
+        if conta:
+            headers["X-WhatsApp-Account-ID"] = conta
         try:
             with urllib.request.urlopen(urllib.request.Request(self.url + caminho, dados, headers), timeout=5) as r:
                 if r.headers.get("Set-Cookie"):
@@ -98,6 +101,28 @@ class TestLoginDeUsuarioDaGestao(unittest.TestCase):
 
         self.assertEqual(self.pedir("/api/gestao/logout", {})[0], 200)
         self.assertEqual(self.pedir("/api/gestao/eu")[0], 401)
+
+    def test_nome_do_perfil_na_saudacao_do_dono(self):
+        pasta = Path(self.tmp.name) / "painel"
+        email = "dono@example.invalid"
+        nome = "Pessoa Fictícia " + "Á" * 84
+        sal = b"\0" * 16
+        digest = hashlib.pbkdf2_hmac("sha256", SENHA.encode(), sal, 600_000).hex()
+        config = {"email_login": email, "senha_hash": "$".join(("pbkdf2_sha256", "600000", sal.hex(), digest))}
+        (pasta / "config.json").write_text(json.dumps(config), encoding="utf-8")
+        (pasta / "perfil.json").write_text(json.dumps({"nome": nome}), encoding="utf-8")
+        self.assertEqual(self.pedir("/api/sessao")[0], 401)
+        self.assertEqual(self.pedir("/api/perfil")[0], 401)
+        self.assertEqual(self.pedir("/api/login", {"email": email, "senha": SENHA})[0], 200)
+
+        for caminho in ("/api/perfil", "/api/sessao"):
+            status, corpo = self.pedir(caminho)
+            self.assertEqual(status, 200, corpo)
+            self.assertEqual(json.loads(corpo)["nome"], nome)
+
+        self.assertEqual(self.pedir("/api/perfil", {"nome": nome, "cargo": "Atendimento"}, conta="principal")[0], 200)
+        self.assertEqual(self.pedir("/api/perfil", {"nome": nome + "X"}, conta="principal")[0], 400)
+        self.assertEqual(json.loads(self.pedir("/api/sessao")[1])["nome"], nome)
 
 
     def test_entregaveis_do_servico_persistem_no_catalogo(self):

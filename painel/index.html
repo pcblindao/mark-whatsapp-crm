@@ -3050,7 +3050,12 @@ $("#bt-tema").className = "bt"; aplicarTema(temaAtual);
 $("#bt-tema").onclick = () => { temaAtual = TEMAS[(TEMAS.indexOf(temaAtual) + 1) % TEMAS.length]; lsSet("painel.tema", temaAtual); aplicarTema(temaAtual); toast("Tema " + NOME_TEMA[temaAtual], "ok"); };
 botoesAviso();
 // acesso por outro aparelho da rede: mostra "Sair"
-get("/api/sessao").then(r => { if(r.remoto) $("#bt-sair").hidden = false; st.meuNome = r.nome || ""; }).catch(() => {});
+get("/api/sessao").then(r => {
+  if(r.remoto) $("#bt-sair").hidden = false;
+  st.meuNome = r.nome || "";
+  const nome = $("#resumo-nome");
+  if(nome) nome.textContent = st.meuNome ? ", " + st.meuNome : "";
+}).catch(() => {});
 $("#bt-sair").onclick = async () => { try { await post("/api/sair", {}); } catch(e){} rascApagarTudo(); location.href = "/login"; };
 
 // ---------- presença: "digitando…", "gravando áudio…", online / visto por último ----------
@@ -4085,7 +4090,7 @@ async function renderResumo(){ if(st.jid) return; const box = $("#msgs");
   const naoLidas = st.chats.filter(contaNaoLida);
   const linha = c => `<div class="rs-item${adiR[c.jid] ? " pulada" : ""}" data-jid="${esc(c.jid)}">${avHtml(c.jid, c.nome, c.tipo === "grupo")}<span><b>${esc(c.nome)}</b><small>${esc(c.previa)}</small></span>${adiR[c.jid] ? seloPulada(c.jid, adiR[c.jid]) : ""}${chipEspera(c) || (naoLidasDe(c) ? `<span class="badge">${naoLidasDe(c)}</span>` : "")}</div>`;
   box.innerHTML = `<div class="resumo">
-    <h2>${({0: "Bom dia", 1: "Boa tarde", 2: "Boa noite"})[new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}${st.meuNome ? ", " + esc(st.meuNome) : ""}</h2>
+    <h2>${({0: "Bom dia", 1: "Boa tarde", 2: "Boa noite"})[new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}<span id="resumo-nome">${st.meuNome ? ", " + esc(st.meuNome) : ""}</span></h2>
     <div class="rs-cards">
       <div class="rs-card ${esperando.length ? "alerta" : ""}" data-filtro="__espera"><b>${esperando.length}</b><span>esperando resposta</span></div>
       <div class="rs-card" data-acao="naolidas"><b>${naoLidas.length}</b><span>conversas não lidas</span></div>
@@ -12140,7 +12145,7 @@ function avisarCRM(conta){
             <div class="pf-foto-bts"><button type="button" class="pill" data-pfc="foto">${luc("camera", 15)}${P.foto ? "Trocar foto" : "Pôr foto"}</button>
             ${P.foto ? `<button type="button" class="pill" data-pfc="foto-tirar">${luc("trash-2", 15)}Tirar</button>` : ""}</div>
             <input type="file" accept="image/png,image/jpeg,image/webp" data-pfc="arquivo" hidden></div>
-          <div class="pf-campos"><label>Nome<input data-pfc-c="nome" maxlength="80" value="${esc(P.nome)}" placeholder="Como você quer aparecer"></label>
+          <div class="pf-campos"><label>Nome<input data-pfc-c="nome" maxlength="100" value="${esc(P.nome)}" placeholder="Como você quer aparecer"></label>
             <label>Cargo ou função<input data-pfc-c="cargo" maxlength="80" value="${esc(P.cargo)}" placeholder="Ex.: Atendimento, Diretor comercial"></label>
             <label>Telefone de contato<input data-pfc-c="telefone" maxlength="40" value="${esc(P.telefone)}" inputmode="tel" placeholder="(11) 90000-0000"></label></div></div>
         <div class="crmc-rodape"><span class="crmc-erro" role="alert"></span><button type="button" class="pill crmc-salvar" data-pfc="salvar">Salvar perfil</button></div></div>
