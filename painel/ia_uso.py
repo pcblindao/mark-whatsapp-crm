@@ -19,6 +19,7 @@ RECURSOS = {
     'mapas': 'Criação de mapa mental', 'teste': 'Teste de conexão', 'outros': 'Outros recursos',
     'marketing': 'Produção de conteúdo', 'escopo_cliente': 'Escopo do cliente', 'perguntar_conversa': 'Perguntas sobre a conversa',
     'agentes_atendimento': 'Agentes de atendimento',
+    'prospeccao': 'Prospecção de empresas',
     'mapas_pesquisa': 'Pesquisa web no mapa mental', 'briefing_pesquisa': 'Pesquisa web em conversas',
 }
 PROVEDORES = {

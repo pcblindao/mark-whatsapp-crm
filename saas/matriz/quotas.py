@@ -26,6 +26,13 @@ def limites(estado, cliente):
             if type(n) is not int or not 1 <= n <= 999:
                 raise ValueError("Limite comercial inválido.")
             quota[campo] = n
+    if "prospeccao" in plano.get("modulos", ()):
+        for campo in ("prospeccao_buscas", "prospeccao_contatos"):
+            if campo in plano:
+                n = plano[campo]
+                if type(n) is not int or not 1 <= n <= 999:
+                    raise ValueError("Limite comercial de Prospecção inválido.")
+                quota[campo] = n
     if "numeros_incluidos" in quota:
         extra = vinculo["extras"].get("whatsapp", 0)
         if type(extra) is not int or not 0 <= extra <= 99999:

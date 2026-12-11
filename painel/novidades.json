@@ -1,4 +1,5 @@
 [
+  {"id": "2026-12-11-prospeccao", "data": "2026-12-11", "titulo": "Encontre empresas para prospectar", "itens": ["Filtre empresas por região e segmento, veja as que têm localização no mapa e monte sua lista. Abra oportunidades no CRM ou continue em Conversas após registrar a permissão de contato.", "A IA ajuda a filtrar, avaliar empresas e preparar rascunhos para você revisar."]},
   {"id": "2026-12-11-seguranca-matriz", "data": "2026-12-11", "titulo": "Mais proteção para entrar e agir no SaaS",
    "itens": ["Ative a verificação em duas etapas em Meu perfil. A matriz confirma a identidade antes de operações sensíveis e pode consultar a auditoria no SaaS."]},
   {"id": "2026-12-11-saas-cota-disco", "data": "2026-12-11", "titulo": "Armazenamento por cliente", "itens": ["O painel avisa ao atingir 90% da cota. Quando o disco da conta chega ao limite, novas mídias aguardam espaço e as mensagens de texto continuam.", "A matriz pode acompanhar o crescimento do disco e configurar a retenção de mídia recebida por cliente."]},

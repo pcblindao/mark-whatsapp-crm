@@ -715,13 +715,24 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
       const numeros = quantidade('Números de WhatsApp incluídos','numeros_incluidos');
       const limites = elemento('div',undefined,'campos-limites');
       limites.append(usuarios.label,numeros.label);
+      const buscas = quantidade('Buscas mensais de Prospecção','prospeccao_buscas');
+      const contatos = quantidade('Novos contatos mensais de Prospecção','prospeccao_contatos');
+      const limitesProspeccao = elemento('div',undefined,'campos-limites');
+      for (const item of [buscas,contatos]) {
+        item.input.required = false;
+        item.input.value = '';
+        item.input.placeholder = 'Sem limite definido';
+      }
+      buscas.input.value = plano?.prospeccao_buscas ?? '';
+      contatos.input.value = plano?.prospeccao_contatos ?? '';
+      limitesProspeccao.append(buscas.label,contatos.label);
       const barra = elemento('div',undefined,'total-plano');
       const total = elemento('strong');
       total.setAttribute('aria-live','polite');
       barra.append(total);
       const dadosPlano = elemento('section'), precoLimites = elemento('section');
       dadosPlano.append(elemento('h3','Dados do plano'),nome.label);
-      precoLimites.append(elemento('h3','Preço e limites'),modo,fixo.label,limites,
+      precoLimites.append(elemento('h3','Preço e limites'),modo,fixo.label,limites,limitesProspeccao,
         elemento('small','Esses limites valem para as contas com este plano. O dono conta como um usuário.'));
       form.append(dadosPlano,precoLimites,elemento('h3','Módulos e funções'));
       $('editor-comercial').querySelector('.acoes').prepend(barra);
@@ -735,6 +746,9 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
           grupo.abre.textContent = marcadas.length + '/' + grupo.itens.length + ' funções';
           soma += marcadas.reduce((n,i)=>n+(dados.precos[i.id] || 0),0);
         }
+        const incluirProspeccao = escolhas.some(g=>g.id==='prospeccao' && g.itens.some(i=>i.input.checked));
+        limitesProspeccao.hidden = !incluirProspeccao;
+        buscas.input.disabled = contatos.input.disabled = !incluirProspeccao;
         const manual = preco.value === 'fixo';
         fixo.input.disabled = !manual;
         fixo.input.required = manual;
@@ -792,6 +806,8 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
         const grupos = escolhas.filter(g=>g.itens.some(i=>i.input.checked));
         return {acao:'plano',id,nome:nome.input.value,fixo:preco.value === 'soma' ? null : emCentavos(fixo.input),
           usuarios_incluidos:Number(usuarios.input.value),numeros_incluidos:Number(numeros.input.value),
+          prospeccao_buscas:buscas.input.value ? Number(buscas.input.value) : null,
+          prospeccao_contatos:contatos.input.value ? Number(contatos.input.value) : null,
           modulos:grupos.map(g=>g.id),excluidas:grupos.flatMap(g=>g.itens.filter(i=>!i.input.checked).map(i=>i.id))};
       };
     });

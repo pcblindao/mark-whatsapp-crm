@@ -39,6 +39,8 @@ AREAS = [
      ["Consultar", "Criar e alterar fichas", "—"]),
     ("crm", "CRM", "Clientes, oportunidades, propostas e tarefas.",
      ["Consultar", "Criar e alterar", "Mudar campos e colunas do funil"]),
+    ("prospeccao", "Prospecção", "Busca, mapa e carteira de empresas.",
+     ["Pesquisar empresas e consultar a lista", "Salvar, qualificar e registrar permissão", "Remover bloqueios de contato"]),
     ("automacoes", "Automações", "Fluxos QUANDO → SE → ENTÃO e cadências.",
      ["Ver os fluxos", "Criar, ligar e desligar fluxos", "—"]),
     ("campanhas", "Marketing e campanhas", "Calendário editorial e programação de mensagens em grupos.",
@@ -112,6 +114,8 @@ _r("/api/chats /api/mensagens /api/history /api/historico /api/historico-sync /a
 _r("/api/etiquetas/gerenciar /api/exportar /api/apagar-tudo", "conversas", 3, 3)
 _r("/api/contatos /api/crm/contatos /api/ficha", "contatos", 1, 2)
 _r("/crm /crm.html /modulos/funil /api/crm /api/orcamento-auto", "crm", 1, 2)
+_r("/modulos/prospeccao /api/prospeccao", "prospeccao", 1, 1)
+_r("/api/prospeccao/buscar", "prospeccao", 1, 1)
 _r("/mapas-mentais /api/mapas-mentais", "crm", 1, 1)
 _r("/social/retorno", LIVRE, 0, 0)
 _r("/conversas-sociais /api/social", "conversas", 1, 2)

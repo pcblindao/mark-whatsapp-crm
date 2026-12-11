@@ -81,6 +81,13 @@ def atualizar(arquivo, dados, clientes):
                     limites[campo] = anterior[campo]
                 elif not chave:
                     limites[campo] = 1
+            if "prospeccao" in modulos:
+                for campo in ("prospeccao_buscas", "prospeccao_contatos"):
+                    valor = dados.get(campo, anterior.get(campo))
+                    if valor is not None:
+                        if type(valor) is not int or not 1 <= valor <= 999:
+                            raise ValueError("Informe de 1 a 999 para a cota mensal de Prospecção.")
+                        limites[campo] = valor
             permitidas = {f["id"] for m in modulos for f in MODULOS[m]["funcoes"]}
             excluidas = dados.get("excluidas", [f for f in anterior.get("excluidas", []) if f in permitidas])
             if not isinstance(excluidas, list) or not all(isinstance(f, str) and f in permitidas for f in excluidas):

@@ -288,6 +288,11 @@ class TestSinglePanelMultiAccountHTTP(unittest.TestCase):
         self.assertNotIn("Voltar ao WhatsApp", crm_html)
         self.assertIn("X-WhatsApp-Account-ID", crm_html)
 
+        code, prospeccao = self.request("/api/prospeccao", account=self.ids[1])
+        self.assertEqual(code, 200, prospeccao)
+        self.assertEqual(prospeccao["permissoes"]["conta_crm"], self.ids[0])
+        self.assertFalse(prospeccao["catalogo"])
+
         code, account_a = self.request("/api/conta", account=self.ids[0])
         self.assertEqual(code, 200, account_a)
         code, account_b = self.request("/api/conta", account=self.ids[1])

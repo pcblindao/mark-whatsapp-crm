@@ -49,6 +49,17 @@ class QuotasTest(unittest.TestCase):
     def distribuir(self):
         host.sincronizar(self.raiz, self.cfg, self.raiz / "trava")
 
+    def test_distribui_cotas_de_prospeccao_ao_volume(self):
+        plano = dict(acao="plano", nome="Prospecção", modulos=["prospeccao"], fixo=0)
+        chave, = self.salvar(**plano, prospeccao_buscas=50, prospeccao_contatos=25)["planos"]
+        self.salvar(acao="vinculo", plano=chave, extras={}, **self.cliente)
+        self.distribuir()
+        self.assertEqual(quota_plano.limite("prospeccao_buscas"), 50)
+        self.assertEqual(quota_plano.limite("prospeccao_contatos"), 25)
+        self.salvar(**plano, id=chave, prospeccao_buscas=None)
+        self.distribuir()
+        self.assertIsNone(quota_plano.limite("prospeccao_buscas"))
+
     def test_distribuicao_editar_trocar_desvincular_e_reutilizar_slug(self):
         def plano(nome, n, **extra):
             return self.salvar(acao="plano", nome=nome, modulos=["crm"], usuarios_incluidos=n,
