@@ -12,7 +12,7 @@ O Cliente determina as finalidades e os meios essenciais do tratamento de dados 
 - **Operações:** coletar por instrução do Cliente, armazenar, organizar, consultar, exibir, transmitir a integrações configuradas pelo Cliente, fazer cópias de segurança, devolver e eliminar os dados, conforme necessário ao serviço.
 - **Categorias de titulares:** contatos e clientes do Cliente, pessoas que enviam ou recebem comunicações, usuários e integrantes da equipe do Cliente, e outras pessoas cujos dados o Cliente inserir.
 - **Tipos de dados:** dados de identificação e contato, mensagens e anexos, registros comerciais e de atendimento, informações de agenda, produtos, estoque e registros financeiros inseridos, além de registros técnicos ligados à conta. O Cliente não deve inserir dados sensíveis ou de crianças, salvo se necessários, autorizados por lei e acompanhados de salvaguardas adequadas.
-- **Duração:** durante a vigência da assinatura e até a devolução ou eliminação solicitada, ressalvada retenção temporária em backups, obrigações legais e exercício regular de direitos. Prazo de eliminação após encerramento: **[PRAZO A DEFINIR E PUBLICAR]**.
+- **Duração:** durante a vigência da assinatura. Após cancelamento, os dados ativos ficam disponíveis por até 30 dias para o Cliente solicitar exportação ou indicar a devolução; depois serão eliminados, salvo instrução de devolução ou obrigação legal. Cópias remanescentes são eliminadas em até 30 dias após a exclusão dos dados ativos.
 
 ## 3. Instruções do Cliente
 
@@ -33,16 +33,17 @@ O Cliente autoriza o uso das categorias de suboperadores necessárias abaixo, su
 | Suboperador/categoria | Papel |
 |---|---|
 | Hostinger | Hospedagem da infraestrutura |
-| Fornecedor de backup externo, ainda a identificar | Cópias de segurança e recuperação |
-| Provedor de IA escolhido pelo Cliente (por exemplo, OpenAI, Anthropic ou Alibaba/Qwen, conforme integração habilitada) | Processar conteúdo que o Cliente enviar a recursos de IA, usando chave do próprio Cliente |
-| Provedor de pagamento, ainda a identificar | Processamento ou registro de pagamentos |
-| Provedor de e-mail, ainda a identificar, ou serviço configurado pelo Cliente | Envio de mensagens operacionais, quando habilitado |
+| Destino externo de backup, se habilitado | Cópias de segurança e recuperação; os dados remanescentes após exclusão são apagados em até 30 dias |
+| Provedor de IA escolhido e configurado pelo Cliente | Processar conteúdo que o Cliente enviar a recursos de IA, usando chave do próprio Cliente |
+| Asaas ou outro provedor informado na contratação | Processamento ou registro de pagamentos |
+| Serviço de e-mail configurado para a operação ou pelo Cliente | Envio de mensagens operacionais, quando habilitado |
+| WhatsApp/Meta | Serviço de terceiro conectado pelo Cliente; trata mensagens e dados de conta segundo os próprios termos. O papel de cada empresa depende da integração usada |
 
-Antes de publicar ou aceitar o Acordo, a Operadora deve completar a identidade e localização dos fornecedores ainda não identificados e disponibilizar um meio de informar mudanças relevantes. Quando permitido, mudanças serão avisadas com antecedência razoável. O Cliente poderá apresentar objeção fundamentada por razões de proteção de dados; as partes buscarão uma alternativa razoável ou poderão encerrar a parte do serviço afetada, conforme os Termos.
+O destino externo de backup não é habilitado por padrão. Quando um novo fornecedor passar a tratar dados pessoais, a Operadora informará sua identidade e finalidade ao Cliente e, quando permitido, avisará mudanças relevantes com antecedência razoável. O Cliente poderá apresentar objeção fundamentada por razões de proteção de dados; as partes buscarão uma alternativa razoável ou poderão encerrar a parte do serviço afetada, conforme os Termos.
 
 ## 6. Transferências internacionais
 
-Alguns suboperadores ou provedores de IA podem tratar dados fora do Brasil. A Operadora deve informar os países e o mecanismo aplicável antes de habilitar tais fluxos e adotar as salvaguardas exigidas pela LGPD e pela regulamentação da ANPD. Campos a completar antes da publicação: **[PAÍSES DE TRATAMENTO]** e **[MECANISMOS DE TRANSFERÊNCIA APLICÁVEIS]**. O Cliente é responsável por escolher e configurar provedores de IA e avaliar as informações e condições deles.
+Alguns fornecedores e provedores de IA escolhidos pelo Cliente podem tratar dados fora do Brasil. A Operadora informará os países e o mecanismo de transferência aplicável antes de habilitar um novo fluxo internacional sob seu controle e adotará as salvaguardas exigidas pela LGPD e pela regulamentação da ANPD. O Cliente é responsável por escolher e configurar provedores de IA e avaliar as informações e condições deles.
 
 ## 7. Solicitações de titulares e cooperação
 
@@ -62,7 +63,7 @@ A conexão de WhatsApp por QR Code utiliza biblioteca não oficial. O Cliente de
 
 ## 10. Retorno e eliminação ao término
 
-Durante a vigência, o Cliente pode consultar e exportar dados pelas funções disponíveis no painel. Para o teste grátis, se não houver pagamento confirmado, os dados ativos da conta e as cópias isoladas associadas são excluídos definitivamente sete dias corridos após o bloqueio, com avisos no bloqueio e 24 horas antes da exclusão, conforme os Termos. Se o aviso final atrasar, a exclusão só ocorre depois de completadas 24 horas do envio. Cópias de segurança e snapshots que ainda contenham dados da conta são apagados em até 30 dias após a exclusão. Identificadores protegidos por chave usados para evitar repetição abusiva do teste podem ser mantidos por 12 meses após a exclusão, conforme a Política de Privacidade. Para contas pagas encerradas, a Operadora, conforme instrução do Cliente, devolverá ou eliminará os dados pessoais tratados em seu nome no prazo de **[PRAZO A DEFINIR E PUBLICAR]**, ressalvadas retenção obrigatória, exercício regular de direitos e cópias de segurança sujeitas a ciclo limitado de substituição.
+Durante a vigência, o Cliente pode consultar e exportar dados pelas funções disponíveis no painel ou solicitar uma exportação pelo canal **[E-MAIL DE CONTATO]**. Para o teste grátis, se não houver pagamento confirmado, os dados ativos da conta e as cópias isoladas associadas são excluídos definitivamente sete dias corridos após o bloqueio, com avisos no bloqueio e 24 horas antes da exclusão, conforme os Termos. Se o aviso final atrasar, a exclusão só ocorre depois de completadas 24 horas do envio. Cópias de segurança e snapshots que ainda contenham dados da conta são apagados em até 30 dias após a exclusão. Identificadores protegidos por chave usados para evitar repetição abusiva do teste podem ser mantidos por 12 meses após a exclusão, conforme a Política de Privacidade. Para contas pagas encerradas, a Operadora mantém os dados ativos por até 30 dias para permitir o pedido de exportação ou devolução e, se não houver instrução diferente, os elimina ao fim desse prazo. Cópias remanescentes são eliminadas em até 30 dias após a exclusão dos dados ativos, ressalvadas retenções obrigatórias e o exercício regular de direitos.
 
 ## 11. Prevalência e lei
 
@@ -70,4 +71,4 @@ Em caso de conflito sobre tratamento de dados pessoais, este Acordo prevalece so
 
 ---
 
-**Pendências antes de assinatura/publicação:** identificar todos os suboperadores e países de tratamento; publicar canal válido de privacidade/incidentes; revisar o fluxo real de exportação e exclusão; confirmar os controles de segurança que podem ser descritos como compromisso.
+O canal de privacidade e incidentes é **[E-MAIL DE CONTATO]**. A identidade de fornecedores de backup externo será comunicada antes de habilitar o envio de dados para esse destino.
