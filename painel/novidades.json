@@ -1,4 +1,8 @@
 [
+  {"id": "2026-12-11-saas-integrado", "data": "2026-12-11", "titulo": "O SaaS agora abre dentro do painel",
+   "itens": ["Abra a gestão de clientes, chamados e métricas pelo menu da conta matriz."]},
+  {"id": "2026-12-11-menu-visivel-novas-contas", "data": "2026-12-11", "titulo": "Menu lateral aparece sempre para contas novas",
+   "itens": ["O Início fica marcado ao abrir o painel."]},
   {"id": "2026-12-11-menu-icones", "data": "2026-12-11", "titulo": "Menu lateral mostra só ícones em telas baixas (nome ao passar o mouse)",
    "itens": ["O selo de Automações continua visível."]},
   {"id": "2026-12-11-saudacao-inicio", "data": "2026-12-11", "titulo": "Saudação do Início usa o nome de quem está logado",
