@@ -71,6 +71,10 @@ if [ "$falhas" -eq 0 ]; then
 fi
 find "$RAIZ/backups" -mindepth 2 -maxdepth 2 -type f -name '*.tar.zst' \
   ! -path "$RAIZ/backups/migracao-producao/*" -mmin +43200 -delete
+while IFS= read -r -d '' copia; do
+  rm -f -- "$copia" "$copia.sha256"
+done < <(find "$RAIZ/backups" -mindepth 3 -maxdepth 3 -type f -path '*/deploy/*.tar.zst' \
+  ! -path "$RAIZ/backups/migracao-producao/*" -mmin +43200 -print0)
 python3 - "$RAIZ" <<'PY'
 from datetime import datetime, timezone
 from pathlib import Path

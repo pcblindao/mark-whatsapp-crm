@@ -37,14 +37,29 @@ def copiar_banco(origem, copia):
         temporario.unlink(missing_ok=True)
 
 
-def snapshot(origem, destino, arquivos):
+def conferir_espaco(destino, necessario):
+    livre = shutil.disk_usage(destino).free
+    if livre < necessario:
+        raise RuntimeError(
+            f"Disco sem margem para o backup: {livre / 1024 ** 3:.1f} GiB livres, "
+            f"{necessario / 1024 ** 3:.1f} GiB necessários. Cópias anteriores preservadas."
+        )
+
+
+def tamanho_acervo(arquivos):
+    total = subprocess.run(
+        ["du", "-csB1", "--apparent-size", "--", *map(str, arquivos)],
+        capture_output=True, text=True, timeout=60, check=True,
+    )
+    return int(total.stdout.splitlines()[-1].split()[0])
+
+
+def snapshot(origem, destino, arquivos, reserva):
+    fontes = [origem / nome for nome in arquivos]
+    estimativa = tamanho_acervo(fontes)
+    conferir_espaco(destino, 2 * estimativa + reserva)
     etapa = destino / origem.name
     etapa.mkdir(mode=0o700)
-    tamanho = subprocess.run(["du", "-csxB1", "--", *(str(origem / nome) for nome in arquivos)],
-                             capture_output=True, text=True, timeout=60, check=True)
-    estimativa = int(tamanho.stdout.splitlines()[-1].split()[0])
-    if shutil.disk_usage(destino).free < 2 * estimativa + 2 * 1024 ** 3:
-        raise RuntimeError("Disco sem margem para o backup. As cópias anteriores foram preservadas.")
     # -aH conserva permissões, links e donos. Um arquivo efêmero pode sumir durante a leitura.
     comando = ["rsync", "-aH", "--numeric-ids", "--", *(str(origem / nome) for nome in arquivos), str(etapa)]
     resultado = subprocess.run(comando, timeout=300, capture_output=True, check=False)
@@ -66,19 +81,29 @@ def snapshot(origem, destino, arquivos):
                     raise ValueError("O caminho de uma base mudou durante a cópia.")
                 copiar_banco(caminho, copia)
                 total += 1
+    # A compactação cria um segundo arquivo no mesmo disco. Use o tamanho real
+    # da cópia e deixe folga para os cabeçalhos do tar e o crescimento dos dados.
+    conferir_espaco(destino, tamanho_acervo([etapa]) + reserva + 64 * 1024 ** 2)
     return total
 
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--reserva-livre-gib", type=int, default=2)
     parser.add_argument("origem", type=Path)
     parser.add_argument("destino", type=Path)
     parser.add_argument("arquivos", nargs="+")
     args = parser.parse_args()
+    if args.reserva_livre_gib < 1:
+        parser.error("A reserva de espaço livre precisa ser positiva.")
     origem, destino = args.origem.resolve(strict=True), args.destino.resolve(strict=True)
     if any(nome in ("", ".", "..") or "/" in nome for nome in args.arquivos):
         parser.error("Os arquivos precisam estar diretamente na pasta de origem.")
-    print(f"Bases SQLite verificadas na cópia: {snapshot(origem, destino, args.arquivos)}.")
+    try:
+        total = snapshot(origem, destino, args.arquivos, args.reserva_livre_gib * 1024 ** 3)
+    except RuntimeError as erro:
+        parser.exit(1, f"{erro}\n")
+    print(f"Bases SQLite verificadas na cópia: {total}.")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,9 @@
 # Cópias diárias por cliente. Ajuste de acordo com o disco disponível.
 BACKUP_RETENCAO_DIAS=3
+# Cópias extras por cliente, geradas antes de uma publicação.
+BACKUP_DEPLOY_RETENCAO=3
+# Margem em GiB que deve continuar livre durante a cópia e a compactação.
+BACKUP_ESPACO_LIVRE_GIB=10
 # Vazio desliga o envio. Quando configurado, use usuario@servidor:/pasta/validada/
 # com chave SSH e known_hosts dedicados, verifique permissões e retenção no destino.
 BACKUP_DESTINO=

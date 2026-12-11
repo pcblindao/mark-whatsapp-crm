@@ -41,7 +41,7 @@ Uso: markctl <comando> [args]
   alterar-plano <slug> --plano essencial --numeros N --armazenamento-extra N
   excluir <slug> --confirmar <slug>                   remove (cliente deve estar suspenso)
   exportar <slug> [--online]                          gera tar.zst em $EXPORTS
-  backup <slug>                                      gera uma cópia diária separada das exportações
+  backup <slug> [--deploy]                            gera uma cópia quente diária ou de publicação
   logs <slug> [-f] [-n N]                             logs do container
   uso                                                 consumo (docker stats + disco)
   status                                              saúde do Caddy, clientes, disco e memória
@@ -721,11 +721,17 @@ gerar_copia() (
 )
 
 gerar_backup_quente() (
-  local slug="$1" pasta="$BACKUPS/$1" estagio arquivo caminho
+  local slug="$1" tipo="$2" pasta="$BACKUPS/$1" estagio arquivo caminho livre
+  local conf=/etc/markcloud/backup-markcrm.conf
   local arquivos=(data tenant.env compose.yaml)
   exigir "$slug"
-  install -d -m 700 "$pasta"
-  estagio="$(mktemp -d "$pasta/.copia.XXXXXX")"
+  if [ -f "$conf" ]; then . "$conf" || exit 1; fi
+  local reserva="${BACKUP_ESPACO_LIVRE_GIB:-10}" manter="${BACKUP_DEPLOY_RETENCAO:-3}"
+  [[ "$reserva" =~ ^[1-9][0-9]{0,2}$ ]] || die "reserva livre de backup inválida"
+  [[ "$manter" =~ ^[1-9][0-9]{0,2}$ ]] || die "retenção de backup de publicação inválida"
+  if [ "$tipo" = deploy ]; then pasta="$pasta/deploy"; fi
+  install -d -m 700 "$pasta" || exit 1
+  estagio="$(mktemp -d "$pasta/.copia.XXXXXX")" || exit 1
   trap '[[ "$estagio" == "$pasta"/.copia.* ]] && rm -rf --one-file-system -- "$estagio"' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
@@ -733,14 +739,39 @@ gerar_backup_quente() (
     arquivos+=(compose.matriz.yaml migracao-runtime)
   fi
   arquivo="$slug-$(date -u +%Y%m%d-%H%M%S-%N).tar.zst"
-  python3 -B /usr/local/lib/markcrm/snapshot-markcrm.py "$TENANTS/$slug" "$estagio" "${arquivos[@]}" >&2
-  tar -C "$estagio" -cf - -- "$slug" | zstd -q -T1 -3 -o "$estagio/$arquivo"
-  zstd -tq "$estagio/$arquivo"
+  python3 -B /usr/local/lib/markcrm/snapshot-markcrm.py --reserva-livre-gib "$reserva" \
+    "$TENANTS/$slug" "$estagio" "${arquivos[@]}" >&2 || exit 1
+  tar -C "$estagio" -cf - -- "$slug" | zstd -q -T1 -3 -o "$estagio/$arquivo" || exit 1
+  zstd -tq "$estagio/$arquivo" || exit 1
+  livre="$(df -B1 --output=avail "$estagio" | awk 'END {print $1}')" || exit 1
+  [[ "$livre" =~ ^[0-9]+$ && "$livre" -ge "$((reserva * 1024 ** 3))" ]] \
+    || die "disco abaixo da reserva de ${reserva} GiB; cópias anteriores preservadas"
   caminho="$pasta/$arquivo"
-  mv -f -- "$estagio/$arquivo" "$caminho"
-  log "backup $slug -> $caminho"
+  if [ "$tipo" = deploy ]; then
+    (cd "$estagio" && sha256sum -- "$arquivo" > "$arquivo.sha256") || exit 1
+    mv -- "$estagio/$arquivo.sha256" "$caminho.sha256" || exit 1
+  fi
+  mv -- "$estagio/$arquivo" "$caminho" || exit 1
+  log "backup $tipo $slug -> $caminho"
+  if [ "$tipo" = deploy ]; then
+    rotacionar_backup_deploy "$slug" "$pasta" "$manter" || exit 1
+  fi
   echo "$caminho"
 )
+
+rotacionar_backup_deploy() {
+  local slug="$1" pasta="$2" manter="$3" copia i
+  local LC_ALL=C
+  local copias=()
+  for copia in "$pasta/$slug"-*.tar.zst; do
+    [[ "${copia##*/}" =~ ^$slug-[0-9]{8}-[0-9]{6}-[0-9]{9}\.tar\.zst$ && -f "$copia" && ! -L "$copia" ]] || continue
+    copias+=("$copia")
+  done
+  # O nome começa pela data UTC. A cópia nova já está íntegra e publicada.
+  for ((i=0; i < ${#copias[@]} - manter; i++)); do
+    rm -f -- "${copias[i]}" "${copias[i]}.sha256" || return 1
+  done
+}
 
 cmd_exportar() {
   if [ "$#" -eq 1 ]; then
@@ -753,8 +784,13 @@ cmd_exportar() {
 }
 
 cmd_backup() {
-  [ $# -eq 1 ] || die "uso: backup <slug>"
-  gerar_backup_quente "$1"
+  if [ "$#" -eq 1 ]; then
+    gerar_backup_quente "$1" diario
+  elif [[ "$#" -eq 2 && "$2" == --deploy ]]; then
+    gerar_backup_quente "$1" deploy
+  else
+    die "uso: backup <slug> [--deploy]"
+  fi
 }
 
 cmd_excluir() {
@@ -926,6 +962,7 @@ cmd_status() {
 atualizar_um() { # atualizar_um versao slug -> 0 ok
   local v="$1" s="$2" antiga
   antiga="$(envget "$s" MARK_VERSION)"
+  gerar_backup_quente "$s" deploy || return 1
   smtp_apply "$s"
   install -m 644 "$MODELOS/compose.tenant.yaml" "$TENANTS/$s/compose.yaml"
   envset "$s" MARK_VERSION "$v"
