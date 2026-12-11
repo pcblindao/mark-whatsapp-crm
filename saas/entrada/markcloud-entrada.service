@@ -1,0 +1,22 @@
+[Unit]
+Description=Login central do Mark CRM
+After=network.target
+
+[Service]
+User=markcloud-entrada
+Group=markcloud-entrada
+StateDirectory=markcloud-entrada
+StateDirectoryMode=0700
+UMask=0077
+LoadCredential=entrada.key:/etc/markcloud/entrada.key
+ExecStart=/usr/bin/python3 -B /opt/markcloud/entrada/servico.py
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/markcloud/edge/entrada-run
+
+[Install]
+WantedBy=multi-user.target

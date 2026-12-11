@@ -47,6 +47,7 @@ Uso: markctl <comando> [args]
   email-teste <destino>                               testa o SMTP configurado
   sincronizar-rede                                    reconecta o Caddy as redes mk-*
   caddy-reiniciar                                     recria o Caddy
+  dominio-unico <slug>                                retira a rota antiga depois de validar /entrar/
 USO
 }
 
@@ -162,6 +163,7 @@ tls_cliente() {
 }
 
 site_ativo() {
+  rota_central "$1" && return 0
   local enderecos checagem=""
   enderecos="$(enderecos_cliente "$1")"
   tls_cliente "$1" permitir
@@ -195,6 +197,7 @@ $checagem
 SITE
 }
 site_suspenso() {
+  rota_central "$1" && return 0
   local enderecos pagina=suspenso.html
   [ "${2:-}" != teste-expirado ] || pagina=teste-expirado.html
   enderecos="$(enderecos_cliente "$1")"
@@ -214,6 +217,26 @@ $enderecos {
 	error 503
 }
 SITE
+}
+
+rota_central() {
+  [ -f "$EDGE/markcrm-http/zz-entrada.caddy" ] && [ ! -f "$SITES/$1.caddy" ]
+}
+
+cmd_dominio_unico() {
+  [ $# -eq 1 ] || die "uso: dominio-unico <slug>"
+  local slug="$1" anterior="$TENANTS/$1/rota-anterior.caddy"
+  exigir "$slug"
+  [ -f "$EDGE/markcrm-http/zz-entrada.caddy" ] || die "entrada central indisponível"
+  [ -f "$SITES/$slug.caddy" ] || return 0
+  aguardar_login "$slug" || die "o painel precisa responder antes de retirar a rota"
+  mv "$SITES/$slug.caddy" "$anterior"
+  if ! caddy_reload; then
+    mv "$anterior" "$SITES/$slug.caddy"
+    die "a rota antiga foi mantida"
+  fi
+  tls_cliente "$slug" revogar
+  log "dominio-unico $slug"
 }
 
 aguardar_login() { # aguardar_login slug [segundos]
@@ -368,6 +391,10 @@ cmd_novo() (
   chave="$(openssl rand -hex 32)"
   [ "$cadastro" -eq 1 ] || senha="$(openssl rand -hex 16)"
   dominio="$slug.$BASE_DOMAIN"
+  if rota_central "$slug"; then
+    dominio="$BASE_DOMAIN"
+    [ "$provisorio" -eq 0 ] || die "novas contas usam somente o domínio oficial"
+  fi
   validar_dominio "$dominio"
   if [ "$provisorio" -eq 1 ]; then
     validar_dominio "$PROVISIONAL_DOMAIN"
@@ -520,12 +547,13 @@ promover_cliente() (
   disco="$(plano_get "$plano" disco_gb)"
   registro="$(estado "$slug")"
   anterior="$(mktemp -d "$dir/.promocao.XXXXXX")"
-  cp -p "$dir/tenant.env" "$SITES/$slug.caddy" "$anterior/"
+  cp -p "$dir/tenant.env" "$anterior/"
+  if [ -f "$SITES/$slug.caddy" ]; then cp -p "$SITES/$slug.caddy" "$anterior/"; fi
   trap '
     rc=$?
     if [ "$rc" -ne 0 ] && [ ! -f "$dir/assinatura-ativa" ]; then
       mv -f "$anterior/tenant.env" "$dir/tenant.env"
-      mv -f "$anterior/$slug.caddy" "$SITES/$slug.caddy"
+      if [ -f "$anterior/$slug.caddy" ]; then mv -f "$anterior/$slug.caddy" "$SITES/$slug.caddy"; fi
       if [ "$registro" = ativo ]; then dc "$slug" up -d || true; else dc "$slug" stop || true; fi
       caddy_reload || true
     fi
@@ -867,7 +895,7 @@ cmd_caddy_reiniciar() {
 [ $# -ge 1 ] || { uso; exit 1; }
 c="$1"; shift
 case "$c" in
-  novo|suspender|reativar|preparar-assinatura|excluir|atualizar|exportar|backup|sincronizar-rede|caddy-reiniciar)
+  novo|suspender|reativar|preparar-assinatura|excluir|atualizar|exportar|backup|sincronizar-rede|caddy-reiniciar|dominio-unico)
     if [[ -f "$TRAVA_COBRANCA" && "${MARKCTL_TRAVA_COBRANCA_HERDADA:-0}" != 1 ]]; then
       exec 7<>"$TRAVA_COBRANCA"
       flock -x 7
@@ -891,6 +919,7 @@ case "$c" in
   email-teste) cmd_email_teste "$@" ;;
   sincronizar-rede) cmd_sincronizar_rede ;;
   caddy-reiniciar) cmd_caddy_reiniciar ;;
+  dominio-unico) cmd_dominio_unico "$@" ;;
   -h|--help|help) uso ;;
   *) uso; exit 1 ;;
 esac
