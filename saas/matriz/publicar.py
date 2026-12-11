@@ -38,8 +38,15 @@ def catalogo(registro, matriz, dominio):
     return {"matriz": matriz, "dominio": dominio, "clientes": clientes}
 
 
-def publicar(registro, matriz, dominio, destino=SAIDA):
+def carregar_config(caminho=CONFIG):
+    dados = json.loads(caminho.read_text(encoding="utf-8"))
+    return {"matriz": dados["matriz"], "dominio": dados["dominio"],
+            "entrada_unica": dados.get("entrada_unica", True) is True}
+
+
+def publicar(registro, matriz, dominio, destino=SAIDA, entrada_unica=True):
     dados = catalogo(registro, matriz, dominio)
+    dados["entrada_unica"] = entrada_unica
     destino.mkdir(parents=True, exist_ok=True)
     temporario = None
     try:
@@ -60,8 +67,8 @@ def main():
     args = parser.parse_args()
     if not args.config.exists():
         return
-    config = json.loads(args.config.read_text(encoding="utf-8"))
-    publicar(APP / "registro.tsv", config["matriz"], config["dominio"])
+    config = carregar_config(args.config)
+    publicar(APP / "registro.tsv", config["matriz"], config["dominio"], entrada_unica=config["entrada_unica"])
 
 
 if __name__ == "__main__":

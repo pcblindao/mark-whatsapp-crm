@@ -34,8 +34,8 @@ TENANT="$APP/tenants/$SLUG"
 
 install -d -m 755 /usr/local/lib/markcrm/matriz
 install -d -o root -g 10001 -m 0750 "$MONTAGEM"
-install -m 644 "$AQUI/publicar.py" /usr/local/lib/markcrm/matriz/publicar.py
-install -m 644 "$AQUI"/markcloud-markcrm-matriz.{service,timer} /etc/systemd/system/
+install -m 644 "$AQUI"/{publicar,operacoes}.py "$AQUI/../cadastro/regras.py" /usr/local/lib/markcrm/matriz/
+install -m 644 "$AQUI"/markcloud-markcrm-matriz.{service,timer} "$AQUI"/markcloud-markcrm-matriz-operacoes.service /etc/systemd/system/
 python3 - "$SLUG" "$DOMINIO" "$CONFIG" "$TENANT" "$MONTAGEM" <<'PY'
 import json
 import os
@@ -46,7 +46,8 @@ sys.path.insert(0, "/usr/local/lib/markcrm/matriz")
 import publicar as publicador
 slug, dominio, config, raiz, montagem = sys.argv[1:]
 config, raiz = Path(config), Path(raiz)
-if config.is_file() and json.loads(config.read_text(encoding="utf-8"))["matriz"] != slug:
+anterior = publicador.carregar_config(config) if config.is_file() else {}
+if anterior and anterior["matriz"] != slug:
     raise SystemExit("A instalação já tem outra conta matriz.")
 publicador.catalogo(publicador.APP / "registro.tsv", slug, dominio)
 
@@ -77,9 +78,10 @@ prefixo = "MARK_SAAS_MATRIZ_CATALOGO="
 linhas = [linha for linha in env.read_text(encoding="utf-8").splitlines() if not linha.startswith(prefixo)]
 linhas.append(prefixo + montagem)
 atomico(env, "\n".join(linhas) + "\n")
-atomico(config, json.dumps({"matriz": slug, "dominio": dominio}) + "\n")
+atual = {"matriz": slug, "dominio": dominio, "entrada_unica": anterior.get("entrada_unica", True)}
+atomico(config, json.dumps(atual) + "\n")
 PY
 systemctl daemon-reload
 systemctl start markcloud-markcrm-matriz.service
-systemctl enable --now markcloud-markcrm-matriz.timer
+systemctl enable --now markcloud-markcrm-matriz.timer markcloud-markcrm-matriz-operacoes.service
 echo "Catálogo da matriz preparado. Recrie somente a conta matriz com a imagem que contém o menu Modo SaaS."
