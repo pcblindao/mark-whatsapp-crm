@@ -1494,6 +1494,9 @@ func main() {
 
 	// Setup event handling for messages and history sync
 	client.AddEventHandler(func(evt interface{}) {
+		if _, ok := evt.(*events.Connected); ok {
+			go atualizarNomesCanais(client, messageStore, workQueue.enqueue, logger) // canais.go
+		}
 		if handleConnectionEvent(evt, logger) {
 			return
 		}
@@ -1523,6 +1526,9 @@ func main() {
 
 		case *events.Presence:
 			handlePresence(v)
+
+		case *events.NewsletterJoin:
+			workQueue.enqueue(func() { handleNewsletterJoin(messageStore, v) })
 
 		case *events.LoggedOut:
 			handleLoggedOut(client, workQueue, logger) // pareamento.go: keeps the process alive, no automatic QR
@@ -1585,6 +1591,10 @@ func GetChatName(client *whatsmeow.Client, messageStore *MessageStore, jid types
 	// First, check if chat already exists in database with a name
 	var existingName string
 	err := messageStore.db.QueryRow("SELECT name FROM chats WHERE jid = ?", chatJID).Scan(&existingName)
+	// canais, Status e listas de transmissão: nunca o ID cru como nome (canais.go)
+	if name, ok := nomeChatEspecial(client, jid, existingName, conversation, logger); ok {
+		return name
+	}
 	if err == nil && existingName != "" {
 		// Chat exists with a name, use that
 		logger.Infof("Using existing chat name for %s: %s", chatJID, existingName)

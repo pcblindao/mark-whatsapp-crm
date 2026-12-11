@@ -889,6 +889,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #menu-chat .mc-etqs .etq{margin:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* [etq1cheia] a 1ª etiqueta fica inteira (até 8,5em) e quem encolhe é o nome; antes virava "L…" com nome longo (só aparece 1 + "+N") */
 .chat .nome>.nm+.etq{flex:none;min-width:0}
+/* [canais] rótulo do tipo (Canal, Status, Lista de transmissão): mesmo desenho neutro do "+N" das etiquetas */
+.chat .nome>.tipo-chat{display:inline-block;flex:none;margin-left:4px;font-size:11.5px;font-weight:600;line-height:16px;padding:0 6px;border-radius:7px;color:var(--sub);border:1px solid color-mix(in srgb,var(--sub) 40%,transparent);white-space:nowrap}
+#aba-canais[hidden]{display:none!important}
+#aba-canais:not([hidden]){display:inline-flex!important;align-items:center;gap:5px}
 #f-etiq{border:0;border-radius:16px;padding:4px 10px;background:var(--sel);color:var(--sub);font:inherit;font-size:13px;cursor:pointer;max-width:170px}
 #f-etiq.ativo{background:var(--verde);color:#fff}
 #dlg2 #et-lista label{gap:10px}
@@ -1635,6 +1639,7 @@ window.__waTrocaTela = function(nome){
       <button data-f="todas" class="ativo">Todas</button>
       <button data-f="individual" title="Só conversas com pessoas, sem grupos">Conversas</button>
       <button data-f="grupo">Grupos</button>
+      <button data-f="canal" id="aba-canais" hidden title="Canais do WhatsApp, Status e listas de transmissão">Canais</button>
       <button data-f="arquivadas" id="aba-arquivadas">Arquivados</button>
       <button data-f="naolidas">Não lidas</button>
       <button data-f="favoritas" id="aba-favs" hidden title="Conversas que têm mensagem favorita">Favoritas</button>
@@ -1977,8 +1982,14 @@ const filaFotos = []; let fotosAtivas = 0;
 // [fotosh2] HTTP/2 (atrás do proxy) multiplexa numa conexão só: 6 fotos por vez; HTTP/1.1 continua 2
 const FOTOS_VEZ = (() => { try { return /^h[23]/.test((performance.getEntriesByType("navigation")[0] || {}).nextHopProtocol || "") ? 6 : 2; } catch(e){ return 2; } })();
 const ehFoto = u => typeof u === "string" && (u.startsWith("blob:") || u.startsWith("/api/avatar?"));
+// grupo: true (ícone de grupo), nome de um ícone (canal, lista, Status) ou false (iniciais do nome)
 function avHtml(jid, nome, grupo, tag = "div"){ const u = fotos.get(jid);
-  return `<${tag} class="av" data-av="${esc(jid)}">${ehFoto(u) ? `<img src="${esc(u)}" alt="">` : (grupo ? luc("users", 22) : esc(iniciais(nome)))}</${tag}>`; }
+  return `<${tag} class="av" data-av="${esc(jid)}">${ehFoto(u) ? `<img src="${esc(u)}" alt="">` : (grupo ? luc(grupo === true ? "users" : grupo, 22) : esc(iniciais(nome)))}</${tag}>`; }
+// [canais] canal do WhatsApp (@newsletter), Status e lista de transmissão (@broadcast): não são pessoa nem grupo
+function chatEspecial(c){ return !!c && (c.tipo === "canal" || c.tipo === "broadcast"); }
+function rotuloTipoChat(c){ return !c ? "" : c.tipo === "grupo" ? "Grupo" : c.tipo === "canal" ? "Canal" : c.tipo === "broadcast" ? (c.jid === "status@broadcast" ? "Status" : "Lista de transmissão") : ""; }
+// ícone do avatar sem foto: grupo, canal, Status, lista de transmissão ou false (iniciais)
+function avTipo(c){ return !c ? false : c.tipo === "grupo" ? true : c.tipo === "canal" ? "megaphone" : c.tipo === "broadcast" ? (c.jid === "status@broadcast" ? "circle-dashed" : "radio") : false; }
 function pintarFoto(jid){ const u = fotos.get(jid); if(!ehFoto(u)) return;
   document.querySelectorAll(".av[data-av]").forEach(el => { if(el.dataset.av === jid && !el.querySelector("img")) el.innerHTML = `<img src="${esc(u)}" alt="">`; }); }
 function compartilharFotoCompleta(jid,url,conta){
@@ -2022,7 +2033,7 @@ function renderLista(){
   const b = st.busca.toLowerCase();
   const arquivadas = st.filtro === "arquivadas";
   const vis0 = st.chats.filter(c => !!c.arquivado === arquivadas
-    && (st.filtro === "todas" || arquivadas || (st.filtro === "naolidas" ? naoLidasDe(c) > 0 : st.filtro === "favoritas" ? (c.favs || 0) > 0 : c.tipo === st.filtro))
+    && (st.filtro === "todas" || arquivadas || (st.filtro === "naolidas" ? naoLidasDe(c) > 0 && !c.oculto : st.filtro === "favoritas" ? (c.favs || 0) > 0 : st.filtro === "canal" ? chatEspecial(c) : c.tipo === st.filtro))
     && (!b || c.nome.toLowerCase().includes(b) || c.jid.includes(b) || c.previa.toLowerCase().includes(b)));
   const vis1 = !st.etiq ? vis0 : st.etiq === "__espera"
     ? vis0.filter(estaEsperando).sort((a, b) => b.espera - a.espera)
@@ -2058,9 +2069,9 @@ function contaNaoLida(c){ return !c.mudo && !c.oculto && naoLidasDe(c) > 0; }
 function estaEsperando(c){ return !c.oculto && !c.mudo && !c.arquivado && c.espera >= 60; }
 function htmlLinha(c){ const n = naoLidasDe(c);
   return `<div class="chat${n?" nl":""}" data-jid="${esc(c.jid)}">
-    ${avHtml(c.jid, c.nome, c.tipo==="grupo")}
-    <div class="info"><div class="linha"><span class="nome"><span class="nm">${esc(c.nome)}</span>${chipsEtiq(c)}</span><span class="hora">${esc(horaLista(c.hora))}</span><button class="op" title="Opções">${ICO.seta}</button></div>
-    <div class="linha2"><div class="prev">${c.jid !== st.jid && temRasc(c.jid) ? `<span class="rascunho">${luc("pencil", 13)}Rascunho:</span> ${esc(rascDe(c.jid).trim().slice(0, 80))}` : htmlPrevia(c)}</div>${chipEspera(c)}${st.filtro === "favoritas" && (c.favs || 0) ? `<span class="fav-n" title="${c.favs} ${c.favs > 1 ? "mensagens favoritas" : "mensagem favorita"} nesta conversa">${lucCheio("star", 13)}${c.favs}</span>` : ""}${c.fixado ? `<span class="fix" title="Fixada">${luc("pin", 15)}</span>` : ""}${c.mudo ? `<span class="mudo-ic" title="Silenciada">${luc("bell-off", 15)}</span>` : ""}${n ? `<span class="badge${c.mudo ? " mudo" : ""}">${n > 999 ? "999+" : n}</span>` : ""}</div></div>
+    ${avHtml(c.jid, c.nome, avTipo(c))}
+    <div class="info"><div class="linha"><span class="nome"><span class="nm">${esc(c.nome)}</span>${chatEspecial(c) ? `<span class="tipo-chat">${esc(rotuloTipoChat(c))}</span>` : ""}${chipsEtiq(c)}</span><span class="hora">${esc(horaLista(c.hora))}</span><button class="op" title="Opções">${ICO.seta}</button></div>
+    <div class="linha2"><div class="prev">${c.jid !== st.jid && temRasc(c.jid) ? `<span class="rascunho">${luc("pencil", 13)}Rascunho:</span> ${esc(rascDe(c.jid).trim().slice(0, 80))}` : htmlPrevia(c)}</div>${chipEspera(c)}${st.filtro === "favoritas" && (c.favs || 0) ? `<span class="fav-n" title="${c.favs} ${c.favs > 1 ? "mensagens favoritas" : "mensagem favorita"} nesta conversa">${lucCheio("star", 13)}${c.favs}</span>` : ""}${c.fixado ? `<span class="fix" title="Fixada">${luc("pin", 15)}</span>` : ""}${c.mudo ? `<span class="mudo-ic" title="Silenciada">${luc("bell-off", 15)}</span>` : ""}${n ? `<span class="badge${c.mudo || c.oculto ? " mudo" : ""}">${n > 999 ? "999+" : n}</span>` : ""}</div></div>
     ${c.tipo==="individual"||c.tipo==="grupo" ? `<button class="lida" title="Marcar como lida">✓ lida</button>` : ""}</div>`; }
 // texto do estado vazio da lista: cada filtro explica o proprio vazio (e como sair dele)
 function vazioLista(){
@@ -2069,6 +2080,7 @@ function vazioLista(){
     `<small>Numa mensagem, abra o ⌄ e toque em Favoritar. Ela fica guardada aqui e na lista de mensagens favoritas.</small>` +
     (st.chats.some(c => (c.favs || 0) > 0) ? `<button type="button" class="pill" id="vz-favs">${luc("star", 15)}Ver mensagens favoritas</button>` : "") + `</div>`;
   if(st.filtro === "naolidas") return `<div class="vazio">Nenhuma conversa não lida. ✔</div>`;
+  if(st.filtro === "canal" && !st.busca) return `<div class="vazio">Nenhum canal, Status ou lista de transmissão.</div>`;
   if(st.busca) return `<div class="vazio">Nenhuma conversa com “${esc(st.busca.slice(0, 40))}”.</div>`;
   return `<div class="vazio">Nenhuma conversa.</div>`;
 }
@@ -2089,11 +2101,18 @@ function pintarAbaArquivados(){
   const n = st.chats.filter(c => c.arquivado).length;
   rotAba($("#aba-arquivadas"), () => luc("archive", 14), "Arquivados" + (n ? " (" + n + ")" : ""));
 }
+// [canais] aba Canais (no menu Filtros): só aparece quando existe canal, Status ou lista de transmissão
+function pintarAbaCanais(){ const aba = $("#aba-canais"); if(!aba) return;
+  const n = st.chats.filter(c => chatEspecial(c) && !c.arquivado).length;
+  rotAba(aba, () => luc("megaphone", 14), "Canais" + (n ? " (" + n + ")" : ""));
+  const mostrar = n > 0 || st.filtro === "canal";
+  if(aba.hidden !== !mostrar){ aba.hidden = !mostrar; setTimeout(fadeAbas, 0); }
+}
 async function carregarChats(){
   carregarPendentes();
   try { const r = await fetch("/api/chats", {cache:"no-store"}); if(exigeLogin(r)) throw new Error("login"); if(!r.ok) throw new Error(r.status);
     const txt = await r.text(), igual = txt === st.chatsTxt; st.chatsTxt = txt;
-    st.chats = JSON.parse(txt); pintarAbaFavs(); pintarAbaArquivados(); renderLista(); pintarFila(); processarNaoLidas(); atualizarFiltroEtiq(); alertasEspera(); avisarLembretes();
+    st.chats = JSON.parse(txt); pintarAbaFavs(); pintarAbaArquivados(); pintarAbaCanais(); renderLista(); pintarFila(); processarNaoLidas(); atualizarFiltroEtiq(); alertasEspera(); avisarLembretes();
     filaRetomar(); /* [filaf5] */
     // fluidez: tela inicial só é refeita quando a lista mudou (ou a cada minuto, para os números do dia)
     if(!st.jid && (!igual || Date.now() - (st.resumoEm || 0) > 60000)){ st.resumoEm = Date.now(); renderResumo(); }
@@ -2619,6 +2638,11 @@ const svg = (d, vb = "0 0 24 24", w = 22) => `<svg viewBox="${vb}" width="${w}" 
 const LUC = {"archive": "<rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\"/> <path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/> <path d=\"M10 12h4\"/>", "arrow-left": "<path d=\"m12 19-7-7 7-7\"/> <path d=\"M19 12H5\"/>", "bell-off": "<path d=\"M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5\"/> <path d=\"M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7\"/> <path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/> <path d=\"m2 2 20 20\"/>", "bell": "<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"/> <path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/>", "camera": "<path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\"/> <circle cx=\"12\" cy=\"13\" r=\"3\"/>", "check-check": "<path d=\"M18 6 7 17l-5-5\"/> <path d=\"m22 10-7.5 7.5L13 16\"/>", "check": "<path d=\"M20 6 9 17l-5-5\"/>", "chevron-down": "<path d=\"m6 9 6 6 6-6\"/>", "chevron-left": "<path d=\"m15 18-6-6 6-6\"/>", "chevron-right": "<path d=\"m9 18 6-6-6-6\"/>", "chevron-up": "<path d=\"m18 15-6-6-6 6\"/>", "circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"m9 12 2 2 4-4\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <polyline points=\"12 6 12 12 16 14\"/>", "contact": "<path d=\"M16 2v2\"/> <path d=\"M7 22v-2a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v2\"/> <path d=\"M8 2v2\"/> <circle cx=\"12\" cy=\"11\" r=\"3\"/> <rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/>", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/> <polyline points=\"7 10 12 15 17 10\"/> <line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"/>", "ellipsis-vertical": "<circle cx=\"12\" cy=\"12\" r=\"1\"/> <circle cx=\"12\" cy=\"5\" r=\"1\"/> <circle cx=\"12\" cy=\"19\" r=\"1\"/>", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/>", "file-down": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/> <path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/> <path d=\"M12 18v-6\"/> <path d=\"m9 15 3 3 3-3\"/>", "file-text": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"/> <path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/> <path d=\"M10 9H8\"/> <path d=\"M16 13H8\"/> <path d=\"M16 17H8\"/>", "forward": "<polyline points=\"15 17 20 12 15 7\"/> <path d=\"M4 18v-2a4 4 0 0 1 4-4h12\"/>", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/> <path d=\"M3 3v5h5\"/> <path d=\"M12 7v5l4 2\"/>", "house": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/> <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\"/> <circle cx=\"9\" cy=\"9\" r=\"2\"/> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\"/>", "keyboard": "<path d=\"M10 8h.01\"/> <path d=\"M12 12h.01\"/> <path d=\"M14 8h.01\"/> <path d=\"M16 12h.01\"/> <path d=\"M18 8h.01\"/> <path d=\"M6 8h.01\"/> <path d=\"M7 16h10\"/> <path d=\"M8 12h.01\"/> <rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/>", "list-checks": "<path d=\"m3 17 2 2 4-4\"/> <path d=\"m3 7 2 2 4-4\"/> <path d=\"M13 6h8\"/> <path d=\"M13 12h8\"/> <path d=\"M13 18h8\"/>", "log-out": "<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/> <polyline points=\"16 17 21 12 16 7\"/> <line x1=\"21\" x2=\"9\" y1=\"12\" y2=\"12\"/>", "map-pin": "<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/> <circle cx=\"12\" cy=\"10\" r=\"3\"/>", "message-square-text": "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/> <path d=\"M13 8H7\"/> <path d=\"M17 12H7\"/>", "mic": "<path d=\"M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z\"/> <path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/> <line x1=\"12\" x2=\"12\" y1=\"19\" y2=\"22\"/>", "paperclip": "<path d=\"m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48\"/>", "pause": "<rect x=\"14\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/> <rect x=\"6\" y=\"4\" width=\"4\" height=\"16\" rx=\"1\"/>", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/> <path d=\"m15 5 4 4\"/>", "pin": "<path d=\"M12 17v5\"/> <path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"/>", "play": "<polygon points=\"6 3 20 12 6 21 6 3\"/>", "reply-all": "<polyline points=\"7 17 2 12 7 7\"/> <polyline points=\"12 17 7 12 12 7\"/> <path d=\"M22 18v-2a4 4 0 0 0-4-4H7\"/>", "reply": "<polyline points=\"9 17 4 12 9 7\"/> <path d=\"M20 18v-2a4 4 0 0 0-4-4H4\"/>", "search": "<circle cx=\"11\" cy=\"11\" r=\"8\"/> <path d=\"m21 21-4.3-4.3\"/>", "send-horizontal": "<path d=\"M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z\"/> <path d=\"M6 12h16\"/>", "settings": "<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/>", "smile": "<circle cx=\"12\" cy=\"12\" r=\"10\"/> <path d=\"M8 14s1.5 2 4 2 4-2 4-2\"/> <line x1=\"9\" x2=\"9.01\" y1=\"9\" y2=\"9\"/> <line x1=\"15\" x2=\"15.01\" y1=\"9\" y2=\"9\"/>", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/> <path d=\"M20 3v4\"/> <path d=\"M22 5h-4\"/> <path d=\"M4 17v2\"/> <path d=\"M5 18H3\"/>", "star-off": "<path d=\"M8.34 8.34 2 9.27l5 4.87L5.82 21 12 17.77 18.18 21l-.59-3.43\"/> <path d=\"M18.42 12.76 22 9.27l-6.91-1L12 2l-1.44 2.91\"/> <line x1=\"2\" x2=\"22\" y1=\"2\" y2=\"22\"/>", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>", "sticker": "<path d=\"M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z\"/> <path d=\"M14 3v4a2 2 0 0 0 2 2h4\"/> <path d=\"M8 13h.01\"/> <path d=\"M16 13h.01\"/> <path d=\"M10 16s.8 1 2 1c1.3 0 2-1 2-1\"/>", "sun-moon": "<path d=\"M12 8a2.83 2.83 0 0 0 4 4 4 4 0 1 1-4-4\"/> <path d=\"M12 2v2\"/> <path d=\"M12 20v2\"/> <path d=\"m4.9 4.9 1.4 1.4\"/> <path d=\"m17.7 17.7 1.4 1.4\"/> <path d=\"M2 12h2\"/> <path d=\"M20 12h2\"/> <path d=\"m6.3 17.7-1.4 1.4\"/> <path d=\"m19.1 4.9-1.4 1.4\"/>", "tag": "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/> <circle cx=\"7.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>", "timer": "<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/> <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/> <circle cx=\"12\" cy=\"14\" r=\"8\"/>", "trash-2": "<path d=\"M3 6h18\"/> <path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/> <path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/> <line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\"/> <line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\"/>", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/> <circle cx=\"9\" cy=\"7\" r=\"4\"/> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>", "volume-2": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/> <path d=\"M16 9a5 5 0 0 1 0 6\"/> <path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\"/>", "volume-x": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/> <line x1=\"22\" x2=\"16\" y1=\"9\" y2=\"15\"/> <line x1=\"16\" x2=\"22\" y1=\"9\" y2=\"15\"/>", "x": "<path d=\"M18 6 6 18\"/> <path d=\"m6 6 12 12\"/>", "zap": "<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/>"};
 LUC["hand"] = '<path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/> <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/> <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/> <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>';
 LUC["briefcase"] = '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/> <rect width="20" height="14" x="2" y="6" rx="2"/>';  // abas Gestos/Trabalho do seletor de emoji
+// [canais] avatares de canal do WhatsApp, lista de transmissão e Status (Lucide, licença ISC)
+for(const [k, v] of Object.entries({
+  "megaphone": '<path d="m3 11 18-5v12L3 14v-3z"/> <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+  "radio": '<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/> <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/> <circle cx="12" cy="12" r="2"/> <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/> <path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/>',
+  "circle-dashed": '<path d="M10.1 2.182a10 10 0 0 1 3.8 0"/> <path d="M13.9 21.818a10 10 0 0 1-3.8 0"/> <path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/> <path d="M2.182 13.9a10 10 0 0 1 0-3.8"/> <path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/> <path d="M21.818 10.1a10 10 0 0 1 0 3.8"/> <path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/> <path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/>'})) if(!LUC[k]) LUC[k] = v;
 LUC.mail = '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>';
 const luc = (n, t = 20) => `<svg class="ic" viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LUC[n] || ""}</svg>`;
 const ICO = {
@@ -3097,7 +3121,7 @@ function abrirFotoContato(jid, nome, previa){
 function mostrarCabecalhoInfo(jid, nomeC, titulo, grupo = false){
   const u = fotos.get(jid);
   $("#info-tit").textContent = titulo; $("#info").hidden = false;
-  $("#info-corpo").innerHTML = `<div class="info-topo"><div class="av grande" data-av="${esc(jid)}" role="button" tabindex="0" title="Ampliar foto" aria-label="Ampliar foto do contato" style="cursor:zoom-in">${ehFoto(u) ? `<img src="${u}" alt="">` : (grupo ? luc("users", 40) : esc(iniciais(nomeC)))}</div>
+  $("#info-corpo").innerHTML = `<div class="info-topo"><div class="av grande" data-av="${esc(jid)}" role="button" tabindex="0" title="Ampliar foto" aria-label="Ampliar foto do contato" style="cursor:zoom-in">${ehFoto(u) ? `<img src="${u}" alt="">` : (grupo ? luc(grupo === true ? "users" : grupo, 40) : esc(iniciais(nomeC)))}</div>
     <h3>${esc(nomeC)}</h3><p id="info-sub">Carregando…</p></div><div id="info-mais"></div>`;
   const av = $("#info-corpo .av.grande"), fotoMaior = new Image();
   const contaFoto=window.__WA_ACCOUNT_ID,urlFoto = window.__waApiUrl("/api/avatar?full=1&jid=" + encodeURIComponent(jid),contaFoto);
@@ -3112,6 +3136,13 @@ function mostrarCabecalhoInfo(jid, nomeC, titulo, grupo = false){
 async function abrirInfo(){
   if(!st.jid) return;
   const jid = st.jid, c = chatInfo(jid) || {}, grupo = jid.endsWith("@g.us");
+  if(chatEspecial(c)){ // [canais] canal, Status ou lista de transmissão: sem telefone nem ficha de contato
+    const rot = rotuloTipoChat(c), sub = mostrarCabecalhoInfo(jid, c.nome || $("#titulo").textContent, c.tipo === "canal" ? "Dados do canal" : rot === "Status" ? "Status" : "Dados da lista", avTipo(c));
+    sub.textContent = rot;
+    $("#info-mais").innerHTML = linhaInfo("Tipo", esc(rot)) + linhaInfo("Sobre", esc(c.tipo === "canal"
+      ? "Canal do WhatsApp que você segue. Só o dono do canal publica; as mensagens não contam como conversa à espera de resposta."
+      : rot === "Status" ? "Atualizações de Status dos seus contatos." : "Lista de transmissão: envia a mesma mensagem para vários contatos."));
+    return; }
   const sub = mostrarCabecalhoInfo(jid, c.nome || $("#titulo").textContent, grupo ? "Dados do grupo" : "Dados do contato", grupo);
   let d; try { d = await carregarInfo(jid); } catch(e){ d = {success: false, erro: e.message}; }
   if(st.jid !== jid || $("#info").hidden || !sub.isConnected) return;
@@ -4585,7 +4616,7 @@ function salvarVista(){ if(!R.jid) return; const box = $("#msgs");
   vistas.set(R.jid, {topo: box.scrollTop, noFim: noFimDe(box), qtd: R.msgs.length - R.ini}); }
 function cabecalho(c){
   setTxt($("#titulo"), c.nome);
-  const ac = $("#av-cab"); if(ac.dataset.av !== st.jid){ ac.dataset.av = st.jid; ac.hidden = false; ac.innerHTML = c.tipo === "grupo" ? luc("users", 22) : esc(iniciais(c.nome)); }
+  const ac = $("#av-cab"); if(ac.dataset.av !== st.jid){ ac.dataset.av = st.jid; ac.hidden = false; const ti = avTipo({tipo: c.tipo, jid: st.jid}); ac.innerHTML = ti ? luc(ti === true ? "users" : ti, 22) : esc(iniciais(c.nome)); }
   pedirFoto(st.jid); pintarFoto(st.jid);
   if(!ac.querySelector("img") && /@(s\.whatsapp\.net|lid|g\.us)$/.test(st.jid || "")){
     const im = new Image(), j = st.jid, contaFoto=window.__WA_ACCOUNT_ID;
@@ -4594,7 +4625,8 @@ function cabecalho(c){
     im.onload = () => compartilharFotoCompleta(j,urlFoto,contaFoto);
     im.src = urlFoto;
   }
-  st.subPadrao = c.tipo === "grupo" ? "Grupo · " + c.total + " mensagens" : c.total + " mensagens"; st.tipoConv = c.tipo; subtitulo();
+  const rot = rotuloTipoChat({tipo: c.tipo, jid: st.jid});
+  st.subPadrao = (rot ? rot + " · " : "") + c.total + " mensagens"; st.tipoConv = c.tipo; subtitulo();
 }
 function temAntigas(){ const c = cacheConv.get(R.jid); return R.ini > 0 || (c && c.total > R.msgs.length); }
 function atualizarTopo(){ const t = $("#topo-conv"); if(!t) return;
@@ -4770,7 +4802,7 @@ function abrir(jid){
   $("#texto").value = rascDe(jid); ajustarTexto();   // volta o rascunho desta conversa, mesmo depois de recarregar
   if(c){ cabecalho(c); st.porId = new Map(c.mensagens.map(m => [m.id, m])); st.tipoConv = c.tipo; st.ids = c.mensagens.map(m => m.id); renderJanela(c, v); }
   else { R.jid = null; R.msgs = []; const ch = st.chats.find(x => x.jid === jid);
-    if(ch){ $("#titulo").textContent = ch.nome; const ac = $("#av-cab"); ac.dataset.av = jid; ac.hidden = false; ac.innerHTML = ch.tipo === "grupo" ? luc("users", 22) : esc(iniciais(ch.nome)); pintarFoto(jid); $("#sub").textContent = ""; }
+    if(ch){ $("#titulo").textContent = ch.nome; const ac = $("#av-cab"); ac.dataset.av = jid; ac.hidden = false; const ti = avTipo(ch); ac.innerHTML = ti ? luc(ti === true ? "users" : ti, 22) : esc(iniciais(ch.nome)); pintarFoto(jid); $("#sub").textContent = ""; }
     $("#msgs").innerHTML = esqueleto(); pilula(); }
   { const c0 = chatInfo(jid), n0 = c0 ? (c0.naolidas || 0) : 0; st.naoLidasAoAbrir = n0 > 0 && !st.irPara ? {jid, n: n0} : null;
     if(c0 && c0.lembrete && c0.lembrete.vencido) post("/api/lembrete", {jid, apagar: true}).then(carregarChats).catch(() => {}); }
@@ -8225,6 +8257,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       t = n ? "Grupo · " + n + (n === 1 ? " participante" : " participantes") : "Grupo";
       if(!d && !tentouGrupo.has(jid)){ tentouGrupo.add(jid); carregarInfo(jid).then(() => { if(st.jid === jid) ajustarSub(c); }).catch(() => {}); } }
     else if(proprio(jid)) t = "Conversa com você mesmo";
+    else if(c.tipo === "canal" || c.tipo === "broadcast") t = rotuloTipoChat({tipo: c.tipo, jid}); // [canais] nunca telefone
     else t = ch.tel ? fmtTel(ch.tel) : "";
     st.subPadrao = t; subtitulo(); };
   embrulhar("cabecalho", (r, args) => { seguro("sub", () => ajustarSub(args[0])); atualizar(); });

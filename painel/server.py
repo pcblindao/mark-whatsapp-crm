@@ -1348,12 +1348,28 @@ def com_nomes(texto, nomes, lid2pn):
 def nome_chat(jid, nome_db, nomes, lid2pn):
     if jid.endswith("@g.us"):
         return nome_db or jid
+    if jid.endswith(("@newsletter", "@broadcast")):
+        return nome_chat_especial(jid, nome_db)
     escolhido = _nomes_cache.get("locais", {}).get(jid.split("@")[0].split(":")[0])
     if escolhido:
         return escolhido
     if nome_db and not nome_db.isdigit():
         return nome_db
     return nome(jid, nomes, lid2pn)
+
+
+def nome_chat_especial(jid, nome_db):
+    """Canal (@newsletter), Status e lista de transmissão (@broadcast) não são telefones: nunca viram "+1203...".
+    Usa o nome que a ponte gravou; sem nome de verdade (vazio ou só o ID), mostra o tipo e o final do ID para
+    diferenciar um do outro."""
+    u = jid.split("@")[0]
+    if jid == "status@broadcast":
+        return "Status"
+    n = (nome_db or "").strip()
+    if n and n != u and not n.isdigit():
+        return n
+    tipo = "Canal do WhatsApp" if jid.endswith("@newsletter") else "Lista de transmissão"
+    return f"{tipo} (final {u[-4:]})" if u[-4:].isdigit() else tipo
 
 
 def tipo_chat(jid):
@@ -4076,7 +4092,7 @@ def _api_chats():
             except ValueError:
                 espera = 0
         out.append({"jid": jid, "nome": titulo, "tipo": tipo_chat(jid), "oculto": oculto(jid, titulo, cfg),
-                    "tel": (jid.split("@")[0] if jid.endswith("@s.whatsapp.net") else lid2pn.get(jid.split("@")[0], "")) if not jid.endswith("@g.us") else "",
+                    "tel": (jid.split("@")[0] if jid.endswith("@s.whatsapp.net") else lid2pn.get(jid.split("@")[0], "")) if tipo_chat(jid) == "individual" else "",
                     "previa": prev[:120], "hora": str(ts or ""), "naolidas": naolidas.get(jid, 0), "mudo": jid in silenciados,
                     "fixado": (fixados.index(jid) + 1) if jid in fixados else 0, "arquivado": jid in arquivados,
                     "espera": espera, "etiquetas": etiquetas.get(jid, []), "favs": favs_por_chat.get(jid, 0)})
