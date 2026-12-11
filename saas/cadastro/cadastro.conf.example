@@ -5,5 +5,7 @@ BASE_DOMAIN=crm.markcloud.com.br
 CADASTRO_COBRANCA_URL=
 COBRANCA_CHECKOUT_TOKEN=
 CADASTRO_TRAVA_COBRANCA=/var/lib/markcloud-cobranca/markctl.lock
+# Prazo após a suspensão para contas sem pagamento, em dias.
+CADASTRO_EXCLUSAO_DIAS=7
 TERMOS_VERSAO=1.0
 PRIVACIDADE_VERSAO=1.0

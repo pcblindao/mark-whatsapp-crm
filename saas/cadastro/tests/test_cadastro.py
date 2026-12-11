@@ -1,21 +1,20 @@
 import hashlib
 import json
 import re
+import sqlite3
 import subprocess
-import sys
 import tempfile
 import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from dataclasses import replace
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
 from cobranca_cliente import Cobranca
 from configuracao import Config
-from dataclasses import replace
 from main import Handler
 from regras import ErroCadastro
 from servico import Cadastro, DIA, HORA, MINUTO
@@ -49,6 +48,14 @@ class AsaasFalso:
         self.pago = False
         self.falha = False
         self.pedidos = []
+        self.exclusoes_consultadas = []
+        self.exclusao_autorizada = True
+
+    def confirmar_exclusao(self, slug):
+        self.exclusoes_consultadas.append(slug)
+        if self.falha:
+            raise ErroCadastro(503, "Indisponível.")
+        return self.exclusao_autorizada and not self.pago
 
     def convertido(self, _slug):
         if self.falha:
@@ -213,7 +220,7 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(row["trial_expira_em"], self.agora + DIA)
         self.assertTrue(self.app.progresso(dados, self.ip)["url"].endswith("/login"))
 
-    def test_aviso_limite_exato_bloqueio_e_marca_sem_excluir(self):
+    def test_aviso_limite_exato_bloqueio_e_exclusao_sem_dados(self):
         self.criar()
         slug = self.dados["slug"]
         self.agora += DIA - 2 * HORA - 1
@@ -231,10 +238,36 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(atualizar_prazos(self.app), 0)
         self.assertEqual(self.cli.comandos[-1][0], ("suspender", slug, "--motivo", "teste-expirado"))
         self.assertEqual(len(self.smtp.mensagens), 3)
-        self.agora += 15 * DIA
+        prazo = self.agora + 7 * DIA
+        self.assertEqual(buscar(self.app, slug)["exclusao_prevista_em"], prazo)
+        self.assertIn("serão excluídos a partir de", self.smtp.mensagens[-1][2])
+        self.agora = prazo - DIA - 1
         self.assertEqual(atualizar_prazos(self.app), 0)
-        self.assertEqual(buscar(self.app, slug)["marcado_exclusao_em"], self.agora)
-        self.assertEqual([a[0] for a, _ in self.cli.comandos], ["novo", "suspender"])
+        self.assertEqual(len(self.smtp.mensagens), 3)
+        self.agora += 1
+        self.assertEqual(atualizar_prazos(self.app), 0)
+        self.assertIn("Aviso final", self.smtp.mensagens[-1][1])
+        self.agora = prazo - 1
+        self.assertEqual(atualizar_prazos(self.app), 0)
+        self.assertEqual(self.asaas.exclusoes_consultadas, [])
+        pedido = buscar(self.app, slug)["token_hash"]
+        self.agora += 1
+        self.assertEqual(atualizar_prazos(self.app), 0)
+        self.assertEqual(self.asaas.exclusoes_consultadas, [slug])
+        self.assertEqual(self.cli.comandos[-1][0], ("excluir", slug, "--confirmar", slug, "--definitivo", "--pedido", pedido))
+        self.assertIsNone(buscar(self.app, slug))
+        with self.app.conexao() as conn:
+            marcas = conn.execute("SELECT * FROM testes_encerrados").fetchone()
+        self.assertTrue(all(re.fullmatch(r"[0-9a-f]{64}", valor) for valor in marcas))
+        self.assertFalse(self.app.disponivel(slug, self.ip)["disponivel"])
+        with self.assertRaises(ErroCadastro) as erro:
+            self.iniciar(slug="outra-firma", whatsapp="11911111111")
+        self.assertEqual(erro.exception.campo, "email")
+        with self.assertRaises(ErroCadastro) as erro:
+            self.iniciar(slug="outra-firma", email="outro@example.invalid")
+        self.assertEqual(erro.exception.campo, "whatsapp")
+        self.assertEqual(atualizar_prazos(self.app), 0)
+        self.assertEqual(len(self.asaas.exclusoes_consultadas), 1)
 
     def test_suspensao_e_smtp_com_falhas_sao_repetiveis(self):
         self.criar()
@@ -309,20 +342,119 @@ class CadastroTest(unittest.TestCase):
         self.assertIsNone(row["trial_expira_em"])
         self.assertEqual(self.app.acesso(pedido["slug"]), 204)
 
-    def test_quitacao_apos_bloqueio_limpa_marca_de_exclusao(self):
+    def test_quitacao_apos_bloqueio_cancela_exclusao(self):
         dados = self.criar()
-        self.agora += 16 * DIA
+        self.agora += DIA
         atualizar_prazos(self.app)
         slug = self.dados["slug"]
-        self.assertIsNotNone(buscar(self.app, slug)["marcado_exclusao_em"])
+        self.assertIsNotNone(buscar(self.app, slug)["exclusao_prevista_em"])
         self.app.checkout(self.pedido(dados["token"]), self.ip)
         processar_fila(self.app)
+        self.agora += 6 * DIA
+        atualizar_prazos(self.app)
         self.asaas.pago = True
         pasta = self.app.config.tenants / slug
         pasta.mkdir()
         (pasta / "assinatura-ativa").write_text("essencial\t3\t2\n", encoding="utf-8")
+        self.agora += DIA
         atualizar_prazos(self.app)
-        self.assertIsNone(buscar(self.app, slug)["marcado_exclusao_em"])
+        row = buscar(self.app, slug)
+        self.assertEqual(row["estado"], "pago")
+        self.assertIsNone(row["exclusao_prevista_em"])
+        self.assertIsNone(row["aviso_exclusao_em"])
+        self.assertNotIn("excluir", [a[0] for a, _ in self.cli.comandos])
+
+    def test_prazo_configuravel_e_aviso_atrasado_preserva_24h(self):
+        config = self.app.config.dados / "teste.conf"
+        config.write_text(
+            "CADASTRO_CHAVE=" + "42" * 32 + "\nTERMOS_VERSAO=1.0\nPRIVACIDADE_VERSAO=1.0\nCADASTRO_EXCLUSAO_DIAS=3\n",
+            encoding="utf-8",
+        )
+        self.app.config = replace(self.app.config, prazo_exclusao_dias=Config.carregar(config).prazo_exclusao_dias)
+        self.assertEqual(self.app.configuracao_publica()["prazo_exclusao_dias"], 3)
+        self.criar()
+        self.agora += DIA
+        self.assertEqual(atualizar_prazos(self.app), 0)
+        self.assertEqual(buscar(self.app, self.dados["slug"])["exclusao_prevista_em"], self.agora + 3 * DIA)
+        self.agora += 3 * DIA
+        self.smtp.falha = True
+        with self.assertLogs(level="ERROR"):
+            self.assertEqual(atualizar_prazos(self.app), 1)
+        self.smtp.falha = False
+        self.assertEqual(atualizar_prazos(self.app), 0)
+        self.assertEqual(self.asaas.exclusoes_consultadas, [])
+        self.agora += DIA - 1
+        self.assertEqual(atualizar_prazos(self.app), 0)
+        self.assertEqual(self.asaas.exclusoes_consultadas, [])
+        self.agora += 1
+        self.assertEqual(atualizar_prazos(self.app), 0)
+        self.assertEqual(self.asaas.exclusoes_consultadas, [self.dados["slug"]])
+
+    def test_exclusao_pede_confirmacao_nova_apos_falha_e_respeita_pagamento(self):
+        self.criar()
+        self.agora += DIA
+        atualizar_prazos(self.app)
+        slug = self.dados["slug"]
+        self.agora += 6 * DIA
+        atualizar_prazos(self.app)
+        self.agora += DIA
+        self.asaas.falha = True
+        with self.assertLogs(level="ERROR"):
+            self.assertEqual(atualizar_prazos(self.app), 1)
+        self.assertEqual(buscar(self.app, slug)["estado"], "bloqueado")
+        self.assertNotIn("excluir", [a[0] for a, _ in self.cli.comandos])
+        self.asaas.falha = False
+        self.asaas.pago = True
+        self.assertEqual(atualizar_prazos(self.app), 0)
+        self.assertNotIn("excluir", [a[0] for a, _ in self.cli.comandos])
+        self.asaas.pago = False
+        self.cli.falha = "excluir"
+        with self.assertLogs(level="ERROR"):
+            self.assertEqual(atualizar_prazos(self.app), 1)
+        self.assertEqual(buscar(self.app, slug)["estado"], "encerrando")
+        self.cli.falha = ""
+        self.assertEqual(atualizar_prazos(self.app), 0)
+        self.assertIsNone(buscar(self.app, slug))
+        self.assertEqual(self.asaas.exclusoes_consultadas, [slug] * 4)
+        self.assertEqual(self.cli.comandos[-1], self.cli.comandos[-2])
+
+    def test_migra_base_anterior_sem_apagar_cadastro(self):
+        self.criar()
+        self.agora += DIA
+        atualizar_prazos(self.app)
+        bloqueio = self.agora
+        cadastro = dict(buscar(self.app, self.dados["slug"]))
+        cadastro.pop("exclusao_prevista_em")
+        cadastro.pop("aviso_exclusao_em")
+        cadastro["marcado_exclusao_em"] = bloqueio + 15 * DIA
+
+        pasta = self.app.config.dados / "legado"
+        pasta.mkdir()
+        schema = Path(__file__).resolve().parents[1].joinpath("schema.sql").read_text(encoding="utf-8")
+        schema = schema.replace("    exclusao_prevista_em INTEGER,\n    aviso_exclusao_em INTEGER,", "    marcado_exclusao_em INTEGER,")
+        with closing(sqlite3.connect(pasta / "cadastro.sqlite3")) as conn:
+            conexao = ",".join("?" for _ in cadastro)
+            conn.executescript(schema)
+            conn.execute(f"INSERT INTO cadastros ({','.join(cadastro)}) VALUES ({conexao})", tuple(cadastro.values()))
+            conn.commit()
+        self.app = Cadastro(
+            replace(self.app.config, dados=pasta), mailer=self.smtp, markctl=self.cli,
+            cobranca=self.asaas, clock=lambda: self.agora,
+        )
+        self.agora += 15 * DIA
+        atualizar_prazos(self.app)
+        row = buscar(self.app, self.dados["slug"])
+        self.assertEqual(row["estado"], "bloqueado")
+        self.assertEqual(row["exclusao_prevista_em"], bloqueio + 7 * DIA)
+        self.assertEqual(row["aviso_exclusao_em"], self.agora)
+        self.assertNotIn("excluir", [a[0] for a, _ in self.cli.comandos])
+
+    def test_recursos_do_teste_iguais_ao_essencial(self):
+        catalogo = json.loads(Path(__file__).resolve().parents[2].joinpath("planos.json").read_text(encoding="utf-8"))
+        diferencas_comerciais = {"nome", "preco_mensal"}
+        for campo in catalogo["essencial"].keys() - diferencas_comerciais:
+            self.assertEqual(catalogo["teste"][campo], catalogo["essencial"][campo], campo)
+        self.assertEqual(catalogo["teste"]["preco_mensal"], 0)
 
     def test_protocolo_privado_de_cobranca_e_validacao_da_fatura(self):
         recebidos = []
@@ -334,9 +466,12 @@ class CadastroTest(unittest.TestCase):
             def do_POST(self):
                 recebido = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 recebidos.append((self.path, self.headers["X-MarkCloud-Token"], recebido))
-                payload = {"teste_convertido": True} if self.path.endswith("/status") else {
-                    "url_pagamento": recebido.get("fatura", "https://sandbox.asaas.com/i/ficticio"),
-                }
+                if self.path.endswith("/status"):
+                    payload = {"teste_convertido": not recebido.get("verificar_exclusao", False)}
+                    if recebido.get("verificar_exclusao") and recebido["slug"] == "loja-ficticia":
+                        payload["exclusao_autorizada"] = True
+                else:
+                    payload = {"url_pagamento": recebido.get("fatura", "https://sandbox.asaas.com/i/ficticio")}
                 data = json.dumps(payload).encode()
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(data)))
@@ -350,6 +485,10 @@ class CadastroTest(unittest.TestCase):
                 cliente = Cobranca(replace(self.app.config, cobranca_url=f"http://127.0.0.1:{server.server_port}"))
                 self.assertTrue(cliente.convertido("loja-ficticia"))
                 self.assertEqual(recebidos[-1], ("/interno/status", "ficticio", {"slug": "loja-ficticia"}))
+                self.assertTrue(cliente.confirmar_exclusao("loja-ficticia"))
+                self.assertEqual(recebidos[-1][2], {"slug": "loja-ficticia", "verificar_exclusao": True})
+                with self.assertRaises(ErroCadastro):
+                    cliente.confirmar_exclusao("loja-legada")
                 self.assertEqual(cliente.checkout({"slug": "loja-ficticia"}), "https://sandbox.asaas.com/i/ficticio")
                 self.assertEqual(recebidos[-1][0], "/interno/checkout")
                 with self.assertRaises(ErroCadastro):

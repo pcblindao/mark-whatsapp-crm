@@ -131,6 +131,12 @@ form.addEventListener("submit", async (event) => {
 async function ligarCheckout() {
   try {
     const dados = await requisitar("/api/cadastro/config");
+    const dias = dados.prazo_exclusao_dias;
+    if (Number.isSafeInteger(dias) && dias > 0) {
+      const prazo = dias === 1 ? "1 dia" : dias + " dias";
+      document.getElementById("regra-encerramento").textContent =
+        "Sem pagamento confirmado, a conta e os dados do painel serão excluídos após " + prazo + " de bloqueio. Confira a data no e-mail.";
+    }
     if (typeof dados.checkout !== "string" || !/^\/api\/cadastro\/[a-z-]+$/.test(dados.checkout)) throw new Error();
     checkout = dados.checkout;
     enviarLink.hidden = false;

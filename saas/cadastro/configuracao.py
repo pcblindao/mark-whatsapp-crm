@@ -35,6 +35,7 @@ class Config:
     cobranca_token: str = ""
     trava_cobranca: Path | None = None
     markctl: str = "/usr/local/bin/markctl"
+    prazo_exclusao_dias: int = 7
 
     @property
     def origem(self):
@@ -62,11 +63,15 @@ class Config:
         for name in ("TERMOS_VERSAO", "PRIVACIDADE_VERSAO"):
             if not c.get(name):
                 raise ValueError(f"Preencha {name}")
+        prazo = int(c.get("CADASTRO_EXCLUSAO_DIAS", "7"))
+        if prazo < 1:
+            raise ValueError("CADASTRO_EXCLUSAO_DIAS deve ser um inteiro positivo")
         return cls(
             key, domain, Path("/var/lib/markcloud-cadastro"),
             Path("/srv/markcloud/apps/markcrm/cadastro-run/cadastro.sock"),
             Path("/srv/markcloud/apps/markcrm/tenants"), Path("/etc/markcloud/smtp.conf"),
             c["TERMOS_VERSAO"], c["PRIVACIDADE_VERSAO"], cobranca, token, trava if cobranca else None,
+            prazo_exclusao_dias=prazo,
         )
 
 

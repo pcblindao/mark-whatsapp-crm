@@ -145,6 +145,12 @@ async function carregarPergunta() {
   try {
     const [desafio, versoes] = await Promise.all([api("captcha"), config || api("config")]);
     config = versoes;
+    const dias = versoes.prazo_exclusao_dias;
+    if (Number.isSafeInteger(dias) && dias > 0) {
+      const prazo = dias === 1 ? "1 dia" : dias + " dias";
+      document.getElementById("regra-teste").textContent =
+        "Em 24 horas, o acesso é bloqueado. Sem pagamento confirmado, a conta e os dados do painel serão excluídos após " + prazo + " de bloqueio.";
+    }
     captcha = desafio.id;
     pergunta.textContent = "Quanto é " + desafio.pergunta + "?";
   } catch (error) {
@@ -200,9 +206,16 @@ function completar(situacao) {
     mostrar("sucesso");
     return true;
   }
+  if (situacao.estado === "encerrando") {
+    mostrar("progresso");
+    document.getElementById("titulo-progresso").textContent = "Conta em encerramento";
+    mensagemProgresso.textContent = "O prazo para assinar terminou. A conta e os dados do painel serão excluídos.";
+    return true;
+  }
   if (situacao.estado === "bloqueado") {
     mostrar("progresso");
-    mensagemProgresso.replaceChildren("Seu teste terminou. ");
+    document.getElementById("titulo-progresso").textContent = "Seu teste terminou";
+    mensagemProgresso.replaceChildren("Assine antes do prazo de exclusão informado por e-mail. ");
     const link = document.createElement("a");
     link.href = "/planos/?teste=expirado&conta=" + encodeURIComponent(situacao.slug);
     link.textContent = "Escolher um plano";
