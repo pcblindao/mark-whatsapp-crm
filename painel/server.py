@@ -88,6 +88,7 @@ HOSTS_OK = {f"localhost:{PORT}", f"127.0.0.1:{PORT}", f"[::1]:{PORT}"}
 PROXY = (os.environ.get("PAINEL_PROXY") or "").strip().lower()
 PROXY_ALIAS = (os.environ.get("PAINEL_PROXY_ALIAS") or "").strip().lower()
 PROXY_HOSTS = {host for host in (PROXY, PROXY_ALIAS) if host}
+import saas_matriz
 import tenant as _tenant  # [saas] nomes do cliente por variável de ambiente (sem elas, os textos de sempre)
 ORIGENS_OK = {"http://" + h for h in HOSTS_OK}
 
@@ -6441,6 +6442,12 @@ class Handler(BaseHTTPRequestHandler):
                     return self.json({"jid": "", "lid": ""})
             if u.path == "/api/sessao":
                 return self.json({"remoto": self.remoto})
+            if u.path == saas_matriz.ROTA:
+                dono = (getattr(self, "_ac_quem", None) or {}).get("tipo") == "dono"
+                status, corpo = saas_matriz.resposta(
+                    os.environ.get("SLUG", ""), dono and sessao_valida(self._token())
+                )
+                return self.json(corpo, status, extra={"Cache-Control": "no-store"})
             if u.path == "/gestao":
                 html = Path(os.path.join(AQUI, "gestao_portal.html")).read_text(encoding="utf-8")
                 return self.enviar(200, html, "text/html; charset=utf-8",

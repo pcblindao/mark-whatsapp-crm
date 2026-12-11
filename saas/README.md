@@ -16,6 +16,19 @@ printf '%s\n' "$versao" | sudo tee /srv/markcloud/markcrm/releases/atual
 
 Também é possível enviar só o código aprovado com `git archive HEAD` e aplicar a mesma tag no servidor. O bootstrap preserva os volumes de certificados do Caddy. Coloque os arquivos do site em `/srv/markcloud/markcrm/site`. Configure o domínio do CRM em `/etc/markcloud/markcrm.conf`. Para e-mail, veja [E-mail do Mark CRM](EMAIL.md).
 
+## Preparar a conta matriz
+
+Depois de registrar a imagem, prepare a única conta matriz da instalação antes
+de abrir o cadastro de clientes. Em uma instalação nova, use o e-mail de login
+do responsável no comando abaixo. Em uma migração, use o slug da conta
+existente no lugar de `--criar admin@example.invalid`.
+
+```bash
+sudo bash saas/matriz/instalar.sh --criar admin@example.invalid
+```
+
+Veja o [guia da conta matriz](matriz/README.md) para habilitar o menu Modo SaaS.
+
 ## Criar e acompanhar clientes
 
 ```bash

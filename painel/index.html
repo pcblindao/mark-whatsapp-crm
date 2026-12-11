@@ -135,6 +135,20 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 .bt:disabled{opacity:.4;cursor:default}
 .pill{border:1px solid var(--borda);background:var(--painel);color:var(--texto);border-radius:16px;padding:4px 12px;cursor:pointer;font-size:12.5px;white-space:nowrap}
 .pill:hover{background:var(--sel)}
+
+.agenda-nav #aba-modo-saas[hidden]{display:none}
+#modo-saas{width:min(580px,calc(100% - 28px));max-height:80dvh;box-sizing:border-box;background:var(--painel);color:var(--texto);border:1px solid var(--borda);border-radius:16px;padding:18px}
+#modo-saas::backdrop{background:#0b141a9e}
+#modo-saas header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+#modo-saas h2{margin:0;font-size:20px}
+#saas-busca{width:100%;box-sizing:border-box;border:1px solid var(--borda);border-radius:10px;background:var(--sel);color:var(--texto);font:inherit;padding:10px 12px}
+#saas-lista{list-style:none;padding:0;margin:0}
+#saas-lista li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--borda)}
+#saas-lista li>span{display:grid;min-width:0;overflow-wrap:anywhere}
+#saas-lista small{color:var(--sub)}
+#saas-lista a{flex:none;color:var(--link);text-decoration:none}
+#saas-lista a:hover{text-decoration:underline}
+#saas-status{color:var(--sub);margin:10px 0 0}
 #busca{margin:8px 10px;padding:8px 12px;border-radius:8px;border:1px solid var(--borda);background:var(--sel);color:var(--texto);font:inherit}
 .abas{display:flex;gap:6px;padding:0 10px 8px;flex-wrap:wrap;align-items:center}
 .abas button{border:0;border-radius:16px;padding:4px 12px;background:var(--sel);color:var(--sub);cursor:pointer}
@@ -1486,6 +1500,9 @@ window.__waTrocaTela = function(nome){
     <button type="button" class="pill" id="aba-mapas" aria-controls="mapas-modal" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="9" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M8 12h4m0 0V5.5h4m-4 6.5v6.5h4"/></svg><span>Mapa mental</span></button>
     <button type="button" class="pill" id="aba-pergunte-ia" title="Pergunte à IA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg><span>Pergunte à IA</span></button>
     <button type="button" class="pill" id="aba-configuracoes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>Configurações</span></button>
+    <button type="button" class="pill" id="aba-modo-saas" aria-haspopup="dialog" aria-controls="modo-saas" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Modo SaaS</span>
+    </button>
     <div class="versao-painel" aria-label="Versão da plataforma"><b>Versão __MARK_RELEASE__</b><span>Atualizada em</span><time datetime="__MARK_RELEASE_ISO__">__MARK_RELEASE_DATE__</time></div>
   </nav>
   <section class="col" id="esq">
@@ -17151,6 +17168,76 @@ aplicarMenuAuto();
     if(e.key === "Enter" && e.target.matches && e.target.matches("input[type=text]") && B && B.passo === 4){ e.preventDefault(); avancar(dlg.querySelector("[data-b=proximo]")); return; }
     armadilha(e, dlg, fechar); });
   const box0 = msgs.querySelector(".resumo"); if(box0 && !st.jid) preparar(box0);
+})();
+</script>
+
+<dialog id="modo-saas" aria-labelledby="saas-titulo">
+  <header><h2 id="saas-titulo">Clientes da instalação</h2><form method="dialog"><button class="pill">Fechar</button></form></header>
+  <input id="saas-busca" type="search" aria-label="Buscar cliente" placeholder="Buscar por nome ou endereço" autofocus>
+  <p id="saas-status" role="status"></p>
+  <ul id="saas-lista"></ul>
+</dialog>
+<script>
+(() => {
+  const botao = document.getElementById('aba-modo-saas');
+  const dialogo = document.getElementById('modo-saas');
+  const busca = document.getElementById('saas-busca');
+  const estado = document.getElementById('saas-status');
+  const lista = document.getElementById('saas-lista');
+  let clientes = [];
+
+  async function carregar() {
+    const resposta = await fetch('/api/saas/clientes', {cache: 'no-store'});
+    if (!resposta.ok) return false;
+    const dados = await resposta.json();
+    clientes = dados.clientes;
+    return true;
+  }
+
+  function renderizar() {
+    const termo = busca.value.trim().toLocaleLowerCase('pt-BR');
+    const encontrados = clientes.filter(cliente =>
+      (cliente.empresa + ' ' + cliente.slug).toLocaleLowerCase('pt-BR').includes(termo));
+    lista.replaceChildren();
+    estado.textContent = encontrados.length ? '' :
+      (termo ? 'Nenhum cliente encontrado.' : 'Nenhum cliente cadastrado.');
+    for (const cliente of encontrados) {
+      const item = document.createElement('li');
+      const dados = document.createElement('span');
+      const nome = document.createElement('strong');
+      const situacao = document.createElement('small');
+      const link = document.createElement('a');
+      nome.textContent = cliente.empresa || cliente.slug;
+      situacao.textContent = [cliente.slug, cliente.plano, cliente.estado].filter(Boolean).join(' · ');
+      link.href = cliente.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Abrir painel';
+      link.setAttribute('aria-label', 'Abrir painel de ' + (cliente.empresa || cliente.slug));
+      dados.append(nome, situacao);
+      item.append(dados, link);
+      lista.append(item);
+    }
+  }
+
+  busca.addEventListener('input', renderizar);
+  botao.addEventListener('click', async () => {
+    busca.value = '';
+    busca.disabled = true;
+    lista.replaceChildren();
+    estado.textContent = 'Carregando clientes…';
+    dialogo.showModal();
+    try {
+      if (!await carregar()) throw new Error('catalogo');
+      renderizar();
+      busca.disabled = false;
+      if (dialogo.open) busca.focus();
+    } catch {
+      clientes = [];
+      estado.textContent = 'Não foi possível carregar os clientes. Feche e tente novamente.';
+    }
+  });
+  carregar().then(disponivel => { botao.hidden = !disponivel; }).catch(() => {});
 })();
 </script>
 </body>
