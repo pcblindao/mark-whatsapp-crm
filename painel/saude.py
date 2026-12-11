@@ -95,13 +95,11 @@ def coletar(g):
         filas["campanhas"] = max(0, agora - int(g["_camp_dt"](vencimento).timestamp())) if vencimento else 0
     except (KeyError, AttributeError, TypeError, ValueError, OSError):
         falhas.append("fila de campanhas indisponível")
-    if g["_fx_lock"].acquire(timeout=0.1):
-        try:
-            fila = g["_fx_ganchos"]
-            filas["webhooks"] = max(0, agora - int(fila[0]["quando"])) if fila else 0
-        finally:
-            g["_fx_lock"].release()
-    else:
+    try:
+        # Filas persistentes de webhooks (entrada das automações e saída das integrações).
+        idades = g["_webhooks_fila"].filas_idade()
+        filas["webhooks"] = max(int(v) for v in idades.values()) if idades else 0
+    except (KeyError, AttributeError, TypeError, ValueError, OSError, sqlite3.Error):
         falhas.append("fila de webhooks indisponível")
     try:
         disco = shutil.disk_usage(g["STORE"])

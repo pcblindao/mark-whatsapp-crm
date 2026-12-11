@@ -10,6 +10,7 @@ import time
 import unittest
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,8 +50,8 @@ class Prontidao(unittest.TestCase):
                  "_cn_identidade": lambda *a: {"conectado": False, "numero": "15550001234", "desde": agora - 1500},
                  "ESTADO": "estado", "_json_arq": lambda *a, **k: {
                      "campanhas": {"fila": [{"quando": datetime.fromtimestamp(agora + 300).isoformat()}]}},
-                 "_camp_dt": datetime.fromisoformat, "_fx_lock": threading.Lock(),
-                 "_fx_ganchos": [{"quando": agora - 605, "corpo": "privado"}]}
+                 "_camp_dt": datetime.fromisoformat,
+                 "_webhooks_fila": SimpleNamespace(filas_idade=lambda: {"automacoes": 605, "integracoes": 12})}
             with patch.object(painel.time, "time", return_value=agora):
                 dados = painel.coletar(g)
             self.assertNotIn("privado", json.dumps(dados).lower())
