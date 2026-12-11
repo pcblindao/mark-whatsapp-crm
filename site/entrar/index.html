@@ -218,6 +218,14 @@ label{font-weight:700;display:block;margin-bottom:8px}
    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
   </button>
  </div>
+ <div id="conta-mfa" hidden style="margin-top:16px">
+  <label for="escolha-mfa">Empresa</label>
+  <select id="escolha-mfa" aria-label="Empresa" style="width:100%;padding:12px;font:inherit"></select>
+ </div>
+ <div id="etapa-mfa" hidden style="margin-top:16px">
+  <label for="codigo-mfa">Código do aplicativo ou de recuperação</label>
+  <div class="cp"><input id="codigo-mfa" autocomplete="one-time-code" maxlength="32" autocapitalize="characters"></div>
+ </div>
  <div class="msg" id="msg" role="alert"></div>
  <button class="btn" type="submit">Entrar <span aria-hidden="true">→</span></button>
 </form>

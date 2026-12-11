@@ -1,0 +1,196 @@
+<style>
+  #mfa-dialogo{box-sizing:border-box;width:min(460px,calc(100% - 28px));max-height:calc(100dvh - 28px);
+    padding:20px;border:1px solid var(--borda);border-radius:14px;background:var(--painel);color:var(--texto);
+    overflow:auto;box-shadow:var(--sombra)}
+  #mfa-dialogo::backdrop{background:#0008}
+  #mfa-dialogo h2{margin:0 0 12px;font-size:19px}
+  #mfa-dialogo p{margin:0 0 14px;color:var(--sub);line-height:1.45}
+  #mfa-dialogo form,#mfa-dialogo label{display:grid;gap:8px}
+  #mfa-dialogo input{box-sizing:border-box;width:100%;min-height:42px;padding:8px 10px;
+    border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:inherit;font:inherit}
+  #mfa-dialogo .mfa-botoes{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:14px}
+  #mfa-dialogo .mfa-botoes .pill{min-height:40px}
+  #mfa-dialogo .mfa-principal{background:var(--verde);color:#fff}
+  #mfa-dialogo :focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+  #mfa-dialogo .mfa-qr{display:block;width:180px;max-width:100%;height:auto;margin:0 auto 12px;border-radius:6px}
+  #mfa-dialogo .mfa-chave{display:block;margin:0 0 12px;padding:9px;background:var(--sel);
+    border-radius:8px;overflow-wrap:anywhere;user-select:all}
+  #mfa-dialogo .mfa-codigos{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:7px;
+    padding:0;list-style:none}
+  #mfa-dialogo .mfa-codigos code{overflow-wrap:anywhere}
+  #mfa-dialogo .mfa-erro{margin:0;color:var(--err-txt,#c82737)}
+  .mfa-entrada{margin-top:8px}
+</style>
+<dialog id="mfa-dialogo" aria-labelledby="mfa-titulo">
+  <h2 id="mfa-titulo">Verificação em duas etapas</h2>
+  <div id="mfa-conteudo"></div>
+</dialog>
+<script>
+(() => {
+  const dialogo = document.getElementById("mfa-dialogo");
+  const conteudo = document.getElementById("mfa-conteudo");
+  const titulo = document.getElementById("mfa-titulo");
+  const senha = '<label>Senha atual<input name="senha" type="password" autocomplete="current-password" required maxlength="1024"></label>';
+  const codigo = '<label>Código do aplicativo<input name="codigo" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6}" maxlength="6"></label>';
+  const cancelar = '<button type="button" class="pill" data-mfa-fechar>Cancelar</button>';
+  let versao = 0;
+  let salvando = false;
+  let rota = "/api/seguranca/mfa";
+  const entrar = () => rota === "/api/gestao/mfa" ? location.reload() : location.assign("/login");
+
+  dialogo.addEventListener("cancel", evento => {
+    if (salvando || window.__mfaGuardandoCodigos) evento.preventDefault();
+  });
+
+  async function pedir(dados) {
+    const opcoes = {cache:"no-store"};
+    if (dados) Object.assign(opcoes, {method:"POST", headers:{"Content-Type":"application/json","X-Painel":"1"},
+      body:JSON.stringify(dados)});
+    const resposta = await fetch(rota, opcoes);
+    const retorno = await resposta.json();
+    if (!resposta.ok) throw new Error(retorno.erro || "Não foi possível acessar a verificação.");
+    return retorno;
+  }
+
+  function cancelarBotao() {
+    conteudo.querySelector("[data-mfa-fechar]")?.addEventListener("click", () => dialogo.close());
+  }
+
+  function formulario(tit, descricao, campos, rotulo, enviar) {
+    titulo.textContent = tit;
+    conteudo.innerHTML = `<p>${descricao}</p><div data-mfa-extra></div><form>${campos}<p class="mfa-erro" role="alert" hidden></p>
+      <div class="mfa-botoes">${cancelar}<button type="submit" class="pill mfa-principal">${rotulo}</button></div></form>`;
+    cancelarBotao();
+    const form = conteudo.querySelector("form");
+    const erro = form.querySelector("[role=alert]");
+    const confirmar = form.querySelector("[type=submit]");
+    const voltar = form.querySelector("[data-mfa-fechar]");
+    form.elements[0]?.focus();
+    form.onsubmit = async evento => {
+      evento.preventDefault();
+      const atual = versao;
+      salvando = confirmar.disabled = voltar.disabled = true;
+      erro.hidden = true;
+      try {
+        const proximo = await enviar(Object.fromEntries(new FormData(form)));
+        if (atual === versao && dialogo.open) proximo();
+      } catch (falha) {
+        if (atual === versao && dialogo.open) {
+          erro.textContent = falha.message || "Tente novamente.";
+          erro.hidden = false;
+          (form.elements.codigo || form.elements.senha)?.select();
+        }
+      } finally {
+        salvando = confirmar.disabled = voltar.disabled = false;
+      }
+    };
+  }
+
+  function mostrarRecuperacao(codigos) {
+    titulo.textContent = "Códigos de recuperação";
+    conteudo.innerHTML = '<p>Guarde estes códigos antes de sair. Cada código substitui o aplicativo em uma entrada e só funciona uma vez.</p><ul class="mfa-codigos"></ul><p>Esta é a única vez que eles serão exibidos.</p><div class="mfa-botoes"><button type="button" class="pill mfa-principal">Guardei os códigos. Entrar de novo</button></div>';
+    const lista = conteudo.querySelector("ul");
+    for (const codigo of codigos) {
+      const item = document.createElement("li"), texto = document.createElement("code");
+      texto.textContent = codigo;
+      item.append(texto);
+      lista.append(item);
+    }
+    const concluir = conteudo.querySelector("button");
+    concluir.onclick = entrar;
+    concluir.focus();
+  }
+
+  function escanear(dados) {
+    formulario("Configure o aplicativo", "Escaneie o QR ou digite a chave no aplicativo autenticador. Depois, informe o código de 6 dígitos.",
+      codigo, "Ativar verificação", async campos => {
+        window.__mfaGuardandoCodigos = true;
+        try {
+          const retorno = await pedir({acao:"ativar",...campos});
+          return () => mostrarRecuperacao(retorno.recuperacao);
+        } catch (erro) {
+          window.__mfaGuardandoCodigos = false;
+          throw erro;
+        }
+      });
+    const extra = conteudo.querySelector("[data-mfa-extra]");
+    const imagem = document.createElement("img");
+    imagem.className = "mfa-qr";
+    imagem.alt = "QR da conta para o aplicativo autenticador";
+    imagem.src = "data:image/png;base64," + dados.qr;
+    const chave = document.createElement("code");
+    chave.className = "mfa-chave";
+    chave.textContent = dados.chave;
+    extra.append(imagem, "Chave manual", chave);
+  }
+
+  async function abrir(opener) {
+    rota = opener.hasAttribute("data-mfa-gestao") ? "/api/gestao/mfa" : "/api/seguranca/mfa";
+    const atual = ++versao;
+    titulo.textContent = "Verificação em duas etapas";
+    conteudo.innerHTML = '<p role="status">Carregando…</p>';
+    dialogo.showModal();
+    dialogo.addEventListener("close", () => { versao++; conteudo.replaceChildren(); opener.focus(); }, {once:true});
+    try {
+      const estado = await pedir();
+      if (versao !== atual || !dialogo.open) return;
+      const rotulo = estado.ativo ? "Desativar" : "Configurar aplicativo";
+      const situacao = estado.ativo ? "Ativada" : "Desativada";
+      conteudo.innerHTML = `<p><strong>${situacao}.</strong> ${estado.ativo ?
+        "Ao entrar, use também um código do seu aplicativo autenticador." :
+        "Depois de ativar, use também um código do seu aplicativo autenticador para entrar."}</p>
+        ${estado.matriz ? '<p>Recomendamos ativar esta proteção para o dono da matriz.</p>' : ""}
+        ${!estado.sessao ? '<p>Entre com seu e-mail e senha para configurar.</p>' : ""}
+        ${estado.matriz && estado.ativo ? `<p>Exigência para o dono da matriz: <strong>${estado.obrigatorio ? "ligada" : "desligada"}</strong>.</p>` : ""}
+        <div class="mfa-botoes"><button type="button" class="pill" data-mfa-fechar>Fechar</button>
+        ${estado.matriz && estado.ativo ? '<button type="button" class="pill" data-mfa-policy></button>' : ""}
+        ${estado.sessao ? `<button type="button" class="pill mfa-principal" data-mfa-alterar>${rotulo}</button>`
+          : '<a class="pill mfa-principal" href="/login">Entrar para configurar</a>'}</div>`;
+      cancelarBotao();
+      const bt = conteudo.querySelector("[data-mfa-alterar]");
+      if (bt) {
+        bt.disabled = estado.obrigatorio;
+        bt.onclick = () => {
+          if (!estado.ativo) {
+            formulario("Preparar aplicativo autenticador", "Confirme a senha para gerar o QR e a chave desta conta.",
+              senha, "Continuar", async campos => {
+                const dados = await pedir({acao:"iniciar",...campos});
+                return () => escanear(dados);
+              });
+          } else {
+            formulario("Desativar verificação em duas etapas", "Confirme a senha e o código atual do aplicativo.",
+              senha + codigo, "Desativar", async campos => {
+                await pedir({acao:"desativar",...campos});
+                return entrar;
+              });
+          }
+        };
+      }
+      const policy = conteudo.querySelector("[data-mfa-policy]");
+      if (policy) {
+        const exigir = !estado.obrigatorio;
+        policy.textContent = exigir ? "Exigir para o dono da matriz" : "Desligar exigência da matriz";
+        policy.disabled = !estado.sessao;
+        policy.onclick = () => formulario(policy.textContent, "Confirme a senha e o código atual do aplicativo.",
+          senha + codigo, "Salvar", async campos => {
+            await pedir({acao:"exigir",exigir,...campos});
+            return () => { dialogo.close(); toast("Exigência da matriz atualizada.", "ok"); };
+          });
+      }
+      const foco = bt && !bt.disabled ? bt : conteudo.querySelector("a") || conteudo.querySelector("[data-mfa-fechar]");
+      foco.focus();
+    } catch (erro) {
+      if (versao !== atual || !dialogo.open) return;
+      conteudo.innerHTML = `<p class="mfa-erro" role="alert"></p><div class="mfa-botoes">${cancelar}</div>`;
+      conteudo.querySelector("[role=alert]").textContent = erro.message || "Não foi possível carregar.";
+      cancelarBotao();
+      conteudo.querySelector("button").focus();
+    }
+  }
+
+  document.addEventListener("click", evento => {
+    const botao = evento.target.closest("[data-mfa-abrir]");
+    if (botao && !dialogo.open) abrir(botao);
+  });
+})();
+</script>

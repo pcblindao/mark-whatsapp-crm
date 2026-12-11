@@ -6,3 +6,4 @@ work
 **/*.db*
 **/config.json
 **/sessoes.json
+**/seguranca-mfa.key

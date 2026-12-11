@@ -96,6 +96,7 @@ def _r(prefixos, area, g=1, p=2):
 _r("/ /index.html /login /api/login /api/sair /api/sessao /api/disco/estado /api/vivo /api/contas /api/csp-violacao /gestao "
    "/api/gestao/login /api/gestao/logout /api/gestao/eu /api/acessos/eu /api/acessos/minha-senha "
    "/api/password-reset /fundo /api/ponte/estado", LIVRE, 0, 0)
+_r("/api/seguranca/mfa", LIVRE, 0, 0)
 _r("/api/convites/previa", "conversas", 1, 1)
 _r("/api/convites/participar", "conversas", 2, 2)
 _r("/api/meta-eventos", "conversas", 1, 2)   # [meta-eventos] informar resultado da conversa à Meta
@@ -677,6 +678,7 @@ def instalar(Handler, g):
     _CONTAS_OK = ids_disponiveis
     _chave, _sessoes, _lk = g["_chave"], g["_sessoes"], g["_acesso_lock"]
     sv0, tl0, gu0 = g["sessao_valida"], g["tentar_login"], Handler._gestao_user
+    mfa = g["MFA"]
     gm = g["gestao_mod"]
     registrar_rotas(g.get("_metricas_rotas"))   # [metricas] /api/metricas/calcular/<fonte> -> área da fonte
 
@@ -695,14 +697,14 @@ def instalar(Handler, g):
             if s_[0] < time.time():
                 return False
             p = sessao_pessoa(s_[1])
-            if p:
+            if p and mfa.sessao_atual("pessoa:" + p["id"], s_):
                 _tocar(p)
                 return True
             return False
         return sv0(token)
     g["sessao_valida"] = sessao_valida
 
-    def tentar_login(ip, senha, email=""):
+    def tentar_login(ip, senha, email="", codigo=""):
         e = _norm_email(email)
         if e and "@" in e:
             p = pessoa_por_email(e)
@@ -714,12 +716,13 @@ def instalar(Handler, g):
                     f = [t for t in g["_falhas"].get(ip, []) if agora - t < 900]
                     bloq = len(f) >= 5 or freio_conta(e)
                 if not bloq and p.get("ativo") and _senha_ok(p, senha):
+                    versao_mfa = mfa.login("pessoa:" + p["id"], codigo)
                     token = secrets.token_urlsafe(32)
                     with _lk:
                         g["_falhas"].pop(ip, None)
                         for t in [t for t, v in _sessoes.items() if v[0] < agora]:
                             _sessoes.pop(t, None)
-                        _sessoes[_chave(token)] = (agora + g["SESSAO_SEG"], marca_sessao(p))
+                        _sessoes[_chave(token)] = (agora + g["SESSAO_SEG"], marca_sessao(p), versao_mfa)
                         g["_sessoes_gravar"]()
                     _tocar_agora(p)
                     auditar(p["email"], "login_ok", "", ip)
@@ -727,7 +730,7 @@ def instalar(Handler, g):
                 if not bloq:
                     falhou(e)
                     auditar(e, "login_errado" if p.get("ativo") else "login_inativo", "", ip)
-        return tl0(ip, senha, email)
+        return tl0(ip, senha, email, codigo)
     g["tentar_login"] = tentar_login
 
     def _tocar_agora(p):
@@ -745,7 +748,7 @@ def instalar(Handler, g):
                 s_ = _sessoes.get(_chave(tok))
             if s_ and str(s_[1]).startswith("u:"):
                 p = sessao_pessoa(s_[1]) if s_[0] > time.time() else None
-                return montar_quem(p) if p else INVALIDA
+                return montar_quem(p) if p and mfa.sessao_atual("pessoa:" + p["id"], s_) else INVALIDA
             if sv0(tok):
                 return DONO
             if getattr(self, "remoto", True):
@@ -897,7 +900,9 @@ def instalar(Handler, g):
                 marca = trocar_propria_senha(quem, _corpo(self), self.client_address[0])
                 tok = self._token()
                 with _lk:
-                    _sessoes[_chave(tok)] = (time.time() + g["SESSAO_SEG"], marca)
+                    anterior = _sessoes.get(_chave(tok))
+                    if anterior:
+                        _sessoes[_chave(tok)] = (time.time() + g["SESSAO_SEG"], marca, *anterior[2:])
                     g["_sessoes_gravar"]()
                 return self.json({"success": True})
             if caminho == "/api/acessos" and not post:

@@ -3,6 +3,7 @@ __pycache__/
 .env
 *.db*
 canais_sociais.key*
+seguranca-mfa.key
 *.log
 *.bak
 *.tmp

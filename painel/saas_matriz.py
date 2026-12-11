@@ -108,7 +108,7 @@ def sincronizar_quotas(matriz):
         return False
 
 
-def operacao(matriz, dono_autenticado, matriz_local, cabecalhos, entrada):
+def operacao(matriz, dono_autenticado, matriz_local, cabecalhos, entrada, autorizar=None):
     if not autoriza_pagina(matriz, dono_autenticado, matriz_local):
         return 404, {"erro": "Rota inexistente."}
     if matriz_local or not SOQUETE.is_socket():
@@ -123,11 +123,24 @@ def operacao(matriz, dono_autenticado, matriz_local, cabecalhos, entrada):
     if len(corpo) != int(tamanhos[0]):
         return 400, {"erro": "Pedido incompleto."}
     try:
+        dados = json.loads(corpo)
+    except (ValueError, RecursionError):
+        dados = None
+    if not isinstance(dados, dict):
+        return 400, {"erro": "Confira os dados do pedido."}
+    if dados.get("acao") == "sincronizar-quotas":
+        return 400, {"erro": "Escolha uma operação válida."}
+    executar = lambda: encaminhar(matriz, corpo)
+    return autorizar(dados, executar) if autorizar else executar()
+
+
+def encaminhar(matriz, corpo):
+    try:
         with closing(ConexaoPrivada(SOQUETE)) as http:
             http.request("POST", "/interno/clientes", body=corpo, headers={
                 "Content-Type": "application/json", "X-MarkCRM-Matriz": matriz,
             })
             retorno = http.getresponse()
             return retorno.status, json.loads(retorno.read(8192))
-    except (OSError, http.client.HTTPException, ValueError):
+    except (OSError, http.client.HTTPException, ValueError, RecursionError):
         return 503, {"erro": "Não foi possível confirmar a operação. Atualize a lista."}

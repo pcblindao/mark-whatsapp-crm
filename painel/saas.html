@@ -175,7 +175,12 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
 #saas-detalhe .saas-perigo h3{color:var(--err-txt)}
 #saas-detalhe .saas-motivo{display:block;margin:5px 0;color:var(--sub)}
 #saas-conta-acesso > h3:not(:first-child){margin-top:16px}
-#saas-criar-copia,#saas-atualizar-versao{margin-top:8px}
+#saas-criar-copia,#saas-exportar-dados,#saas-atualizar-versao{margin-top:8px}
+#saas-painel .saas-tabs{overflow-x:auto;scrollbar-width:thin}
+#saas-painel .saas-tabs button{flex:none}
+#saas-painel #saas-auditoria-lista{list-style:none;padding:0;margin:12px 0 0;overflow-wrap:anywhere}
+#saas-painel #saas-auditoria-lista li{display:grid;gap:5px;padding:12px 14px;border-top:1px solid var(--borda)}
+#saas-painel #saas-auditoria-estado{margin-top:12px}
 @media(max-width:600px){#saas-detalhe #saas-identificadores{grid-template-columns:repeat(2,minmax(0,1fr))}#saas-identificadores .cartao{padding:8px}#saas-detalhe .saas-cab-conta{padding:12px 0}}
 #saas-painel #saas-editor-comercial:has(.plano-editor)[open]{display:flex;flex-direction:column;max-height:min(90dvh,860px);overflow:hidden}
 #saas-editor-comercial:has(.plano-editor)>h2{border-bottom:1px solid var(--borda)}
@@ -188,6 +193,10 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
 #saas-editor-comercial .acoes .total-plano{margin-right:auto;font-variant-numeric:tabular-nums}
 #saas-editor-comercial .acoes .total-plano strong{font-size:13px}
 @media(max-width:520px){#saas-editor-comercial .acoes .total-plano{width:100%}#saas-editor-comercial:has(.plano-editor)>.acoes{padding:10px 14px}}
+@media(max-width:520px){
+  #saas-painel .saas-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding-inline:6px;overflow:visible}
+  #saas-painel .saas-tabs button{min-width:0;padding-inline:2px;font-size:12px}
+}
 </style>
 <section id="saas-painel" aria-labelledby="saas-titulo" hidden>
   <header class="cab">
@@ -202,6 +211,7 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     <button id="saas-tab-planos" type="button" role="tab" aria-selected="false" aria-controls="saas-planos-area" tabindex="-1">Planos</button>
     <button id="saas-tab-suporte" type="button" role="tab" aria-selected="false" aria-controls="saas-suporte-area" tabindex="-1">Suporte</button>
     <button id="saas-tab-servidor" type="button" role="tab" aria-selected="false" aria-controls="saas-servidor-area" tabindex="-1">Servidor</button>
+    <button id="saas-tab-auditoria" type="button" role="tab" aria-selected="false" aria-controls="saas-auditoria-area" tabindex="-1">Auditoria</button>
   </div>
   <div class="saas-corpo">
     <div class="saas-conteudo">
@@ -263,7 +273,7 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     <section id="saas-conta-eventos" class="saas-secao" hidden><h3 id="saas-titulo-historico-conta">Histórico de eventos</h3>
       <ul id="saas-historico-conta" class="historico-conta" aria-labelledby="saas-titulo-historico-conta"></ul></section>
     <section id="saas-conta-acesso" class="saas-secao" hidden><h3>Acesso da subconta</h3><div id="saas-acoes-cliente" class="acoes"></div>
-      <p id="saas-manutencao-conta" class="muted"></p><h3>Manutenção</h3><div id="saas-criar-copia"></div><div id="saas-atualizar-versao"></div>
+      <p id="saas-manutencao-conta" class="muted"></p><h3>Manutenção</h3><div id="saas-criar-copia"></div><div id="saas-exportar-dados"></div><div id="saas-atualizar-versao"></div>
       <div class="saas-perigo"><h3>Excluir subconta</h3><p>A exclusão exige confirmar o nome ou o código da conta e uma cópia de segurança.</p><div id="saas-exclusao-conta"></div></div></section>
   </section>
   </section>
@@ -290,6 +300,11 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
   </section>
   <section id="saas-servidor-area" role="tabpanel" aria-labelledby="saas-tab-servidor" tabindex="0" hidden>
     <div id="saas-servidor"><p id="saas-carregando-servidor" class="muted" role="status">Carregando métricas do servidor…</p></div>
+  </section>
+  <section id="saas-auditoria-area" class="painel interior" role="tabpanel" aria-labelledby="saas-tab-auditoria" tabindex="0" hidden>
+    <header class="linha"><h2>Operações da matriz</h2><button type="button" class="botao" data-mfa-abrir>Verificação em duas etapas</button></header>
+    <p id="saas-auditoria-estado" role="status"></p>
+    <ul id="saas-auditoria-lista" aria-label="Últimas operações"></ul>
   </section>
     </div>
   </div>
@@ -342,6 +357,15 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
 <dialog id="saas-confirmacao" aria-labelledby="saas-titulo-confirmacao">
   <form method="dialog"><h2 id="saas-titulo-confirmacao">Suspender acesso</h2><p id="saas-mensagem-confirmacao"></p>
     <div class="acoes"><button class="botao" value="voltar" autofocus>Voltar</button><button class="botao prim" value="confirmar">Suspender acesso</button></div></form>
+</dialog>
+<dialog id="saas-reautenticacao" aria-labelledby="saas-rea-titulo">
+  <h2 id="saas-rea-titulo">Confirme sua identidade</h2>
+  <form id="saas-rea-form">
+    <p>A confirmação vale por 10 minutos nesta sessão.</p>
+    <label><span id="saas-rea-rotulo"></span><input id="saas-rea-campo" name="credencial" maxlength="200" required></label>
+    <p id="saas-rea-erro" role="alert" hidden></p>
+    <div class="acoes"><button id="saas-rea-cancelar" class="botao" type="button">Cancelar</button><button class="botao prim" type="submit">Confirmar</button></div>
+  </form>
 </dialog>
 <!-- SAAS_METRICAS -->
 <script>
@@ -484,10 +508,58 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     texto('estado', banco.dados.clientes.length ? 'Nenhum cliente corresponde aos filtros.' : 'Nenhum cliente cadastrado.');
   }
 
-  async function pedir(dados) {
-    const r = await fetch(api, {method:'POST', headers:{'Content-Type':'application/json','X-Painel':'1'},
+  function enviar(url, dados) {
+    return fetch(url, {method:'POST', cache:'no-store', headers:{'Content-Type':'application/json','X-Painel':'1'},
       body:JSON.stringify(dados)});
+  }
+
+  function confirmarIdentidade(metodo) {
+    const dialogo = $('reautenticacao'), form = $('rea-form'), campo = $('rea-campo'), erro = $('rea-erro');
+    const cancelar = $('rea-cancelar'), botao = form.querySelector('[type=submit]');
+    const codigo = metodo === 'codigo';
+    texto('rea-rotulo', codigo ? 'Código do aplicativo' : 'Senha da conta');
+    campo.type = codigo ? 'text' : 'password';
+    campo.inputMode = codigo ? 'numeric' : 'text';
+    campo.autocomplete = codigo ? 'one-time-code' : 'current-password';
+    campo.pattern = codigo ? '[0-9]{6}' : '.+';
+    campo.maxLength = codigo ? 6 : 200;
+    campo.value = '';
+    erro.hidden = true;
+    return new Promise(resolve => {
+      dialogo.returnValue = '';
+      dialogo.oncancel = evento => { if (botao.disabled) evento.preventDefault(); };
+      dialogo.onclose = () => { campo.value = ''; resolve(dialogo.returnValue === 'confirmado'); };
+      cancelar.onclick = () => dialogo.close();
+      form.onsubmit = async evento => {
+        evento.preventDefault();
+        if (botao.disabled) return;
+        botao.disabled = cancelar.disabled = true;
+        erro.hidden = true;
+        try {
+          const resposta = await enviar('/api/saas/seguranca', {[metodo]:campo.value});
+          const dados = await resposta.json();
+          if (!resposta.ok) throw new Error(dados.erro || 'Não foi possível confirmar.');
+          dialogo.close('confirmado');
+        } catch (falha) {
+          erro.textContent = falha.message || 'Tente novamente.';
+          erro.hidden = false;
+          campo.select();
+        } finally {
+          botao.disabled = cancelar.disabled = false;
+        }
+      };
+      dialogo.showModal();
+      campo.focus();
+    });
+  }
+
+  async function pedir(dados, url=api, podeConfirmar=true) {
+    const r = await enviar(url, dados);
     const resposta = await r.json();
+    if (podeConfirmar && r.status === 428 && ['codigo','senha'].includes(resposta.confirmar)) {
+      if (!(await confirmarIdentidade(resposta.confirmar))) throw new Error('Operação cancelada.');
+      return pedir(dados, url, false);
+    }
     if (!r.ok) throw new Error(resposta.erro || 'Não foi possível confirmar a operação.');
     return resposta;
   }
@@ -572,12 +644,7 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
       $('cancelar-comercial').disabled = true;
       $('erro-editor').textContent = 'Salvando…';
       try {
-        const pedido = coletar();
-        const resposta = await fetch(api + '?vista=planos', {method:'POST',
-          headers:{'Content-Type':'application/json','X-Painel':'1'},
-          body:JSON.stringify({...pedido, revisao:revisao})});
-        const resultado = await resposta.json();
-        if (!resposta.ok) throw new Error(resultado.erro || 'Falha ao salvar.');
+        const resultado = await pedir({...coletar(), revisao:revisao}, api + '?vista=planos');
         banco.dados.comercial = resultado;
         dialogo.close();
         listar();
@@ -908,7 +975,7 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
   }
 
   function mostrarFicha(cliente, acoes) {
-    for (const id of ['edicao-conta','alteracao-limites','exclusao-conta','criar-copia','atualizar-versao']) $(id).replaceChildren();
+    for (const id of ['edicao-conta','alteracao-limites','exclusao-conta','criar-copia','exportar-dados','atualizar-versao']) $(id).replaceChildren();
     const registro = banco.ficha;
     const ficha = registro?.dados;
     const carregando = registro?.carregando;
@@ -940,6 +1007,8 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
       () => confirmarManutencao(cliente,'atualizar',ficha.versao_disponivel));
     acaoDisponivel('criar-copia','Fazer backup agora',['ativo','suspenso'].includes(cliente.estado),
       'Aguarde a manutenção em andamento.',() => confirmarManutencao(cliente,'backup'));
+    acaoDisponivel('exportar-dados','Exportar dados',cliente.estado === 'suspenso',
+      'Suspenda a conta antes de exportar.',() => confirmarManutencao(cliente,'exportar'));
     $('edicao-conta').append(novoBotao('Editar dados',() => abrirEdicao(cliente,ficha)));
     acaoDisponivel('alteracao-limites','Alterar limites',ficha.pode_alterar_plano, ficha.manutencao_mensagem || 'O fluxo comercial precisa autorizar a alteração.',() => abrirAlteracao(ficha));
     acaoDisponivel('exclusao-conta','Excluir conta',ficha.pode_excluir,cliente.estado === 'ativo' ? 'Pause ou bloqueie a conta antes de excluir.' : ficha.manutencao_mensagem || 'O encerramento depende do cadastro ou da cobrança.',() => abrirExclusao(cliente,ficha));
@@ -947,11 +1016,13 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
 
   function confirmarManutencao(c,acao,versao) {
     const dialogo = $('confirmacao');
-    const backup = acao === 'backup';
-    texto('titulo-confirmacao',backup ? 'Criar backup local' : 'Atualizar versão');
-    texto('mensagem-confirmacao',backup ? 'Criar uma cópia local dos dados de '+nome(c)+' agora?' :
-      'Atualizar '+nome(c)+' para '+versao+'? O servidor faz um backup e reinicia o painel desta subconta.');
-    dialogo.querySelector('[value=confirmar]').textContent = backup ? 'Criar backup' : 'Atualizar versão';
+    const titulos = {backup:'Criar backup local', exportar:'Exportar dados', atualizar:'Atualizar versão'};
+    const mensagens = {backup:'Criar uma cópia local dos dados de '+nome(c)+' agora?',
+      exportar:'Exportar os dados de '+nome(c)+'? O arquivo será guardado no servidor.',
+      atualizar:'Atualizar '+nome(c)+' para '+versao+'? O servidor faz um backup e reinicia o painel desta subconta.'};
+    texto('titulo-confirmacao',titulos[acao]);
+    texto('mensagem-confirmacao',mensagens[acao]);
+    dialogo.querySelector('[value=confirmar]').textContent = titulos[acao];
     dialogo.returnValue = '';
     dialogo.onclose = () => { if (dialogo.returnValue === 'confirmar') operar({acao,slug:c.slug,confirmar:c.slug,versao}); };
     dialogo.showModal();
@@ -1085,7 +1156,11 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
 
   for (const [valor,rotulo] of Object.entries(situacoes)) $('filtro').append(new Option(rotulo,valor));
   $('busca').oninput = $('filtro').onchange = $('ordem').onchange = listar;
-  $('atualizar').onclick = () => areaAtual === 'suporte' ? carregarSuporte() : carregar();
+  $('atualizar').onclick = () => {
+    if (areaAtual === 'suporte') return carregarSuporte();
+    if (areaAtual === 'auditoria') return carregarAuditoria();
+    return carregar();
+  };
   $('voltar-clientes').onclick = () => {
     const slug = banco.cliente;
     mostrarDetalhe(null);
@@ -1167,8 +1242,44 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     finally { botao.disabled = false; }
   };
   const abas = [...painel.querySelectorAll('[role=tab]')];
+  let carregandoAuditoria = false;
+  async function carregarAuditoria() {
+    if (carregandoAuditoria) return;
+    carregandoAuditoria = true;
+    sincronizarAcoes();
+    texto('auditoria-estado','Carregando auditoria…');
+    $('auditoria-lista').replaceChildren();
+    try {
+      const r = await fetch('/api/saas/auditoria',{cache:'no-store'});
+      if (!r.ok) throw new Error();
+      const {eventos} = await r.json();
+      const acoes = {criar:'Criar cliente',editar:'Editar cliente',pausar:'Pausar conta',bloquear:'Bloquear conta',
+        suspender:'Suspender conta',reativar:'Reativar conta',excluir:'Excluir conta',backup:'Criar backup',
+        atualizar:'Atualizar versão',exportar:'Exportar dados','alterar-plano':'Alterar limites do plano',
+        plano:'Salvar plano',precos:'Atualizar preços',vinculo:'Alterar plano de cliente',arquivar:'Alterar arquivo de plano',
+        'configurar-suporte':'Configurar suporte'};
+      $('auditoria-lista').append(...eventos.map(ev => {
+        const linha = elemento('li');
+        const resultado = ev.resultado == null ? 'Em andamento ou sem confirmação'
+          : ev.resultado === 202 ? 'Pendente'
+          : ev.resultado === 503 ? 'Sem confirmação'
+          : ev.resultado < 300 ? 'Concluída' : 'Falhou (' + ev.resultado + ')';
+        linha.append(elemento('strong',(acoes[ev.acao] || ev.acao) + ' · ' + resultado),
+          elemento('span',ev.cliente ? 'Cliente: ' + ev.cliente : 'Matriz'),
+          elemento('small',ev.ator + ' · ' + data(ev.quando,true)));
+        return linha;
+      }));
+      texto('auditoria-estado',eventos.length ? '' : 'Nenhuma operação registrada.');
+    } catch {
+      texto('auditoria-estado','Não foi possível carregar a auditoria. Tente atualizar.');
+    } finally {
+      carregandoAuditoria = false;
+      sincronizarAcoes();
+    }
+  }
   function sincronizarAcoes() {
-    $('atualizar').disabled = areaAtual === 'suporte' ? carregandoSuporte : banco.carregando || banco.operando;
+    $('atualizar').disabled = areaAtual === 'suporte' ? carregandoSuporte :
+      areaAtual === 'auditoria' ? carregandoAuditoria : banco.carregando || banco.operando;
     $('novo').hidden = areaAtual !== 'clientes' || !banco.dados?.operacoes;
     $('novo').disabled = banco.operando || banco.carregando;
   }
@@ -1187,6 +1298,7 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     sincronizarAcoes();
     if (areaAtual === 'suporte' && !suporteCarregado) carregarSuporte();
     if (areaAtual === 'servidor') mostrarServidor();
+    if (areaAtual === 'auditoria') carregarAuditoria();
     if (areaAtual !== 'suporte' && !banco.dados) carregar();
     if (areaAtual === 'planos') mostrarPlanos();
   }

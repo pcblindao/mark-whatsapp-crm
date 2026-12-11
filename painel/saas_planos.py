@@ -147,17 +147,18 @@ def apresentar(estado, clientes):
     return dict(estado, catalogo=CATALOGO, planos=planos, vinculos=vinculos, retencoes=retencoes)
 
 
-def resposta(arquivo, clientes, cabecalhos=None, entrada=None):
+def resposta(arquivo, clientes, cabecalhos=None, entrada=None, *, dados=None):
     try:
-        if entrada is None:
+        if entrada is None and dados is None:
             estado = consultar(arquivo)
         else:
-            tamanhos = cabecalhos.get_all("Content-Length") or []
-            if (cabecalhos.get_content_type() != "application/json" or cabecalhos.get("Transfer-Encoding")
-                    or len(tamanhos) != 1 or not tamanhos[0].isascii() or not tamanhos[0].isdigit()
-                    or not 0 < int(tamanhos[0]) <= 32768):
-                raise ValueError("Pedido inválido.")
-            dados = json.loads(entrada.read(int(tamanhos[0])))
+            if dados is None:
+                tamanhos = cabecalhos.get_all("Content-Length") or []
+                if (cabecalhos.get_content_type() != "application/json" or cabecalhos.get("Transfer-Encoding")
+                        or len(tamanhos) != 1 or not tamanhos[0].isascii() or not tamanhos[0].isdigit()
+                        or not 0 < int(tamanhos[0]) <= 32768):
+                    raise ValueError("Pedido inválido.")
+                dados = json.loads(entrada.read(int(tamanhos[0])))
             if not isinstance(dados, dict):
                 raise ValueError("Pedido inválido.")
             estado = atualizar(arquivo, dados, clientes)

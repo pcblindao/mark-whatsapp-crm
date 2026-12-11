@@ -1,5 +1,6 @@
 av>=14,<16
 Pillow>=11,<13
+qrcode>=8,<9
 numpy>=2,<3
 cryptography>=44,<47
 openai>=1,<3

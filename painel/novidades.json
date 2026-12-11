@@ -1,4 +1,6 @@
 [
+  {"id": "2026-12-11-seguranca-matriz", "data": "2026-12-11", "titulo": "Mais proteção para entrar e agir no SaaS",
+   "itens": ["Ative a verificação em duas etapas em Meu perfil. A matriz confirma a identidade antes de operações sensíveis e pode consultar a auditoria no SaaS."]},
   {"id": "2026-12-11-saas-cota-disco", "data": "2026-12-11", "titulo": "Armazenamento por cliente", "itens": ["O painel avisa ao atingir 90% da cota. Quando o disco da conta chega ao limite, novas mídias aguardam espaço e as mensagens de texto continuam.", "A matriz pode acompanhar o crescimento do disco e configurar a retenção de mídia recebida por cliente."]},
   {"id": "2026-12-11-webhooks-confiaveis", "data": "2026-12-11", "titulo": "Avisos de integração podem ser reenviados", "itens": ["Pedidos de automação ficam guardados durante reinícios.", "O painel tenta entregar avisos de novo. Veja as falhas e use Reenviar em Configurações.", "No WhatsApp oficial, veja A confirmar no histórico enquanto a Meta não confirma o envio."]},
   {"id": "2026-12-11-prontidao", "data": "2026-12-11", "titulo": "Monitoramento dos números de WhatsApp", "itens": ["A equipe de operação pode conferir desconexões, filas atrasadas e espaço em disco por conta."]},
