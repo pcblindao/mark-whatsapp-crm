@@ -335,11 +335,13 @@ class PonteRotasTest(PonteBase):
         for prov in ('meta', 'google'):
             self.base.salvar_app(prov, dict(APP))
 
-    def req(self, metodo, caminho, corpo=None, ip='203.0.113.5'):
+    def req(self, metodo, caminho, corpo=None, ip='203.0.113.5', encaminhado=None):
         r = mock.Mock()
         r.path = caminho
         dados = json.dumps(corpo).encode() if corpo is not None else b''
         r.headers = {'Content-Length': str(len(dados))}
+        if encaminhado:
+            r.headers['X-Forwarded-Host'] = encaminhado
         r.rfile.read = lambda n: dados
         r.client_address = (ip, 5000)
         r.portaria = mock.Mock(side_effect=AssertionError('rota da ponte não pede login'))
@@ -401,10 +403,21 @@ class PonteRotasTest(PonteBase):
         st = parse_qs(urlsplit(st).query)['state'][0]
         r = self.req('GET', oa.RETORNO + '?ponte=' + 'c' * 43 + '&state=' + st)
         self.assertEqual(r['c'], 200)
-        self.assertIn('#mkoauth=', r['html'])
+        self.assertIn('location.replace("/#mkoauth=', r['html'])
         self.assertIn('ponte=' + 'c' * 43, r['html'])
         r = self.req('GET', oa.RETORNO + '?ponte=%3Cx%3E&state=' + st)
         self.assertEqual(r['c'], 400)
+
+    def test_retorno_da_sessao_oficial_abre_o_painel(self):
+        url = self.base.iniciar('meta', 'dono', 'https://crm.markcloud.com.br')
+        estado = parse_qs(urlsplit(url).query)['state'][0]
+        for parametros in ('ponte=' + 'c' * 43, 'code=ficticio', 'error=access_denied'):
+            with self.subTest(parametros=parametros):
+                r = self.req('GET', oa.RETORNO + '?' + parametros + '&state=' + estado,
+                             encaminhado='crm.markcloud.com.br')
+                self.assertEqual(r['c'], 200)
+                self.assertIn('location.replace("/app/#mkoauth=', r['html'])
+                self.assertIn('href="/app/"', r['html'])
 
     def test_freio_por_ip(self):
         with mock.patch.dict(os.environ, {'MARK_PONTE_OAUTH': '1'}):

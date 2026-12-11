@@ -1,0 +1,23 @@
+# Instale como ponte-oauth.caddy antes de zz-entrada.caddy no domínio oficial.
+@ponte_oauth expression `
+	(method('GET') && (
+		path('/ponte/oauth/status', '/ponte/oauth/iniciar') ||
+		(path('/marketing/oauth/retorno') &&
+			{http.request.uri.query.state}.matches('^ponte[.][A-Za-z0-9_-]{30,100}$'))
+	)) ||
+	(method('POST') && path('/ponte/oauth/resgatar', '/ponte/oauth/renovar'))
+`
+handle @ponte_oauth {
+	request_body {
+		max_size 8KB
+	}
+	reverse_proxy __PONTE_UPSTREAM__ {
+		header_up Host __PONTE_HOST__
+		header_up -Authorization
+		header_up -Cookie
+		header_up -Forwarded
+		header_up -X-Real-IP
+		header_up -X-MarkCloud-*
+		header_down -Set-Cookie
+	}
+}

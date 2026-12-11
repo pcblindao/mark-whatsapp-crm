@@ -607,11 +607,11 @@ def _pagina_erro(msg):
             '<p><a href="/">Voltar ao painel</a></p></body></html>')
 
 
-def _pagina_volta(qs):
-    alvo = json.dumps('/#mkoauth=' + qs).replace('<', '\\u003c')
+def _pagina_volta(qs, caminho):
+    alvo = json.dumps(caminho + '#mkoauth=' + qs).replace('<', '\\u003c')
     return ('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Entrar na plataforma</title>'
             '<body style="font:16px/1.5 Segoe UI,Arial,sans-serif;max-width:34rem;margin:12vh auto;padding:0 18px">'
-            '<p>Voltando ao painel…</p><noscript><p><a href="/">Continuar no painel</a></p></noscript>'
+            f'<p>Voltando ao painel…</p><noscript><p><a href="{caminho}">Continuar no painel</a></p></noscript>'
             f'<script>location.replace({alvo})</script></body></html>')
 
 
@@ -676,19 +676,20 @@ def instalar(Handler, g):
                 return pagina(req, _pagina_erro(MSG_ESTADO), 400)
         elif conta not in g.get('ACCOUNT_IDS', ()):
             return pagina(req, _pagina_erro(MSG_ESTADO), 400)
+        caminho = '/app/' if req.headers.get('X-Forwarded-Host') == 'crm.markcloud.com.br' else '/'
         if um('error'):
             if conta == g['CONTA_ID']:
                 base.descartar(state)
             motivo = 'negado' if um('error') in ('access_denied', 'user_cancelled_login', 'user_cancelled_authorize') else 'falhou'
-            return pagina(req, _pagina_volta(urlencode({'state': state, 'erro': motivo})))
+            return pagina(req, _pagina_volta(urlencode({'state': state, 'erro': motivo}), caminho))
         if um('ponte'):      # volta da ponte central: só um código de resgate (o token fica nos servidores)
             if not FORMATO_CODIGO.fullmatch(um('ponte')):
                 return pagina(req, _pagina_erro(MSG_ESTADO), 400)
-            return pagina(req, _pagina_volta(urlencode({'state': state, 'ponte': um('ponte')})))
+            return pagina(req, _pagina_volta(urlencode({'state': state, 'ponte': um('ponte')}), caminho))
         code = um('code')
         if not 1 <= len(code) <= 2048:
             return pagina(req, _pagina_erro('A plataforma não devolveu o código de acesso. Volte ao painel e tente de novo.'), 400)
-        return pagina(req, _pagina_volta(urlencode({'state': state, 'code': code})))
+        return pagina(req, _pagina_volta(urlencode({'state': state, 'code': code}), caminho))
 
     # ---- ponte central: rotas públicas (sem login do painel), só com MARK_PONTE_OAUTH=1
     freio = Freio(PONTE_FREIO)
