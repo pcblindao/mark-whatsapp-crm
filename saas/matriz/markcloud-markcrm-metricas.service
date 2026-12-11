@@ -1,0 +1,20 @@
+[Unit]
+Description=Coleta métricas privadas do servidor Mark CRM
+After=docker.service
+Requires=docker.service
+ConditionPathExists=/etc/markcloud/markcrm-matriz.conf
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /usr/local/lib/markcrm/matriz/metricas.py
+StateDirectory=markcloud-markcrm-metricas
+StateDirectoryMode=0700
+ReadWritePaths=/srv/markcloud/markcrm/matriz/catalogo
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+UMask=0077
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=120

@@ -3,6 +3,7 @@ const escolha = document.getElementById("escolha");
 const conta = document.getElementById("contas");
 const senha = document.getElementById("senha");
 const mostrarSenha = document.getElementById("mostrar-senha");
+const destino = new URLSearchParams(location.search).get("conta") || "";
 
 mostrarSenha.addEventListener("click", () => {
   const visivel = senha.type === "password";
@@ -39,9 +40,9 @@ async function enviar(form, caminho, dados, mensagem) {
 
 entrada.addEventListener("submit", async (evento) => {
   evento.preventDefault();
-  const retorno = await enviar(entrada, "/api/entrada/login",
-    {email: document.getElementById("email").value.trim(), senha: senha.value},
-    document.getElementById("msg"));
+  const dados = {email: document.getElementById("email").value.trim(), senha: senha.value};
+  if (destino) dados.conta = destino;
+  const retorno = await enviar(entrada, "/api/entrada/login", dados, document.getElementById("msg"));
   if (Array.isArray(retorno?.contas)) {
     conta.replaceChildren(...retorno.contas.map(({nome, opcao}) => new Option(nome, opcao)));
     senha.value = "";

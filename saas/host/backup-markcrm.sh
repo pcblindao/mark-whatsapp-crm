@@ -5,7 +5,7 @@ umask 077
 CONF=/etc/markcloud/backup-markcrm.conf
 RAIZ=/srv/markcloud/markcrm
 [[ ! -f "$CONF" ]] || . "$CONF"
-dias="${BACKUP_RETENCAO_DIAS:-7}"
+dias="${BACKUP_RETENCAO_DIAS:-3}"
 destino="${BACKUP_DESTINO:-}"
 [[ "$dias" =~ ^[1-9][0-9]{0,2}$ ]] || { echo "Retenção inválida." >&2; exit 1; }
 [ "$dias" -le 30 ] || { echo "A retenção máxima das cópias diárias é 30 dias." >&2; exit 1; }
@@ -16,24 +16,51 @@ fi
 
 exec 8>/run/lock/markcloud-backup.lock
 flock -n 8 || { echo "Já há um backup em execução." >&2; exit 1; }
+
+registrar_backup() {
+  install -d -m 700 "$1"
+  python3 - "$1/.estado.json" "$2" <<'PY'
+import json
+from pathlib import Path
+import sys
+import tempfile
+import time
+
+caminho, evento = Path(sys.argv[1]), sys.argv[2]
+estado = json.loads(caminho.read_text(encoding="utf-8")) if caminho.exists() else {}
+with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=caminho.parent, delete=False) as arquivo:
+    estado[evento] = int(time.time())
+    json.dump(estado, arquivo)
+    temporario = Path(arquivo.name)
+try:
+    temporario.replace(caminho)
+finally:
+    temporario.unlink(missing_ok=True)
+PY
+}
+
 falhas=0
 for cliente in "$RAIZ/tenants"/*/tenant.env; do
   [ -f "$cliente" ] || continue
   slug="$(basename "$(dirname "$cliente")")"
+  pasta="$RAIZ/backups/$slug"
   # O backup e as mudanças no cliente usam a mesma trava através do markctl.
   if ! markctl backup "$slug"; then
+    registrar_backup "$pasta" falha_em
     falhas=1
     continue
   fi
-
-  pasta="$RAIZ/backups/$slug"
-  if [ -n "$destino" ] && ! timeout 30m rsync -a --chmod=D700,F600 \
+  registrar_backup "$pasta" local_em
+  [ -n "$destino" ] || continue
+  if ! timeout 30m rsync -a --chmod=D700,F600 \
       -e 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes' \
       --include='*.tar.zst' --exclude='*' -- "$pasta/" "${destino}${slug}/" >/dev/null 2>&1; then
     echo "Falha no envio da cópia de $slug. Retenção local adiada para este cliente." >&2
+    registrar_backup "$pasta" falha_em
     falhas=1
     continue
   fi
+  registrar_backup "$pasta" externo_em
 done
 
 # Também expira cópias de clientes removidos. Exportações manuais e finais ficam em exports/.

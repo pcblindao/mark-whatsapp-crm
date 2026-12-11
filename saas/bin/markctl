@@ -38,6 +38,7 @@ Uso: markctl <comando> [args]
   suspender <slug> [--motivo teste-expirado]            para o cliente e mostra página de suspensão
   reativar <slug> [--origem cobranca]                  volta a operar
   preparar-assinatura <slug> --plano essencial --numeros N --armazenamento-extra N
+  alterar-plano <slug> --plano essencial --numeros N --armazenamento-extra N
   excluir <slug> --confirmar <slug>                   remove (cliente deve estar suspenso)
   exportar <slug> [--online]                          gera tar.zst em $EXPORTS
   backup <slug>                                      gera uma cópia diária separada das exportações
@@ -69,7 +70,10 @@ dc() { # dc <slug> <args...>
 }
 envget() { grep -m1 "^$2=" "$TENANTS/$1/tenant.env" | cut -d= -f2-; }
 envset() { # envset slug CHAVE valor
-  local f="$TENANTS/$1/tenant.env" tmp linha achou=0
+  envset_file "$TENANTS/$1/tenant.env" "$2" "$3"
+}
+envset_file() {
+  local f="$1" tmp linha achou=0
   tmp="$(mktemp "$f.XXXXXX")"
   while IFS= read -r linha || [ -n "$linha" ]; do
     if [[ "$linha" == "$2="* ]]; then
@@ -528,7 +532,15 @@ cmd_preparar_assinatura() {
     printf '%s\n' "$pedido" > "$tmp"
     mv "$tmp" "$dir/assinatura-pedida"
   fi
-  total="$(python3 - "$MODELOS/planos.json" "$plano" "$numeros" "$armaz" <<'PY'
+  total="$(mensalidade "$plano" "$numeros" "$armaz")"
+  [ -n "$(estado "$slug" || true)" ] || die "cliente não consta no registro"
+  tmp="$(mktemp "$REGISTRO.XXXXXX")"
+  preparar_registro_plano "$tmp" "$slug" "$plano" "$numeros" "$armaz" "$total"
+  mv -f "$tmp" "$REGISTRO"
+}
+
+mensalidade() {
+  python3 - "$MODELOS/planos.json" "$1" "$2" "$3" <<'PY'
 import json, sys
 from decimal import Decimal
 
@@ -539,15 +551,78 @@ valor = (oferta["preco_mensal"] + (int(sys.argv[3]) - oferta["numeros_incluidos"
          + int(sys.argv[4]) * extras["armazenamento_10gb"])
 print(f"{valor:.2f}")
 PY
-)"
-  [ -n "$(estado "$slug" || true)" ] || die "cliente não consta no registro"
-  tmp="$(mktemp "$REGISTRO.XXXXXX")"
-  awk -F'\t' -v OFS='\t' -v s="$slug" -v p="$plano" -v n="$numeros" -v a="$armaz" -v t="$total" \
+}
+
+preparar_registro_plano() {
+  local tmp="$1"
+  awk -F'\t' -v OFS='\t' -v s="$2" -v p="$3" -v n="$4" -v a="$5" -v t="$6" \
     '$1==s {$3=p; $8=n; $9=a; $10=t} {print}' "$REGISTRO" > "$tmp"
   chown --reference="$REGISTRO" "$tmp"
   chmod --reference="$REGISTRO" "$tmp"
-  mv -f "$tmp" "$REGISTRO"
 }
+
+cmd_alterar_plano() (
+  [[ $# -eq 7 && "$2" == --plano && "$3" == essencial && "$4" == --numeros && "$6" == --armazenamento-extra ]] \
+    || die "uso: alterar-plano <slug> --plano essencial --numeros N --armazenamento-extra N"
+  local slug="$1" plano="$3" numeros="$5" armaz="$7" dir="$TENANTS/$1"
+  local mem cpus disco total id mem_anterior swap_anterior cpu_anterior mem_bytes nanocpus
+  local copia novoenv novoreg runtime_alterado=0 env_alterado=0 concluido=0
+  exigir "$slug"
+  [ -n "$(estado "$slug" || true)" ] || die "cliente não consta no registro"
+  [ ! -f "$PEDIDOS/$slug.encerrando" ] || die "encerramento já confirmado"
+  [ "$(envget "$slug" MARK_PLANO)" = essencial ] || die "promoção do teste exige reativar pela cobrança"
+  [[ "$numeros" =~ ^[1-9][0-9]{0,2}$ && "$armaz" =~ ^(0|[1-9][0-9]{0,2})$ ]] || die "adicionais inválidos"
+  mem="$(plano_get "$plano" mem_limit)"; cpus="$(plano_get "$plano" cpus)"
+  if [ -f "$dir/compose.matriz.yaml" ]; then
+    mem="$(envget "$slug" MEM_LIMIT)"; cpus="$(envget "$slug" CPUS)"
+  fi
+  disco="$(plano_get "$plano" disco_gb)"
+  total="$(mensalidade "$plano" "$numeros" "$armaz")"
+  mem_bytes="$(numfmt --from=iec "${mem^^}")"
+  nanocpus="$(LC_ALL=C awk -v n="$cpus" 'BEGIN {printf "%.0f", n * 1000000000}')"
+  read -r id mem_anterior swap_anterior cpu_anterior < <(
+    docker inspect -f '{{.Id}} {{.HostConfig.Memory}} {{.HostConfig.MemorySwap}} {{.HostConfig.NanoCpus}}' "crm-$slug"
+  ) || die "contêiner indisponível"
+
+  copia="$(mktemp -d "$dir/.plano.XXXXXX")"
+  novoenv="$copia/novo.env"
+  novoreg=""
+  trap '
+    if [ "$concluido" -eq 0 ]; then
+      if [ "$env_alterado" -eq 1 ]; then mv -f "$copia/anterior.env" "$dir/tenant.env"; fi
+      if [ "$runtime_alterado" -eq 1 ]; then
+        cpus_voltar="$(LC_ALL=C awk -v n="$cpu_anterior" '\''BEGIN {printf "%.9f", n / 1000000000}'\'')"
+        docker update --memory "$mem_anterior" --memory-swap "$swap_anterior" --cpus "$cpus_voltar" "$id" >/dev/null
+      fi
+    fi
+    if [ -n "$novoreg" ]; then rm -f -- "$novoreg"; fi
+    rm -f -- "$copia/anterior.env" "$novoenv"
+    rmdir -- "$copia"
+  ' EXIT
+  cp -p "$dir/tenant.env" "$copia/anterior.env"
+  cp -p "$copia/anterior.env" "$novoenv"
+  envset_file "$novoenv" MARK_PLANO "$plano"
+  envset_file "$novoenv" MARK_NUMEROS "$numeros"
+  envset_file "$novoenv" MARK_ARMAZENAMENTO_EXTRA_10GB "$armaz"
+  envset_file "$novoenv" MARK_DISCO_GB "$((disco + armaz * 10))"
+  envset_file "$novoenv" MEM_LIMIT "$mem"
+  envset_file "$novoenv" CPUS "$cpus"
+  novoreg="$(mktemp "$REGISTRO.XXXXXX")"
+  preparar_registro_plano "$novoreg" "$slug" "$plano" "$numeros" "$armaz" "$total"
+
+  if [[ "$mem_anterior" != "$mem_bytes" || "$swap_anterior" != "$mem_bytes" || "$cpu_anterior" != "$nanocpus" ]]; then
+    docker update --memory "$mem" --memory-swap "$mem" --cpus "$cpus" "$id" >/dev/null
+    runtime_alterado=1
+  fi
+  if ! cmp -s "$novoenv" "$dir/tenant.env"; then
+    mv -f "$novoenv" "$dir/tenant.env"
+    env_alterado=1
+  fi
+  if ! cmp -s "$novoreg" "$REGISTRO"; then mv -f "$novoreg" "$REGISTRO"; fi
+  concluido=1
+  log "alterar-plano $slug $plano $numeros $armaz"
+  echo "Plano de $slug conferido."
+)
 
 promover_cliente() (
   local slug="$1" dir="$TENANTS/$1" plano numeros armaz mem cpus disco tmp anterior registro
@@ -645,6 +720,28 @@ gerar_copia() (
   echo "$out"
 )
 
+gerar_backup_quente() (
+  local slug="$1" pasta="$BACKUPS/$1" estagio arquivo caminho
+  local arquivos=(data tenant.env compose.yaml)
+  exigir "$slug"
+  install -d -m 700 "$pasta"
+  estagio="$(mktemp -d "$pasta/.copia.XXXXXX")"
+  trap '[[ "$estagio" == "$pasta"/.copia.* ]] && rm -rf --one-file-system -- "$estagio"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  if [ -f "$TENANTS/$slug/compose.matriz.yaml" ]; then
+    arquivos+=(compose.matriz.yaml migracao-runtime)
+  fi
+  arquivo="$slug-$(date -u +%Y%m%d-%H%M%S-%N).tar.zst"
+  python3 -B /usr/local/lib/markcrm/snapshot-markcrm.py "$TENANTS/$slug" "$estagio" "${arquivos[@]}" >&2
+  tar -C "$estagio" -cf - -- "$slug" | zstd -q -T1 -3 -o "$estagio/$arquivo"
+  zstd -tq "$estagio/$arquivo"
+  caminho="$pasta/$arquivo"
+  mv -f -- "$estagio/$arquivo" "$caminho"
+  log "backup $slug -> $caminho"
+  echo "$caminho"
+)
+
 cmd_exportar() {
   if [ "$#" -eq 1 ]; then
     gerar_copia "$1" 0 "$EXPORTS"
@@ -657,8 +754,7 @@ cmd_exportar() {
 
 cmd_backup() {
   [ $# -eq 1 ] || die "uso: backup <slug>"
-  exigir "$1"
-  gerar_copia "$1" 0 "$BACKUPS/$1"
+  gerar_backup_quente "$1"
 }
 
 cmd_excluir() {
@@ -764,11 +860,31 @@ saude_container() {
   docker inspect -f '{{.State.Status}}/{{if .State.Health}}{{.State.Health.Status}}{{else}}sem-checagem{{end}}' "$1" 2>/dev/null || echo ausente
 }
 
+verificar_rotacao() {
+  local nome="$1" config
+  config="$(docker inspect -f '{{.HostConfig.LogConfig.Type}} {{index .HostConfig.LogConfig.Config "max-size"}} {{index .HostConfig.LogConfig.Config "max-file"}}' "$nome")" || return 1
+  if [ "$config" != "json-file 10m 3" ]; then
+    echo "Atenção: $nome sem a rotação esperada de logs (10 MiB, 3 arquivos)."
+    return 1
+  fi
+}
+
+verificar_isolamento() {
+  local nome="$1" config usuario pids caps protecao
+  config="$(docker inspect -f '{{.Config.User}} {{.HostConfig.PidsLimit}} {{join .HostConfig.CapDrop ","}} {{join .HostConfig.SecurityOpt ","}}' "$nome")" || return 1
+  read -r usuario pids caps protecao <<< "$config"
+  if [[ ! "$usuario" =~ ^(crm|10001)(:[[:alnum:]]+)?$ || "$pids" != 512 || "$caps" != ALL || "$protecao" != *no-new-privileges* ]]; then
+    echo "Atenção: confira o usuário, PIDs, capabilities e permissões de $nome."
+    return 1
+  fi
+}
+
 cmd_status() {
   local falha=0 c disco livre total disponivel swap_total swap_livre situacao nome
   c="$(saude_container caddy)"
   printf 'Caddy: %s\n' "$c"
   [[ "$c" == running/healthy ]] || falha=1
+  if [ "$c" != ausente ]; then verificar_rotacao caddy || falha=1; fi
 
   disco="$(df -P "$RAIZ" | awk 'END {gsub(/%/, "", $5); print $5}')"
   livre="$(df -hP "$RAIZ" | awk 'END {print $4}')"
@@ -794,6 +910,10 @@ cmd_status() {
       ativo:running/healthy|suspenso:exited/*|suspenso:created/*|suspenso:ausente) ;;
       *) falha=1 ;;
     esac
+    if [ "$c" != ausente ]; then
+      verificar_rotacao "crm-$nome" || falha=1
+      verificar_isolamento "crm-$nome" || falha=1
+    fi
   done < <(awk -F'\t' 'NR>1 {print $1 "\t" $7}' "$REGISTRO")
   return "$falha"
 }
@@ -912,7 +1032,7 @@ cmd_caddy_reiniciar() {
 [ $# -ge 1 ] || { uso; exit 1; }
 c="$1"; shift
 case "$c" in
-  novo|suspender|reativar|preparar-assinatura|excluir|atualizar|exportar|backup|sincronizar-rede|caddy-reiniciar|dominio-unico)
+  novo|suspender|reativar|preparar-assinatura|alterar-plano|excluir|atualizar|exportar|backup|sincronizar-rede|caddy-reiniciar|dominio-unico)
     if [[ -f "$TRAVA_COBRANCA" && "${MARKCTL_TRAVA_COBRANCA_HERDADA:-0}" != 1 ]]; then
       exec 7<>"$TRAVA_COBRANCA"
       flock -x 7
@@ -926,6 +1046,7 @@ case "$c" in
   suspender) cmd_suspender "$@" ;;
   reativar) cmd_reativar "$@" ;;
   preparar-assinatura) cmd_preparar_assinatura "$@" ;;
+  alterar-plano) cmd_alterar_plano "$@" ;;
   excluir) cmd_excluir "$@" ;;
   exportar) cmd_exportar "$@" ;;
   backup) cmd_backup "$@" ;;

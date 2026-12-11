@@ -1,0 +1,6 @@
+[Unit]
+Description=Registra a falha do backup do Mark CRM
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/logger --priority daemon.err --tag markcloud-backup "A rodada diária de backup falhou. Confira markcloud-markcrm-backup.service."

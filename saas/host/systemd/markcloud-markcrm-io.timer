@@ -1,0 +1,9 @@
+[Unit]
+Description=Reaplica limites de disco depois de reinícios dos contêineres Mark CRM
+
+[Timer]
+OnBootSec=45s
+OnCalendar=minutely
+
+[Install]
+WantedBy=timers.target

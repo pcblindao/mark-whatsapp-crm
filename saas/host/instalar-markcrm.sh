@@ -47,6 +47,8 @@ install -m 644 "$SAAS/tenant/compose.tenant.yaml" "$APP/templates/compose.tenant
 install -m 644 "$SAAS/tenant/tenant.env.template" "$APP/templates/tenant.env.template"
 install -m 644 "$SAAS/planos.json"                "$APP/templates/planos.json"
 install -m 755 "$SAAS/bin/markctl" /usr/local/bin/markctl
+install -d -m 755 /usr/local/lib/markcrm
+install -m 644 "$AQUI"/{snapshot-markcrm,limitar-io}.py /usr/local/lib/markcrm/
 install -m 755 "$AQUI/backup-markcrm.sh" /usr/local/sbin/backup-markcrm
 if [ ! -f /etc/markcloud/backup-markcrm.conf ]; then
   install -m 600 "$AQUI/backup-markcrm.conf.example" /etc/markcloud/backup-markcrm.conf
@@ -55,7 +57,7 @@ chmod 600 /etc/markcloud/backup-markcrm.conf
 install -m 644 "$AQUI/markcloud-markcrm.logrotate" /etc/logrotate.d/markcloud-markcrm
 install -m 644 "$AQUI"/systemd/markcloud-markcrm-* /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable --now markcloud-markcrm-backup.timer markcloud-markcrm-status.timer
+systemctl enable --now markcloud-markcrm-backup.timer markcloud-markcrm-status.timer markcloud-markcrm-io.timer
 
 echo "==> Site de apresentacao ($BASE_DOMAIN)"
 mkdir -p "$EDGE"/{produtos,markcrm-http}
@@ -64,6 +66,7 @@ printf 'import /etc/caddy/sites/markcrm/*.caddy\n' > "$EDGE/produtos/markcrm.cad
 cat > "$SITES/_site.caddy" <<SITE
 $BASE_DOMAIN {
 	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
 	import /etc/caddy/markcrm-http/*.caddy
 	handle {
 		root * /srv/apps/markcrm/site

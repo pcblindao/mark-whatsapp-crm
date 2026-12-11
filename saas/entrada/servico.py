@@ -216,13 +216,16 @@ class Handler(BaseHTTPRequestHandler):
     def login(self, dados, ip):
         email = dados.get("email", "")
         senha = dados.get("senha", "")
+        alvo = dados.get("conta", "")
         if not (isinstance(email, str) and EMAIL.fullmatch(email) and isinstance(senha, str) and 1 <= len(senha) <= 200):
+            raise ValueError
+        if not isinstance(alvo, str) or (alvo and not SLUG.fullmatch(alvo)):
             raise ValueError
         controle = self.server.controle
         digest = email_id(controle.chave, email)
         validas = []
         for slug, conta in controle.indice().items():
-            if digest not in conta["emails"] or not teste_aberto(slug, conta):
+            if (alvo and slug != alvo) or digest not in conta["emails"] or not teste_aberto(slug, conta):
                 continue
             nativa = painel(conta, "/api/login", ip, {"email": email, "senha": senha})
             if nativa:

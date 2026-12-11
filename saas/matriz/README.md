@@ -92,3 +92,8 @@ essa ação. O comando preserva os dados e o estado de suspensão. Para contas
 faturadas, a matriz altera primeiro a assinatura e só aplica os limites no CRM
 após receber a confirmação do provedor. Se a aplicação local falhar, repita o
 mesmo conjunto de adicionais.
+## Métricas do servidor
+
+O timer `markcloud-markcrm-metricas.timer` coleta os dados a cada cinco minutos. O arquivo privado `servidor.json` fica ao lado do catálogo e é montado somente na matriz. Ele inclui CPU, carga, memória, swap, disco, rede, uso por cliente e horário das cópias locais e externas. Horários usam Unix em segundos e medidas de tamanho usam bytes. O histórico contém pontos a cada 15 minutos nas últimas 24 horas e a cada hora nos últimos sete dias.
+
+A capacidade exibida respeita o limite de clientes da configuração. A estimativa usa 1 GiB de RAM por novo cliente e reserva 768 MiB livres para o sistema. Ela indica zero vagas quando o disco ou a CPU atinge 85%. O cálculo nunca eleva o limite configurado.
