@@ -9,21 +9,26 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from cobranca_cliente import Cobranca
-from configuracao import Mailer, Markctl
-from regras import ErroCadastro, TOKEN, texto, validar_dados, validar_slug
+from configuracao import CorreioSimulado, Mailer, Markctl
+from emails import confirmacao
+from regras import ErroCadastro, RESERVADOS, TOKEN, base_slug, texto, validar_dados, validar_email, validar_slug
 
 MINUTO = 60
 HORA = 60 * MINUTO
 DIA = 24 * HORA
 VIDA_CODIGO = 15 * MINUTO
+INTERVALO_REENVIO = MINUTO
 PENDENTE = "pendente"
+LOTADO = "Os testes estão ocupados agora. Fale com a gente pelo WhatsApp: 5511970530923."
 
 
 class Cadastro:
     def __init__(self, config, *, mailer=None, markctl=None, cobranca=None, clock=time.time):
         self.config = config
-        self.mailer = mailer if mailer is not None else Mailer(config.smtp)
-        self.markctl = markctl if markctl is not None else Markctl(config.markctl)
+        if mailer is None:
+            mailer = CorreioSimulado(config.dados / "correio") if config.simulacao_token else Mailer(config.smtp)
+        self.mailer = mailer
+        self.markctl = markctl if markctl is not None else Markctl(config.markctl, bool(config.trava_cobranca))
         self.cobranca = cobranca if cobranca is not None else Cobranca(config)
         self.clock = clock
         self.db = config.dados / "cadastro.sqlite3"
@@ -31,10 +36,14 @@ class Cadastro:
             conn.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
         with self.conexao(escrita=True) as conn:
             colunas = {row["name"] for row in conn.execute("PRAGMA table_info(cadastros)")}
-            if "exclusao_prevista_em" not in colunas:
-                conn.execute("ALTER TABLE cadastros ADD COLUMN exclusao_prevista_em INTEGER")
-            if "aviso_exclusao_em" not in colunas:
-                conn.execute("ALTER TABLE cadastros ADD COLUMN aviso_exclusao_em INTEGER")
+            for coluna, tipo in (
+                ("exclusao_prevista_em", "INTEGER"), ("aviso_exclusao_em", "INTEGER"),
+                ("confirmacao_link_hash", "TEXT"), ("reenvio_liberado_em", "INTEGER"),
+                ("boas_vindas_pendente", "INTEGER NOT NULL DEFAULT 0"),
+            ):
+                if coluna not in colunas:
+                    conn.execute(f"ALTER TABLE cadastros ADD COLUMN {coluna} {tipo}")
+            conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS cadastro_link ON cadastros(confirmacao_link_hash)")
 
     @contextmanager
     def conexao(self, escrita=False):
@@ -66,30 +75,50 @@ class Cadastro:
         return hmac.digest(self.config.chave, f"{tipo}:{value}".encode(), "sha256").hex()
 
     def limite(self, acao, chave, maximo, janela):
-        agora = self.agora()
         with self.conexao(escrita=True) as conn:
-            count = conn.execute(
-                "SELECT COUNT(*) FROM limites WHERE acao=? AND chave=? AND momento>?",
-                (acao, chave, agora - janela),
-            ).fetchone()[0]
-            if count >= maximo:
-                raise ErroCadastro(429, "Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.")
-            conn.execute("INSERT INTO limites VALUES (?, ?, ?)", (acao, chave, agora))
+            self.registrar_limite(conn, acao, chave, maximo, janela)
+
+    def registrar_limite(self, conn, acao, chave, maximo, janela):
+        agora = self.agora()
+        count = conn.execute(
+            "SELECT COUNT(*) FROM limites WHERE acao=? AND chave=? AND momento>?",
+            (acao, chave, agora - janela),
+        ).fetchone()[0]
+        if count >= maximo:
+            raise ErroCadastro(429, "Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.")
+        conn.execute("INSERT INTO limites VALUES (?, ?, ?)", (acao, chave, agora))
 
     def limpar(self):
         agora = self.agora()
         with self.conexao(escrita=True) as conn:
             conn.execute("DELETE FROM limites WHERE momento<=?", (agora - DIA,))
             conn.execute("DELETE FROM captcha WHERE expira_em<=?", (agora,))
-            conn.execute("DELETE FROM cadastros WHERE estado=? AND codigo_expira_em<=?", (PENDENTE, agora))
+            conn.execute("DELETE FROM cadastros WHERE estado=? AND criado_em<=?", (PENDENTE, agora - DIA))
+            conn.execute("UPDATE cadastros SET confirmacao_link_hash=NULL WHERE codigo_expira_em<=? "
+                         "AND confirmacao_link_hash IS NOT NULL", (agora,))
 
     def configuracao_publica(self):
-        return {
+        publico = {
             "checkout": "/api/cadastro/checkout" if self.config.cobranca_url else "",
             "prazo_exclusao_dias": self.config.prazo_exclusao_dias,
             "termos_versao": self.config.termos_versao,
             "privacidade_versao": self.config.privacidade_versao,
         }
+        if self.config.simulacao_token:
+            publico.update(simulacao=True, checkout="")
+        elif not self.smtp_configurado():
+            publico.update(cadastro_abre_em_breve=True, checkout="")
+        return publico
+
+    def smtp_configurado(self):
+        return not isinstance(self.mailer, Mailer) or self.mailer.configurado()
+
+    def conferir_vaga(self, conn):
+        ativos = conn.execute(
+            "SELECT COUNT(*) FROM cadastros WHERE estado IN ('criando', 'teste')",
+        ).fetchone()[0]
+        if ativos >= self.config.max_testes:
+            raise ErroCadastro(409, LOTADO)
 
     def captcha(self, ip):
         self.limite("captcha", ip, 30, MINUTO)
@@ -114,63 +143,98 @@ class Cadastro:
         slug = validar_slug(slug.strip().lower())
         with self.conexao() as conn:
             row = conn.execute(
-                """SELECT 1 FROM cadastros WHERE slug=? AND (estado!=? OR codigo_expira_em>?)
+                """SELECT 1 FROM cadastros WHERE slug=? AND (estado!=? OR criado_em>?)
                 UNION ALL SELECT 1 FROM testes_encerrados WHERE slug_hash=?""",
-                (slug, PENDENTE, self.agora(), self.digest("slug", slug)),
+                (slug, PENDENTE, self.agora() - DIA, self.digest("slug", slug)),
             ).fetchone()
         return {"disponivel": row is None and not (self.config.tenants / slug).exists()}
 
+    def slug_da_empresa(self, conn, empresa):
+        base = base_slug(empresa)
+        for numero in range(1, 10001):
+            sufixo = f"-{numero}" if numero > 1 else ""
+            slug = base[:31 - len(sufixo)].rstrip("-") + sufixo
+            ocupado = conn.execute(
+                "SELECT 1 FROM cadastros WHERE slug=? UNION ALL SELECT 1 FROM testes_encerrados WHERE slug_hash=?",
+                (slug, self.digest("slug", slug)),
+            ).fetchone()
+            if slug not in RESERVADOS and not ocupado and not (self.config.tenants / slug).exists():
+                return slug
+        raise ErroCadastro(503, "Não foi possível preparar o cadastro desta empresa. Fale com o suporte.")
+
+    def validar_destino(self, email):
+        if self.config.simulacao_token and not email.endswith(".invalid"):
+            raise ErroCadastro(400, "Use apenas e-mail fictício com final .invalid.", "email")
+
+    def contato_livre(self, conn, campo, valor, excluir_id=0):
+        coluna = "email" if campo == "email" else "whatsapp_hash"
+        anterior = self.digest("email", valor) if campo == "email" else valor
+        if conn.execute(
+            f"SELECT 1 FROM cadastros WHERE {coluna}=? AND id!=? "
+            f"UNION ALL SELECT 1 FROM testes_encerrados WHERE {campo}_hash=?",
+            (valor, excluir_id, anterior),
+        ).fetchone():
+            rotulo = "e-mail" if campo == "email" else "WhatsApp"
+            raise ErroCadastro(409, f"Já existe um cadastro ou teste com esse {rotulo}.", campo)
+
+    def novo_codigo(self, token_hash, anterior=None):
+        while True:
+            codigo = f"{secrets.randbelow(1_000_000):06d}"
+            codigo_hash = self.digest(token_hash, codigo)
+            if codigo_hash != anterior:
+                return codigo, codigo_hash
+
+    def enviar_confirmacao(self, token_hash, email, codigo, chave, chave_hash):
+        url = f"{self.config.origem}/cadastro/#confirmar={chave}"
+        try:
+            confirmacao(self.mailer, email, codigo, url)
+        except (OSError, ValueError, KeyError):
+            return False
+        with self.conexao(escrita=True) as conn:
+            conn.execute("UPDATE cadastros SET codigo_enviado_em=? WHERE token_hash=? AND confirmacao_link_hash=?",
+                         (self.agora(), token_hash, chave_hash))
+        return True
+
     def iniciar(self, dados, ip):
         self.limite("iniciar", ip, 10, HORA)
-        slug, empresa, nome, email, whatsapp, senha = validar_dados(dados)
+        empresa, nome, email, whatsapp, senha = validar_dados(dados)
+        self.validar_destino(email)
         legal = self.configuracao_publica()
         if any(dados.get(k) != legal[k] for k in ("termos_versao", "privacidade_versao")):
             raise ErroCadastro(409, "Os documentos foram atualizados. Recarregue a página e confira o aceite.", "aceite")
         self.conferir_captcha(dados, ip)
         self.limite("envio", self.digest("email", email), 3, HORA)
-        if (self.config.tenants / slug).exists():
-            raise ErroCadastro(409, "Esse endereço já está em uso.", "slug")
         salt = secrets.token_hex(16)
         digest = hashlib.pbkdf2_hmac("sha256", senha.encode(), bytes.fromhex(salt), 600_000).hex()
         senha_hash = "$".join(("pbkdf2_sha256", "600000", salt, digest))
         token = secrets.token_urlsafe(32)
         token_hash = self.digest("token", token)
-        code = f"{secrets.randbelow(1_000_000):06d}"
-        code_hash = self.digest(token_hash, code)
+        codigo, codigo_hash = self.novo_codigo(token_hash)
+        chave = secrets.token_urlsafe(32)
+        chave_hash = self.digest("confirmar-link", chave)
         phone_hash = self.digest("whatsapp", whatsapp)
         agora = self.agora()
         with self.conexao(escrita=True) as conn:
-            conn.execute("DELETE FROM cadastros WHERE estado=? AND codigo_expira_em<=?", (PENDENTE, agora))
-            for campo, coluna, valor, msg in (
-                ("slug", "slug", slug, "Esse endereço já está em uso."),
-                ("email", "email", email, "Já existe um cadastro ou teste com esse e-mail."),
-                ("whatsapp", "whatsapp_hash", phone_hash, "Já existe um cadastro ou teste com esse WhatsApp."),
-            ):
-                anterior = self.digest(campo, valor) if campo != "whatsapp" else valor
-                usado = conn.execute(
-                    f"""SELECT 1 FROM cadastros WHERE {coluna}=?
-                    UNION ALL SELECT 1 FROM testes_encerrados WHERE {campo}_hash=?""",
-                    (valor, anterior),
-                ).fetchone()
-                if usado:
-                    raise ErroCadastro(409, msg, campo)
+            conn.execute("DELETE FROM cadastros WHERE estado=? AND criado_em<=?", (PENDENTE, agora - DIA))
+            self.contato_livre(conn, "email", email)
+            self.contato_livre(conn, "whatsapp", phone_hash)
+            self.conferir_vaga(conn)
+            slug = self.slug_da_empresa(conn, empresa)
             conn.execute(
                 """INSERT INTO cadastros (
                     token_hash, slug, email, whatsapp_hash, empresa, nome, senha_hash, codigo_hash,
-                    codigo_expira_em, criado_em, aceite_em, termos_versao, privacidade_versao
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (token_hash, slug, email, phone_hash, empresa, nome, senha_hash, code_hash,
-                 agora + VIDA_CODIGO, agora, agora, self.config.termos_versao, self.config.privacidade_versao),
+                    codigo_expira_em, criado_em, aceite_em, termos_versao, privacidade_versao,
+                    confirmacao_link_hash, reenvio_liberado_em
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (token_hash, slug, email, phone_hash, empresa, nome, senha_hash, codigo_hash,
+                 agora + VIDA_CODIGO, agora, agora, self.config.termos_versao, self.config.privacidade_versao,
+                 chave_hash, agora + INTERVALO_REENVIO),
             )
-        try:
-            self.mailer.enviar(email, "Seu código do Mark CRM", f"Seu código de confirmação é {code}.\nEle vence em 15 minutos.")
-        except (OSError, ValueError, KeyError):
+        if not self.enviar_confirmacao(token_hash, email, codigo, chave, chave_hash):
             with self.conexao(escrita=True) as conn:
                 conn.execute("DELETE FROM cadastros WHERE token_hash=? AND estado=?", (token_hash, PENDENTE))
-            raise ErroCadastro(503, "O e-mail não pôde ser enviado agora. Tente novamente em instantes.") from None
-        with self.conexao(escrita=True) as conn:
-            conn.execute("UPDATE cadastros SET codigo_enviado_em=? WHERE token_hash=?", (self.agora(), token_hash))
-        return {"token": token}
+            raise ErroCadastro(503, "O e-mail não pôde ser enviado agora. Tente novamente em instantes.")
+        return {"token": token, "reenvio_em": max(0, agora + INTERVALO_REENVIO - self.agora())}
 
     def localizar(self, conn, dados):
         token = texto(dados, "token")
@@ -189,6 +253,77 @@ class Cadastro:
             conn.execute("DELETE FROM cadastros WHERE id=?", (row["id"],))
         return {}
 
+    def reenviar(self, dados, ip):
+        self.limite("reenvio_ip", ip, 10, HORA)
+        return self.atualizar_confirmacao(dados)
+
+    def trocar_email(self, dados, ip):
+        self.limite("reenvio_ip", ip, 10, HORA)
+        email = validar_email(dados)
+        self.validar_destino(email)
+        return self.atualizar_confirmacao(dados, email)
+
+    def atualizar_confirmacao(self, dados, novo_email=None):
+        agora = self.agora()
+        with self.conexao(escrita=True) as conn:
+            row = self.localizar(conn, dados)
+            if row["estado"] != PENDENTE:
+                return self.situacao(row)
+            if row["criado_em"] + DIA <= agora:
+                raise ErroCadastro(404, "Cadastro não encontrado. Volte e preencha seus dados novamente.")
+            if novo_email is None and self.segundos_reenvio(row) > 0:
+                raise ErroCadastro(429, "Aguarde a contagem para reenviar.")
+            email = novo_email or row["email"]
+            self.contato_livre(conn, "email", email, row["id"])
+            token_hash = row["token_hash"]
+            self.registrar_limite(conn, "reenvio_cadastro", token_hash, 5, DIA)
+            self.registrar_limite(conn, "envio", self.digest("email", email), 3, HORA)
+            codigo, codigo_hash = self.novo_codigo(token_hash, row["codigo_hash"])
+            chave = secrets.token_urlsafe(32)
+            chave_hash = self.digest("confirmar-link", chave)
+            reenvio = agora + INTERVALO_REENVIO
+            conn.execute(
+                """UPDATE cadastros SET email=?, codigo_hash=?, codigo_expira_em=?, chances=5,
+                   codigo_enviado_em=NULL, confirmacao_link_hash=?, reenvio_liberado_em=? WHERE id=?""",
+                (email, codigo_hash, agora + VIDA_CODIGO, chave_hash, reenvio, row["id"]),
+            )
+        if not self.enviar_confirmacao(token_hash, email, codigo, chave, chave_hash):
+            raise ErroCadastro(503, "O e-mail não pôde ser enviado agora. Aguarde para reenviar.")
+        return {"estado": PENDENTE, "email": email, "reenvio_em": max(0, reenvio - self.agora())}
+
+    def segundos_reenvio(self, row):
+        liberado = row["reenvio_liberado_em"] or (row["codigo_enviado_em"] or 0) + INTERVALO_REENVIO
+        return max(0, liberado - self.agora())
+
+    def localizar_link(self, conn, dados):
+        chave = texto(dados, "chave")
+        if TOKEN.fullmatch(chave):
+            row = conn.execute(
+                "SELECT * FROM cadastros WHERE confirmacao_link_hash=? AND codigo_expira_em>?",
+                (self.digest("confirmar-link", chave), self.agora()),
+            ).fetchone()
+            if row and (row["estado"] != PENDENTE or row["criado_em"] + DIA > self.agora()):
+                return row
+        raise ErroCadastro(410, "O link expirou ou foi substituído. Volte ao cadastro e solicite um novo e-mail.")
+
+    def confirmar_link(self, dados, ip):
+        self.limite("confirmar", ip, 45, VIDA_CODIGO)
+        with self.conexao(escrita=True) as conn:
+            row = self.localizar_link(conn, dados)
+            if row["estado"] != PENDENTE:
+                return self.situacao(row)
+            if row["codigo_enviado_em"] is None:
+                raise ErroCadastro(409, "O envio ainda está sendo confirmado. Abra o link novamente em instantes.")
+            return self.verificar(conn, row)
+
+    def verificar(self, conn, row):
+        self.conferir_vaga(conn)
+        conn.execute(
+            "UPDATE cadastros SET estado='criando', verificado_em=?, codigo_hash=NULL WHERE id=?",
+            (self.agora(), row["id"]),
+        )
+        return {"estado": "criando"}
+
     def confirmar(self, dados, ip):
         self.limite("confirmar", ip, 45, 15 * MINUTO)
         codigo = texto(dados, "codigo").strip()
@@ -199,32 +334,40 @@ class Cadastro:
             row = self.localizar(conn, dados)
             if row["estado"] != PENDENTE:
                 return self.situacao(row)
-            if row["codigo_expira_em"] <= agora or row["chances"] <= 0:
+            if row["codigo_expira_em"] <= agora or row["criado_em"] + DIA <= agora or row["chances"] <= 0:
                 raise ErroCadastro(410, "O código expirou ou atingiu o limite de tentativas. Solicite um novo código.", "codigo")
             certo = row["codigo_enviado_em"] is not None and hmac.compare_digest(
                 row["codigo_hash"], self.digest(row["token_hash"], codigo),
             )
             if certo:
-                conn.execute(
-                    "UPDATE cadastros SET estado='criando', verificado_em=?, codigo_hash=NULL WHERE id=?",
-                    (agora, row["id"]),
-                )
-                return {"estado": "criando"}
+                return self.verificar(conn, row)
             conn.execute("UPDATE cadastros SET chances=chances-1 WHERE id=?", (row["id"],))
         raise ErroCadastro(400, "O código não confere. Verifique o e-mail recebido.", "codigo")
 
     def progresso(self, dados, ip):
         self.limite("progresso", ip, 120, MINUTO)
         with self.conexao() as conn:
-            return self.situacao(self.localizar(conn, dados))
+            if "chave" in dados:
+                row = self.localizar_link(conn, dados)
+                if row["estado"] == PENDENTE:
+                    return {"estado": PENDENTE}
+                return self.situacao(row)
+            row = self.localizar(conn, dados)
+            if row["estado"] == PENDENTE and row["criado_em"] + DIA <= self.agora():
+                raise ErroCadastro(404, "Cadastro não encontrado. Volte e preencha seus dados novamente.")
+            return self.situacao(row)
 
     def situacao(self, row):
         estado = row["estado"]
         if estado == "teste" and self.agora() >= row["trial_expira_em"]:
             estado = "bloqueado"
-        result = {"estado": estado, "slug": row["slug"]}
+        result = {"estado": estado}
+        if estado == PENDENTE:
+            result.update(email=row["email"], reenvio_em=self.segundos_reenvio(row))
         if estado in ("teste", "pago"):
-            result["url"] = f"https://{row['slug']}.{self.config.dominio}/login"
+            result["url"] = f"{self.config.origem}/entrar/"
+        if estado == "bloqueado":
+            result["slug"] = row["slug"]
         if row["trial_expira_em"] is not None:
             result["trial_expira_em"] = datetime.fromtimestamp(row["trial_expira_em"], timezone.utc).isoformat()
         return result
@@ -294,10 +437,16 @@ class Cadastro:
                 raise ErroCadastro(409, "Já existe um pedido com outros adicionais. Reabra com os mesmos valores ou fale com o suporte.")
         if row["pedido_preparado_em"] is None:
             return {"estado": "preparando"}
-        fatura = self.cobranca.checkout({
+        pedido = {
             "slug": slug, "plano": "essencial", "numeros": wa + 1, "armazenamento_extra": disco, "teste": True,
             "pagador": {"nome": nome, "cpf_cnpj": documento, "email": row["email"]},
-        })
+        }
+        if self.config.simulacao_token:
+            resultado = self.cobranca.post("checkout", pedido)
+            if resultado.get("simulacao") is not True:
+                raise ErroCadastro(503, "A cobrança local precisa estar em simulação.")
+            return {"estado": "simulacao"}
+        fatura = self.cobranca.checkout(pedido)
         return {"estado": "fatura", "url_pagamento": fatura} if fatura else {"estado": "pagamento_confirmado"}
 
     def acesso(self, slug):

@@ -1,14 +1,14 @@
 [Unit]
 Description=Criação e ativação de contas do Mark CRM
-After=network-online.target docker.service
-Wants=network-online.target
+After=network-online.target docker.service markcloud-cadastro.service
+Wants=network-online.target markcloud-cadastro.service
 
 [Service]
 Type=simple
 User=root
 Group=markcloud-cadastro
-UMask=0007
-ExecStart=/usr/bin/python3 /opt/markcloud/cadastro/main.py fila
+UMask=0077
+ExecStart=/usr/bin/python3 -B /opt/markcloud/cadastro/main.py fila
 Restart=on-failure
 RestartSec=3s
 

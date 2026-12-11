@@ -5,7 +5,7 @@ handle @cadastro_api {
     request_body {
         max_size 4KB
     }
-    reverse_proxy unix//srv/apps/markcrm/cadastro-run/cadastro.sock {
+    reverse_proxy unix//etc/caddy/cadastro-run/cadastro.sock {
         request_buffers 4KB
         header_up Host {host}
         header_up X-Cadastro-IP {remote_host}
@@ -22,7 +22,7 @@ handle @cadastro_legal {
 
 # No bloco ativo de cada cliente provisionado pelo cadastro (exemplo loja-teste).
 # Este trecho deve rodar antes do reverse_proxy para o contêiner do cliente.
-# forward_auth unix//srv/apps/markcrm/cadastro-run/cadastro.sock {
+# forward_auth unix//etc/caddy/cadastro-run/cadastro.sock {
 #     uri /interno/acesso
 #     header_up Host {host}
 #     header_up X-Cadastro-Conta loja-teste

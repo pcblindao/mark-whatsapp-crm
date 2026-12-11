@@ -1,6 +1,9 @@
 # Copie para /etc/markcloud/cadastro.conf. Preencha com 32 bytes em hex.
 CADASTRO_CHAVE=
 BASE_DOMAIN=crm.markcloud.com.br
+CADASTRO_MAX_TESTES=1
+CADASTRO_SIMULACAO=0
+CADASTRO_SIMULACAO_TOKEN=
 # Origem privada do serviço Asaas. Vazio desativa Assinar.
 CADASTRO_COBRANCA_URL=
 COBRANCA_CHECKOUT_TOKEN=

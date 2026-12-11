@@ -1,5 +1,6 @@
 import re
 import string
+import unicodedata
 
 SLUG = re.compile(r"[a-z][a-z0-9-]{1,29}[a-z0-9]")
 EMAIL = re.compile(r"[a-zA-Z0-9_+.'%-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+")
@@ -34,19 +35,36 @@ def validar_slug(value):
 
 def validar_identidade(obj):
     slug = validar_slug(texto(obj, "slug").strip().lower())
+    return (slug, *validar_contato(obj))
+
+
+def validar_email(obj):
+    email = texto(obj, "email").strip().lower()
+    if not EMAIL.fullmatch(email) or len(email) > 254 or ".." in email or len(email.split("@")[0]) > 64:
+        raise ErroCadastro(400, "Informe um e-mail válido.", "email")
+    return email
+
+
+def validar_contato(obj):
     company = texto(obj, "empresa").strip()
     name = texto(obj, "nome").strip()
     for value, field, label in ((company, "empresa", "o nome da empresa"), (name, "nome", "seu nome")):
         if not 2 <= len(value) <= 100 or not value.isprintable():
             raise ErroCadastro(400, f"Informe {label} com 2 a 100 caracteres.", field)
-    email = texto(obj, "email").strip().lower()
-    if not EMAIL.fullmatch(email) or len(email) > 254 or ".." in email or len(email.split("@")[0]) > 64:
-        raise ErroCadastro(400, "Informe um e-mail válido.", "email")
-    return slug, company, name, email
+    return company, name, validar_email(obj)
+
+
+def base_slug(empresa):
+    nome_ascii = unicodedata.normalize("NFKD", empresa).encode("ascii", "ignore").decode()
+    base = re.sub(r"[^a-z0-9]+", "-", nome_ascii.lower()).strip("-")
+    if not base or len(base) < 3 or not base[0].isalpha():
+        base = f"empresa-{base}"
+    base = base[:31].rstrip("-")
+    return f"{base}-crm" if base in RESERVADOS else base
 
 
 def validar_dados(obj):
-    slug, company, name, email = validar_identidade(obj)
+    company, name, email = validar_contato(obj)
     phone = texto(obj, "whatsapp").strip()
     if not re.fullmatch(r"\+?[0-9 ()-]{10,22}", phone):
         raise ErroCadastro(400, "Informe o WhatsApp com DDD ou com + e código do país.", "whatsapp")
@@ -60,4 +78,4 @@ def validar_dados(obj):
         raise ErroCadastro(400, "Use uma senha de 8 a 128 caracteres.", "senha")
     if obj.get("aceite") is not True:
         raise ErroCadastro(400, "Confirme o aceite para continuar.", "aceite")
-    return slug, company, name, email, digits, password
+    return company, name, email, digits, password

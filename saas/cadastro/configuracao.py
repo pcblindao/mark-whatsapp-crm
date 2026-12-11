@@ -1,12 +1,16 @@
+import os
 import re
 import smtplib
 import ssl
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from email.message import EmailMessage
 from email.utils import formataddr
 from pathlib import Path
 from urllib.parse import urlsplit
+
+REMETENTE_CADASTRO = "no-reply@markcloud.com.br"
 
 
 def ler_conf(path):
@@ -36,6 +40,8 @@ class Config:
     trava_cobranca: Path | None = None
     markctl: str = "/usr/local/bin/markctl"
     prazo_exclusao_dias: int = 7
+    simulacao_token: str = ""
+    max_testes: int = 1
 
     @property
     def origem(self):
@@ -66,27 +72,65 @@ class Config:
         prazo = int(c.get("CADASTRO_EXCLUSAO_DIAS", "7"))
         if prazo < 1:
             raise ValueError("CADASTRO_EXCLUSAO_DIAS deve ser um inteiro positivo")
+        max_testes = int(c.get("CADASTRO_MAX_TESTES", "1"))
+        if not 1 <= max_testes <= 999:
+            raise ValueError("CADASTRO_MAX_TESTES deve ser de 1 a 999")
+        simulacao = c.get("CADASTRO_SIMULACAO", "0")
+        acesso_simulacao = c.get("CADASTRO_SIMULACAO_TOKEN", "")
+        if simulacao not in ("0", "1") or (simulacao == "1" and (
+            not re.fullmatch(r"[0-9a-f]{64}", acesso_simulacao)
+            or cobranca != "http://127.0.0.1:8787"
+        )):
+            raise ValueError("Confira a configuração da simulação local.")
+        smtp = Path("/etc/markcloud/smtp.conf")
+        credenciais = os.environ.get("CREDENTIALS_DIRECTORY")
+        if credenciais and (copia := Path(credenciais) / "smtp.conf").is_file():
+            smtp = copia
         return cls(
             key, domain, Path("/var/lib/markcloud-cadastro"),
-            Path("/srv/markcloud/apps/markcrm/cadastro-run/cadastro.sock"),
-            Path("/srv/markcloud/apps/markcrm/tenants"), Path("/etc/markcloud/smtp.conf"),
+            Path("/srv/markcloud/edge/cadastro-run/cadastro.sock"),
+            Path("/srv/markcloud/markcrm/tenants"), smtp,
             c["TERMOS_VERSAO"], c["PRIVACIDADE_VERSAO"], cobranca, token, trava if cobranca else None,
             prazo_exclusao_dias=prazo,
+            simulacao_token=acesso_simulacao if simulacao == "1" else "",
+            max_testes=max_testes,
         )
+
+
+class CorreioSimulado:
+    def __init__(self, pasta):
+        self.pasta = pasta
+
+    def enviar(self, destino, assunto, corpo, html=None):
+        if not destino.endswith(".invalid"):
+            raise ValueError("Destinatário de simulação inválido.")
+        with tempfile.NamedTemporaryFile(dir=self.pasta, suffix=".eml", delete=False) as arquivo:
+            arquivo.write(mensagem(destino, assunto, corpo, html).as_bytes())
 
 
 class Mailer:
     def __init__(self, path):
         self.path = path
 
-    def enviar(self, destino, assunto, corpo):
+    def parametros(self):
         c = ler_conf(self.path)
         port = int(c.get("SMTP_PORT") or 587)
-        msg = EmailMessage()
-        msg["From"] = formataddr((c.get("SMTP_FROM_NAME") or "MarkCloud", c["SMTP_FROM"]))
-        msg["To"] = destino
-        msg["Subject"] = assunto
-        msg.set_content(corpo)
+        if (not re.fullmatch(r"[a-zA-Z0-9.-]+", c.get("SMTP_HOST", ""))
+                or not 1 <= port <= 65535 or (c.get("SMTP_USER") and not c.get("SMTP_PASSWORD"))
+                or c.get("SMTP_FROM", REMETENTE_CADASTRO).lower() != REMETENTE_CADASTRO):
+            raise ValueError("Configuração SMTP do cadastro incompleta.")
+        return c, port
+
+    def configurado(self):
+        try:
+            self.parametros()
+            return True
+        except (OSError, ValueError):
+            return False
+
+    def enviar(self, destino, assunto, corpo, html=None):
+        c, port = self.parametros()
+        msg = mensagem(destino, assunto, corpo, html, c.get("SMTP_FROM_NAME") or "MarkCloud")
         tls = ssl.create_default_context()
         if port == 465:
             client = smtplib.SMTP_SSL(c["SMTP_HOST"], port, timeout=12, context=tls)
@@ -100,12 +144,25 @@ class Mailer:
             client.send_message(msg)
 
 
+def mensagem(destino, assunto, corpo, html=None, remetente="MarkCloud"):
+    msg = EmailMessage()
+    msg["From"] = formataddr((remetente, REMETENTE_CADASTRO))
+    msg["To"] = destino
+    msg["Subject"] = assunto
+    msg.set_content(corpo)
+    if html:
+        msg.add_alternative(html, subtype="html")
+    return msg
+
+
 class Markctl:
-    def __init__(self, executavel):
+    def __init__(self, executavel, trava_compartilhada=False):
         self.executavel = executavel
+        self.trava_compartilhada = trava_compartilhada
 
     def executar(self, *args, entrada=None):
         subprocess.run(
             [self.executavel, *args], input=entrada or "", text=True, encoding="utf-8",
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=150,
+            env=os.environ | {"MARKCTL_TRAVA_COBRANCA_HERDADA": str(int(self.trava_compartilhada))},
         )
