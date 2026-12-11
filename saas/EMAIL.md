@@ -6,24 +6,28 @@ O MarkCloud terá apenas envio de mensagens, sem caixa de entrada. A própria VP
 
 - VPS `189.24.18.60`: teste de conexão de saída TCP/25 para um servidor SMTP externo conectou.
 - DNS de `markcloud.com.br`: nameservers `nebula.dns-parking.com` e `aurora.dns-parking.com`, da Hostinger.
-- Em `8.8.8.8`, o A, SPF e DKIM abaixo já respondem; o DMARC continua `v=DMARC1; p=reject`.
+- O servidor autoritativo e `1.1.1.1` já respondem o DKIM novo e `v=DMARC1; p=reject`; `opendkim-testkey` retorna `key OK`. O `8.8.8.8` ainda mantém a chave DKIM antiga em cache. Espere o cache expirar antes do teste de entrega.
 - O PTR ainda responde `srv2200325.hstgr.cloud`; a atualização para `mail.markcloud.com.br` está pendente.
-- O domínio publica MX nulo (`0 .`), para declarar que não recebe mensagens.
+- O domínio publica MX `10 mail.markcloud.com.br.`; não haverá caixa postal e o Postfix recusa os destinatários na porta 25.
+- Postfix e OpenDKIM estão ativos. STARTTLS e autenticação SMTP local foram testados; o certificado de `mail.markcloud.com.br` valida corretamente. A porta 25 rejeitou um destinatário no teste, antes de aceitar qualquer mensagem.
+- O arquivo `/etc/markcloud/smtp.conf` foi criado como `root:root`, modo `600`. O firewall permite a porta 25 para o listener de recusa e limita a porta 587 à rede Docker `172.16.0.0/12`.
+- Nenhuma mensagem foi enviada ao mail-tester: o PTR público ainda é antigo e o cache do `8.8.8.8` conserva a chave DKIM anterior.
 
 ## Registros para publicar na Hostinger
 
-Publique estes registros na zona DNS de `markcloud.com.br`. Troque o SPF atual, sem criar um segundo. O DMARC já existe e deve permanecer único.
+Estes são os valores da zona DNS de `markcloud.com.br`. O A, SPF, MX, DKIM e DMARC já estão publicados no DNS autoritativo; alguns resolvedores ainda podem manter respostas antigas em cache.
 
 | Tipo | Nome | Valor |
 | --- | --- | --- |
 | A | `mail` | `189.24.18.60` |
+| MX | `@` | prioridade `10`, destino `mail.markcloud.com.br.` |
 | TXT | `@` | `v=spf1 ip4:189.24.18.60 -all` |
-| TXT | `markcloud2026._domainkey` | `v=DKIM1; k=rsa; p=MIIBCgKCAQEAmrXGdfFa9kNRMCpKpQYySUQqwelHblQHC6To1xnIwdbxvcHW7bcKENIx9jg8OBlvShHfNVohNyLbyA4eeuqoCl3Vz4vR3pT5ry/QWdTZMC/J3EUYXLKvTLYInTQJrX3fbDk3Nx8wHKKwFSDCg3r23Sz19IfsuYneGfQBpU3jIMI0uhrOIRJQ/zMkcRghWLflRhsWZORNfBx/yHofHV0GX+YgVvJ3aUAcyXIMVoHVAmazzgCExN1QSmV2xRPK3oQXywb+VNXtbOAozpIYvMeZkB3UqkjO8WTQlu1KF3uZyGUwWfxVp8UPFYjJ75pIV0dT2Y+c9iVkYXS1FACswdMjGQIDAQAB` |
-| TXT | `_dmarc` | manter `v=DMARC1; p=reject` |
+| TXT | `markcloud2026._domainkey` | `v=DKIM1; h=sha256; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoM3l0Md9Z5YWXknfMBzs29d1AXcRijC16Kwf2sFgrrqZETGbenscKWlZR/A4jxFdjqhDTY+BsMmqdONAlOm4ybb/fx0rhfaDjJVhanfUp2GTKb3iseTgwDQzYhVdUGI27TXZVf/dj+IuEnpZmDm06fJ1dEreGmAn2ppDB+8mAaTuwcpGZFRHWPZ68pt9swcK29xzilRfpSfRuwtQhUi/6CUxtd5UzhvfhEiPbIr5TBHLBAiryg2gA2BD3E6WKW+CJC7FrZR/FFX/Nuap9qOKEQxEInJ2s+MN6ow4/meguXINqk808Iz/vW378OvOxkzBa9CCsKN+l9G3KQ3iZg66JQIDAQAB` |
+| TXT | `_dmarc` | `v=DMARC1; p=reject` |
 
 Configure o PTR/reverso do IPv4 `189.24.18.60` na página da VPS na Hostinger para `mail.markcloud.com.br`. O nome do PTR deve resolver de volta para esse mesmo IPv4.
 
-O MX nulo (`0 .`) declara corretamente que o domínio não recebe e-mail, mas tem uma ressalva: a [RFC 7505](https://www.rfc-editor.org/rfc/rfc7505.html#section-4.2) recomenda não publicar MX nulo em domínios usados no endereço `From` ou no remetente SMTP, pois alguns destinatários podem rejeitar a mensagem. Para manter `no-reply@markcloud.com.br` e reduzir esse risco sem caixa postal, a opção é publicar `MX @ prioridade 10 mail.markcloud.com.br.` e configurar um receptor SMTP que recuse imediatamente cada mensagem recebida, sem armazenar nem encaminhar. Isso abre a porta 25 de entrada somente para responder à rejeição; a submissão 587 continua restrita às redes locais/Docker e autenticada. Não publique esse MX antes de a rejeição estar configurada. Se nenhuma conexão SMTP de entrada for aceitável, mantenha o MX nulo e aceite que alguns destinatários podem rejeitar mensagens com esse domínio no remetente. Para os critérios do Gmail, o PTR e o A do hostname também precisam corresponder ao IP de envio ([requisitos de remetente](https://support.google.com/mail/answer/81126)).
+O domínio usa MX comum `10 mail.markcloud.com.br.` e não terá caixa postal. O Postfix da porta 25 recusa imediatamente qualquer destinatário, sem guardar ou encaminhar mensagens. Essa porta pública serve só para a recusa; a submissão na 587 fica limitada pela regra do firewall à rede Docker `172.16.0.0/12`, exige senha e STARTTLS. Para os critérios do Gmail, o PTR e o A do hostname também precisam apontar para o mesmo IP de envio ([requisitos de remetente](https://support.google.com/mail/answer/81126)).
 
 A chave DKIM privada correspondente fica somente na VPS em `/etc/markcloud/dkim-mail-2026.private`, permissão `600`; não a copie para o repositório. O seletor DNS é `markcloud2026`.
 
@@ -34,7 +38,7 @@ O arquivo `/etc/markcloud/smtp.conf`, permissão `600`, usa este formato:
 ```dotenv
 SMTP_HOST=mail.markcloud.com.br
 SMTP_PORT=587
-SMTP_USER=markcloud-smtp
+SMTP_USER=markcloud-smtp@markcloud.com.br
 SMTP_PASSWORD=<senha forte gerada na VPS>
 SMTP_FROM=no-reply@markcloud.com.br
 SMTP_FROM_NAME=MarkCloud
@@ -44,4 +48,4 @@ O arquivo não deve ser versionado nem impresso em logs. O serviço de cadastro 
 
 ## Teste de entrega
 
-Depois da propagação do PTR e da emissão de certificado TLS válido para `mail.markcloud.com.br`, envie uma única mensagem de teste para o endereço temporário exibido pelo [mail-tester](https://www.mail-tester.com/). A emissão do certificado requer validar o domínio; se o desafio DNS manual for usado, publique o TXT temporário informado pelo Certbot e remova-o após a emissão. Não use endereços de clientes. O teste do `markctl email-teste` usa o host, porta e credenciais em `/etc/markcloud/smtp.conf`; revise a pontuação e os resultados SPF, DKIM e DMARC no site.
+Depois de publicar e validar DKIM e DMARC e de o PTR responder `mail.markcloud.com.br`, envie uma única mensagem de teste para o endereço temporário exibido pelo [mail-tester](https://www.mail-tester.com/). O certificado TLS válido já foi emitido. Não use endereços de clientes. O teste do `markctl email-teste` usa o host, porta e credenciais em `/etc/markcloud/smtp.conf`; revise a pontuação e os resultados SPF, DKIM e DMARC no site.
