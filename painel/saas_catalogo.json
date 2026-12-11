@@ -132,7 +132,7 @@
     {
       "id": "crm",
       "nome": "CRM",
-      "fonte": "painel/crm.html",
+      "fonte": "painel/crm_modulo.tpl",
       "funcoes": [
         {
           "id": "crm.funis-e-etapas",

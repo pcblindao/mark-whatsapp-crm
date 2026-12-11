@@ -216,10 +216,16 @@ class TestSinglePanelMultiAccountHTTP(unittest.TestCase):
         self.assertNotIn("location.assign(destino)", html)
         self.assertIn("window.__waApiUrl", html)
 
-        with urllib.request.urlopen(self.urls[0] + "/crm", timeout=3) as response:
+        for rota in ("/crm", "/crm.html"):
+            with urllib.request.urlopen(self.urls[0] + rota + "?oportunidade=teste", timeout=5) as response:
+                self.assertEqual(response.geturl(), self.urls[0] + "/?modulo=crm&oportunidade=teste")
+                self.assertIn('id="aba-crm"', response.read().decode("utf-8"))
+
+        req = urllib.request.Request(self.urls[0] + "/modulos/funil", headers={"Sec-Fetch-Dest": "iframe"})
+        with urllib.request.urlopen(req, timeout=5) as response:
             crm_html = response.read().decode("utf-8")
         self.assertNotIn("__WA_ACCOUNT_ID__", crm_html)
-        self.assertIn('localStorage.getItem(\'painel.conta_ativa\')', crm_html)
+        self.assertNotIn("Voltar ao WhatsApp", crm_html)
         self.assertIn("X-WhatsApp-Account-ID", crm_html)
 
         code, account_a = self.request("/api/conta", account=self.ids[0])

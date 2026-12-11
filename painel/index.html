@@ -1687,7 +1687,7 @@ window.__waTrocaTela = function(nome){
       <button data-f="favoritas" id="aba-favs" hidden title="Conversas que têm mensagem favorita">Favoritas</button>
       <button data-f="pendentes" id="aba-pend" title="Chats de trabalho esperando resposta sua (notificador)">Triagem</button>
       <select id="f-etiq" title="Filtrar por etiqueta"><option value="">Etiquetas</option></select>
-      <a id="menu-crm" href="/crm" title="Clientes, vendas e acompanhamento">CRM</a>
+      <a id="menu-crm" href="/?modulo=crm" title="Clientes, vendas e acompanhamento">CRM</a>
       
     </div></div></div>
     <div id="res-msgs" hidden></div>
@@ -3390,7 +3390,7 @@ $("#bt-emoji").innerHTML = luc("smile", 22); $("#bt-emoji").onclick = e => { e.s
 $("#rec-descartar").innerHTML = luc("trash-2", 22); $("#rec-parar").innerHTML = '<i class="quad"></i>'; $("#rec-enviar").innerHTML = luc("send-horizontal", 22);
 $("#bt-mais").innerHTML = luc("ellipsis-vertical", 20);
 $("#bt-mais").onclick = e => { e.stopPropagation(); const m = $("#menu-mais"), r = $("#bt-mais").getBoundingClientRect();
-  m.innerHTML = `${instanciaMarkCRM ? `<button data-suporte>${luc("info", 18)}Suporte</button>` : ""}<button data-href="/crm#oportunidades">${luc("list-checks", 18)}Funil de vendas</button><button data-alvo="#bt-favs">${luc("star", 18)}Mensagens favoritas</button><button data-alvo="#bt-tema">${luc("sun-moon", 18)}Trocar tema</button>
+  m.innerHTML = `${instanciaMarkCRM ? `<button data-suporte>${luc("info", 18)}Suporte</button>` : ""}<button data-alvo="#aba-crm">${luc("list-checks", 18)}Funil de vendas</button><button data-alvo="#bt-favs">${luc("star", 18)}Mensagens favoritas</button><button data-alvo="#bt-tema">${luc("sun-moon", 18)}Trocar tema</button>
     <button data-alvo="#bt-integracoes">${luc("sparkles", 18)}Integrações (IA)</button><button data-alvo="#bt-cfg">${luc("settings", 18)}Configurações</button>${$("#bt-sair").hidden ? "" : `<button data-alvo="#bt-sair">${luc("log-out", 18)}Sair deste aparelho</button>`}`;
   m.classList.toggle("on"); m.style.top = (r.bottom + 6) + "px"; m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + "px"; };
 $("#menu-mais").onclick = e => { const b = e.target.closest("button"); if(!b) return; $("#menu-mais").classList.remove("on"); if(b.dataset.suporte !== undefined){ window.abrirSuporte?.(); return; } if(b.dataset.gestao){ window.abrirGestao(b.dataset.gestao); return; } if(b.dataset.href){ location.assign(b.dataset.href); return; } $(b.dataset.alvo).click(); };
@@ -3852,7 +3852,7 @@ function perfilAgenda(c){
     <div class="agenda-acoes">
       ${c.chat_jid || c.telefone ? '<button type="button" class="pill prim" id="agenda-conversar">Abrir conversa</button>' : ""}
       <button type="button" class="pill" id="agenda-editar">Editar cadastro</button>
-      ${c.crm_id ? '<a class="pill" href="/crm">Abrir CRM</a>' : '<button type="button" class="pill" id="agenda-vincular">Vincular ao CRM</button>'}
+      ${c.crm_id ? `<a class="pill" href="/?modulo=crm&cliente=${encodeURIComponent(c.crm_id)}">Abrir CRM</a>` : '<button type="button" class="pill" id="agenda-vincular">Vincular ao CRM</button>'}
     </div>`, "Fechar", async () => {});
   if(c.wa_jid) pedirFoto(c.wa_jid);
   $("#agenda-editar").onclick = () => editarCadastroContato(c);
@@ -10706,7 +10706,7 @@ function avisarCRM(conta){
   const header = document.querySelector("#conv .cab");
   if(header && !$("#crm-contact")){
     const a = document.createElement("a");
-    a.id = "crm-contact"; a.className = "pill"; a.textContent = "Ficha CRM"; a.href = "/crm"; a.hidden = true;
+    a.id = "crm-contact"; a.className = "pill"; a.textContent = "Ficha CRM"; a.href = "/?modulo=crm"; a.hidden = true;
     a.style.textDecoration = "none"; header.appendChild(a);
   }
   const crmLink = $("#crm-contact");
@@ -10836,7 +10836,7 @@ function avisarCRM(conta){
       const d = await get("/api/crm?conversa=" + encodeURIComponent(jid));
       if(!mostrar()) return;
       const c = d.cliente, corpo = $("#dlg2-corpo");
-      const url = "/crm?jid=" + encodeURIComponent(c?.jid || jid) + "&nome=" + encodeURIComponent(chat.nome || "");
+      const url = "/?modulo=crm" + (c?.id ? "&cliente=" + encodeURIComponent(c.id) : "&jid=" + encodeURIComponent(jid) + "&nome=" + encodeURIComponent(chat.nome || ""));
       if(!Object.hasOwn(d,"cliente")){ location.assign(url); return; }
       const ops = d.oportunidades || [];
       const vazio = '<p>Esta conversa ainda não tem oportunidade vinculada.</p>';
@@ -10870,7 +10870,7 @@ function avisarCRM(conta){
     } catch(e){ if(mostrar()) $("#dlg2-corpo").textContent = "Não foi possível carregar a ficha: " + e.message; }
   });
   const original=abrir;
-  abrir=function(jid){const r=original(jid),a=document.getElementById('crm-contact'),c=st.chats.find(x=>x.jid===jid);if(a)a.href='/crm?jid='+encodeURIComponent(jid)+'&nome='+encodeURIComponent(c?.nome||'');selecionarSecaoPainel('aba-conversas');return r;};
+  abrir=function(jid){const r=original(jid),a=document.getElementById('crm-contact'),c=st.chats.find(x=>x.jid===jid);if(a)a.href='/?modulo=crm&jid='+encodeURIComponent(jid)+'&nome='+encodeURIComponent(c?.nome||'');selecionarSecaoPainel('aba-conversas');return r;};
   const target=new URLSearchParams(location.search).get('crm_chat');
   if(target&&/^[0-9]{5,25}@(s\.whatsapp\.net|lid|g\.us)$/.test(target)){let attempts=0;const timer=setInterval(()=>{if(st.chats.some(c=>c.jid===target)){clearInterval(timer);abrir(target);history.replaceState(null,'',location.pathname);}else if(++attempts>=60){clearInterval(timer);toast('Conversa ainda não encontrada. Atualize o WhatsApp.');}},500);}
 })();
@@ -11743,6 +11743,7 @@ function avisarCRM(conta){
 #gestao-modal.on,#dlg2.cfg-full.on{left:var(--nav-w,96px);top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 @media (max-width:700px){
   #agenda-modal.on,#crm-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#relatorios-modal.on,#agentes-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}
+  #crm-modal.on{top:calc(var(--app-topo,0px) + var(--crm-nav-altura,0px))}
   #agenda-modal header{flex-wrap:wrap;padding:10px 12px!important}
   #agenda-modal #ag-seletor{padding:8px 12px 0!important}
   #agenda-modal .agc-barra{padding:8px 12px}
@@ -12930,6 +12931,11 @@ function avisarCRM(conta){
     const medir = () => { const fora = innerWidth <= 700 || getComputedStyle(esq).display === 'none';
       raiz.style.setProperty('--esq-fim', (fora ? 0 : Math.round(esq.getBoundingClientRect().right)) + 'px');
       const ap = document.getElementById('app'); raiz.style.setProperty('--app-topo', Math.max(0, Math.round(ap ? ap.getBoundingClientRect().top + scrollY : 0)) + 'px'); };
+    const navCrm = document.querySelector('.agenda-nav');
+    if(navCrm){
+      const medirNav = () => raiz.style.setProperty('--crm-nav-altura', navCrm.offsetHeight + 'px');
+      new ResizeObserver(medirNav).observe(navCrm); medirNav();
+    }
     try { const av = document.getElementById('aviso-ponte'); if(av) new MutationObserver(medir).observe(av, {attributes: true}); } catch(e){}
     try { new ResizeObserver(medir).observe(esq); } catch(e){}
     addEventListener('resize', medir); medir();
@@ -12973,6 +12979,12 @@ function avisarCRM(conta){
       if(!crmModal.classList.contains('on')) return;
       crmModal.classList.remove('on');
       crmModal.setAttribute('aria-hidden', 'true');
+      const rota = new URL(location.href);
+      if(rota.searchParams.get('modulo') === 'crm'){
+        for(const k of ['modulo','cliente','oportunidade','jid','nome','acao']) rota.searchParams.delete(k);
+        window.history.replaceState(window.history.state,'',rota.pathname+rota.search);
+        document.getElementById('crm-frame').removeAttribute('src');
+      }
       if(abaAtiva() === 'aba-crm') selecionarSecaoPainel(crmAntes || 'aba-conversas');
       crmAntes = null;
     };
@@ -13871,17 +13883,39 @@ function avisarCRM(conta){
     }
     const abaCrm = document.getElementById('aba-crm');
     if(abaCrm){
+      let destinoCrm = null;
+      function navegarCrm(url){
+        const destino = new URL('/modulos/funil', location.origin);
+        for(const chave of ['cliente','oportunidade','jid','nome','acao']){
+          if(url.searchParams.has(chave)) destino.searchParams.set(chave,url.searchParams.get(chave));
+        }
+        destino.hash = url.hash;
+        destinoCrm = destino.pathname + destino.search + destino.hash;
+        if(d2.classList.contains('on')) fecharDlg2();
+        abaCrm.click();
+        window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
+      }
+      document.addEventListener('click', e => {
+        const link = e.target.closest('a[href]');
+        if(!link || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        const url = new URL(link.href);
+        if(url.origin !== location.origin || url.pathname !== '/' || url.searchParams.get('modulo') !== 'crm') return;
+        e.preventDefault(); navegarCrm(url);
+      });
       abaCrm.addEventListener('click', () => {
         const fr = document.getElementById('crm-frame');
+        if(fr && (destinoCrm || !fr.getAttribute('src'))) fr.src = destinoCrm || '/modulos/funil';
+        else fr?.contentWindow?.postMessage({tipo:"mark-crm-atualizar",conta:window.__WA_ACCOUNT_ID},location.origin);
+        destinoCrm = null;
         if(!crmModal.classList.contains('on')){
           crmAntes = abaDeRetorno();
-          if(fr && !fr.getAttribute('src')) fr.src = '/crm';
-          else fr?.contentWindow?.postMessage({tipo:"mark-crm-atualizar",conta:window.__WA_ACCOUNT_ID},location.origin);
           crmModal.classList.add('on');
           crmModal.setAttribute('aria-hidden', 'false');
         }
         selecionarSecaoPainel('aba-crm');
       });
+      const entrada = new URL(location.href);
+      if(entrada.searchParams.get('modulo') === 'crm') window.__WA_CONTAS_PRONTAS.then(()=>navegarCrm(entrada));
     }
     const navRail = document.querySelector('.agenda-nav');
     if(navRail){
