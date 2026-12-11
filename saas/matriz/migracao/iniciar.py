@@ -2,14 +2,22 @@
 import os
 import shutil
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 os.umask(0o077)
 origem = Path("/app/painel")
 destino = Path("/home/whats/WhatsApp-Assistente/painel")
-for item in origem.iterdir():
-    if item.is_file():
-        shutil.copyfile(item, destino / item.name)
-    elif item.is_dir() and item.name != "__pycache__":
-        shutil.copytree(item, destino / item.name, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
+for item in origem.rglob("*"):
+    relativo = item.relative_to(origem)
+    if not item.is_file() or "__pycache__" in relativo.parts:
+        continue
+    arquivo = destino / relativo
+    arquivo.parent.mkdir(parents=True, exist_ok=True)
+    if not arquivo.parent.resolve().is_relative_to(destino):
+        raise RuntimeError("Pasta de código fora do painel.")
+    with NamedTemporaryFile(dir=arquivo.parent, delete=False) as temporario:
+        with item.open("rb") as dado:
+            shutil.copyfileobj(dado, temporario)
+        Path(temporario.name).replace(arquivo)
 
 os.execvp("supervisord", ["supervisord", "-c", "/opt/markcloud/migracao/supervisord.conf"])

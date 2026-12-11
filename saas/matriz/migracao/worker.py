@@ -23,13 +23,26 @@ ROTINAS = {
 def executar(nome):
     diretorio, comando = ROTINAS[nome]
     anterior = json.loads((RUNTIME / "ambiente.json").read_text(encoding="utf-8"))[nome]
-    ambiente = os.environ | anterior
+    ambiente = {k: os.environ[k] for k in ("PATH", "LANG", "TZ", "PYTHONUNBUFFERED") if k in os.environ} | anterior
     ambiente["HOME"] = str(HOME)
+    if nome in ("ponte", "ponte-conta2"):
+        store = diretorio / "store"
+        ambiente.update(
+            BRIDGE_STORE=str(store),
+            BRIDGE_MESSAGES_DB=str(store / "messages.db"),
+            BRIDGE_WHATSAPP_DB=str(store / "whatsapp.db"),
+            BRIDGE_PORT="8080" if nome == "ponte" else "8081",
+            BRIDGE_ACCOUNT_ID="principal" if nome == "ponte" else "conta2",
+        )
     if nome == "painel":
         ambiente["PAINEL_HOST"] = "0.0.0.0"
         ambiente["PAINEL_PROXY"] = "whatsapp.mktcommarcos.com.br"
         ambiente["PAINEL_PROXY_ALIAS"] = os.environ["CRM_DOMAIN"]
         ambiente["PAINEL_PROXY_CONFIAVEL"] = "1"
+        ambiente["PAINEL_PORTA"] = "8780"
+        ambiente["BRIDGE_URL"] = "http://127.0.0.1:8080"
+        ambiente["BRIDGE_STORE"] = str(PONTE / "store")
+        ambiente["TRANSCRICOES_DB"] = str(PRINCIPAL / "transcricoes.db")
     if nome == "painel-conta2":
         ambiente["PAINEL_HOST"] = "127.0.0.1"
     os.chdir(diretorio)
