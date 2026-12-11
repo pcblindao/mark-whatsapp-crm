@@ -199,7 +199,7 @@ let dadosServidor = null;
   }
   function servidor(alvo, dados) {
     montar(alvo, 'template-saas-servidor');
-    dadosServidor = dados;
+    dadosServidor = dados || {};
     $('saas-m-periodo').onchange = () => historico(dadosServidor.servidor);
     mostrarServidor(dadosServidor);
   }
@@ -210,13 +210,13 @@ let dadosServidor = null;
     if (!c) return;
     const recurso = recursosServidor?.clientes?.[c.slug] || {};
     const quando = c.fim_teste || c.proxima_cobranca;
-    const rotulo = c.fim_teste ? 'Fim do teste' : 'Pr?xima cobran?a';
+    const rotulo = c.fim_teste ? 'Fim do teste' : 'Próxima cobrança';
     cartoes('saas-m-metricas', [
       ['WhatsApps conectados / contratados', par(c.whatsapp_conectados,c.whatsapp_contratados)],
-      ['Usu?rios ativos', n(c.usuarios)], ['Mensagens 7 / 30 dias', par(c.mensagens_7d,c.mensagens_30d)],
+      ['Usuários ativos', n(c.usuarios)], ['Mensagens 7 / 30 dias', par(c.mensagens_7d,c.mensagens_30d)],
       ['Contatos', n(c.contatos)], ['Disco usado / limite', par(c.disco_usado_bytes,c.disco_limite_bytes,bytes)],
-      ['?ltimo acesso', data(c.ultimo_acesso,true)], [rotulo, data(quando,!!c.fim_teste)],
-      ['CPU do cont?iner', pct(recurso.cpu_percentual)], ['RAM do cont?iner', bytes(recurso.ram_bytes)],
+      ['Último acesso', data(c.ultimo_acesso,true)], [rotulo, data(quando,!!c.fim_teste)],
+      ['CPU do contêiner', pct(recurso.cpu_percentual)], ['RAM do contêiner', bytes(recurso.ram_bytes)],
     ]);
     texto('saas-m-medicao', c.sonda_em ? 'Uso medido em ' + data(c.sonda_em,true) : 'N?o h? medi??o de atividade dispon?vel.');
     const serie = c.mensagens_por_dia || [];

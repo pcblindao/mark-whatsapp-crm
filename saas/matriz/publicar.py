@@ -240,6 +240,7 @@ def publicar(registro, matriz, dominio, destino=SAIDA, entrada_unica=True, banco
     finally:
         if temporario is not None:
             temporario.unlink(missing_ok=True)
+    return dados
 
 
 def main():
@@ -273,11 +274,15 @@ def main():
     registro = APP / "registro.tsv"
     with open(TRAVA, "a", encoding="utf-8") as trava:
         fcntl.flock(trava, fcntl.LOCK_SH)
-        clientes = catalogo(registro, config["matriz"], config["dominio"])["clientes"]
+        # Publique a entrada do cadastro sem esperar pelas medições de cada contêiner.
+        clientes = publicar(registro, config["matriz"], config["dominio"], entrada_unica=config["entrada_unica"],
+                            banco_cobranca=banco)["clientes"]
     anteriores = medicoes_anteriores(SAIDA)
     agora = int(time.time())
     pendentes = [c for c in clientes if anteriores.get(c["slug"], {}).get("criado_em") != c["criado_em"]
                  or agora - (anteriores.get(c["slug"], {}).get("coletado_em") or 0) >= INTERVALO_METRICAS]
+    if not pendentes:
+        return
     script = Path(__file__).with_name("sonda.py").read_bytes()
 
     def colher(cliente):
