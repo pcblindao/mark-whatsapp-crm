@@ -720,6 +720,28 @@ gerar_copia() (
   echo "$out"
 )
 
+gerar_backup_quente() (
+  local slug="$1" pasta="$BACKUPS/$1" estagio arquivo caminho
+  local arquivos=(data tenant.env compose.yaml)
+  exigir "$slug"
+  install -d -m 700 "$pasta"
+  estagio="$(mktemp -d "$pasta/.copia.XXXXXX")"
+  trap '[[ "$estagio" == "$pasta"/.copia.* ]] && rm -rf --one-file-system -- "$estagio"' EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  if [ -f "$TENANTS/$slug/compose.matriz.yaml" ]; then
+    arquivos+=(compose.matriz.yaml migracao-runtime)
+  fi
+  arquivo="$slug-$(date -u +%Y%m%d-%H%M%S-%N).tar.zst"
+  python3 -B /usr/local/lib/markcrm/snapshot-markcrm.py "$TENANTS/$slug" "$estagio" "${arquivos[@]}" >&2
+  tar -C "$estagio" -cf - -- "$slug" | zstd -q -T1 -3 -o "$estagio/$arquivo"
+  zstd -tq "$estagio/$arquivo"
+  caminho="$pasta/$arquivo"
+  mv -f -- "$estagio/$arquivo" "$caminho"
+  log "backup $slug -> $caminho"
+  echo "$caminho"
+)
+
 cmd_exportar() {
   if [ "$#" -eq 1 ]; then
     gerar_copia "$1" 0 "$EXPORTS"
@@ -732,8 +754,7 @@ cmd_exportar() {
 
 cmd_backup() {
   [ $# -eq 1 ] || die "uso: backup <slug>"
-  exigir "$1"
-  gerar_copia "$1" 0 "$BACKUPS/$1"
+  gerar_backup_quente "$1"
 }
 
 cmd_excluir() {
