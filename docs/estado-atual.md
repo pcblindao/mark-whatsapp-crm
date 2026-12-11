@@ -9,6 +9,15 @@ Guia para continuar o trabalho de outra máquina.
 - Conexão Meta: botão "Continuar com Facebook" → BM → conta de anúncios → pixel. Eventos de conversão vão para o pixel salvo.
 - O assistente de IA "Pergunte sobre esta conversa" funciona de novo (ChatGPT só na matriz).
 
+## Prospecção (11/12, noite) - publicada em matriz, Padaria e GitHub (git-d6ee0b1)
+- **Mapa grande** com busca, filtros e lista lateral. Funciona no celular com alternância Mapa/Lista.
+- **Catálogo da Receita só na matriz:** `catalogo-cnpj.db` com 667.572 empresas ativas e coordenadas (Campinas e Grande ABC, edição 2026-11-14). Os clientes **ainda não têm** catálogo (334 MB por conta; o Arquiteto pode desenhar um catálogo compartilhado). O arquivo não vai para o GitHub (`*.db`). Cópia local em `Shared/Prospeccao/catalogo-cnpj-completo.db` (SHA-256 prefixo 4dd951573680cd3b) e backup do antigo na VPS em `/root/backup-catalogo-marcos-20261211-1735`.
+- **"IA pesquisar":** a IA da conta pesquisa na web, valida o CNPJ (catálogo, cache, Minha Receita, BrasilAPI, open.cnpja), mostra os pinos no mapa com os passos ao vivo e salva as pesquisas por conta. Módulos: `painel/prospeccao_web.py`, `prospeccao_cnpj.py`, `prospeccao_pesquisas.py`. Limites padrão: 5 pesquisas por dia e 40 por mês.
+- **Provedores com busca na web:** OpenAI (chave de API), Claude (chave de API) e **Kimi (Moonshot AI, novo)**. Conta OpenAI via Codex, Conta Claude e Qwen só usam o catálogo da Receita.
+- **Kimi:** chave em https://platform.kimi.ai/console/api-keys (saldo mínimo de US$1). Modelo padrão `kimi-k3.1-pro`. **Nunca foi testado com chave real nem custo real.**
+- Playbooks: `docs/prospeccao-playbook-pesquisa-ia.md` (como qualquer IA repete o processo) e `docs/prospeccao-estudo-redes-sociais.md` (Instagram, Facebook, LinkedIn, Google: o que é permitido).
+- **Decisões do Marcos pendentes:** ordem das camadas de redes sociais (recomendado: busca filtrada por domínio primeiro), Google Places (custo e termos), parecer jurídico LGPD/opt-in de WhatsApp, onde baixar o dump mensal da Receita (estado de SP inteiro dá ~7 a 10 GB e não cabe na VPS), cotas comerciais (50/25 piloto, 300/150 comercial).
+
 ## Em andamento
 - **Menu lateral escuro e nomes sem corte** (commit `87affee`): publicado e conferido no ar em 11/12.
 - **Meta:** o endereço de retorno `https://crm.markcloud.com.br/marketing/oauth/retorno` já está cadastrado no app MKT PAINEL. Falta o Marcos colar **uma vez** o ID do app (1642054630161815) e a chave secreta em Marketing › Conexões › Meta Ads › "Configuração da plataforma". Depois disso, testar o login. Se o app exigir `config_id` (Login do Facebook para Empresas), ajustar `painel/marketing_oauth.py`.
