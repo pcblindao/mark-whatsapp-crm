@@ -35,11 +35,15 @@ def executar(nome):
             BRIDGE_ACCOUNT_ID="principal" if nome == "ponte" else "conta2",
         )
     if nome == "painel":
+        for chave in ("MARK_SAAS_MATRIZ_CATALOGO", "MARK_SAAS_MATRIZ_LOCAL"):
+            if chave in os.environ:
+                ambiente[chave] = os.environ[chave]
+        ambiente["SLUG"] = os.environ["SLUG"]
         ambiente["PAINEL_HOST"] = "0.0.0.0"
         ambiente["PAINEL_PROXY"] = "whatsapp.mktcommarcos.com.br"
         ambiente["PAINEL_PROXY_ALIAS"] = os.environ["CRM_DOMAIN"]
         ambiente["PAINEL_PROXY_CONFIAVEL"] = "1"
-        ambiente["MARK_TENANT_SLUG"] = os.environ["SLUG"]
+        ambiente["MARK_TENANT_SLUG"] = ambiente["SLUG"]
         ambiente["PAINEL_PORTA"] = "8780"
         ambiente["BRIDGE_URL"] = "http://127.0.0.1:8080"
         ambiente["BRIDGE_STORE"] = str(PONTE / "store")

@@ -184,7 +184,7 @@ class Handler(BaseHTTPRequestHandler):
         return dados
 
     def do_GET(self):
-        if self.path != "/interno/rota":
+        if self.path.split("?", 1)[0] != "/interno/rota":
             return self.responder(404)
         try:
             sessao = self.server.controle.sessao(self.token(), "sessao")
