@@ -13,6 +13,7 @@ from calendar import monthrange
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+import prospeccao_geo
 import quota_plano
 
 ROTA = "/api/prospeccao"
@@ -152,13 +153,17 @@ def linhas_receita(caminho, colunas):
             yield linha
 
 
-def recorte_receita(estabelecimentos, empresas, cnaes, municipio, cidade, uf):
+def recorte_receita(estabelecimentos, empresas, cnaes, municipio, cidade, uf, *, cnefe=None):
     """Une recortes do mesmo mês no layout oficial, sem sócios ou download automático."""
     locais = [l for l in linhas_receita(estabelecimentos, 30)
               if l[5] == "02" and (l[19], l[20]) == (uf, municipio)]
     bases = {l[0] for l in locais}
     razoes = {l[0]: (l[1], l[5]) for l in linhas_receita(empresas, 7) if l[0] in bases}
     atividades = dict(linhas_receita(cnaes, 2))
+    geo = None
+    if cnefe:
+        chaves = {prospeccao_geo.chave_endereco(l[18], *l[13:16]) for l in locais}
+        geo = prospeccao_geo.Geocodificador(*cnefe, chaves)
     portes = {"01": "micro", "03": "pequena", "05": "demais"}
     for l in locais:
         if l[0] not in razoes or l[11] not in atividades:
@@ -166,10 +171,11 @@ def recorte_receita(estabelecimentos, empresas, cnaes, municipio, cidade, uf):
         nome, porte = razoes[l[0]]
         abertura = l[10]
         endereco = ", ".join(filter(None, (" ".join(filter(None, l[13:15])), *l[15:19])))
+        ponto = geo.localizar(prospeccao_geo.chave_endereco(l[18], *l[13:16]), l[17]) if geo else {}
         yield dict(cnpj="".join(l[:3]), nome=l[4] or nome, cnae=l[11], segmento=atividades[l[11]],
                    cidade=cidade, uf=uf, porte=portes.get(porte, ""), endereco=endereco,
                    abertura="-".join((abertura[:4], abertura[4:6], abertura[6:])) if abertura not in ("", "00000000") else "",
-                   telefone=numero(l[21]+l[22]) or numero(l[23]+l[24]), email=l[27])
+                   telefone=numero(l[21]+l[22]) or numero(l[23]+l[24]), email=l[27], **ponto)
 
 
 def distancia(lat, lon, ref_lat, ref_lon):
@@ -228,9 +234,10 @@ def buscar(db, f, pagina):
         args.append(limite.isoformat())
     if "raio" in f:
         db.create_function("distancia_km", 4, distancia, deterministic=True)
-        condicoes.append("lat BETWEEN ? AND ? AND distancia_km(lat,lon,?,?)<=?")
+        condicoes.append("coalesce(localizacao_fonte,'')<>? AND lat BETWEEN ? AND ? AND distancia_km(lat,lon,?,?)<=?")
         margem = f["raio"] / 110
-        args.extend((f["lat"]-margem, f["lat"]+margem, f["lat"], f["lon"], f["raio"]))
+        args.extend((prospeccao_geo.FONTE_MUNICIPIO, f["lat"]-margem, f["lat"]+margem,
+                     f["lat"], f["lon"], f["raio"]))
     where = " WHERE " + " AND ".join(condicoes) if condicoes else ""
     linhas = db.execute("SELECT " + ",".join(CAMPOS) + " FROM empresas" + where +
                         " ORDER BY nome, cnpj LIMIT ? OFFSET ?", (*args, TAMANHO_PAGINA+1, (pagina-1)*TAMANHO_PAGINA)).fetchall()
@@ -571,10 +578,14 @@ if __name__ == "__main__":
     cli.add_argument("--edicao", required=True, help="Data da edição da Receita, no formato AAAA-MM-DD")
     cli.add_argument("--receita", nargs=5, metavar=("EMPRESAS", "CNAES", "COD_MUNICIPIO_RFB", "CIDADE", "UF"),
                      help="Lê o primeiro arquivo como recorte nativo de Estabelecimentos da Receita")
+    cli.add_argument("--cnefe", nargs=2, metavar=("CSV_OU_ZIP", "COD_MUNICIPIO_IBGE"),
+                     help="Geocodifica o recorte da Receita usando o CNEFE municipal do IBGE")
     args = cli.parse_args()
+    if args.cnefe and not args.receita:
+        cli.error("--cnefe exige --receita para usar CEP, logradouro e número do layout nativo.")
     try:
         if args.receita:
-            total = gravar_catalogo(recorte_receita(args.csv, *args.receita), args.catalogo, args.edicao)
+            total = gravar_catalogo(recorte_receita(args.csv, *args.receita, cnefe=args.cnefe), args.catalogo, args.edicao)
         else:
             total = importar(args.csv, args.catalogo, args.edicao)
         print(f"{total} estabelecimentos importados.")
