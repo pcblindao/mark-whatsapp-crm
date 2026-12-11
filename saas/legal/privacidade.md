@@ -14,7 +14,7 @@ Para mensagens, contatos, oportunidades, agenda, registros financeiros e demais 
 
 Dependendo da relação e dos recursos usados, podem ser tratados:
 
-- **Cadastro e assinatura:** nome e contato profissional da pessoa responsável, empresa, identificador da conta, plano, registros de contratação e comunicações, para criar e administrar a conta e prestar suporte.
+- **Cadastro e assinatura:** nome e contato profissional da pessoa responsável, empresa, identificador da conta, plano, registros de contratação e comunicações, para criar e administrar a conta e prestar suporte. No cadastro de teste, são mantidos identificadores protegidos por chave derivados do endereço da conta, e-mail e WhatsApp, para evitar repetição do teste e reutilização da conta após seu encerramento: **[PRAZO DE RETENÇÃO DOS IDENTIFICADORES DE PREVENÇÃO A ABUSO]**.
 - **Cobrança:** informações necessárias para registrar pagamentos, faturas e situação da assinatura. Os dados de cartão ou de pagamento são tratados pelo provedor de pagamento escolhido, quando aplicável; não afirmamos que o Mark CRM armazena dados completos de cartão.
 - **Segurança e operação:** registros de acesso e atividade, informações técnicas de conexão e eventos necessários para autenticação, prevenção de abuso, diagnóstico e proteção do serviço. A retenção específica deve ser definida e publicada: **[PRAZO E CRITÉRIOS DE RETENÇÃO DOS REGISTROS]**.
 - **Dados do Cliente no painel:** conversas, números de telefone, nomes, mensagens, contatos, negócios, agenda, produtos, registros financeiros, arquivos e informações que o Cliente ou seus usuários inserirem ou conectarem. A MarkCloud trata esses dados para operar o painel, manter a conta e prestar suporte conforme instruções do Cliente.
@@ -37,10 +37,10 @@ As categorias e informações atualmente conhecidas são:
 | Hospedagem | Hostinger | Hospedar a infraestrutura do serviço |
 | Backup externo | Fornecedor a identificar antes da publicação | Cópias de segurança e recuperação |
 | IA | Provedor escolhido pelo Cliente; pode incluir OpenAI, Anthropic ou Alibaba/Qwen conforme a integração habilitada | Processar solicitações de IA enviadas pelo Cliente |
-| Pagamento | Fornecedor a identificar antes da publicação | Processar ou registrar cobrança |
+| Pagamento | Asaas | Processar a fatura e confirmar o pagamento; os dados de cobrança são tratados também segundo os termos e avisos do Asaas |
 | E-mail | Fornecedor a identificar antes da publicação; configuração SMTP pode ser definida por conta | Enviar e-mails operacionais, quando habilitados |
 
-**Atenção de publicação:** completar os nomes dos fornecedores de backup, pagamento e e-mail, confirmar quais provedores de IA estão habilitados nesta oferta, seus países de tratamento e links para avisos de privacidade. Transferências internacionais, quando ocorrerem, devem observar a LGPD e as regras aplicáveis da ANPD.
+**Atenção de publicação:** completar os nomes dos fornecedores de backup e e-mail, confirmar quais provedores de IA estão habilitados nesta oferta, seus países de tratamento e links para avisos de privacidade. Transferências internacionais, quando ocorrerem, devem observar a LGPD e as regras aplicáveis da ANPD.
 
 Não vendemos dados pessoais. Compartilhamentos adicionais dependem de instrução do Cliente, necessidade operacional ou obrigação legal.
 
@@ -52,7 +52,11 @@ Se um incidente envolvendo dados pessoais sob responsabilidade do Cliente puder 
 
 ## 6. Retenção e eliminação
 
-Os dados são mantidos pelo tempo necessário às finalidades informadas, à prestação do serviço e ao cumprimento de obrigações legais ou exercício regular de direitos. Dados do painel são mantidos sob instrução do Cliente e tratados no encerramento conforme o DPA. Backups podem persistir por um ciclo limitado antes de serem substituídos; o prazo efetivo precisa ser confirmado e publicado: **[PRAZO DE RETENÇÃO DOS BACKUPS]**. A MarkCloud elimina ou anonimiza dados quando deixam de ser necessários, ressalvadas hipóteses legais de conservação.
+Durante o teste, os dados do painel ficam disponíveis por 24 horas a partir do momento em que o painel fica pronto e o acesso é liberado. Se não houver pagamento confirmado, o acesso é bloqueado e a conta e os dados do painel são excluídos definitivamente sete dias corridos após esse bloqueio. O Cliente recebe um aviso no bloqueio e outro 24 horas antes da exclusão. Se o aviso final atrasar, a exclusão só ocorre depois de 24 horas do envio. Se o pagamento for confirmado antes da exclusão, a conta é reativada e os dados do painel são preservados.
+
+Na exclusão do teste, o cadastro pessoal e os dados operacionais da conta são removidos, junto com as cópias isoladas associadas ao pedido. Para impedir repetição abusiva do teste, permanecem identificadores protegidos por chave derivados do endereço da conta, e-mail e WhatsApp, sem manter esses valores em texto: **[PRAZO DE RETENÇÃO DESSES IDENTIFICADORES]**. Registros de cobrança podem ser mantidos pelo Asaas e pela MarkCloud nos limites necessários à cobrança, conciliação, cumprimento de obrigações legais e exercício regular de direitos.
+
+Cópias de segurança e snapshots podem conter dados da conta até sua eliminação ou substituição. O prazo e o tratamento das cópias locais e externas precisam ser confirmados e publicados antes de oferecer o teste: **[PRAZO E PROCESSO DE EXCLUSÃO DOS BACKUPS E SNAPSHOTS]**. Para contas pagas encerradas por solicitação do Cliente, os dados são mantidos sob instrução do Cliente até devolução ou eliminação conforme o DPA, ressalvadas hipóteses legais de conservação.
 
 ## 7. Direitos das pessoas
 
