@@ -1,0 +1,6 @@
+services:
+  crm:
+    entrypoint: ["python", "/opt/markcloud/migracao/iniciar.py"]
+    volumes:
+      - ./data/origem/home/whats:/home/whats
+      - ./migracao-runtime:/opt/markcloud/migracao:ro
