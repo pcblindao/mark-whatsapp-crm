@@ -10,7 +10,7 @@ Guia para continuar o trabalho de outra máquina.
 - O assistente de IA "Pergunte sobre esta conversa" funciona de novo (ChatGPT só na matriz).
 
 ## Em andamento
-- **Menu lateral escuro e nomes sem corte** (commit `87affee`): já está no GitHub, mas ainda falta publicar. O espaço em disco foi liberado e o Infra está publicando.
+- **Menu lateral escuro e nomes sem corte** (commit `87affee`): publicado e conferido no ar em 11/12.
 - **Meta:** o endereço de retorno `https://crm.markcloud.com.br/marketing/oauth/retorno` já está cadastrado no app MKT PAINEL. Falta o Marcos colar **uma vez** o ID do app (1642054630161815) e a chave secreta em Marketing › Conexões › Meta Ads › "Configuração da plataforma". Depois disso, testar o login. Se o app exigir `config_id` (Login do Facebook para Empresas), ajustar `painel/marketing_oauth.py`.
 - **Revisão Meta:** a Análise do app (ads_read, ads_management, business_management) é necessária para os clientes.
 
