@@ -2616,11 +2616,62 @@ function realcarMencoes(t, mencoes){ // t já escapado: troca "@número" pelo no
   for(const [num, nm] of Object.entries(mencoes || {})) t = t.split("@" + esc(num)).join(`<span class="mencao">@${esc(nm)}</span>`);
   return t; }
 function nomearMencoes(t, mencoes){ for(const [num, nm] of Object.entries(mencoes || {})) t = (t || "").split("@" + num).join("@" + nm); return t; }
+function lerConvite(href){
+  let u; try { u = new URL(href); } catch { return null; }
+  if(!["https:", "http:"].includes(u.protocol) || u.username || u.password || u.port) return null;
+  const grupo = u.hostname === "chat.whatsapp.com";
+  if(!grupo && !["whatsapp.com", "www.whatsapp.com"].includes(u.hostname)) return null;
+  const match = (grupo ? /^\/([\w-]{1,128})\/?$/ : /^\/channel\/([\w-]{1,128})\/?$/).exec(u.pathname);
+  return match && {tipo: grupo ? "grupo" : "canal", codigo: match[1]};
+}
+async function mostrarConvite(convite, href){
+  const grupo = convite.tipo === "grupo", conta = window.__WA_ACCOUNT_ID;
+  const numero = $("#seletor-conta")?.selectedOptions[0]?.textContent || conta;
+  const titulo = grupo ? "Convite para grupo" : "Convite para canal";
+  const acao = grupo ? "Entrar no grupo com este número" : "Seguir canal com este número";
+  const externo = `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${grupo ? "Abrir no navegador" : "Abrir no WhatsApp"}</a>`;
+  let seq;
+  function tela(html, botao="Fechar", executar=()=>true){
+    abrirDlg2(titulo, `<div class="convite-card" ${botao === "Fechar" ? "data-fechar" : ""}><div role="status">${html}</div><p>${externo}</p></div>`, botao, executar);
+    seq = dlg2Seq;
+    $("#dlg2-ok").focus();
+  }
+  const atual = () => seq === dlg2Seq && $("#dlg2").classList.contains("on") && conta === window.__WA_ACCOUNT_ID;
+  tela("Consultando o convite…");
+  const url = etapa => window.__waApiUrl("/api/convites/"+etapa, conta);
+  try {
+    const d = await post(url("previa"), convite);
+    if(!atual()) return;
+    const nome = esc(d.nome || (grupo ? "Grupo" : "Canal"));
+    const foto = /^data:image\/(?:jpeg|png|webp);base64,[\w+/=]+$/.test(d.foto || "") ? `<img class="convite-foto" alt="" width="56" height="56" src="${d.foto}">` : "";
+    const total = Number(d.total) > 0 ? `<div>${Number(d.total).toLocaleString("pt-BR")} ${grupo ? "participantes" : "seguidores"}</div>` : "";
+    const ficha = `${foto}<h3>${nome}</h3>${total}<p>Número selecionado: <strong>${esc(numero)}</strong></p>`;
+    if(!d.pode_participar){ tela(ficha+"Seu acesso permite consultar o convite."); return; }
+    tela(ficha, acao, () => {
+      tela(ficha + (grupo ? "Confirma a entrada neste grupo?" : "Confirma que deseja seguir este canal?"), "Confirmar", async () => {
+        if(!atual()) return false;
+        const pedido = dlg2Bloqueio = seq;
+        $("#dlg2-cancelar").disabled = true;
+        try{
+          const r = await post(url("participar"), {...convite, confirmar:true});
+          if(dlg2Bloqueio === pedido) dlg2Bloqueio = 0;
+          if(!atual()) return false;
+          if(r.aguardando) tela("Pedido enviado. A entrada ainda não foi confirmada pelo WhatsApp.");
+          else if(grupo && r.jid){ fecharDlg2(); toast("Você entrou no grupo."); abrir(r.jid); }
+          else tela("Você está seguindo este canal.");
+        }catch(err){ if(atual()) tela(esc(err.message)); }
+        finally { if(dlg2Bloqueio === pedido) dlg2Bloqueio = 0; }
+        return false;
+      });
+      return false;
+    });
+  }catch(err){ if(atual()) tela(esc(err.message)); }
+}
 function htmlTexto(m){ // escapa, destaca @menções e links e aplica a formatação do WhatsApp
-  let t = realcarMencoes(esc(m.texto), m.mencoes);
-  const links = []; t = t.replace(/(https?:\/\/[^\s<]+)/g, u => { let fim = ""; for(let p; (p = u.match(/(?:&quot;|&#39;|&gt;|[.,!?;:)])$/)); ){ if(p[0] === ")" && (u.match(/\(/g) || []).length >= (u.match(/\)/g) || []).length) break; fim = p[0] + fim; u = u.slice(0, -p[0].length); } return "\u0001" + (links.push(u) - 1) + "\u0001" + fim; });
+  let t = realcarMencoes(esc(m.texto), m.mencoes).replace(/\u0001/g, "");
+  const links = []; t = t.replace(/\b(?:https?:\/\/|www\.|chat\.whatsapp\.com\/|whatsapp\.com\/channel\/)[^\s<]+/gi, u => { let fim = ""; for(let p; (p = u.match(/(?:&quot;|&#39;|&gt;|[.,!?;:)])$/)); ){ if(p[0] === ")" && (u.match(/\(/g) || []).length >= (u.match(/\)/g) || []).length) break; fim = p[0] + fim; u = u.slice(0, -p[0].length); } return "\u0001" + (links.push(u) - 1) + "\u0001" + fim; });
   t = formatarWA(t);
-  return t.replace(/\u0001(\d+)\u0001/g, (_, i) => `<a href="${links[i]}" target="_blank" rel="noopener noreferrer">${links[i]}</a>`);
+  return t.replace(/\u0001(\d+)\u0001/g, (_, i) => `<a href="${/^https?:/i.test(links[i]) ? links[i] : "https://" + links[i]}" target="_blank" rel="noopener noreferrer">${links[i]}</a>`);
 }
 function htmlExtra(m){
   const x = m.extra || {};
@@ -7862,6 +7913,14 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
 </script>
 <style id="estilo-numeros">
 /* [numeros] número de telefone clicável, menu "Conversar com", conversa nova e linha da busca */
+#msgs .b a[target="_blank"]{display:inline-block;max-width:100%;overflow-wrap:anywhere;vertical-align:bottom}
+.convite-card{overflow-wrap:anywhere}
+.convite-card h3{margin:.4rem 0}
+.convite-card a{color:var(--link)}
+.convite-foto{border-radius:50%;object-fit:cover}
+#dlg2:has(.convite-card[data-fechar]) #dlg2-cancelar{display:none}
+#dlg2:has(.convite-card) .acoes{flex-wrap:wrap}
+@media(max-width:480px){#dlg2:has(.convite-card) .acoes{flex-direction:column-reverse}#dlg2:has(.convite-card) .acoes button{width:100%;min-height:42px}}
 a.num-link{color:var(--link);text-decoration:none;cursor:pointer;border-radius:3px}
 a.num-link:hover{text-decoration:underline}
 a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
@@ -8090,6 +8149,10 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     const a = e.target.closest && e.target.closest("a.num-link, #msgs a[href], #info a[href]"); if(!a) return;
     if(a.closest(".cit")) return; // dentro da citação o clique continua indo para a mensagem citada
     if(typeof selAtiva !== "undefined" && selAtiva && a.closest("#msgs")) return; // [selint2] na seleção, clicar no número marca a mensagem
+    const convite = a.closest("#msgs") && lerConvite(a.href);
+    if(convite && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
+      e.preventDefault(); e.stopPropagation(); mostrarConvite(convite, a.href); return;
+    }
     const d = a.classList.contains("num-link") ? a.dataset.num : numeroDoLink(a); if(!d) return;
     e.preventDefault(); e.stopPropagation();
     if(!menu.hidden && menuNum === d && menuDe === a){ fecharMenu(); return; }
