@@ -1,4 +1,5 @@
 [
+  {"id": "2026-12-11-webhooks-confiaveis", "data": "2026-12-11", "titulo": "Avisos de integração podem ser reenviados", "itens": ["Pedidos de automação ficam guardados durante reinícios.", "O painel tenta entregar avisos de novo. Veja as falhas e use Reenviar em Configurações.", "No WhatsApp oficial, veja A confirmar no histórico enquanto a Meta não confirma o envio."]},
   {"id": "2026-12-11-prontidao", "data": "2026-12-11", "titulo": "Monitoramento dos números de WhatsApp", "itens": ["A equipe de operação pode conferir desconexões, filas atrasadas e espaço em disco por conta."]},
   {"id": "2026-12-11-paineis-mesma-versao", "data": "2026-12-11", "titulo": "Painéis na mesma versão", "itens": ["Os dois painéis da matriz passam a receber as mesmas atualizações. Cada conta mantém suas próprias conversas e conexões de WhatsApp."]},
   {"id": "2026-12-11-limites-por-conta", "data": "2026-12-11", "titulo": "Limites do plano por conta", "itens": ["O plano define quantos usuários e números de WhatsApp a conta pode adicionar. Reduzir a quantidade preserva os acessos e números existentes."]},

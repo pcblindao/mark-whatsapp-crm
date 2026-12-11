@@ -165,7 +165,9 @@ class TestWhatsappOficial(unittest.TestCase):
             self.o.enviar(self.id, TELEFONE, {'tipo': 'text', 'texto': 'Olá!\nAqui vai a resposta.'})
         self.assertEqual(self.meta.pedidos[-1][0], 'POST')
         self.assertTrue(self.meta.pedidos[-1][1].endswith('/1234567890/messages'))
-        self.assertEqual(self.meta.corpos[-1], {'messaging_product': 'whatsapp', 'recipient_type': 'individual',
+        corpo = dict(self.meta.corpos[-1])
+        self.assertRegex(corpo.pop('biz_opaque_callback_data'), '^mark:[a-f0-9]{32}$')
+        self.assertEqual(corpo, {'messaging_product': 'whatsapp', 'recipient_type': 'individual',
                          'to': TELEFONE, 'type': 'text', 'text': {'body': 'Olá!\nAqui vai a resposta.'}})
         self.assertEqual(self.o.mensagens(self.id, TELEFONE)['mensagens'][-1]['status'], 'enviada')
         for status in ('read', 'delivered', 'sent'):
@@ -174,6 +176,43 @@ class TestWhatsappOficial(unittest.TestCase):
         self.assertEqual([x['status'] for x in msgs], ['', 'lida'])
         self.assertEqual(self.o.mensagens(self.id, TELEFONE, limite=1, antes=msgs[-1]['id'])['mensagens'], msgs[:1])
         self.assertEqual(self.o.mensagens(self.id, TELEFONE)['prazo'], AGORA + wo.JANELA)
+
+    def test_timeout_guarda_envio_e_aviso_reconcilia_apos_reiniciar(self):
+        self.entrada()
+        dados = {'tipo': 'text', 'texto': 'Pedido de exemplo', 'solicitacao': 'abc1' * 8}
+        self.o.pedir = wo.pedir_meta
+        with patch.object(wo.time, 'time', return_value=AGORA + 10), patch.object(wo, 'urlopen', side_effect=TimeoutError) as abrir:
+            self.assertEqual(self.o.enviar(self.id, TELEFONE, dados), {'status': 'a confirmar'})
+        ref = json.loads(abrir.call_args.args[0].data)['biz_opaque_callback_data']
+        pendente = self.o.mensagens(self.id, TELEFONE)['mensagens'][-1]
+        self.assertEqual(pendente['status'], 'a confirmar')
+        self.o = wo.Oficial(self.pasta.name, pedir=self.meta)
+        self.assertEqual(self.o.enviar(self.id, TELEFONE, dados), {'status': 'a confirmar'})
+        self.assertEqual(self.meta.pedidos, [])
+        aviso = {'id': 'wamid.retomado', 'status': 'delivered', 'recipient_id': TELEFONE, 'biz_opaque_callback_data': ref}
+        self.aviso(status=[{**aviso, 'recipient_id': '5511999990000'}])
+        self.assertEqual(self.o.mensagens(self.id, TELEFONE)['mensagens'][-1]['status'], 'a confirmar')
+        self.aviso(status=[aviso], phone='1234567891')
+        self.assertEqual(self.o.mensagens(self.id, TELEFONE)['mensagens'][-1]['status'], 'a confirmar')
+        for status in ('delivered', 'read', 'sent'):
+            self.aviso(status=[{**aviso, 'status': status}])
+        self.aviso(status=[aviso])
+        msgs = self.o.mensagens(self.id, TELEFONE)['mensagens']
+        self.assertEqual(len(msgs), 2)
+        self.assertEqual((msgs[-1]['id'], msgs[-1]['status']), (pendente['id'], 'lida'))
+
+    def test_aviso_antes_da_resposta_do_post_preserva_estado(self):
+        self.entrada()
+
+        def meta(*_, corpo, **__):
+            self.aviso(status=[{'id': 'wamid.rapido', 'recipient_id': TELEFONE, 'status': 'failed',
+                                'biz_opaque_callback_data': corpo['biz_opaque_callback_data']}])
+            return {'messages': [{'id': 'wamid.rapido'}]}
+
+        self.o.pedir = meta
+        with patch.object(wo.time, 'time', return_value=AGORA + 10):
+            self.assertEqual(self.o.enviar(self.id, TELEFONE, {'tipo': 'text', 'texto': 'Teste'}), {'status': 'falhou'})
+        self.assertEqual(self.o.mensagens(self.id, TELEFONE)['mensagens'][-1]['status'], 'falhou')
 
     def test_texto_bloqueado_no_fim_da_janela(self):
         self.entrada(AGORA - wo.JANELA)

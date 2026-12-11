@@ -17,8 +17,9 @@ import time
 import urllib.parse
 import http.client
 from contextlib import contextmanager
+from webhooks_fila import RETENCAO, SAIDA_DB
 
-DB = os.environ.get("PAINEL_INTEGRACOES_DB", os.path.join(os.path.dirname(__file__), "integracoes.db"))
+DB = SAIDA_DB
 MODULES = ("conversas", "crm", "estoque", "financeiro")
 PERMS = ("read", "write")
 MAX_BODY = 256 * 1024
@@ -27,7 +28,9 @@ _g = None
 _api_hits = {}
 _api_send_hits = {}
 _bad_bearer_hits = {}
-_delivery_slots = threading.BoundedSemaphore(100)
+_delivery_event = threading.Event()
+_retry_delays = (60, 300, 1800, 7200, 21600)
+_delivery_lease = 300
 INVALID_BEARER_LIMIT = (30, 600)
 SEND_LIMIT = (30, 60)
 
@@ -37,7 +40,6 @@ def _db():
     os.makedirs(os.path.dirname(os.path.abspath(DB)), exist_ok=True)
     c = sqlite3.connect(DB, timeout=10)
     c.row_factory = sqlite3.Row
-    c.execute("PRAGMA journal_mode=WAL")
     c.execute("PRAGMA foreign_keys=ON")
     c.executescript("""
       CREATE TABLE IF NOT EXISTS api_keys(id TEXT PRIMARY KEY,label TEXT NOT NULL,token_hash TEXT NOT NULL UNIQUE,
@@ -47,6 +49,18 @@ def _db():
       CREATE TABLE IF NOT EXISTS webhook_deliveries(id INTEGER PRIMARY KEY,hook_id TEXT NOT NULL,event TEXT NOT NULL,
         status INTEGER NOT NULL,created INTEGER NOT NULL,detail TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS idx_webhook_delivery_time ON webhook_deliveries(created);
+      CREATE TABLE IF NOT EXISTS webhook_fila(
+        id INTEGER PRIMARY KEY AUTOINCREMENT, hook_id TEXT NOT NULL REFERENCES webhooks(id) ON DELETE CASCADE,
+        event_id TEXT NOT NULL, event TEXT NOT NULL, body TEXT NOT NULL, created REAL NOT NULL,
+        due REAL NOT NULL, updated REAL NOT NULL, state TEXT NOT NULL DEFAULT 'pending',
+        attempts INTEGER NOT NULL DEFAULT 0, cycle_attempts INTEGER NOT NULL DEFAULT 0,
+        UNIQUE(hook_id,event_id));
+      CREATE INDEX IF NOT EXISTS webhook_fila_due ON webhook_fila(state,due);
+      CREATE INDEX IF NOT EXISTS webhook_fila_hook ON webhook_fila(hook_id,id);
+      CREATE TABLE IF NOT EXISTS webhook_tentativas(
+        job_id INTEGER NOT NULL REFERENCES webhook_fila(id) ON DELETE CASCADE,
+        number INTEGER NOT NULL, created REAL NOT NULL, finished REAL, status INTEGER, detail TEXT NOT NULL DEFAULT '',
+        PRIMARY KEY(job_id,number));
     """)
     try:
         yield c
@@ -248,71 +262,121 @@ def _derive_hook_secret(hook_id):
     return hmac.new(master.encode(), ("wa-hook:" + hook_id).encode(), hashlib.sha256).digest()
 
 
-def _post_webhook(hook, event, data):
-    payload = _json({"id": secrets.token_hex(12), "event": event, "created_at": int(time.time()), "data": data}).encode()
+def _post_webhook(hook, event, payload, event_id):
     p, ips = _validate_webhook_url(hook["url"])
     secret = _derive_hook_secret(hook["id"])
     sig = hmac.new(secret, payload, hashlib.sha256).hexdigest()
-    status, detail = 0, ""
-    for address in ips:
+    for address in ips[:3]:
         conn = None
         try:
             conn = _PinnedHTTPS(p.hostname, address, 5)
-            path = urllib.parse.urlunsplit(("", "", p.path or "/", p.query, ""))
-            conn.request("POST", path, payload, {"Content-Type": "application/json", "X-Webhook-Signature": "sha256=" + sig,
-                          "X-Webhook-Event": event, "User-Agent": "MarkWhatsApp-Webhook/1"})
-            response = conn.getresponse()
-            status = response.status
-            response.read(1024)
-            detail = "delivered" if 200 <= status < 300 else "receiver returned HTTP " + str(status)
-            break
-        except Exception as e:
-            detail = type(e).__name__
-        finally:
+            conn.connect()
+        except (OSError, ValueError):
             if conn:
                 conn.close()
-    with _db() as c:
-        c.execute("INSERT INTO webhook_deliveries(hook_id,event,status,created,detail) VALUES(?,?,?,?,?)",
-                  (hook["id"], event, status, int(time.time()), detail[:160]))
-        c.execute("DELETE FROM webhook_deliveries WHERE id NOT IN (SELECT id FROM webhook_deliveries ORDER BY id DESC LIMIT 1000)")
-
-
-def _delivery_failed(hook, event, exc):
-    try:
-        with _db() as c:
-            c.execute("INSERT INTO webhook_deliveries(hook_id,event,status,created,detail) VALUES(?,?,?,?,?)",
-                      (hook["id"], event, 0, int(time.time()), "delivery failed: " + type(exc).__name__))
-    except Exception as log_exc:
-        if _g: _g.get("registrar", lambda *a, **k: None)("webhook_delivery_log_failed", repetir=60, erro=type(log_exc).__name__)
+            continue
+        try:
+            path = urllib.parse.urlunsplit(("", "", p.path or "/", p.query, ""))
+            conn.request("POST", path, payload, {"Content-Type": "application/json", "X-Webhook-Signature": "sha256=" + sig,
+                          "X-Webhook-Event": event, "X-Webhook-Event-Id": event_id, "User-Agent": "MarkWhatsApp-Webhook/1"})
+            status = conn.getresponse().status
+            return status, "Entregue" if 200 <= status < 300 else "O destino recusou o aviso."
+        finally:
+            conn.close()
+    return 0, "Não foi possível conectar ao destino."
 
 
 def emit(event, data):
-    """Deliver an event only to enabled subscriptions that list its exact name."""
+    """Grava o aviso para todas as assinaturas interessadas numa única transação."""
     # Conversation webhooks are event-only. Never disclose a JID or message text.
     if event == "conversas.sent":
         data = {}
+    agora, event_id = time.time(), secrets.token_hex(12)
+    body = _json({"id": event_id, "event": event, "created_at": int(agora), "data": data})
     try:
         with _db() as c:
-            rows = [dict(x) for x in c.execute("SELECT * FROM webhooks WHERE enabled=1")]
+            c.execute("BEGIN IMMEDIATE")
+            rows = c.execute("SELECT id,events FROM webhooks WHERE enabled=1").fetchall()
+            c.executemany("""INSERT INTO webhook_fila(hook_id,event_id,event,body,created,due,updated)
+                             VALUES(?,?,?,?,?,?,?)""",
+                          [(r["id"], event_id, event, body, agora, agora, agora)
+                           for r in rows if event in json.loads(r["events"])])
     except Exception as exc:
         if _g: _g.get("registrar", lambda *a, **k: None)("webhook_emit_failed", repetir=60, erro=type(exc).__name__)
         return False
-    for row in rows:
-        try:
-            if event in json.loads(row["events"]):
-                if _delivery_slots.acquire(blocking=False):
-                    def deliver(h=row):
-                        try: _post_webhook(h, event, data)
-                        except Exception as exc: _delivery_failed(h, event, exc)
-                        finally: _delivery_slots.release()
-                    threading.Thread(target=deliver, daemon=True, name="wa-webhook").start()
-                else:
-                    with _db() as c:
-                        c.execute("INSERT INTO webhook_deliveries(hook_id,event,status,created,detail) VALUES(?,?,?,?,?)",
-                                  (row["id"], event, 0, int(time.time()), "delivery queue full"))
-        except Exception:
-            continue
+    if rows:
+        _delivery_event.set()
     return True
+
+
+def _concluir_tentativa(c, job, status, detail, agora, inicio_espera):
+    c.execute("""UPDATE webhook_tentativas SET status=?, detail=?, finished=?
+                 WHERE job_id=? AND number=?""", (status, detail, agora, job["id"], job["attempts"]))
+    if 200 <= status < 300:
+        state, due = "delivered", agora
+        c.execute("UPDATE webhook_fila SET body='' WHERE id=?", (job["id"],))
+    elif job["cycle_attempts"] > len(_retry_delays):
+        state, due = "failed", agora
+    else:
+        state, due = "pending", inicio_espera + _retry_delays[job["cycle_attempts"] - 1]
+    c.execute("UPDATE webhook_fila SET state=?, due=?, updated=? WHERE id=?", (state, due, agora, job["id"]))
+
+
+def _reservar_tentativa(agora):
+    with _db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        interrompidos = c.execute("SELECT * FROM webhook_fila WHERE state='sending' AND due<=?", (agora,)).fetchall()
+        for job in interrompidos:
+            _concluir_tentativa(c, job, 0, "Envio interrompido. O destino pode ter recebido o aviso.", agora, job["updated"])
+        job = c.execute("""SELECT f.*, w.url FROM webhook_fila f JOIN webhooks w ON w.id=f.hook_id
+                           WHERE f.state='pending' AND f.due<=? AND w.enabled=1
+                           ORDER BY f.due,f.id LIMIT 1""", (agora,)).fetchone()
+        if not job:
+            return None
+        job = dict(job)
+        job["attempts"] += 1
+        job["cycle_attempts"] += 1
+        c.execute("""UPDATE webhook_fila SET state='sending', updated=?, due=?, attempts=?, cycle_attempts=?
+                     WHERE id=?""", (agora, agora + _delivery_lease, job["attempts"], job["cycle_attempts"], job["id"]))
+        c.execute("INSERT INTO webhook_tentativas(job_id,number,created) VALUES(?,?,?)", (job["id"], job["attempts"], agora))
+    return job
+
+
+def processar_webhook():
+    job = _reservar_tentativa(time.time())
+    if not job:
+        return False
+    try:
+        status, detail = _post_webhook({"id": job["hook_id"], "url": job["url"]}, job["event"],
+                                       job["body"].encode(), job["event_id"])
+    except (ValueError, RuntimeError):
+        status, detail = 0, "Confira o endereço do destino e a configuração de assinatura."
+    except (OSError, http.client.HTTPException):
+        status, detail = 0, "O destino não confirmou o recebimento."
+    agora = time.time()
+    with _db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        if c.execute("SELECT 1 FROM webhook_fila WHERE id=? AND state='sending' AND attempts=?",
+                     (job["id"], job["attempts"])).fetchone():
+            _concluir_tentativa(c, job, status, detail, agora, agora)
+    return True
+
+
+def trabalhar_webhooks():
+    limpar_em = 0
+    while True:
+        try:
+            agora = time.time()
+            if agora >= limpar_em:
+                with _db() as c:
+                    c.execute("DELETE FROM webhook_fila WHERE state='delivered' AND updated < ?", (agora - RETENCAO,))
+                limpar_em = agora + 3600
+            if processar_webhook():
+                continue
+        except Exception as e:
+            _g.get("registrar", lambda *a, **k: None)("webhook_worker_erro", repetir=60, erro=type(e).__name__)
+        _delivery_event.wait(2)
+        _delivery_event.clear()
 
 
 def _manager_user(handler):
@@ -387,20 +451,23 @@ def manage(handler, method, path, body=None):
     manager = getattr(handler, "_integration_manager", None) or _manager_user(handler) or _main_owner(handler)
     if not manager:
         return _close_json(handler, {"success": False, "erro": "Entre com um usuario individual de gestao."}, 403)
+    full_admin = bool(getattr(handler, "_integration_full_admin", False))
     if method == "GET" and path == "/api/integrations":
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(handler.path).query)
+        antes = (query.get("falhas_antes") or [""])[0]
+        if antes and (not antes.isascii() or not antes.isdecimal() or len(antes) > 18):
+            return handler.json({"success": False, "erro": "Página inválida."}, 400)
         with _db() as c:
             keys = [dict(r) for r in c.execute("SELECT id,label,scopes,created,expires,revoked FROM api_keys ORDER BY created DESC")]
             hooks = [dict(r) for r in c.execute("SELECT id,label,url,events,created,enabled FROM webhooks ORDER BY created DESC")]
-            deliveries = [dict(r) for r in c.execute("SELECT hook_id,event,status,created,detail FROM webhook_deliveries ORDER BY id DESC LIMIT 20")]
-        full_admin = bool(getattr(handler, "_integration_full_admin", False))
+            hooks = [x for x in hooks if full_admin or _visible_to_manager(manager, _hook_modules(json.loads(x["events"])))]
+            deliveries, falhas = _historico_webhooks(c, [x["id"] for x in hooks], int(antes) if antes else None)
         admin_modules = [m for m in MODULES if full_admin or _admin_module(manager, m)]
         keys = [x for x in keys if full_admin or _visible_to_manager(manager, json.loads(x["scopes"]).keys())]
-        hooks = [x for x in hooks if full_admin or _visible_to_manager(manager, _hook_modules(json.loads(x["events"]))) ]
-        visible_hooks = {x["id"] for x in hooks}
-        deliveries = [x for x in deliveries if x["hook_id"] in visible_hooks]
         for x in keys: x["scopes"] = json.loads(x["scopes"])
         for x in hooks: x["events"] = json.loads(x["events"])
         return handler.json({"keys": keys, "webhooks": hooks, "deliveries": deliveries,
+                             "falhas": falhas[:20], "falhas_antes": falhas[19]["id"] if len(falhas) > 20 else None,
                              "master_key_configured": len(os.environ.get("PANEL_WEBHOOK_MASTER_KEY", "")) >= 32,
                              "admin_modules": admin_modules})
     if method != "POST":
@@ -467,6 +534,8 @@ def manage(handler, method, path, body=None):
                 changed = c.execute("DELETE FROM webhooks WHERE id=?", (hid,)).rowcount
             if changed: _audit_manager(manager, "webhook_deleted", "webhook", hid, {})
             return handler.json({"success": bool(changed)})
+        if action == "retry_webhook":
+            return _reenviar_webhook(handler, manager, full_admin, body.get("id"))
         raise ValueError("Ação desconhecida.")
     except PermissionError as e:
         return handler.json({"success": False, "erro": str(e)}, 403)
@@ -474,6 +543,47 @@ def manage(handler, method, path, body=None):
         return handler.json({"success": False, "erro": str(e)}, 400)
     except sqlite3.IntegrityError:
         return handler.json({"success": False, "erro": "Registro duplicado."}, 409)
+
+
+def _historico_webhooks(c, hooks, antes):
+    if not hooks:
+        return [], []
+    param = ",".join("?" for _ in hooks)
+    tentativas = [dict(r) for r in c.execute(f"""
+        SELECT f.hook_id, f.event, a.status, a.created, a.detail, a.number AS tentativa
+        FROM webhook_tentativas a JOIN webhook_fila f ON f.id=a.job_id WHERE f.hook_id IN ({param})
+        UNION ALL
+        SELECT hook_id, event, status, created, detail, NULL FROM webhook_deliveries WHERE hook_id IN ({param})
+        ORDER BY created DESC LIMIT 20""", (*hooks, *hooks))]
+    pagina = "" if antes is None else "AND f.id<?"
+    falhas = [dict(r) for r in c.execute(f"""
+        SELECT f.id, f.event, f.updated, f.attempts, w.label, w.enabled, a.status, a.detail
+        FROM webhook_fila f JOIN webhooks w ON w.id=f.hook_id
+        JOIN webhook_tentativas a ON a.job_id=f.id AND a.number=f.attempts
+        WHERE f.state='failed' AND f.hook_id IN ({param}) {pagina} ORDER BY f.id DESC LIMIT 21""",
+        hooks if antes is None else [*hooks, antes])]
+    return tentativas, falhas
+
+
+def _reenviar_webhook(handler, manager, full_admin, id_):
+    if type(id_) is not int or not 0 < id_ < 2**63:
+        raise ValueError("Identificador do aviso inválido.")
+    with _db() as c:
+        c.execute("BEGIN IMMEDIATE")
+        row = c.execute("""SELECT f.state, f.hook_id, w.events, w.enabled FROM webhook_fila f
+                           JOIN webhooks w ON w.id=f.hook_id WHERE f.id=?""", (id_,)).fetchone()
+        if not row:
+            return handler.json({"success": False, "erro": "Aviso não encontrado."}, 404)
+        if not full_admin:
+            _require_module_admin(manager, _hook_modules(json.loads(row["events"])))
+        if row["state"] != "failed" or not row["enabled"]:
+            return handler.json({"success": False, "erro": "Este aviso não está disponível para reenvio."}, 409)
+        agora = time.time()
+        c.execute("UPDATE webhook_fila SET state='pending', cycle_attempts=0, due=?, updated=? WHERE id=?",
+                  (agora, agora, id_))
+    _delivery_event.set()
+    _audit_manager(manager, "webhook_retried", "webhook", row["hook_id"], {"delivery": id_})
+    return handler.json({"success": True})
 
 
 def api(handler, method, path, query, body, key):
