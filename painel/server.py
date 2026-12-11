@@ -6478,6 +6478,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.enviar(404, "Página inexistente.", "text/plain; charset=utf-8",
                                        {"Cache-Control": "no-store"})
                 html = Path(AQUI, "saas.html").read_text(encoding="utf-8")
+                metricas = Path(AQUI, "saas_metricas.html").read_text(encoding="utf-8")
+                html = html.replace("<!-- SAAS_METRICAS -->", metricas, 1)
                 return self.enviar(200, html, "text/html; charset=utf-8",
                                    {"Content-Security-Policy": csp_com_scripts(html), "Cache-Control": "no-store"})
             if u.path == "/gestao":
