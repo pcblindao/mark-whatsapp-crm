@@ -14,6 +14,12 @@ Guia para continuar o trabalho de outra máquina.
 - **Meta:** o endereço de retorno `https://crm.markcloud.com.br/marketing/oauth/retorno` já está cadastrado no app MKT PAINEL. Falta o Marcos colar **uma vez** o ID do app (1642054630161815) e a chave secreta em Marketing › Conexões › Meta Ads › "Configuração da plataforma". Depois disso, testar o login. Se o app exigir `config_id` (Login do Facebook para Empresas), ajustar `painel/marketing_oauth.py`.
 - **Revisão Meta:** a Análise do app (ads_read, ads_management, business_management) é necessária para os clientes.
 
+## Última sessão (11/12, fim da tarde)
+- Menu lateral: o fundo era branco fixo e os nomes saíam cortados. Corrigido (87affee) e publicado na matriz e na Padaria.
+- Disco da VPS: com aprovação do Marcos, foi apagada só a cópia de deploy das 11:42. A cópia das 12:07 foi testada e continua guardada. Hoje há 18,2 GiB livres (62% de uso). Os backups novos 122115 e 122204 foram conferidos.
+- Meta: o endereço de retorno do CRM novo foi cadastrado no app MKT PAINEL e conferido. A página com a chave do app ficou aberta no navegador do OpenBot. Falta o Marcos copiar a chave e colar no CRM.
+- O Marcos vai continuar de outra máquina.
+
 ## Pendências
 1. Testes: confirmar o cadastro pelo link, o menu corrigido e o `/saas` como dono. Depois disso, abrir o cadastro.
 2. Bugs pequenos:
