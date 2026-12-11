@@ -76,10 +76,12 @@ class Config:
     carencia: int
     bind: str
     porta: int
+    offline: bool = False
 
     @classmethod
     def carregar(cls):
-        arquivo = Path("/etc/markcloud/cobranca.conf")
+        pasta = Path(os.environ.get("CREDENTIALS_DIRECTORY", "/etc/markcloud"))
+        arquivo = pasta / "cobranca.conf"
         valores = {}
         if arquivo.is_file():
             for linha in arquivo.read_text(encoding="utf-8").splitlines():
@@ -97,8 +99,12 @@ class Config:
         if ambiente not in {"sandbox", "producao"} or modo not in {"0", "1"}:
             raise EntradaInvalida("Confira o ambiente e o modo de simulação.")
         simulacao = ambiente == "sandbox" or modo == "1"
+        offline = ler("COBRANCA_OFFLINE", "0") == "1"
+        if offline and (not simulacao or ambiente != "sandbox"
+                        or ler("COBRANCA_BIND", "127.0.0.1") != "127.0.0.1"):
+            raise EntradaInvalida("A simulação local exige Sandbox e acesso em 127.0.0.1.")
         banco = Path(ler("COBRANCA_DB", "cobranca.db"))
-        sufixo = "-simulacao" if simulacao else ""
+        sufixo = "-local" if offline else "-simulacao" if simulacao else ""
         banco = banco.with_name(f"{banco.stem}-{ambiente}{sufixo}{banco.suffix}")
         markctl = (ler("COBRANCA_MARKCTL", "/usr/local/bin/markctl"),)
         if ler("COBRANCA_SUDO", "0") == "1":
@@ -110,6 +116,7 @@ class Config:
             markctl, ler("ASAAS_WEBHOOK_TOKEN"), ler("COBRANCA_CHECKOUT_TOKEN"),
             ler("ASAAS_API_KEY"), inteiro(int(ler("COBRANCA_CARENCIA_DIAS", "5")), 0, 365, "carência"),
             ler("COBRANCA_BIND", "127.0.0.1"), inteiro(int(ler("COBRANCA_PORTA", "8787")), 1, 65535, "porta"),
+            offline,
         )
 
 
@@ -196,6 +203,7 @@ class Banco:
                     liberar_teste INTEGER NOT NULL DEFAULT 0
                 );
                 CREATE TABLE IF NOT EXISTS eventos (id TEXT PRIMARY KEY);
+                CREATE TABLE IF NOT EXISTS encerramentos (slug TEXT PRIMARY KEY);
             """)
 
     @contextmanager
@@ -214,12 +222,32 @@ class Banco:
 
     def reservar(self, pedido):
         with self.conectar() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM encerramentos WHERE slug=?", (pedido.slug,)).fetchone():
+                raise Conflito("O encerramento desta conta já foi autorizado.")
             db.execute("""
                 INSERT INTO assinaturas (slug, plano, numeros, extra, meio, vencimento, valor, teste)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (slug) DO NOTHING
             """, (pedido.slug, pedido.plano, pedido.numeros, pedido.extra, pedido.meio,
                   pedido.vencimento.isoformat(), str(pedido.valor), pedido.teste))
             return db.execute("SELECT * FROM assinaturas WHERE slug = ?", (pedido.slug,)).fetchone()
+
+    def encerrar_simulacao(self, slug):
+        with self.conectar() as db:
+            db.execute("BEGIN IMMEDIATE")
+            conta = db.execute("SELECT convertido FROM assinaturas WHERE slug=?", (slug,)).fetchone()
+            if conta and conta["convertido"]:
+                return {"teste_convertido": True, "exclusao_autorizada": False}
+            db.execute("INSERT OR IGNORE INTO encerramentos VALUES (?)", (slug,))
+            return {"teste_convertido": False, "exclusao_autorizada": True}
+
+    def confirmar_simulacao(self, slug):
+        with self.conectar() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM encerramentos WHERE slug=?", (slug,)).fetchone():
+                raise Conflito("O encerramento desta conta já foi autorizado.")
+            if not db.execute("UPDATE assinaturas SET convertido=1 WHERE slug=? AND teste=1", (slug,)).rowcount:
+                raise Conflito("Nenhum teste com assinatura simulada.")
 
     def trocar_id(self, slug, campo, anterior, novo):
         campo = {"cliente": "cliente", "assinatura": "assinatura"}[campo]

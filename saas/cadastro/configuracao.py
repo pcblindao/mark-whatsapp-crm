@@ -1,7 +1,9 @@
+import os
 import re
 import smtplib
 import ssl
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from email.message import EmailMessage
 from email.utils import formataddr
@@ -36,6 +38,8 @@ class Config:
     trava_cobranca: Path | None = None
     markctl: str = "/usr/local/bin/markctl"
     prazo_exclusao_dias: int = 7
+    simulacao_token: str = ""
+    max_testes: int = 1
 
     @property
     def origem(self):
@@ -66,13 +70,40 @@ class Config:
         prazo = int(c.get("CADASTRO_EXCLUSAO_DIAS", "7"))
         if prazo < 1:
             raise ValueError("CADASTRO_EXCLUSAO_DIAS deve ser um inteiro positivo")
+        max_testes = int(c.get("CADASTRO_MAX_TESTES", "1"))
+        if not 1 <= max_testes <= 999:
+            raise ValueError("CADASTRO_MAX_TESTES deve ser de 1 a 999")
+        simulacao = c.get("CADASTRO_SIMULACAO", "0")
+        acesso_simulacao = c.get("CADASTRO_SIMULACAO_TOKEN", "")
+        if simulacao not in ("0", "1") or (simulacao == "1" and (
+            not re.fullmatch(r"[0-9a-f]{64}", acesso_simulacao)
+            or cobranca != "http://127.0.0.1:8787"
+        )):
+            raise ValueError("Confira a configuração da simulação local.")
+        smtp = Path("/etc/markcloud/smtp.conf")
+        if os.environ.get("CREDENTIALS_DIRECTORY"):
+            smtp = Path(os.environ["CREDENTIALS_DIRECTORY"]) / "smtp.conf"
         return cls(
             key, domain, Path("/var/lib/markcloud-cadastro"),
-            Path("/srv/markcloud/apps/markcrm/cadastro-run/cadastro.sock"),
-            Path("/srv/markcloud/apps/markcrm/tenants"), Path("/etc/markcloud/smtp.conf"),
+            Path("/srv/markcloud/edge/cadastro-run/cadastro.sock"),
+            Path("/srv/markcloud/markcrm/tenants"), smtp,
             c["TERMOS_VERSAO"], c["PRIVACIDADE_VERSAO"], cobranca, token, trava if cobranca else None,
             prazo_exclusao_dias=prazo,
+            simulacao_token=acesso_simulacao if simulacao == "1" else "",
+            max_testes=max_testes,
         )
+
+
+class CorreioSimulado:
+    def __init__(self, pasta):
+        self.pasta = pasta
+
+    def enviar(self, destino, assunto, corpo):
+        if not destino.endswith(".invalid"):
+            raise ValueError("Destinatário de simulação inválido.")
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.pasta,
+                                         suffix=".eml", delete=False) as arquivo:
+            arquivo.write(f"Para: {destino}\nAssunto: {assunto}\n\n{corpo}")
 
 
 class Mailer:
@@ -101,11 +132,13 @@ class Mailer:
 
 
 class Markctl:
-    def __init__(self, executavel):
+    def __init__(self, executavel, trava_compartilhada=False):
         self.executavel = executavel
+        self.trava_compartilhada = trava_compartilhada
 
     def executar(self, *args, entrada=None):
         subprocess.run(
             [self.executavel, *args], input=entrada or "", text=True, encoding="utf-8",
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=150,
+            env=os.environ | {"MARKCTL_TRAVA_COBRANCA_HERDADA": str(int(self.trava_compartilhada))},
         )

@@ -19,6 +19,7 @@ from cobranca import (BRASILIA, SLUG, Banco, Config, Conflito, EntradaInvalida, 
 WEBHOOK = "/webhooks/asaas"
 CHECKOUT = "/interno/checkout"
 STATUS = "/interno/status"
+CONFIRMAR_SIMULACAO = "/interno/confirmar-simulacao"
 EVENTOS = {"PAYMENT_CREATED", "PAYMENT_OVERDUE", "PAYMENT_CONFIRMED", "PAYMENT_RECEIVED",
            "PAYMENT_UPDATED", "PAYMENT_DELETED", "PAYMENT_RESTORED", "PAYMENT_REFUNDED"}
 MAX_CORPO = 65536
@@ -156,6 +157,18 @@ def token_valido(headers, nome, esperado):
                 and hmac.compare_digest(recebidos[0].encode("utf-8"), esperado.encode("utf-8")))
 
 
+def checkout_simulado(config, banco, pedido):
+    if pedido.plano != "essencial" or not pedido.teste:
+        raise EntradaInvalida("Simulação disponível para testes do Essencial.")
+    pedido.conferir_tenant(config)
+    conta = banco.reservar(pedido)
+    if (conta["plano"], conta["numeros"], conta["extra"], conta["meio"]) != (
+        pedido.plano, pedido.numeros, pedido.extra, pedido.meio,
+    ):
+        raise Conflito("Já existe um pedido com outras opções.")
+    return {"simulacao": True, "valor_mensal": conta["valor"], "url_pagamento": None}
+
+
 def criar_servidor(config, banco, api):
     class Receptor(BaseHTTPRequestHandler):
         timeout = 10
@@ -190,7 +203,9 @@ def criar_servidor(config, banco, api):
             return dados
 
         def do_POST(self):
-            if self.path == WEBHOOK:
+            if self.path == WEBHOOK and not config.offline:
+                cabecalho, token = "asaas-access-token", config.token_webhook
+            elif self.path == CONFIRMAR_SIMULACAO and config.offline:
                 cabecalho, token = "asaas-access-token", config.token_webhook
             elif self.path in {CHECKOUT, STATUS} and config.token_checkout:
                 cabecalho, token = "X-MarkCloud-Token", config.token_checkout
@@ -206,12 +221,27 @@ def criar_servidor(config, banco, api):
                     receber_evento(banco, dados)
                     resultado = {"ok": True}
                 elif self.path == CHECKOUT:
-                    resultado = criar_assinatura(config, banco, api, Pedido.montar(config, dados),
-                                                dados.get("cliente_asaas"), dados.get("pagador"))
+                    pedido = Pedido.montar(config, dados)
+                    if config.offline:
+                        resultado = checkout_simulado(config, banco, pedido)
+                    elif self.headers.get("X-MarkCloud-Simulacao") == "1":
+                        raise Conflito("A cobrança precisa estar em simulação local.")
+                    else:
+                        resultado = criar_assinatura(config, banco, api, pedido,
+                                                    dados.get("cliente_asaas"), dados.get("pagador"))
+                elif self.path == CONFIRMAR_SIMULACAO:
+                    slug = identificador(dados.get("slug"), SLUG, "slug")
+                    banco.confirmar_simulacao(slug)
+                    resultado = {"simulacao": True, "teste_convertido": True}
                 else:
                     slug = identificador(dados.get("slug"), SLUG, "slug")
                     conta = banco.obter(slug)
                     resultado = {"teste_convertido": bool(conta and conta["convertido"])}
+                    if dados.get("verificar_exclusao") is True:
+                        if config.offline:
+                            resultado = banco.encerrar_simulacao(slug)
+                        else:
+                            resultado["exclusao_autorizada"] = False
             except EntradaInvalida as erro:
                 self.responder(400, {"erro": str(erro)})
             except Conflito as erro:
@@ -237,19 +267,21 @@ def main():
                                       or any(c.isspace() for c in config.token_checkout)
                                       or config.token_checkout in {config.token_webhook, config.chave}):
             raise EntradaInvalida("Use um token interno distinto, com pelo menos 32 caracteres.")
-        if not config.chave or config.chave == config.token_webhook:
+        if not config.offline and (not config.chave or config.chave == config.token_webhook):
             raise EntradaInvalida("Configure ASAAS_API_KEY separadamente do token do webhook.")
         if not config.simulacao and os.name != "posix":
             raise EntradaInvalida("O modo real requer o host Linux do markctl.")
         if os.name == "posix":
             os.umask(0o077)
         config.banco.parent.mkdir(parents=True, exist_ok=True)
-        banco, api = Banco(config.banco), Asaas(config)
+        banco = Banco(config.banco)
+        api = None if config.offline else Asaas(config)
         parar = threading.Event()
-        conciliador = threading.Thread(target=Conciliador(config, banco, api).rodar, args=(parar,), daemon=True)
         with criar_servidor(config, banco, api) as servidor:
             LOG.info("Cobrança Asaas em %s. Simulação do markctl: %s.", config.ambiente, config.simulacao)
-            conciliador.start()
+            if not config.offline:
+                reconciliador = Conciliador(config, banco, api)
+                threading.Thread(target=reconciliador.rodar, args=(parar,), daemon=True).start()
             try:
                 servidor.serve_forever()
             finally:

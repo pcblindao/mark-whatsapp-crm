@@ -1,0 +1,23 @@
+[Unit]
+Description=Cobrança local do Mark CRM
+After=network.target
+
+[Service]
+User=markcloud-cobranca
+Group=markcloud-cobranca
+StateDirectory=markcloud-cobranca
+StateDirectoryMode=0700
+UMask=0077
+LoadCredential=cobranca.conf:/etc/markcloud/cobranca.conf
+ExecStart=/usr/bin/python3 -B /opt/markcloud/saas/cobranca/servico.py
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

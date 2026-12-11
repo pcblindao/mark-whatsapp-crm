@@ -294,6 +294,15 @@ voltar.addEventListener("click", async () => {
 
 async function retomar() {
   try {
+    config = await api("config");
+    if (config.simulacao || config.cadastro_abre_em_breve) {
+      const contato = document.createElement("a");
+      contato.href = "https://wa.me/5511970530923";
+      contato.textContent = "Fale no WhatsApp";
+      mensagemCadastro.replaceChildren("O cadastro abre em breve. ", contato, ".");
+      for (const campo of form.elements) campo.disabled = true;
+      return;
+    }
     const salvo = sessionStorage.getItem(sessao) || "";
     if (tokenValido.test(salvo)) {
       guardarToken(salvo);

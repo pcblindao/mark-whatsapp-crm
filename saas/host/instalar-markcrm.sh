@@ -58,14 +58,17 @@ systemctl daemon-reload
 systemctl enable --now markcloud-markcrm-backup.timer markcloud-markcrm-status.timer
 
 echo "==> Site de apresentacao ($BASE_DOMAIN)"
-mkdir -p "$EDGE/produtos"
+mkdir -p "$EDGE"/{produtos,markcrm-http}
 printf 'import /etc/caddy/sites/markcrm/*.caddy\n' > "$EDGE/produtos/markcrm.caddy"
 
 cat > "$SITES/_site.caddy" <<SITE
 $BASE_DOMAIN {
 	encode zstd gzip
-	root * /srv/apps/markcrm/site
-	file_server
+	import /etc/caddy/markcrm-http/*.caddy
+	handle {
+		root * /srv/apps/markcrm/site
+		file_server
+	}
 }
 SITE
 
