@@ -56,6 +56,14 @@ Na VPS, rode `sudo bash saas/host/abrir-cadastro-manual.sh --verificar` para con
 
 O teste começa quando o painel fica pronto e dura 24 horas. Até a integração de cobrança entrar em produção, a equipe acompanha manualmente os pedidos de contratação e o encerramento após o bloqueio. A exclusão automática exige confirmação de cobrança, indisponível no modo manual.
 
+### Teste de ponta a ponta antes da abertura
+
+Com os textos legais publicados e a equipe de testes pronta, execute `sudo bash saas/host/abrir-cadastro-manual.sh --abrir-teste` numa sessão interativa na VPS. Informe apenas uma caixa real de teste autorizada e acessível à equipe. O comando guarda a configuração anterior e grava o convite em um arquivo privado de leitura exclusiva do administrador. Entregue o convite fora de chats e registros. A janela permite cadastro real com checkout desligado e expira após uma hora, contada no servidor. O envio de e-mail fica limitado à caixa indicada, inclusive na fila e no verificador.
+
+Abra o convite em um navegador de teste sem sessão do CRM. Preencha os dados fictícios e use a caixa autorizada para confirmar, por código ou pelo link aberto no mesmo perfil do navegador. Confira se o painel da conta de teste abre e se o formulário segue fechado em outro perfil sem convite. O comando de verificação na abertura exercita o acesso privado e a recusa pública sem enviar e-mail.
+
+Execute `sudo bash saas/host/abrir-cadastro-manual.sh --fechar-teste` ao terminar ou em caso de falha. O comando fecha o convite, restaura a simulação e reinicia apenas a API e a fila de cadastro. O fechamento não altera a conta criada. Registre o slug, faça backup e encerre essa conta com a autorização específica para liberar a vaga.
+
 ### Configuração para operação real
 
 1. Instale Python 3.10 ou mais recente e o utilitário setfacl. Na primeira instalação, crie o usuário de sistema e coloque os arquivos nos locais abaixo. O usuário da API fica sem acesso de escrita aos executáveis.

@@ -10,6 +10,7 @@ import threading
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from http.cookies import SimpleCookie
 from dataclasses import replace
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,7 +19,7 @@ from unittest.mock import patch
 
 from cobranca_cliente import Cobranca
 from configuracao import Config, Mailer
-from main import Handler
+from main import COOKIE_HOMOLOGACAO, Handler
 from markctl_dados import confirmar_exclusao
 from regras import ErroCadastro
 from servico import Cadastro, DIA, HORA, MINUTO
@@ -820,6 +821,73 @@ class CadastroTest(unittest.TestCase):
                 con.close()
                 server.shutdown()
                 thread.join(timeout=2)
+
+    def test_http_homologacao_privada_abre_so_com_convite_e_fecha_no_prazo(self):
+        convite = "a" * 64
+        email = "equipe@example.com"
+        self.app.config = replace(
+            self.app.config, cobranca_url="", cobranca_token="",
+            homologacao_hash=hashlib.sha256(convite.encode()).hexdigest(),
+            homologacao_expira_em=self.agora + HORA, homologacao_email=email,
+        )
+        headers = {"Content-Type": "application/json", "X-Cadastro-IP": "192.0.2.5",
+                   "Origin": self.app.config.origem}
+        with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+            server.cadastro = self.app
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            with closing(HTTPConnection(*server.server_address, timeout=3)) as con:
+                def pedir(rota, dados=None, extras=None):
+                    corpo = None if dados is None else json.dumps(dados)
+                    con.request("GET" if corpo is None else "POST", f"/api/cadastro/{rota}", corpo, headers | (extras or {}))
+                    resposta = con.getresponse()
+                    return resposta.status, json.loads(resposta.read()), resposta.getheader("Set-Cookie")
+
+                try:
+                    self.assertTrue(pedir("config")[1]["cadastro_abre_em_breve"])
+                    self.assertEqual(pedir("iniciar", self.dados)[0], 403)
+                    self.assertEqual(pedir("confirmar-link", {})[0], 403)
+                    self.assertEqual(pedir("homologacao", {"token": "b" * 64})[0], 403)
+                    self.assertEqual(pedir("homologacao", {"token": convite}, {"Origin": "https://example.com"})[0], 403)
+                    self.assertEqual(self.smtp.mensagens, [])
+                    status, _, cabecalho = pedir("homologacao", {"token": convite})
+                    self.assertEqual(status, 200)
+                    cookie = SimpleCookie(cabecalho)[COOKIE_HOMOLOGACAO]
+                    self.assertTrue(cookie["httponly"] and cookie["secure"])
+                    self.assertEqual(cookie["max-age"], str(HORA))
+                    privado = {"Cookie": f"{cookie.key}={cookie.value}"}
+                    config = pedir("config", extras=privado)[1]
+                    self.assertFalse(config.get("cadastro_abre_em_breve"))
+                    self.assertEqual(config["checkout"], "")
+                    self.assertEqual(pedir("iniciar", self.dados, privado)[1]["campo"], "email")
+                    self.assertEqual(self.smtp.mensagens, [])
+                    status, _, _ = pedir("iniciar", self.dados | {"email": email}, privado)
+                    self.assertEqual(status, 201)
+                    self.assertEqual(self.smtp.mensagens[-1][0], email)
+                    chave = {"chave": self.chave_email()}
+                    self.assertEqual(pedir("confirmar-link", chave)[0], 403)
+                    self.assertEqual(pedir("confirmar-link", chave, privado)[0], 200)
+                    self.assertTrue(processar_fila(self.app))
+                    self.assertEqual(buscar(self.app, self.dados["slug"])["estado"], "teste")
+                    self.agora += HORA
+                    self.assertEqual(pedir("homologacao", {"token": convite})[0], 403)
+                    self.assertEqual(pedir("iniciar", self.dados, privado)[0], 403)
+                    self.assertTrue(pedir("config", extras=privado)[1]["cadastro_abre_em_breve"])
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=2)
+
+    def test_mailer_privado_rejeita_outro_destinatario_e_prazo_vencido(self):
+        email = "equipe@example.com"
+        mailer = Mailer(self.app.config.smtp, destinatario=email, ate=1000)
+        with patch("configuracao.time.time", return_value=999), patch.object(mailer, "parametros") as parametros:
+            with self.assertRaises(ValueError):
+                mailer.enviar("outra@example.com", "Teste", "Teste")
+            parametros.assert_not_called()
+        with patch("configuracao.time.time", return_value=1000), patch.object(mailer, "parametros") as parametros:
+            with self.assertRaises(ValueError):
+                mailer.enviar(email, "Teste", "Teste")
+            parametros.assert_not_called()
 
     def test_http_repassa_apenas_cookie_do_roteador_para_os_dois_tipos_de_prova(self):
         dados = self.iniciar()

@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import hmac
 import http.client
 import ipaddress
@@ -12,6 +13,7 @@ import sqlite3
 import threading
 import time
 from http.server import BaseHTTPRequestHandler
+from http.cookies import CookieError, SimpleCookie
 from pathlib import Path
 from contextlib import closing
 from urllib.parse import parse_qs, urlsplit
@@ -22,6 +24,7 @@ from servico import Cadastro
 from verificador import atualizar_prazos, processar_fila
 
 API = "/api/cadastro"
+COOKIE_HOMOLOGACAO = "__Host-markcloud-homologacao"
 
 
 class EntradaHTTP(http.client.HTTPConnection):
@@ -94,12 +97,42 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         self.chamar(self.post)
 
+    def segundos_homologacao(self, token):
+        cadastro = self.server.cadastro
+        restante = cadastro.config.homologacao_expira_em - cadastro.agora()
+        if restante <= 0 or not isinstance(token, str) or not re.fullmatch(r"[0-9a-f]{64}", token):
+            return 0
+        resumo = hashlib.sha256(token.encode()).hexdigest()
+        return restante if hmac.compare_digest(resumo, cadastro.config.homologacao_hash) else 0
+
+    def tem_homologacao(self):
+        try:
+            cookie = SimpleCookie(self.headers.get("Cookie", "")).get(COOKIE_HOMOLOGACAO)
+        except CookieError:
+            return False
+        return cookie is not None and self.segundos_homologacao(cookie.value) > 0
+
+    def iniciar_homologacao(self):
+        token = self.json_entrada().get("token")
+        restante = self.segundos_homologacao(token)
+        if not restante:
+            raise ErroCadastro(403, "O acesso deste teste expirou ou é inválido.")
+        return self.responder(200, {}, {"Set-Cookie": (
+            f"{COOKIE_HOMOLOGACAO}={token}; Path=/; Max-Age={restante}; Secure; HttpOnly; SameSite=Lax"
+        )})
+
     def chamar(self, action):
         try:
-            token = self.server.cadastro.config.simulacao_token
+            cadastro = self.server.cadastro
+            token = cadastro.config.simulacao_token
             path = urlsplit(self.path).path
+            if cadastro.config.homologacao_hash and path.startswith(API + "/"):
+                if (self.command, self.path) == ("POST", API + "/homologacao"):
+                    return self.iniciar_homologacao()
+                if (self.command, path) != ("GET", API + "/config") and not self.tem_homologacao():
+                    raise ErroCadastro(403, "O cadastro abre em breve.")
             if (self.command == "POST" and path.startswith(API + "/")
-                    and not token and not self.server.cadastro.smtp_configurado()):
+                    and not token and not cadastro.smtp_configurado()):
                 raise ErroCadastro(503, "O cadastro abre em breve. Fale pelo WhatsApp: 5511970530923.")
             if token and path.startswith(API + "/") and (self.command, path) != ("GET", API + "/config"):
                 recebido = (self.headers.get("X-MarkCloud-Homologacao") or "").encode()
@@ -124,7 +157,10 @@ class Handler(BaseHTTPRequestHandler):
         cadastro = self.server.cadastro
         url = urlsplit(self.path)
         if url.path == f"{API}/config":
-            return self.responder(200, cadastro.configuracao_publica())
+            publico = cadastro.configuracao_publica()
+            if cadastro.config.homologacao_hash and not self.tem_homologacao():
+                publico["cadastro_abre_em_breve"] = True
+            return self.responder(200, publico)
         if url.path == f"{API}/disponibilidade":
             slug = parse_qs(url.query).get("slug", [""])[0]
             return self.responder(200, cadastro.disponivel(slug, self.ip()))
