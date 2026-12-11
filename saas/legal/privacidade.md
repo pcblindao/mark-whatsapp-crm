@@ -1,14 +1,14 @@
-# Política de Privacidade do Mark CRM
+# Política de Privacidade e Dados Pessoais (LGPD) do Mark CRM
 
 **Versão:** 1.0 · **Vigência:** a partir da publicação
 
-Esta Política explica como **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com endereço em **[ENDEREÇO]** (“MarkCloud”), trata dados pessoais relacionados ao site comercial, à contratação e à operação do Mark CRM. Dúvidas e solicitações: **[E-MAIL DE CONTATO]**.
+Esta Política explica como **[RAZÃO SOCIAL]**, CNPJ **[CNPJ]**, com endereço em **[ENDEREÇO]** (“MarkCloud”), trata dados pessoais relacionados ao site comercial, à contratação e à operação do Mark CRM. O canal de privacidade e do encarregado é **[E-MAIL DE CONTATO]**. Dúvidas e solicitações podem ser enviadas por esse canal.
 
 ## 1. Quem decide sobre os dados
 
 Para os dados de cadastro da assinatura, cobrança, contato comercial, suporte, segurança e administração da relação com o Cliente, a MarkCloud atua como **controladora**: define as finalidades e os meios essenciais.
 
-Para mensagens, contatos, oportunidades, agenda, registros financeiros e demais dados pessoais que o Cliente cadastra ou sincroniza no painel, o Cliente decide por que e como os usa, atuando como **controlador**. A MarkCloud atua como **operadora**, tratando-os em nome do Cliente conforme suas instruções e o Acordo de Tratamento de Dados (`dpa.md`). Pessoas cujos dados constam no painel devem dirigir pedidos relativos a esse uso ao Cliente controlador, sem prejuízo dos direitos previstos em lei.
+Para mensagens, contatos, oportunidades, agenda, registros financeiros e demais dados pessoais que o Cliente cadastra ou sincroniza no painel, o Cliente decide por que e como os usa, atuando como **controlador**. A MarkCloud atua como **operadora**, tratando-os em nome do Cliente conforme suas instruções e o [Acordo de Tratamento de Dados](/legal/dpa.html). Pessoas cujos dados constam no painel devem dirigir pedidos relativos a esse uso ao Cliente controlador, sem prejuízo dos direitos previstos em lei.
 
 ## 2. Dados tratados e finalidades
 
@@ -16,7 +16,7 @@ Dependendo da relação e dos recursos usados, podem ser tratados:
 
 - **Cadastro e assinatura:** nome e contato profissional da pessoa responsável, empresa, identificador da conta, plano, registros de contratação e comunicações, para criar e administrar a conta e prestar suporte. No cadastro de teste, são mantidos por 12 meses após a exclusão identificadores protegidos por chave derivados do identificador da conta, e-mail e WhatsApp, para evitar repetição do teste e reutilização da conta após seu encerramento.
 - **Cobrança:** informações necessárias para registrar pagamentos, faturas e situação da assinatura. Os dados de cartão ou de pagamento são tratados pelo provedor de pagamento escolhido, quando aplicável; não afirmamos que o Mark CRM armazena dados completos de cartão.
-- **Segurança e operação:** registros de acesso e atividade, informações técnicas de conexão e eventos necessários para autenticação, prevenção de abuso, diagnóstico e proteção do serviço. A retenção específica deve ser definida e publicada: **[PRAZO E CRITÉRIOS DE RETENÇÃO DOS REGISTROS]**.
+- **Segurança e operação:** registros de acesso e atividade, informações técnicas de conexão e eventos necessários para autenticação, prevenção de abuso, diagnóstico e proteção do serviço. O histórico de atividades do painel fica disponível por até 90 dias. Registros técnicos necessários à segurança podem ser mantidos pelo tempo necessário à investigação, à proteção do serviço e ao exercício regular de direitos; senhas, chaves de API e texto de conversas não são incluídos no histórico de atividades.
 - **Dados do Cliente no painel:** conversas, números de telefone, nomes, mensagens, contatos, negócios, agenda, produtos, registros financeiros, arquivos e informações que o Cliente ou seus usuários inserirem ou conectarem. A MarkCloud trata esses dados para operar o painel, manter a conta e prestar suporte conforme instruções do Cliente.
 - **Dados enviados a IA:** conteúdo escolhido pelo Cliente para resumos, perguntas ou sugestões. O tratamento ocorre com o provedor de IA selecionado pelo Cliente, usando a chave de API do próprio Cliente. Aplicam-se também as políticas e configurações desse provedor.
 
@@ -35,12 +35,13 @@ As categorias e informações atualmente conhecidas são:
 | Categoria | Fornecedor conhecido ou informação a confirmar | Finalidade |
 |---|---|---|
 | Hospedagem | Hostinger | Hospedar a infraestrutura do serviço |
-| Backup externo | Fornecedor a identificar antes da publicação | Cópias de segurança e recuperação |
+| Backup externo | Destino opcional, configurado pela MarkCloud quando habilitado | Cópias de segurança e recuperação; dados em cópias remanescentes após exclusão são apagados em até 30 dias |
 | IA | Provedor escolhido pelo Cliente; pode incluir OpenAI, Anthropic ou Alibaba/Qwen conforme a integração habilitada | Processar solicitações de IA enviadas pelo Cliente |
 | Pagamento | Asaas | Processar a fatura e confirmar o pagamento; os dados de cobrança são tratados também segundo os termos e avisos do Asaas |
-| E-mail | Fornecedor a identificar antes da publicação; configuração SMTP pode ser definida por conta | Enviar e-mails operacionais, quando habilitados |
+| E-mail | Serviço de envio configurado para a operação ou pela própria instalação do Cliente | Enviar mensagens operacionais, quando habilitado |
+| WhatsApp e Meta | Serviços de terceiros conectados pelo Cliente; o papel de cada empresa depende do canal e da integração usados | Transportar mensagens, números e informações de conta conforme a conexão escolhida e os termos próprios desses serviços |
 
-**Atenção de publicação:** completar os nomes dos fornecedores de backup e e-mail, confirmar quais provedores de IA estão habilitados nesta oferta, seus países de tratamento e links para avisos de privacidade. Transferências internacionais, quando ocorrerem, devem observar a LGPD e as regras aplicáveis da ANPD.
+O backup externo não é habilitado por padrão. Quando a MarkCloud habilitar um novo fornecedor que trate dados pessoais, informará sua identidade e finalidade ao Cliente. O Cliente escolhe o provedor e a chave de IA; os nomes disponíveis dependem das integrações habilitadas na conta. Alguns fornecedores podem tratar dados fora do Brasil. Nesses casos, a transferência deve seguir a LGPD e as regras da ANPD, e o Cliente deve consultar os avisos e condições do fornecedor escolhido.
 
 Não vendemos dados pessoais. Compartilhamentos adicionais dependem de instrução do Cliente, necessidade operacional ou obrigação legal.
 
@@ -56,21 +57,21 @@ Durante o teste, os dados do painel ficam disponíveis por 24 horas a partir do 
 
 Na exclusão do teste, o cadastro pessoal e os dados operacionais da conta são removidos, junto com as cópias isoladas associadas ao pedido. Para impedir repetição abusiva do teste, permanecem por 12 meses após a exclusão identificadores protegidos por chave derivados do identificador da conta, e-mail e WhatsApp, sem manter esses valores em texto. Depois desse prazo, esses identificadores são eliminados. Registros de cobrança podem ser mantidos pelo Asaas e pela MarkCloud nos limites necessários à cobrança, conciliação, cumprimento de obrigações legais e exercício regular de direitos.
 
-Cópias de segurança e snapshots que ainda contenham dados de uma conta excluída são apagados em até 30 dias após a exclusão da conta. Para contas pagas encerradas por solicitação do Cliente, os dados são mantidos sob instrução do Cliente até devolução ou eliminação conforme o DPA, ressalvadas hipóteses legais de conservação.
+Cópias de segurança e snapshots que ainda contenham dados de uma conta excluída são apagados em até 30 dias após a exclusão da conta. Em contas pagas, após o cancelamento, a MarkCloud mantém os dados ativos por até 30 dias para que o Cliente peça uma exportação ou indique a devolução. Ao final desse prazo, os dados ativos serão eliminados, salvo se o Cliente solicitar devolução ou se a lei exigir conservação. Cópias de segurança remanescentes serão apagadas em até 30 dias após a eliminação dos dados ativos. Identificadores protegidos usados para evitar repetição abusiva do teste permanecem por 12 meses após a exclusão. Registros de cobrança e documentos necessários ao cumprimento de obrigações legais podem ser conservados pelo prazo exigido pela regra aplicável.
 
 ## 7. Direitos das pessoas
 
 As pessoas podem exercer os direitos previstos na LGPD, incluindo confirmação e acesso, correção, anonimização, bloqueio ou eliminação quando cabível, portabilidade nos termos da regulamentação, informação sobre compartilhamento, revogação de consentimento e revisão de decisões unicamente automatizadas quando aplicável.
 
-Para dados tratados pelo Cliente no painel, procure o próprio Cliente controlador. Para dados de conta e contratação tratados pela MarkCloud como controladora, escreva para **[E-MAIL DE CONTATO]**. A MarkCloud pode pedir informações para confirmar a identidade e encaminhar pedidos relacionados a dados sob responsabilidade de um Cliente.
+Para dados tratados pelo Cliente no painel, procure o próprio Cliente controlador. Para dados de conta e contratação tratados pela MarkCloud como controladora, escreva para **[E-MAIL DE CONTATO]**. O Cliente também pode pedir por esse canal a exportação ou exclusão dos dados do painel; a MarkCloud confirmará a identidade e o escopo do pedido e executará a devolução ou eliminação dentro dos prazos desta Política e do DPA. A MarkCloud pode pedir informações para confirmar a identidade e encaminhar pedidos relacionados a dados sob responsabilidade de um Cliente.
 
 ## 8. Cookies e navegação
 
-Se o site ou painel usar cookies ou recursos técnicos necessários à navegação e à sessão, eles serão usados para essa finalidade. Cookies de análise, publicidade ou outras tecnologias não essenciais devem ser descritos nesta Política e acompanhados dos controles aplicáveis antes de sua ativação. **[CONFIRMAR COOKIES E FERRAMENTAS DE ANÁLISE/PUBLICIDADE DO SITE]**.
+O painel usa cookies técnicos necessários para manter a sessão e proteger o acesso. Esta Política não descreve cookies de análise ou publicidade como ativos no serviço. Se ferramentas não essenciais forem ativadas, esta Política e os controles aplicáveis serão atualizados antes da ativação.
 
 ## 9. Atualizações e contato
 
-Esta Política pode ser atualizada para refletir mudanças no serviço ou na lei. A versão vigente e sua data serão publicadas nesta página. Encarregado ou canal de privacidade: **[NOME OU CANAL DO ENCARREGADO, SE INDICADO]**, **[E-MAIL DE CONTATO]**.
+Esta Política pode ser atualizada para refletir mudanças no serviço ou na lei. A versão vigente e sua data serão publicadas nesta página. Encarregado e canal de privacidade: **[E-MAIL DE CONTATO]**.
 
 ---
 

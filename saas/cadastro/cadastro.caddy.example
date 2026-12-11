@@ -13,10 +13,17 @@ handle @cadastro_api {
     }
 }
 
-@cadastro_legal path /legal/termos.md /legal/privacidade.md
-handle @cadastro_legal {
+@cadastro_legal_md path /legal/termos.md /legal/privacidade.md /legal/dpa.md
+handle @cadastro_legal_md {
     root * /srv/apps/markcrm/site
     header Content-Type "text/plain; charset=utf-8"
+    file_server
+}
+
+@cadastro_legal_html path /legal/termos.html /legal/privacidade.html /legal/dpa.html /legal/politica-senhas-acesso.html /legal/politica-seguranca.html
+handle @cadastro_legal_html {
+    root * /srv/apps/markcrm/site
+    header X-Content-Type-Options nosniff
     file_server
 }
 
