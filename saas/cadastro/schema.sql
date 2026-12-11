@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS cadastros (
     avisado_em INTEGER,
     suspenso_em INTEGER,
     bloqueio_avisado_em INTEGER,
-    marcado_exclusao_em INTEGER,
+    exclusao_prevista_em INTEGER,
+    aviso_exclusao_em INTEGER,
     link_checkout_hash TEXT,
     link_checkout_expira_em INTEGER,
     numeros INTEGER,
@@ -29,6 +30,12 @@ CREATE TABLE IF NOT EXISTS cadastros (
     pedido_preparado_em INTEGER,
     pago_em INTEGER,
     proxima_tentativa INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS testes_encerrados (
+    slug_hash TEXT PRIMARY KEY,
+    email_hash TEXT NOT NULL UNIQUE,
+    whatsapp_hash TEXT NOT NULL UNIQUE
 );
 
 CREATE TABLE IF NOT EXISTS captcha (

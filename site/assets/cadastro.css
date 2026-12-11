@@ -28,6 +28,8 @@ a { color: var(--verde-txt); }
 h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2rem); line-height: 1.14; letter-spacing: -.025em; }
 p { margin: 0; }
 .introducao { color: var(--sub); margin: 10px 0 24px; }
+.regra-teste { margin: -12px 0 20px; }
+.aviso p + p { margin-top: 6px; }
 .grupo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
 .campo { margin: 0 0 14px; min-width: 0; }
 label { display: block; margin: 0 0 5px; font-weight: 650; }

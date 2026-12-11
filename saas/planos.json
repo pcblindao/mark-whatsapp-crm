@@ -7,6 +7,14 @@
     "mem_limit": "1g",
     "cpus": "0.5"
   },
+  "teste": {
+    "nome": "Teste de 24 horas do Essencial",
+    "preco_mensal": 0.00,
+    "numeros_incluidos": 1,
+    "disco_gb": 5,
+    "mem_limit": "1g",
+    "cpus": "0.5"
+  },
   "addons": {
     "whatsapp_adicional": 47.00,
     "armazenamento_10gb": 29.90

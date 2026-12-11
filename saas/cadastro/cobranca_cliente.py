@@ -50,6 +50,14 @@ class Cobranca:
             pass
         raise ErroCadastro(503, "Não foi possível abrir a fatura do Asaas.")
 
+    def confirmar_exclusao(self, slug):
+        resultado = self.post("status", {"slug": slug, "verificar_exclusao": True})
+        if resultado.get("teste_convertido") is True:
+            return False
+        if resultado.get("teste_convertido") is not False or type(resultado.get("exclusao_autorizada")) is not bool:
+            raise ErroCadastro(503, "A cobrança ainda não confirmou se o teste pode ser encerrado.")
+        return resultado["exclusao_autorizada"]
+
     def convertido(self, slug):
         convertido = self.post("status", {"slug": slug}).get("teste_convertido")
         if type(convertido) is not bool:

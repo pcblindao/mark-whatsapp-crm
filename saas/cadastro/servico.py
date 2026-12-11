@@ -29,12 +29,19 @@ class Cadastro:
         self.db = config.dados / "cadastro.sqlite3"
         with self.conexao() as conn:
             conn.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+        with self.conexao(escrita=True) as conn:
+            colunas = {row["name"] for row in conn.execute("PRAGMA table_info(cadastros)")}
+            if "exclusao_prevista_em" not in colunas:
+                conn.execute("ALTER TABLE cadastros ADD COLUMN exclusao_prevista_em INTEGER")
+            if "aviso_exclusao_em" not in colunas:
+                conn.execute("ALTER TABLE cadastros ADD COLUMN aviso_exclusao_em INTEGER")
 
     @contextmanager
     def conexao(self, escrita=False):
         with closing(sqlite3.connect(self.db, timeout=3)) as conn, conn:
             conn.row_factory = sqlite3.Row
             if escrita:
+                conn.execute("PRAGMA secure_delete=ON")
                 conn.execute("BEGIN IMMEDIATE")
             yield conn
 
@@ -79,6 +86,7 @@ class Cadastro:
     def configuracao_publica(self):
         return {
             "checkout": "/api/cadastro/checkout" if self.config.cobranca_url else "",
+            "prazo_exclusao_dias": self.config.prazo_exclusao_dias,
             "termos_versao": self.config.termos_versao,
             "privacidade_versao": self.config.privacidade_versao,
         }
@@ -106,8 +114,9 @@ class Cadastro:
         slug = validar_slug(slug.strip().lower())
         with self.conexao() as conn:
             row = conn.execute(
-                "SELECT 1 FROM cadastros WHERE slug=? AND (estado!=? OR codigo_expira_em>?)",
-                (slug, PENDENTE, self.agora()),
+                """SELECT 1 FROM cadastros WHERE slug=? AND (estado!=? OR codigo_expira_em>?)
+                UNION ALL SELECT 1 FROM testes_encerrados WHERE slug_hash=?""",
+                (slug, PENDENTE, self.agora(), self.digest("slug", slug)),
             ).fetchone()
         return {"disponivel": row is None and not (self.config.tenants / slug).exists()}
 
@@ -137,7 +146,13 @@ class Cadastro:
                 ("email", "email", email, "Já existe um cadastro ou teste com esse e-mail."),
                 ("whatsapp", "whatsapp_hash", phone_hash, "Já existe um cadastro ou teste com esse WhatsApp."),
             ):
-                if conn.execute(f"SELECT 1 FROM cadastros WHERE {coluna}=?", (valor,)).fetchone():
+                anterior = self.digest(campo, valor) if campo != "whatsapp" else valor
+                usado = conn.execute(
+                    f"""SELECT 1 FROM cadastros WHERE {coluna}=?
+                    UNION ALL SELECT 1 FROM testes_encerrados WHERE {campo}_hash=?""",
+                    (valor, anterior),
+                ).fetchone()
+                if usado:
                     raise ErroCadastro(409, msg, campo)
             conn.execute(
                 """INSERT INTO cadastros (
@@ -266,6 +281,8 @@ class Cadastro:
                 raise ErroCadastro(403, "Confirme o acesso à conta por e-mail.")
             if row["estado"] == "pago":
                 return {"estado": "pago"}
+            if row["estado"] == "encerrando":
+                raise ErroCadastro(409, "O encerramento desta conta já começou.")
             if row["estado"] not in ("teste", "bloqueado"):
                 raise ErroCadastro(409, "Aguarde a criação do painel para abrir a assinatura.")
             if row["numeros"] is None:

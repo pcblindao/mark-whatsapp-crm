@@ -1,25 +1,12 @@
 # Cadastro e teste de 24 horas do Mark CRM
 
-O site confirma o e-mail, a fila cria o cliente e o prazo começa quando o painel responde. A API Python usa SQLite e um socket Unix. O verificador envia avisos e suspende testes vencidos. A cobrança Asaas confirma o pagamento e aciona o markctl para reativar.
+O site confirma o e-mail, a fila cria o cliente e o prazo começa quando o painel responde. O teste oferece todos os recursos do Essencial por 24 horas. Após o bloqueio, a conta pode ser reativada com pagamento confirmado até o encerramento. O verificador envia os avisos e encerra contas sem pagamento após o prazo configurado, de sete dias por padrão.
 
 ## Ganchos para juntar
 
 ### Infraestrutura e painel
 
-1. Acrescente este objeto na raiz do saas/planos.json e instale o catálogo pelo fluxo existente.
-
-   ~~~json
-   "teste": {
-     "nome": "Teste de 24 horas",
-     "preco_mensal": 0.00,
-     "numeros_incluidos": 1,
-     "disco_gb": 1,
-     "mem_limit": "512m",
-     "cpus": "0.25"
-   }
-   ~~~
-
-   Confira o arranque do release com esses recursos. O Compose atual aplica memória e CPU. O campo MARK_DISCO_GB é metadado. Para aplicar o limite de 1 GB, configure uma quota no volume do cliente e amplie-a quando o plano pago entrar em vigor.
+1. Instale o catálogo de saas/planos.json pelo fluxo existente. O plano teste já tem os mesmos recursos do Essencial, incluindo 1 WhatsApp, 5 GB, 1 GB de memória e 0,5 CPU. A oferta gratuita dura 24 horas. Use a mesma disponibilidade de módulos nos dois planos, incluindo IA, automações e marketing. O Compose aplica memória e CPU. Use a mesma quota do Essencial no volume do cliente quando houver quota de disco configurada.
 
 2. Suporte `markctl novo <slug> --plano teste --cadastro-stdin`. A fila entrega uma linha JSON em stdin com `pedido` (64 hex), `email`, `empresa`, `nome` e `senha_hash`. Preserve a forma de criação manual. Valide os campos, trate os valores como dados ao gerar Compose e o arquivo de ambiente e configure o acesso inicial usando o hash em formato PBKDF2 do painel. A rotina atual em painel/server.py usa MARK_ADMIN_SENHA_INICIAL, então o painel precisa aceitar o hash no bootstrap. Grave-o diretamente no armazenamento de credenciais do painel ou use uma entrada de bootstrap protegida, removida após uso. A senha em texto nunca chega ao markctl. A fila apaga o hash do SQLite após a criação.
 
@@ -33,18 +20,22 @@ O site confirma o e-mail, a fila cria o cliente e o prazo começa quando o paine
 
 6. O arquivo markctl-cobranca adapta a chamada existente do reconciliador Asaas. Suporte `markctl reativar <slug> --origem cobranca` no markctl. Quando houver plano preparado, aplique os recursos pagos, preserve os dados, publique o painel e grave atomicamente em `tenants/<slug>/assinatura-ativa` uma linha com plano, número total de WhatsApps e blocos extras, separados por tabulação, por exemplo `essencial<TAB>3<TAB>2`. Grave a confirmação só depois de o painel estar pronto e de os limites entrarem em vigor. A reativação paga pode remover o forward_auth ao final do comando para devolver o acesso imediatamente. Renovações e contas sem plano preparado usam a reativação existente. Reative manualmente sem consumir o plano preparado, reservando a promoção para o reconciliador autorizado. Serialize outras operações automáticas ou manuais no mesmo lock da cobrança quando alterarem o estado ou o registro. O markctl chamado pelo reconciliador e pelo cadastro já roda sob essa trava.
 
+7. Suporte `markctl excluir <slug> --confirmar <slug> --definitivo --pedido <id>` para testes encerrados. O modo manual atual gera uma exportação final. No modo definitivo, confira que a conta está suspensa, que pertence ao pedido informado e que a exclusão é autorizada para aquele teste. Remova os dados, a rota e o registro do cliente sem gerar exportação. Inclua no mesmo processo as exportações isoladas identificadas como pertencentes a esse pedido. Confirme com a infraestrutura como a política de snapshots compartilhados e backups externos trata esses dados. O comando deve poder ser repetido para o mesmo pedido após falhas parciais, preservando contas de outro pedido ou contas pagas. Registre a conclusão com o identificador do pedido e retorne sucesso só depois de completar a exclusão. Esse comando roda sob a trava compartilhada com a cobrança.
+
 ### Cobrança Asaas
 
 - Configure a origem privada em CADASTRO_COBRANCA_URL, por exemplo `http://127.0.0.1:8787` se esse for o bind do processo. Use o mesmo COBRANCA_CHECKOUT_TOKEN em /etc/markcloud/cadastro.conf e /etc/markcloud/cobranca.conf. Mantenha /interno/checkout e /interno/status acessíveis apenas no host ou na rede privada configurada para a cobrança. O navegador recebe só a URL da fatura.
 - O checkout confirma a conta pela sessão do cadastro ou por um link enviado ao e-mail comprovado. Solicita nome e CPF ou CNPJ do pagador, adicionais e aceite do valor. O backend converte WhatsApps adicionais em total, prepara o registro via fila e chama `POST /interno/checkout` com `plano=essencial`, `teste=true` e o pagador. Os dados do pagador não ficam na base do cadastro. O Asaas guarda a assinatura e a referência de pagamento. O primeiro pedido preserva os adicionais para novas tentativas. Para alterar um pedido já criado, siga o fluxo da cobrança.
 - Configure COBRANCA_MARKCTL=/usr/local/bin/markctl-cobranca na cobrança. No sudoers, conceda ao usuário markcloud-cobranca as duas ações no wrapper conforme o exemplo abaixo. Use o arquivo de trava da cobrança em CADASTRO_TRAVA_COBRANCA. Faça a criação inicial do lock com o usuário da cobrança se ele ainda não existir. A permissão do diretório de dados da cobrança continua restrita.
-- Antes de suspender uma conta com checkout preparado, o verificador toma a mesma trava e consulta `POST /interno/status`. Se a cobrança estiver indisponível, o verificador repete no próximo ciclo e o Caddy continua negando novos acessos após o vencimento. Se o primeiro pagamento estiver confirmado, a suspensão e a exclusão ficam impedidas. Quando o arquivo assinatura-ativa corresponder ao pedido, o verificador limpa o prazo e a marca de exclusão em SQLite. Em Sandbox, a cobrança simula o markctl e, por isso, não gera essa confirmação do contêiner.
+- Antes de suspender uma conta com checkout preparado, o verificador toma a mesma trava e consulta `POST /interno/status`. Se a cobrança estiver indisponível, o verificador repete no próximo ciclo e o Caddy continua negando novos acessos após o vencimento. Quando a cobrança confirma o pagamento e assinatura-ativa corresponde ao pedido, o verificador cancela a exclusão em SQLite. Em Sandbox, a cobrança simula o markctl e não gera a confirmação do contêiner.
+- Implemente a consulta final em `POST /interno/status` com `{"slug":"loja-ficticia","verificar_exclusao":true}`. Ela usa o mesmo esquema de autenticação. Para liberar a exclusão, confira a situação atual com o provedor, inclusive se a última conciliação ainda estiver pendente. Confirme que não há pagamento confirmado ou em processamento e encerre as faturas e cobranças do teste ainda abertas. Bloqueie novos checkouts para esse slug antes de devolver `{"teste_convertido":false,"exclusao_autorizada":true}`. Coordene com checkout e conciliação para que uma fatura não possa ser emitida ou paga depois dessa autorização. A operação precisa funcionar também para testes sem pedido e ser repetível se o markctl falhar.
+- A consulta final é executada sob a trava compartilhada. Evite readquirir a mesma trava nessa rota; a conciliação continua usando-a e o checkout deve respeitar o encerramento confirmado pela rota. Em caso de pagamento, fatura incerta ou indisponibilidade, retorne um estado que impeça a exclusão. O status antigo contém apenas teste_convertido. O verificador aguarda o contrato novo em vez de apagar dados com base nesse status antigo.
 - A assinatura fica indisponível na página de planos enquanto CADASTRO_COBRANCA_URL estiver vazia. A configuração da fatura e do webhook está no [manual da cobrança](../cobranca/README.md).
 
 ### Site e documentos
 
 - Aponte o botão de teste do site principal para /cadastro/. Publique site/cadastro/, site/planos/ e os arquivos novos cadastro* em site/assets/.
-- Publique saas/legal/termos.md e saas/legal/privacidade.md em site/legal/. Preencha os campos pendentes dos documentos e confirme a descrição do teste e da retenção antes de abrir o cadastro. Mantenha as versões em cadastro.conf alinhadas com os arquivos publicados.
+- Publique saas/legal/termos.md e saas/legal/privacidade.md em site/legal/. Os Termos atuais precisam descrever o teste completo, o bloqueio, o prazo padrão de sete dias sem pagamento, os avisos e a exclusão dos dados. O item 10 ainda tem um prazo em aberto. Alinhe também o aviso de privacidade e o DPA com o tratamento dos backups e dos identificadores de prevenção de abuso. Mantenha as versões em cadastro.conf alinhadas com os arquivos publicados.
 - O endereço público das páginas e do suporte usa crm.markcloud.com.br. Para homologação em outro domínio, ajuste o sufixo exibido, a origem dos recursos da tela de erro e a validação do endereço de acesso no JavaScript.
 
 ## Como ligar no host após integrar os ganchos
@@ -80,14 +71,16 @@ O site confirma o e-mail, a fila cria o cliente e o prazo começa quando o paine
    sudo docker exec caddy caddy reload --config /etc/caddy/Caddyfile
    ~~~
 
-4. Confira em homologação com dados de teste autorizados: código, login com a senha escolhida, alerta, bloqueio, adicionais, fatura Sandbox e reativação. No SQLite em /var/lib/markcloud-cadastro/cadastro.sqlite3, a lista operacional contém os slugs em estado = 'bloqueado' com marcado_exclusao_em preenchido. A marca é feita 15 dias depois do vencimento quando a conta continua bloqueada. Qualquer exclusão futura precisa revalidar o estado da conta no momento da ação.
+4. Confira em homologação com dados de teste autorizados: código, login com a senha escolhida, recursos do Essencial, bloqueio, avisos, pagamento, reativação e encerramento de um teste separado. CADASTRO_EXCLUSAO_DIAS define o prazo dos novos bloqueios. O verificador envia um e-mail no bloqueio e outro um dia antes da exclusão. Se o aviso final atrasar, a conta fica bloqueada por pelo menos mais 24 horas a partir do envio. Contas bloqueadas em versões anteriores usam a data de suspensão já registrada e também recebem o aviso final antes da exclusão.
+
+   Após excluir o painel, o verificador apaga o cadastro pessoal do SQLite. Permanecem três identificadores protegidos por chave, para impedir repetição do teste por e-mail ou WhatsApp e reutilização do domínio da conta. A cobrança e os backups seguem a política de retenção que o produto publicar.
 
 O CAPTCHA é uma soma de uso único vinculada ao IP e válida por cinco minutos. A confirmação oferece cinco tentativas em 15 minutos. IPs e e-mails têm limites separados. O número de WhatsApp é usado para deduplicar sem enviar SMS. Uma falha entre o aceite SMTP e a gravação do aviso pode provocar um segundo envio.
 
 ## Verificação local
 
 ~~~sh
-python -B -m unittest discover -s saas/cadastro/tests -v
+python -B -m unittest discover -s saas/cadastro/tests -t saas/cadastro -v
 python -B -m unittest discover -s saas/cobranca -v
 ~~~
 
