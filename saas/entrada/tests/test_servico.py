@@ -91,14 +91,14 @@ class RotaDoPainelTest(unittest.TestCase):
         handler.do_GET()
         self.assertEqual(handler.responder.call_args.args[0], 401)
 
-    def test_pagina_saas_sem_sessao_retorna_401(self):
+    def test_pagina_saas_sem_sessao_retorna_404(self):
         handler = Handler.__new__(Handler)
         handler.path = "/interno/rota"
         handler.token = Mock(return_value="")
         handler.server = SimpleNamespace(controle=Mock())
         handler.server.controle.sessao.return_value = None
         handler.responder = Mock()
-        for caminho, status in (("/saas", 401), ("/saas/", 401), ("/app/", 303)):
+        for caminho, status in (("/saas", 404), ("/saas/", 404), ("/app/", 303)):
             with self.subTest(caminho=caminho):
                 handler.headers = {"X-MarkCloud-Caminho": caminho}
                 handler.do_GET()
