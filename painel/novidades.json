@@ -1,4 +1,6 @@
 [
+  {"id": "2026-12-11-menu-preenche-coluna", "data": "2026-12-11", "titulo": "Menu lateral sem espaço vazio",
+   "itens": ["Quando o menu precisa ficar mais compacto, os botões se distribuem pela altura toda da tela e nenhum nome passa da borda."]},
   {"id": "2026-12-11-canais-whatsapp", "data": "2026-12-11", "titulo": "Canais do WhatsApp aparecem com nome e ícone",
    "itens": ["Canais, Status e listas de transmissão não aparecem mais como número de telefone, ganham ícone próprio e ficam juntos no filtro Canais."]},
   {"id": "2026-12-11-menu-cabe-na-tela", "data": "2026-12-11", "titulo": "Menu lateral cabe em qualquer altura de tela",

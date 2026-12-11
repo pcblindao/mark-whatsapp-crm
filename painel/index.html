@@ -191,6 +191,11 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
   .agenda-nav[data-dens="4"]{gap:2px;padding:4px 6px}
   .agenda-nav[data-dens="4"] button{padding:6px 2px;min-height:32px}
   .agenda-nav[data-dens="4"] button svg{width:18px;height:18px}
+  /* O espaço que sobra depois de compactar é dividido entre os botões: o menu ocupa a coluna toda, sem buraco embaixo */
+  .agenda-nav[data-dens] > button{flex-grow:1}
+  /* Nome nunca passa da borda do botão (fonte maior no Windows, zoom, tradução) */
+  .agenda-nav > button > span:not(.cd-badge){max-width:100%;overflow-wrap:anywhere}
+  .versao-painel{min-width:0;overflow-wrap:anywhere}
 }
 #aba-pergunte-ia svg{color:#7c3aed}
 #aba-pergunte-ia:hover svg{color:#6d28d9}
