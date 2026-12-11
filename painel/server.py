@@ -9460,7 +9460,7 @@ def pareamento_status():
     else:
         v = {"success": True, "suportado": None, "ponte_fora": True, "erro": f"a ponte respondeu {st}"}
     with _pa_lock:
-        _pa_cache.update(t=agora, v=v)
+        _pa_cache.update(t=agora, v=None if v.get("has_qr") else v)
     return v
 
 
@@ -9508,7 +9508,8 @@ def _pa_do_GET(self):
         return
     try:
         if u.path == "/api/pareamento":
-            return self.json(pareamento_status())
+            return self.json({**pareamento_status(), "server_time_ms": time.time_ns() // 1_000_000},
+                             extra={"Cache-Control": "no-store"})
         if u.path == "/api/conta":
             st, b, _ = _pa_ponte("GET", "/api/me", timeout=4)
             me = _pa_json(b) if st == 200 else {}
@@ -12733,7 +12734,9 @@ def _novidades_do_GET(self):
         return _novidades_get0(self)
     if not self.portaria(post=False):
         return
-    return self.json({"success": True, "novidades": _novidades_ler()})
+    if not saas_matriz.autoriza_pagina(*self._sessao_matriz()):
+        return self.json({"erro": "Rota inexistente."}, 404, extra={"Cache-Control": "no-store"})
+    return self.json({"success": True, "novidades": _novidades_ler()}, extra={"Cache-Control": "no-store"})
 
 
 Handler.do_GET = _novidades_do_GET

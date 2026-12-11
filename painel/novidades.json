@@ -1,4 +1,8 @@
 [
+  {"id": "2026-12-11-notas-matriz", "data": "2026-12-11", "titulo": "Novidades da plataforma só na conta matriz",
+   "itens": ["Apenas o dono da matriz vê o sino e as notas de atualização."]},
+  {"id": "2026-12-11-prazo-qr", "data": "2026-12-11", "titulo": "Prazo de leitura do QR acompanha o código na tela",
+   "itens": ["Ao abrir perto do vencimento, o painel espera o próximo código. A contagem acompanha cada troca."]},
   {"id": "2026-12-11-menu-preenche-coluna", "data": "2026-12-11", "titulo": "Menu lateral sem espaço vazio",
    "itens": ["Quando o menu precisa ficar mais compacto, os botões se distribuem pela altura toda da tela e nenhum nome passa da borda."]},
   {"id": "2026-12-11-canais-whatsapp", "data": "2026-12-11", "titulo": "Canais do WhatsApp aparecem com nome e ícone",
