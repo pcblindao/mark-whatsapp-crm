@@ -20,7 +20,6 @@ JANELA_SEM_CHAVE = 5 * 60
 def entrada():
     with closing(sqlite3.connect(ENTRADA_DB, timeout=10)) as c, c:
         c.row_factory = sqlite3.Row
-        c.execute("PRAGMA journal_mode=WAL")
         c.execute("PRAGMA foreign_keys=ON")
         c.executescript("""
             CREATE TABLE IF NOT EXISTS ganchos (
