@@ -12,6 +12,7 @@ from cobranca_cliente import Cobranca
 from configuracao import CorreioSimulado, Mailer, Markctl
 from emails import confirmacao
 from regras import ErroCadastro, RESERVADOS, TOKEN, base_slug, texto, validar_dados, validar_email, validar_slug
+from telefones import PAISES_PUBLICOS
 
 MINUTO = 60
 HORA = 60 * MINUTO
@@ -35,6 +36,7 @@ class Cadastro:
         with self.conexao() as conn:
             conn.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf-8"))
         with self.conexao(escrita=True) as conn:
+            conn.execute("DROP TABLE IF EXISTS captcha")
             colunas = {row["name"] for row in conn.execute("PRAGMA table_info(cadastros)")}
             for coluna, tipo in (
                 ("exclusao_prevista_em", "INTEGER"), ("aviso_exclusao_em", "INTEGER"),
@@ -93,7 +95,6 @@ class Cadastro:
         agora = self.agora()
         with self.conexao(escrita=True) as conn:
             conn.execute("DELETE FROM limites WHERE momento<=?", (agora - DIA,))
-            conn.execute("DELETE FROM captcha WHERE expira_em<=?", (agora,))
             conn.execute("DELETE FROM cadastros WHERE estado=? AND criado_em<=?", (PENDENTE, agora - DIA))
             conn.execute("UPDATE cadastros SET confirmacao_link_hash=NULL WHERE codigo_expira_em<=? "
                          "AND confirmacao_link_hash IS NOT NULL", (agora,))
@@ -104,6 +105,7 @@ class Cadastro:
             "prazo_exclusao_dias": self.config.prazo_exclusao_dias,
             "termos_versao": self.config.termos_versao,
             "privacidade_versao": self.config.privacidade_versao,
+            "paises_whatsapp": PAISES_PUBLICOS,
         }
         if self.config.simulacao_token:
             publico.update(simulacao=True, checkout="")
@@ -120,24 +122,6 @@ class Cadastro:
         ).fetchone()[0]
         if ativos >= self.config.max_testes:
             raise ErroCadastro(409, LOTADO)
-
-    def captcha(self, ip):
-        self.limite("captcha", ip, 30, MINUTO)
-        a, b = (secrets.randbelow(9) + 1 for _ in range(2))
-        token = secrets.token_urlsafe(32)
-        with self.conexao(escrita=True) as conn:
-            conn.execute("INSERT INTO captcha VALUES (?, ?, ?, ?)", (token, ip, a + b, self.agora() + 5 * MINUTO))
-        return {"id": token, "pergunta": f"{a} + {b}"}
-
-    def conferir_captcha(self, dados, ip):
-        token = texto(dados, "captcha_id")
-        resposta = texto(dados, "captcha_resposta").strip()
-        with self.conexao(escrita=True) as conn:
-            row = conn.execute("SELECT * FROM captcha WHERE id=? AND ip_hash=?", (token, ip)).fetchone()
-            if row:
-                conn.execute("DELETE FROM captcha WHERE id=?", (token,))
-        if not row or row["expira_em"] <= self.agora() or str(row["resposta"]) != resposta:
-            raise ErroCadastro(400, "Confira a soma e tente com a nova pergunta.", "captcha_resposta")
 
     def disponivel(self, slug, ip):
         self.limite("endereco", ip, 60, MINUTO)
@@ -198,12 +182,13 @@ class Cadastro:
 
     def iniciar(self, dados, ip):
         self.limite("iniciar", ip, 10, HORA)
+        if dados.get("empresa_site") not in (None, ""):
+            raise ErroCadastro(400, "Não foi possível receber o formulário. Atualize a página e tente novamente.")
         empresa, nome, email, whatsapp, senha = validar_dados(dados)
         self.validar_destino(email)
         legal = self.configuracao_publica()
         if any(dados.get(k) != legal[k] for k in ("termos_versao", "privacidade_versao")):
             raise ErroCadastro(409, "Os documentos foram atualizados. Recarregue a página e confira o aceite.", "aceite")
-        self.conferir_captcha(dados, ip)
         self.limite("envio", self.digest("email", email), 3, HORA)
         salt = secrets.token_hex(16)
         digest = hashlib.pbkdf2_hmac("sha256", senha.encode(), bytes.fromhex(salt), 600_000).hex()
@@ -213,7 +198,7 @@ class Cadastro:
         codigo, codigo_hash = self.novo_codigo(token_hash)
         chave = secrets.token_urlsafe(32)
         chave_hash = self.digest("confirmar-link", chave)
-        phone_hash = self.digest("whatsapp", whatsapp)
+        phone_hash = self.digest("whatsapp", whatsapp.removeprefix("+"))
         agora = self.agora()
         with self.conexao(escrita=True) as conn:
             conn.execute("DELETE FROM cadastros WHERE estado=? AND criado_em<=?", (PENDENTE, agora - DIA))

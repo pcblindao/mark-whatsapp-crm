@@ -9,9 +9,12 @@ const corrigir = document.getElementById("corrigir-email");
 const novoEmail = document.getElementById("novo-email");
 const tempoReenvio = document.getElementById("tempo-reenvio");
 const avisoConfirmacao = document.getElementById("aviso-confirmacao");
-const outraPergunta = document.getElementById("outra-pergunta");
 const consultar = document.getElementById("consultar");
-const pergunta = document.getElementById("pergunta");
+const tentarConfig = document.getElementById("tentar-config");
+const paisWhatsApp = form.elements.whatsapp_pais;
+const whatsapp = form.elements.whatsapp;
+const senha = form.elements.senha;
+const repetirSenha = form.elements.confirmar_senha;
 const mensagemCadastro = document.getElementById("mensagem-cadastro");
 const mensagemConfirmar = document.getElementById("mensagem-confirmar");
 const mensagemProgresso = document.getElementById("mensagem-progresso");
@@ -20,9 +23,7 @@ const tokenValido = /^[A-Za-z0-9_-]{43}$/;
 
 let token = "";
 let chave = "";
-let captcha = "";
 let config;
-let buscandoPergunta = false;
 let enviando = false;
 let confirmacaoOcupada = false;
 let reenvioLiberado = 0;
@@ -82,24 +83,106 @@ function exibirErro(error, geral) {
   }
 }
 
+function telefoneValido() {
+  const pais = config.paises_whatsapp[paisWhatsApp.value];
+  const numero = whatsapp.value.trim();
+  if (!pais || !/^\+?[0-9 ().-]+$/.test(numero)) return false;
+  let digitos = numero.replace(/\D/g, "");
+  if (numero.startsWith("+")) {
+    if (!digitos.startsWith(pais.codigo)) return false;
+    digitos = digitos.slice(pais.codigo.length);
+  }
+  return pais.tamanhos.includes(digitos.length) && pais.codigo.length + digitos.length <= 15;
+}
+
+function mascaraWhatsApp(evento) {
+  const pais = config?.paises_whatsapp?.[paisWhatsApp.value];
+  if (!pais) return;
+  const numero = whatsapp.value.trim();
+  const digitos = numero.replace(/\D/g, "");
+  const opcoes = Object.keys(pais.mascaras).map(Number);
+  const tamanho = opcoes.find(total => total >= digitos.length) ?? opcoes[opcoes.length - 1];
+  const molde = pais.mascaras[tamanho];
+  whatsapp.placeholder = molde || "Número com DDD, se houver";
+  if (!molde || !digitos || !/^[0-9 ().-]+$/.test(numero) || evento?.inputType?.startsWith("delete")) return;
+  const antes = whatsapp.value.slice(0, whatsapp.selectionStart).replace(/\D/g, "").length;
+  let indice = 0;
+  let formatado = "";
+  for (const caractere of molde) {
+    if (indice >= digitos.length) break;
+    formatado += caractere === "#" ? digitos[indice++] : caractere;
+  }
+  whatsapp.value = formatado + digitos.slice(indice);
+  if (evento && antes < digitos.length) {
+    let proximo = 0;
+    let vistos = 0;
+    while (proximo < whatsapp.value.length && vistos < antes) {
+      if (/[0-9]/.test(whatsapp.value[proximo])) vistos++;
+      proximo++;
+    }
+    whatsapp.setSelectionRange(proximo, proximo);
+  }
+}
+
+function montarPaises() {
+  const nomes = new Intl.DisplayNames(["pt-BR"], {type: "region"});
+  const paises = Object.entries(config.paises_whatsapp).sort(([a], [b]) =>
+    nomes.of(a).localeCompare(nomes.of(b), "pt-BR"));
+  const selecionado = paisWhatsApp.value;
+  paisWhatsApp.replaceChildren();
+  for (const [pais, dados] of paises) {
+    const bandeira = String.fromCodePoint(...Array.from(pais, letra => letra.charCodeAt(0) + 127397));
+    paisWhatsApp.add(new Option(nomes.of(pais) + " " + bandeira + " +" + dados.codigo, pais));
+  }
+  paisWhatsApp.value = config.paises_whatsapp[selecionado] ? selecionado : "BR";
+  mascaraWhatsApp();
+}
+
+function atualizarSenha() {
+  const valor = senha.value;
+  const forca = document.getElementById("forca-senha");
+  forca.hidden = !valor;
+  if (valor) {
+    const grupos = [/\p{Ll}/u, /\p{Lu}/u, /[0-9]/, /[^\p{L}\p{N}\s]/u].filter(tipo => tipo.test(valor)).length;
+    const nivel = valor.length < 8 ? 1 : valor.length >= 12 && grupos >= 3 ? 4 :
+      valor.length >= 12 || grupos >= 3 ? 3 : 2;
+    document.getElementById("nivel-senha").value = nivel;
+    const rotulo = document.getElementById("rotulo-forca");
+    const textoForca = "Força da senha: " + ["", "fraca", "razoável", "boa", "forte"][nivel];
+    if (rotulo.textContent !== textoForca) rotulo.textContent = textoForca;
+  }
+  erroCampo("confirmar_senha", repetirSenha.value && repetirSenha.value !== valor ? "As senhas precisam coincidir." : "");
+}
+
+for (const olho of form.querySelectorAll("[data-senha]")) {
+  olho.addEventListener("click", () => {
+    const campo = form.elements[olho.dataset.senha];
+    const mostrarSenha = campo.type === "password";
+    campo.type = mostrarSenha ? "text" : "password";
+    const acao = mostrarSenha ? "Ocultar" : "Mostrar";
+    olho.setAttribute("aria-label", acao + (campo === senha ? " senha" : " confirmação da senha"));
+    olho.setAttribute("aria-pressed", String(mostrarSenha));
+  });
+}
+
 function validar() {
   const mensagens = {
     empresa: "Informe o nome da empresa com pelo menos 2 caracteres.",
     nome: "Informe seu nome com pelo menos 2 caracteres.",
-    whatsapp: "Informe o WhatsApp com DDD ou com + e código do país.",
+    whatsapp: "Confira o número e o país do WhatsApp.",
     email: "Informe um e-mail válido.",
     senha: "Use uma senha de 8 a 128 caracteres.",
-    captcha_resposta: "Digite o resultado da soma.",
+    confirmar_senha: "As senhas precisam coincidir.",
     aceite: "Confirme o aceite para continuar.",
   };
   const campos = form.elements;
   const correto = {
     empresa: campos.empresa.value.trim().length >= 2,
     nome: campos.nome.value.trim().length >= 2,
-    whatsapp: /^\+?[0-9 ()-]{10,22}$/.test(campos.whatsapp.value.trim()),
+    whatsapp: telefoneValido(),
     email: campos.email.validity.valid && campos.email.value.includes("."),
     senha: campos.senha.value.length >= 8 && Boolean(campos.senha.value.trim()),
-    captcha_resposta: /^[0-9]{1,2}$/.test(campos.captcha_resposta.value.trim()),
+    confirmar_senha: Boolean(repetirSenha.value) && repetirSenha.value === senha.value,
     aceite: campos.aceite.checked,
   };
   let primeiro;
@@ -113,54 +196,43 @@ function validar() {
 
 form.addEventListener("input", (event) => {
   if (event.target.name) erroCampo(event.target.name, "");
+  if (event.target === senha || event.target === repetirSenha) atualizarSenha();
+  if (event.target === whatsapp) mascaraWhatsApp(event);
   mensagemCadastro.textContent = "";
 });
 
-async function carregarPergunta() {
-  if (buscandoPergunta) return;
-  buscandoPergunta = true;
-  captcha = "";
-  form.elements.captcha_resposta.value = "";
-  pergunta.textContent = "Carregando a pergunta…";
-  outraPergunta.hidden = true;
-  enviar.disabled = true;
-  try {
-    const [desafio, versoes] = await Promise.all([api("captcha"), config || api("config")]);
-    config = versoes;
-    const dias = versoes.prazo_exclusao_dias;
-    if (Number.isSafeInteger(dias) && dias > 0) {
-      const prazo = dias === 1 ? "1 dia" : dias + " dias";
-      document.getElementById("regra-teste").textContent =
-        "Em 24 horas, o acesso é bloqueado. Sem pagamento confirmado, a conta e os dados do painel serão excluídos após " + prazo + " de bloqueio.";
-    }
-    captcha = desafio.id;
-    pergunta.textContent = "Quanto é " + desafio.pergunta + "?";
-  } catch (error) {
-    pergunta.textContent = error.erro;
-    outraPergunta.hidden = false;
-  } finally {
-    buscandoPergunta = false;
-    enviar.disabled = enviando || !captcha;
+function abrirFormulario() {
+  const dias = config.prazo_exclusao_dias;
+  if (Number.isSafeInteger(dias) && dias > 0) {
+    const prazo = dias === 1 ? "1 dia" : dias + " dias";
+    document.getElementById("regra-teste").textContent =
+      "Em 24 horas, o acesso é bloqueado. Sem pagamento confirmado, a conta e os dados do painel serão excluídos após " + prazo + " de bloqueio.";
   }
+  montarPaises();
+  enviar.disabled = false;
 }
-outraPergunta.addEventListener("click", carregarPergunta);
+paisWhatsApp.addEventListener("change", () => {
+  erroCampo("whatsapp", "");
+  mascaraWhatsApp();
+});
+tentarConfig.addEventListener("click", retomar);
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (enviando || !captcha || !validar()) return;
+  if (enviando || enviar.disabled || !config || !validar()) return;
   enviando = true;
   enviar.disabled = true;
   enviar.textContent = "Enviando e-mail…";
   mensagemCadastro.textContent = "";
   const dados = Object.fromEntries(new FormData(form));
   dados.aceite = form.elements.aceite.checked;
-  dados.captcha_id = captcha;
   dados.termos_versao = config.termos_versao;
   dados.privacidade_versao = config.privacidade_versao;
   try {
     const resposta = await api("iniciar", dados);
     guardarToken(resposta.token);
-    form.elements.senha.value = "";
+    senha.value = repetirSenha.value = "";
+    atualizarSenha();
     confirmar.elements.codigo.value = "";
     mostrarConfirmacao({ ...resposta, email: dados.email.trim().toLowerCase() });
   } catch (error) {
@@ -168,7 +240,7 @@ form.addEventListener("submit", async (event) => {
   } finally {
     enviando = false;
     enviar.textContent = "Enviar e-mail de confirmação";
-    if (!token) await carregarPergunta();
+    enviar.disabled = false;
   }
 });
 
@@ -333,7 +405,6 @@ voltar.addEventListener("click", async () => {
     guardarToken("");
     mostrarTrocaEmail(false);
     mostrar("dados");
-    carregarPergunta();
   } catch (error) {
     try {
       const situacao = await api("status", { token });
@@ -343,7 +414,6 @@ voltar.addEventListener("click", async () => {
       if (statusError.status === 404) {
         guardarToken("");
         mostrar("dados");
-        carregarPergunta();
       } else {
         mensagemConfirmar.textContent = error.erro;
       }
@@ -378,6 +448,8 @@ async function confirmarPeloLink() {
 document.getElementById("tentar-link").addEventListener("click", confirmarPeloLink);
 
 async function retomar() {
+  tentarConfig.hidden = true;
+  mensagemCadastro.textContent = "";
   const fragmento = new URLSearchParams(location.hash.slice(1));
   if (fragmento.has("confirmar")) {
     chave = fragmento.get("confirmar");
@@ -396,6 +468,8 @@ async function retomar() {
       for (const campo of form.elements) campo.disabled = true;
       return;
     }
+    if (!config.paises_whatsapp) throw { erro: "O cadastro está sendo atualizado. Tente novamente em instantes." };
+    abrirFormulario();
     let salvo;
     try {
       salvo = sessionStorage.getItem(sessao) || "";
@@ -417,7 +491,10 @@ async function retomar() {
       return;
     }
     guardarToken("");
+    if (!config?.paises_whatsapp) {
+      mensagemCadastro.textContent = error.erro || "Não foi possível iniciar o cadastro.";
+      tentarConfig.hidden = false;
+    }
   }
-  carregarPergunta();
 }
 retomar();

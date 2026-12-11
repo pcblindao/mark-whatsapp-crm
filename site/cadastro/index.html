@@ -7,8 +7,8 @@
   <title>Cadastro | Mark CRM</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/tokens.css">
-  <link rel="stylesheet" href="/assets/cadastro.css">
-  <script src="/assets/cadastro.js" defer></script>
+  <link rel="stylesheet" href="/assets/cadastro.css?v=2">
+  <script src="/assets/cadastro.js?v=2" defer></script>
 </head>
 <body>
   <main class="pagina">
@@ -21,22 +21,27 @@
         <p class="introducao">Use todos os recursos do Essencial grátis por 24 horas, sem cartão. Inclui 1 WhatsApp, 5 GB, IA, automações e marketing.</p>
         <p class="ajuda regra-teste" id="regra-teste">Em 24 horas, o acesso é bloqueado. Se você não assinar, a conta e os dados do painel serão excluídos ao fim do prazo informado por e-mail.</p>
         <form id="cadastro" novalidate>
-          <div class="campo">
-            <label for="empresa">Nome da empresa</label>
-            <input id="empresa" name="empresa" autocomplete="organization" minlength="2" maxlength="100" required aria-describedby="erro-empresa">
-            <p class="erro" id="erro-empresa"></p>
-          </div>
           <div class="grupo">
+            <div class="campo">
+              <label for="empresa">Nome da empresa</label>
+              <input id="empresa" name="empresa" autocomplete="organization" minlength="2" maxlength="100" required aria-describedby="erro-empresa">
+              <p class="erro" id="erro-empresa"></p>
+            </div>
             <div class="campo">
               <label for="nome">Seu nome</label>
               <input id="nome" name="nome" autocomplete="name" minlength="2" maxlength="100" required aria-describedby="erro-nome">
               <p class="erro" id="erro-nome"></p>
             </div>
-            <div class="campo">
-              <label for="whatsapp">WhatsApp</label>
-              <input id="whatsapp" name="whatsapp" type="tel" autocomplete="tel" maxlength="23" placeholder="Com DDD" required aria-describedby="erro-whatsapp">
-              <p class="erro" id="erro-whatsapp"></p>
+          </div>
+          <div class="campo">
+            <label for="whatsapp">WhatsApp</label>
+            <div class="telefone">
+              <select id="whatsapp_pais" name="whatsapp_pais" aria-label="País e código do WhatsApp" autocomplete="tel-country-code">
+                <option value="BR">Brasil 🇧🇷 +55</option>
+              </select>
+              <input id="whatsapp" name="whatsapp" type="tel" autocomplete="tel-national" maxlength="32" placeholder="(DDD) Número" required aria-describedby="erro-whatsapp">
             </div>
+            <p class="erro" id="erro-whatsapp" aria-live="polite"></p>
           </div>
           <div class="campo">
             <label for="email">E-mail</label>
@@ -45,17 +50,30 @@
           </div>
           <div class="campo">
             <label for="senha">Senha</label>
-            <input id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="ajuda-senha erro-senha">
+            <div class="senha-campo">
+              <input id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="ajuda-senha erro-senha">
+              <button type="button" class="senha-olho" aria-label="Mostrar senha" aria-pressed="false" aria-controls="senha" data-senha="senha">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="olho-risco" d="m4 4 16 16"/></svg>
+              </button>
+            </div>
             <p class="ajuda" id="ajuda-senha">Pelo menos 8 caracteres.</p>
+            <div id="forca-senha" class="forca-senha" hidden>
+              <meter id="nivel-senha" min="0" max="4" value="0" aria-labelledby="rotulo-forca"></meter>
+              <span id="rotulo-forca" role="status"></span>
+            </div>
             <p class="erro" id="erro-senha"></p>
           </div>
           <div class="campo">
-            <label for="captcha_resposta">Verificação de segurança</label>
-            <input id="captcha_resposta" name="captcha_resposta" inputmode="numeric" autocomplete="off" maxlength="2" required aria-describedby="pergunta erro-captcha_resposta">
-            <p id="pergunta" class="ajuda" role="status">Carregando a pergunta…</p>
-            <p class="erro" id="erro-captcha_resposta"></p>
-            <button type="button" class="texto-botao" id="outra-pergunta" hidden>Carregar outra pergunta</button>
+            <label for="confirmar_senha">Confirmar senha</label>
+            <div class="senha-campo">
+              <input id="confirmar_senha" name="confirmar_senha" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="erro-confirmar_senha">
+              <button type="button" class="senha-olho" aria-label="Mostrar confirmação da senha" aria-pressed="false" aria-controls="confirmar_senha" data-senha="confirmar_senha">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="olho-risco" d="m4 4 16 16"/></svg>
+              </button>
+            </div>
+            <p class="erro" id="erro-confirmar_senha" aria-live="polite"></p>
           </div>
+          <div hidden><label for="empresa_site">Site da empresa</label><input id="empresa_site" name="empresa_site" type="text" tabindex="-1" autocomplete="off"></div>
           <div class="campo">
             <div class="aceite">
               <input type="checkbox" id="aceite" name="aceite" required aria-describedby="erro-aceite">
@@ -64,6 +82,7 @@
             <p class="erro" id="erro-aceite"></p>
           </div>
           <p class="mensagem" id="mensagem-cadastro" role="alert"></p>
+          <button type="button" class="texto-botao" id="tentar-config" hidden>Tentar novamente</button>
           <button class="botao" type="submit" disabled>Enviar e-mail de confirmação</button>
         </form>
         <p class="rodape">Já tem conta? <a href="/entrar/">Entrar no Mark CRM</a></p>

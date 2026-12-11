@@ -42,13 +42,6 @@ CREATE TABLE IF NOT EXISTS testes_encerrados (
     whatsapp_hash TEXT NOT NULL UNIQUE
 );
 
-CREATE TABLE IF NOT EXISTS captcha (
-    id TEXT PRIMARY KEY,
-    ip_hash TEXT NOT NULL,
-    resposta INTEGER NOT NULL,
-    expira_em INTEGER NOT NULL
-);
-
 CREATE TABLE IF NOT EXISTS limites (
     acao TEXT NOT NULL,
     chave TEXT NOT NULL,
