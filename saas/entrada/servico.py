@@ -27,6 +27,7 @@ ESCOLHA = 120
 ORIGEM = f"https://{DOMINIO}"
 SOCKET = "/srv/markcloud/edge/entrada-run/entrada.sock"
 CADASTRO = "/srv/markcloud/edge/cadastro-run/cadastro.sock"
+CONCESSOES = Path("/var/lib/markcloud-entrada-grants")
 
 
 class UnixHTTP(http.client.HTTPConnection):
@@ -41,8 +42,9 @@ class UnixHTTP(http.client.HTTPConnection):
 
 
 class Controle:
-    def __init__(self, chave, arquivo=ARQUIVO, db=BASE / "sessoes.sqlite3"):
+    def __init__(self, chave, chave_cadastro=b"", arquivo=ARQUIVO, db=BASE / "sessoes.sqlite3"):
         self.chave, self.arquivo, self.db = chave, arquivo, db
+        self.chave_cadastro = chave_cadastro
         with self.transacao() as sql:
             sql.executescript("""
                 CREATE TABLE IF NOT EXISTS sessoes (
@@ -51,6 +53,7 @@ class Controle:
                 CREATE INDEX IF NOT EXISTS sessoes_validade ON sessoes(expira);
                 CREATE TABLE IF NOT EXISTS tentativas (ip TEXT, quando INTEGER);
                 CREATE INDEX IF NOT EXISTS tentativas_validade ON tentativas(quando);
+                CREATE TABLE IF NOT EXISTS concessoes (pedido TEXT PRIMARY KEY, expira INTEGER);
             """)
 
     @contextmanager
@@ -67,6 +70,7 @@ class Controle:
         with self.transacao() as sql:
             sql.execute("DELETE FROM tentativas WHERE quando <= ?", (agora - 900,))
             sql.execute("DELETE FROM sessoes WHERE expira <= ?", (agora,))
+            sql.execute("DELETE FROM concessoes WHERE expira <= ?", (agora,))
             quantidade = sql.execute("SELECT COUNT(*) FROM tentativas WHERE ip=?", (digest,)).fetchone()[0]
             if quantidade >= 20:
                 return False
@@ -76,11 +80,14 @@ class Controle:
     def assinar(self, conteudo):
         return hmac.digest(self.chave, conteudo.encode(), hashlib.sha256).hex()
 
-    def gravar(self, slug, nativa, tipo="sessao"):
+    def gravar(self, slug, nativa, tipo="sessao", concessao=None):
         nonce = secrets.token_urlsafe(32)
         idade = ESCOLHA if tipo == "escolha" else SESSAO
         expira = int(time.time()) + idade
         with self.transacao() as sql:
+            if concessao and not sql.execute("INSERT OR IGNORE INTO concessoes VALUES (?, ?)",
+                                             (concessao["pedido"], concessao["expira"])).rowcount:
+                return None
             sql.execute("INSERT INTO sessoes VALUES (?, ?, ?, ?, ?)", (nonce, slug, nativa, tipo, expira))
         conteudo = f"{tipo}.{slug}.{nonce}.{expira}"
         return f"{conteudo}.{self.assinar(conteudo)}"
@@ -245,10 +252,38 @@ class Handler(BaseHTTPRequestHandler):
                 pass
         return self.responder(200, {"success": True, "url": "/entrar/"}, {"Set-Cookie": self.cookie("", 0)})
 
-    def do_POST(self):
-        if self.headers.get_all("Origin") != [ORIGEM] or self.headers.get_content_type() != "application/json":
-            return self.responder(403, {"erro": "Use a tela de entrada do Mark CRM."})
+    def entrada_cadastro(self):
+        controle = self.server.controle
+        chave = (self.headers.get("X-MarkCloud-Cadastro") or "").encode()
+        if not controle.chave_cadastro or not hmac.compare_digest(chave, controle.chave_cadastro):
+            return self.responder(403)
+        dados = self.dados()
+        slug, pedido = dados.get("slug"), dados.get("pedido")
+        if not (isinstance(slug, str) and SLUG.fullmatch(slug)
+                and isinstance(pedido, str) and re.fullmatch(r"[0-9a-f]{64}", pedido)):
+            return self.responder(400)
+        conta = controle.indice().get(slug)
+        if not conta:
+            return self.responder(425)
+        if not conta["teste"] or not teste_aberto(slug, conta):
+            return self.responder(403)
         try:
+            concessao = json.loads((CONCESSOES / f"{slug}.json").read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return self.responder(410)
+        if concessao["expira"] <= time.time() or not hmac.compare_digest(concessao["pedido"], pedido):
+            return self.responder(410)
+        token = controle.gravar(slug, concessao["nativa"], concessao=concessao)
+        if not token:
+            return self.responder(410)
+        return self.responder(200, {"url": "/app/"}, {"Set-Cookie": self.cookie(token, SESSAO)})
+
+    def do_POST(self):
+        try:
+            if self.path == "/interno/entrada-cadastro":
+                return self.entrada_cadastro()
+            if self.headers.get_all("Origin") != [ORIGEM] or self.headers.get_content_type() != "application/json":
+                return self.responder(403, {"erro": "Use a tela de entrada do Mark CRM."})
             ip = self.ip()
             dados = self.dados()
             if self.path == "/api/sair":
@@ -301,5 +336,6 @@ if __name__ == "__main__":
         Path(SOCKET).unlink()
     with Servidor(SOCKET, Handler) as servidor:
         os.chmod(SOCKET, 0o660)
-        servidor.controle = Controle(chave)
+        chave_cadastro = (credenciais / "entrada-cadastro.key").read_text().strip().encode()
+        servidor.controle = Controle(chave, chave_cadastro)
         servidor.serve_forever()

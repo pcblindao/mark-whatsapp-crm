@@ -19,6 +19,14 @@ VIDA_CODIGO = 15 * MINUTO
 PENDENTE = "pendente"
 LOTADO = "Os testes estão ocupados agora. Fale com a gente pelo WhatsApp: 5511970530923."
 
+def daqui_a_12_meses(agora):
+    data = datetime.fromtimestamp(agora, timezone.utc)
+    try:
+        expira = data.replace(year=data.year + 1)
+    except ValueError:  # 29 de fevereiro em ano não bissexto.
+        expira = data.replace(year=data.year + 1, day=28)
+    return int(expira.timestamp())
+
 
 class Cadastro:
     def __init__(self, config, *, mailer=None, markctl=None, cobranca=None, clock=time.time):
@@ -38,6 +46,12 @@ class Cadastro:
                 conn.execute("ALTER TABLE cadastros ADD COLUMN exclusao_prevista_em INTEGER")
             if "aviso_exclusao_em" not in colunas:
                 conn.execute("ALTER TABLE cadastros ADD COLUMN aviso_exclusao_em INTEGER")
+            if "link_acesso_em" not in colunas:
+                conn.execute("ALTER TABLE cadastros ADD COLUMN link_acesso_em INTEGER")
+            encerrados = {row["name"] for row in conn.execute("PRAGMA table_info(testes_encerrados)")}
+            if "expira_em" not in encerrados:
+                conn.execute("ALTER TABLE testes_encerrados ADD COLUMN expira_em INTEGER")
+                conn.execute("UPDATE testes_encerrados SET expira_em=?", (daqui_a_12_meses(self.agora()),))
 
     @contextmanager
     def conexao(self, escrita=False):
@@ -84,6 +98,7 @@ class Cadastro:
         with self.conexao(escrita=True) as conn:
             conn.execute("DELETE FROM limites WHERE momento<=?", (agora - DIA,))
             conn.execute("DELETE FROM captcha WHERE expira_em<=?", (agora,))
+            conn.execute("DELETE FROM testes_encerrados WHERE expira_em<=?", (agora,))
             conn.execute("DELETE FROM cadastros WHERE estado=? AND codigo_expira_em<=?", (PENDENTE, agora))
 
     def configuracao_publica(self):
@@ -103,7 +118,12 @@ class Cadastro:
         ativos = conn.execute(
             "SELECT COUNT(*) FROM cadastros WHERE estado IN ('criando', 'teste')",
         ).fetchone()[0]
-        if ativos >= self.config.max_testes:
+        capacidade = Path("/var/lib/markcloud-entrada-indice/capacidade.json")
+        lotado = False
+        if capacidade.is_file():
+            valores = json.loads(capacidade.read_text(encoding="utf-8"))
+            lotado = valores["ativos"] >= valores["limite"]
+        if lotado or ativos >= self.config.max_testes:
             raise ErroCadastro(409, LOTADO)
 
     def captcha(self, ip):
@@ -130,8 +150,8 @@ class Cadastro:
         with self.conexao() as conn:
             row = conn.execute(
                 """SELECT 1 FROM cadastros WHERE slug=? AND (estado!=? OR codigo_expira_em>?)
-                UNION ALL SELECT 1 FROM testes_encerrados WHERE slug_hash=?""",
-                (slug, PENDENTE, self.agora(), self.digest("slug", slug)),
+                UNION ALL SELECT 1 FROM testes_encerrados WHERE slug_hash=? AND expira_em>?""",
+                (slug, PENDENTE, self.agora(), self.digest("slug", slug), self.agora()),
             ).fetchone()
         return {"disponivel": row is None and not (self.config.tenants / slug).exists()}
 
@@ -166,8 +186,8 @@ class Cadastro:
                 anterior = self.digest(campo, valor) if campo != "whatsapp" else valor
                 usado = conn.execute(
                     f"""SELECT 1 FROM cadastros WHERE {coluna}=?
-                    UNION ALL SELECT 1 FROM testes_encerrados WHERE {campo}_hash=?""",
-                    (valor, anterior),
+                    UNION ALL SELECT 1 FROM testes_encerrados WHERE {campo}_hash=? AND expira_em>?""",
+                    (valor, anterior, agora),
                 ).fetchone()
                 if usado:
                     raise ErroCadastro(409, msg, campo)
@@ -237,13 +257,36 @@ class Cadastro:
         with self.conexao() as conn:
             return self.situacao(self.localizar(conn, dados))
 
+    def entrada_confirmada(self, dados, ip):
+        self.limite("entrada", ip, 30, MINUTO)
+        with self.conexao() as conn:
+            row = self.localizar(conn, dados)
+            if row["estado"] == "teste" and row["verificado_em"] and self.agora() < row["trial_expira_em"]:
+                return {"slug": row["slug"], "pedido": row["token_hash"]}
+
+    def enviar_link_acesso(self, dados, ip):
+        self.limite("link_acesso", ip, 10, HORA)
+        with self.conexao(escrita=True) as conn:
+            row = self.localizar(conn, dados)
+            if not row["verificado_em"] or row["link_acesso_em"] is not None:
+                return {}
+            conn.execute("UPDATE cadastros SET link_acesso_em=? WHERE id=?", (self.agora(), row["id"]))
+        try:
+            self.mailer.enviar(row["email"], "Como abrir seu painel do Mark CRM",
+                              f"Quando a preparação terminar, entre com seu e-mail e senha:\n{self.config.origem}/entrar/")
+        except (OSError, ValueError, KeyError):
+            with self.conexao(escrita=True) as conn:
+                conn.execute("UPDATE cadastros SET link_acesso_em=NULL WHERE id=?", (row["id"],))
+            raise ErroCadastro(503, "Não foi possível enviar o link. Acesse /entrar/ quando seu painel estiver pronto.") from None
+        return {}
+
     def situacao(self, row):
         estado = row["estado"]
         if estado == "teste" and self.agora() >= row["trial_expira_em"]:
             estado = "bloqueado"
         result = {"estado": estado, "slug": row["slug"]}
         if estado in ("teste", "pago"):
-            result["url"] = f"https://{row['slug']}.{self.config.dominio}/login"
+            result["url"] = f"{self.config.origem}/entrar/"
         if row["trial_expira_em"] is not None:
             result["trial_expira_em"] = datetime.fromtimestamp(row["trial_expira_em"], timezone.utc).isoformat()
         return result

@@ -9,6 +9,7 @@ StateDirectory=markcloud-entrada
 StateDirectoryMode=0700
 UMask=0077
 LoadCredential=entrada.key:/etc/markcloud/entrada.key
+LoadCredential=entrada-cadastro.key:/etc/markcloud/entrada-cadastro.key
 ExecStart=/usr/bin/python3 -B /opt/markcloud/entrada/servico.py
 Restart=on-failure
 RestartSec=3s

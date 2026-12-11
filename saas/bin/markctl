@@ -21,6 +21,7 @@ BACKUPS="$RAIZ/backups"
 TLS_ALLOWED="$EDGE/tls-allowed"
 CADASTRO_HELPER=/opt/markcloud/cadastro/markctl_dados.py
 PEDIDOS="$RAIZ/pedidos-cadastro"
+ENTRADAS_CADASTRO=/var/lib/markcloud-entrada-grants
 TRAVA_COBRANCA=/var/lib/markcloud-cobranca/markctl.lock
 RESERVADOS=" admin www api status demo mail app suporte site "
 
@@ -62,7 +63,9 @@ exigir() { validar_slug "$1"; existe "$1" || die "cliente '$1' nao existe"; }
 
 dc() { # dc <slug> <args...>
   local s="$1"; shift
-  docker compose -p "crm-$s" --env-file "$TENANTS/$s/tenant.env" -f "$TENANTS/$s/compose.yaml" "$@"
+  local dir="$TENANTS/$s" arquivos=(-f "$TENANTS/$s/compose.yaml")
+  if [ -f "$dir/compose.matriz.yaml" ]; then arquivos+=(-f "$dir/compose.matriz.yaml"); fi
+  docker compose -p "crm-$s" --env-file "$dir/tenant.env" "${arquivos[@]}" "$@"
 }
 envget() { grep -m1 "^$2=" "$TENANTS/$1/tenant.env" | cut -d= -f2-; }
 envset() { # envset slug CHAVE valor
@@ -434,8 +437,10 @@ cmd_novo() (
     printf '%s\n' "$linha"
     done < "$MODELOS/tenant.env.template" > "$estagio/tenant.env"
     if [ "$cadastro" -eq 1 ]; then
-      printf '%s\n%s\n' "$hash" "$email" | python3 -B "$CADASTRO_HELPER" gravar \
-        "$estagio/data/WhatsApp-Assistente/painel/config.json"
+      local convite=()
+      if [ -d "$ENTRADAS_CADASTRO" ]; then convite=("$estagio/.entrada-grant"); fi
+      printf '%s\n%s\n%s\n' "$hash" "$email" "$pedido" | python3 -B "$CADASTRO_HELPER" gravar \
+        "$estagio/data/WhatsApp-Assistente/painel/config.json" "${convite[@]}"
     fi
     chown -R 10001:10001 "$estagio/data"
     mv "$estagio" "$dir"
@@ -452,6 +457,13 @@ cmd_novo() (
     die "o painel nao respondeu 200 em /login em 90s (veja: markctl logs $slug)"
   fi
   rm -f "$dir/data/WhatsApp-Assistente/painel/ACESSO.txt"
+  if [ -f "$dir/.entrada-grant" ]; then
+    local concessao
+    concessao="$(mktemp "$ENTRADAS_CADASTRO/.grant.XXXXXX")"
+    install -m 600 -o markcloud-entrada -g markcloud-entrada "$dir/.entrada-grant" "$concessao"
+    mv -f "$concessao" "$ENTRADAS_CADASTRO/$slug.json"
+    rm -f "$dir/.entrada-grant"
+  fi
   site_ativo "$slug"
   caddy_reload
 
@@ -619,7 +631,11 @@ gerar_copia() (
       dc "$slug" stop >&2
     fi
   fi
-  tar --zstd -C "$TENANTS" -cf "$temporario" "$slug/data" "$slug/tenant.env" "$slug/compose.yaml"
+  arquivos=("$slug/data" "$slug/tenant.env" "$slug/compose.yaml")
+  if [ -f "$TENANTS/$slug/compose.matriz.yaml" ]; then
+    arquivos+=("$slug/compose.matriz.yaml" "$slug/migracao-runtime")
+  fi
+  tar --zstd -C "$TENANTS" -cf "$temporario" "${arquivos[@]}"
   if [ "$parou" -eq 1 ]; then
     dc "$slug" start >&2
     parou=0
@@ -701,6 +717,7 @@ excluir_teste() {
   rm -f "$SITES/$slug.caddy"
   caddy_reload
   rm -rf -- "$BACKUPS/$slug" "$dir"
+  rm -f "$ENTRADAS_CADASTRO/$slug.json"
   for arquivo in "$EXPORTS/$slug"-*.tar.zst; do
     if [[ "${arquivo##*/}" =~ ^$slug-[0-9]{8}-[0-9]{6}(-[0-9]{9})?\.tar\.zst$ ]]; then
       rm -f -- "$arquivo"

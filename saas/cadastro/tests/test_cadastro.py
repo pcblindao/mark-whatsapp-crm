@@ -218,7 +218,7 @@ class CadastroTest(unittest.TestCase):
         row = buscar(self.app, self.dados["slug"])
         self.assertIsNone(row["senha_hash"])
         self.assertEqual(row["trial_expira_em"], self.agora + DIA)
-        self.assertTrue(self.app.progresso(dados, self.ip)["url"].endswith("/login"))
+        self.assertEqual(self.app.progresso(dados, self.ip)["url"], "https://crm.markcloud.com.br/entrar/")
 
     def test_aviso_limite_exato_bloqueio_e_exclusao_sem_dados(self):
         self.criar()
@@ -258,7 +258,8 @@ class CadastroTest(unittest.TestCase):
         self.assertIsNone(buscar(self.app, slug))
         with self.app.conexao() as conn:
             marcas = conn.execute("SELECT * FROM testes_encerrados").fetchone()
-        self.assertTrue(all(re.fullmatch(r"[0-9a-f]{64}", valor) for valor in marcas))
+        self.assertTrue(all(re.fullmatch(r"[0-9a-f]{64}", valor) for valor in marcas[:3]))
+        self.assertGreaterEqual(marcas["expira_em"] - self.agora, 365 * DIA)
         self.assertFalse(self.app.disponivel(slug, self.ip)["disponivel"])
         with self.assertRaises(ErroCadastro) as erro:
             self.iniciar(slug="outra-firma", whatsapp="11911111111")
@@ -426,12 +427,14 @@ class CadastroTest(unittest.TestCase):
         cadastro = dict(buscar(self.app, self.dados["slug"]))
         cadastro.pop("exclusao_prevista_em")
         cadastro.pop("aviso_exclusao_em")
+        cadastro.pop("link_acesso_em")
         cadastro["marcado_exclusao_em"] = bloqueio + 15 * DIA
 
         pasta = self.app.config.dados / "legado"
         pasta.mkdir()
         schema = Path(__file__).resolve().parents[1].joinpath("schema.sql").read_text(encoding="utf-8")
         schema = schema.replace("    exclusao_prevista_em INTEGER,\n    aviso_exclusao_em INTEGER,", "    marcado_exclusao_em INTEGER,")
+        schema = schema.replace("    link_acesso_em INTEGER,\n", "")
         with closing(sqlite3.connect(pasta / "cadastro.sqlite3")) as conn:
             conexao = ",".join("?" for _ in cadastro)
             conn.executescript(schema)

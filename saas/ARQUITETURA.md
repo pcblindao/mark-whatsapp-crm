@@ -16,7 +16,7 @@ flowchart LR
 ## Quantos clientes cabem
 
 - **Comece com 2 clientes ativos de uso leve**, com 1 WhatsApp cada, na VPS de 1 vCPU e 3,8 GiB de RAM. A conta é de até 1 GiB de RAM e 0,5 CPU por cliente. Os dois tetos de CPU somam uma CPU inteira, então picos simultâneos podem deixar o painel lento. A estimativa precisa de teste com o uso real. O cliente de teste conta nesse limite enquanto estiver ativo.
-- **Reserve espaço para o servidor e os backups.** A VPS tem 2 GiB de swap, usados como margem para o sistema. Cada container do CRM tem limite combinado de RAM e swap de 1 GiB. Espaço de disco do plano é uma referência comercial. Confira o consumo e as cópias com `markctl uso` e `markctl status`.
+- **Reserve espaço para o servidor e os backups.** A VPS tem 2 GiB de swap para o sistema. O Essencial e o teste têm teto de 1 GiB por cliente. A matriz com dois números tem teto de 2 GiB. Espaço de disco do plano é uma referência comercial. Confira o consumo e as cópias com `markctl uso` e `markctl status`.
 - **Suba para 2 vCPU/8 GiB** antes de ativar o terceiro cliente ou se, no horário de pico, houver CPU acima de 70% por 15 minutos, menos de 768 MiB de RAM disponíveis com frequência ou lentidão percebida. Reavalie `MAX_TENANTS` em `/etc/markcloud/markcrm.conf` após medir o novo servidor. O status avisa com disco a partir de 80%.
 - **Separe em duas VPS** quando outro produto for importante o suficiente para precisar de manutenção independente ou quando um cliente concentrar a carga. Mova o cliente junto com os dados, configuração e domínio. Valide a restauração e o login antes de mudar o DNS.
 
@@ -34,7 +34,7 @@ flowchart LR
   <outro-produto>/             instalação própria
 ```
 
-O site usa `crm.markcloud.com.br` e os clientes usam `<slug>.crm.markcloud.com.br`. O Caddy emite o certificado de um cliente quando o navegador entra no endereço pela primeira vez. Antes de emitir, ele consulta um endpoint interno que confere o domínio completo registrado pelo `markctl` na pasta `edge/tls-allowed/`. O DNS precisa apontar para a VPS, com 80 e 443 acessíveis. A página provisória em `https://crm.189-24-18-60.sslip.io` segue em `sites/markcrm/_provisorio.caddy` durante a ativação do domínio. [HTTPS sob demanda do Caddy](https://caddyserver.com/docs/automatic-https)
+O site e os clientes usam `crm.markcloud.com.br`. Em `/entrar/`, o roteador consulta um índice protegido que associa os logins às contas. A senha é validada pelo painel da conta. O navegador recebe um cookie assinado e o Caddy consulta o roteador antes de encaminhar ao painel. O endereço de entrada do painel é `/app/`. Quando as mesmas credenciais dão acesso a mais de uma conta, a pessoa escolhe entre as contas autorizadas. Novas contas usam o domínio oficial. Os endereços anteriores são retirados após validação, e `whatsapp.mktcommarcos.com.br` continua compatível com as integrações da matriz migrada.
 
 Cada produto tem um arquivo em `edge/produtos/`, que importa `sites/<produto>/*.caddy`. As redes dedicadas do CRM são `mk-<slug>`. O Caddy é conectado a essas redes e à rede `edge`. Em uma recriação, `markctl caddy-reiniciar` reconecta as redes do CRM. Outros produtos podem usar a mesma infraestrutura seguindo [Produto novo](PRODUTO_NOVO.md).
 
@@ -48,3 +48,7 @@ Cada produto tem um arquivo em `edge/produtos/`, que importa `sites/<produto>/*.
 ## Backups
 
 O agendamento roda às 03h de Brasília. Para cada cliente, salva dados, configuração e Compose em um `.tar.zst` privado, com retenção local de sete dias. O container é desligado durante a cópia e volta em seguida para manter os bancos SQLite consistentes. A duração cresce com a quantidade de dados. O envio externo começa desligado. Configure o destino em `/etc/markcloud/backup-markcrm.conf` depois de escolher onde guardar as cópias. O [guia de operação](README.md) descreve a verificação e restauração.
+
+O encerramento definitivo do teste retira o painel e as cópias locais isoladas daquele pedido. Cópias compartilhadas e snapshots que ainda contenham dados de uma conta excluída devem sair da rotação em no máximo 30 dias. A Hostinger mantém os dois backups semanais mais recentes e informa que um snapshot manual vence em um dia. Identificadores de teste protegidos por chave expiram 12 meses após o encerramento. [Cópias e snapshots da Hostinger](https://www.hostinger.com/support/1583232-how-to-back-up-or-restore-a-vps-at-hostinger/)
+
+A cópia final da migração da matriz fica em `backups/migracao-producao/`, com checksum próprio. O backup operacional da matriz também guarda o Compose adicional e a configuração privada dos seis serviços.

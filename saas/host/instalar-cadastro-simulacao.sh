@@ -90,7 +90,7 @@ fi
 chmod 600 "$CADASTRO" "$COBRANCA"
 
 install -m 644 "$SAAS"/cadastro/*.py "$SAAS/cadastro/schema.sql" /opt/markcloud/cadastro/
-install -m 644 "$SAAS"/cobranca/{asaas,cobranca,servico}.py /opt/markcloud/saas/cobranca/
+install -m 644 "$SAAS/cobranca/cobranca.py" /opt/markcloud/saas/cobranca/
 install -m 644 "$SAAS/planos.json" /opt/markcloud/saas/planos.json
 install -m 755 "$SAAS/cadastro/markctl-cobranca" /usr/local/bin/markctl-cobranca
 install -m 644 "$SAAS"/cadastro/systemd/* "$SAAS/cobranca/markcloud-cobranca.service" /etc/systemd/system/

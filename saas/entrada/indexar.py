@@ -24,6 +24,8 @@ def email_id(chave, email):
 
 def ler_json(arquivo):
     try:
+        if arquivo.resolve(strict=True) != arquivo:
+            return {}
         return json.loads(arquivo.read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         return {}
@@ -59,6 +61,8 @@ def contas():
                 continue
             tenant = APP / "tenants" / slug
             painel = tenant / "data/WhatsApp-Assistente/painel"
+            if (tenant / "compose.matriz.yaml").is_file():
+                painel = tenant / "data/origem/home/whats/WhatsApp-Assistente/painel"
             email_admin = ler_json(painel / "config.json").get("email_login")
             pessoas = ler_json(painel / "acessos.json").get("pessoas", [])
             emails = [email_admin, *(p.get("email") for p in pessoas if p.get("ativo"))]
@@ -76,19 +80,38 @@ def contas():
     return destinos
 
 
-def publicar():
-    dados = json.dumps(contas(), ensure_ascii=False, sort_keys=True)
-    if ARQUIVO.exists() and ARQUIVO.read_text(encoding="utf-8") == dados:
+def gravar(arquivo, dados):
+    dados = json.dumps(dados, ensure_ascii=False, sort_keys=True)
+    if arquivo.exists() and arquivo.read_text(encoding="utf-8") == dados:
         return
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=ARQUIVO.parent, delete=False) as temp:
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=arquivo.parent, delete=False) as temp:
         temp.write(dados)
     caminho = Path(temp.name)
     try:
-        os.chown(caminho, 0, ARQUIVO.parent.stat().st_gid)
+        os.chown(caminho, 0, arquivo.parent.stat().st_gid)
         os.chmod(caminho, 0o640)
-        caminho.replace(ARQUIVO)
+        caminho.replace(arquivo)
     finally:
         caminho.unlink(missing_ok=True)
+
+def publicar():
+    gravar(ARQUIVO, contas())
+    config = Path("/etc/markcloud/markcrm.conf")
+    conf = config.read_text() if config.is_file() else ""
+    valor = re.search(r"^MAX_TENANTS=([1-9][0-9]{0,2})$", conf, re.M)
+    limite = int(valor.group(1)) if valor else 2
+    try:
+        with (APP / "registro.tsv").open(encoding="utf-8") as arquivo:
+            ativos = sum(row["estado"] == "ativo" for row in csv.DictReader(arquivo, delimiter="\t"))
+    except FileNotFoundError:
+        ativos = 0
+    gravar(ARQUIVO.with_name("capacidade.json"), {"ativos": ativos, "limite": limite})
+    concessoes = Path("/var/lib/markcloud-entrada-grants")
+    if concessoes.is_dir():
+        import time
+        for arquivo in concessoes.glob("*.json"):
+            if arquivo.stat().st_mtime < time.time() - 900:
+                arquivo.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

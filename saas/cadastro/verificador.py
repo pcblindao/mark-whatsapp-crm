@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from regras import ErroCadastro, validar_identidade, validar_slug
-from servico import DIA, HORA, MINUTO
+from servico import DIA, HORA, MINUTO, daqui_a_12_meses
 
 FALHAS = (OSError, subprocess.SubprocessError, ValueError, KeyError, ErroCadastro)
 
@@ -208,7 +208,8 @@ def excluir_teste(cadastro, row):
     cadastro.markctl.executar("excluir", slug, "--confirmar", slug, "--definitivo", "--pedido", pedido)
     with cadastro.conexao(escrita=True) as conn:
         conn.execute(
-            "INSERT INTO testes_encerrados (slug_hash, email_hash, whatsapp_hash) VALUES (?, ?, ?)",
-            (cadastro.digest("slug", slug), cadastro.digest("email", row["email"]), row["whatsapp_hash"]),
+            "INSERT INTO testes_encerrados (slug_hash, email_hash, whatsapp_hash, expira_em) VALUES (?, ?, ?, ?)",
+            (cadastro.digest("slug", slug), cadastro.digest("email", row["email"]), row["whatsapp_hash"],
+             daqui_a_12_meses(cadastro.agora())),
         )
         conn.execute("DELETE FROM cadastros WHERE id=?", (row["id"],))

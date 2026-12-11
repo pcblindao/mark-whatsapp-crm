@@ -190,10 +190,22 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-function completar(situacao) {
+async function completar(situacao) {
   if (situacao.estado === "teste" || situacao.estado === "pago") {
     const url = new URL(situacao.url);
-    if (url.protocol !== "https:" || !url.hostname.endsWith(".crm.markcloud.com.br")) return false;
+    if (url.origin !== location.origin || url.pathname !== "/entrar/") return false;
+    if (situacao.estado === "teste") {
+      try {
+        const acesso = await api("entrar", { token });
+        if (acesso.url === "/app/") {
+          guardarToken("");
+          location.replace("/app/");
+          return true;
+        }
+      } catch (erro) {
+        if (erro.status === 425) return false;
+      }
+    }
     document.getElementById("acessar").href = url;
     const fim = document.getElementById("fim-teste");
     if (situacao.estado === "teste") {
@@ -232,10 +244,11 @@ async function acompanhar() {
   try {
     for (let i = 0; i < 25; i += 1) {
       const situacao = await api("status", { token });
-      if (completar(situacao)) return;
+      if (await completar(situacao)) return;
       await new Promise((resolver) => setTimeout(resolver, 4000));
     }
-    mensagemProgresso.textContent = "A criação do painel está demorando um pouco mais. Confira novamente daqui a instantes.";
+    await api("link-acesso", { token });
+    mensagemProgresso.textContent = "A preparação está demorando um pouco mais. Enviamos o link de acesso para o seu e-mail.";
   } catch (error) {
     mensagemProgresso.textContent = error.erro;
   }
@@ -257,7 +270,7 @@ confirmar.addEventListener("submit", async (event) => {
   try {
     const situacao = await api("confirmar", { token, codigo: confirmar.elements.codigo.value });
     confirmar.elements.codigo.value = "";
-    if (!completar(situacao)) acompanhar();
+    if (!(await completar(situacao))) acompanhar();
   } catch (error) {
     exibirErro(error, mensagemConfirmar);
   } finally {
@@ -277,7 +290,7 @@ voltar.addEventListener("click", async () => {
     try {
       const situacao = await api("status", { token });
       if (situacao.estado === "pendente") mensagemConfirmar.textContent = error.erro;
-      else if (!completar(situacao)) acompanhar();
+      else if (!(await completar(situacao))) acompanhar();
     } catch (statusError) {
       if (statusError.erro.startsWith("Cadastro não encontrado")) {
         guardarToken("");
@@ -307,7 +320,7 @@ async function retomar() {
     if (tokenValido.test(salvo)) {
       guardarToken(salvo);
       const situacao = await api("status", { token });
-      if (completar(situacao)) return;
+      if (await completar(situacao)) return;
       if (situacao.estado === "pendente") mostrar("confirmacao");
       else acompanhar();
       return;
