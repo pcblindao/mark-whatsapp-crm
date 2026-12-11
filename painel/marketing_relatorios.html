@@ -95,6 +95,7 @@ tr:last-child td { border-bottom:0 }
 .oa-cfg ol { margin:0; padding-left:20px; display:grid; gap:4px }
 .oa-cfg a { color:var(--verde) }
 .oa-cfg label.campo { margin-top:4px }
+.meta-wizard .plataformas button.selecionado { border-color:var(--verde); box-shadow:0 0 0 2px color-mix(in srgb,var(--verde) 22%,transparent) }
 .lista { display:grid; gap:10px }
 .item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; padding:13px 15px }
 .item h3 { font-size:1rem }
@@ -591,16 +592,33 @@ function desenharConexoes() {
       <h3>${esc(x.nome)} <span class="chip ${x.status === 'ok' ? 'ok' : x.status === 'erro' ? 'erro' : ''}">${x.status === 'ok' ? 'Conectada' : x.status === 'erro' ? 'Com erro' : 'Não testada'}</span></h3>
       <div class="sub">${esc(x.plataforma_nome)} · ${x.recursos.length} ${esc((CX.plataformas[x.plataforma]?.recurso || 'conta').toLowerCase())}(s) · testada ${quando(x.testado)}</div>
       ${x.erro ? `<div class="${x.status === 'erro' ? 'erro-box' : 'aviso'}">${esc(x.erro)}</div>` : ''}</div>
-      ${CX.perm.conexoes_editar ? `<div class="grupo"><button type="button" data-testar="${x.id}">Testar</button><button type="button" data-editarcx="${x.id}">Editar</button>
+      ${CX.perm.conexoes_editar ? `<div class="grupo"><button type="button" data-testar="${x.id}">Testar</button>${x.plataforma === 'meta' ? `<button type="button" data-meta-wizard="${x.id}">Trocar conta/pixel</button>` : ''}<button type="button" data-editarcx="${x.id}">Editar</button>
         <button type="button" class="perigo" data-excluir="${x.id}">Remover</button></div>` : ''}</article>`).join('');
   }
   if (CX.perm.conexoes_editar) l.insertAdjacentHTML('beforeend', `<p class="ajuda">O jeito mais fácil é clicar em Conectar e usar "Entrar com Facebook / Google / LinkedIn". Google Ads e LinkedIn Ads só funcionam com acesso aprovado pelas plataformas (token de desenvolvedor no Google; produto Advertising API no LinkedIn). No Meta, o acesso precisa da permissão ads_read nas contas dos clientes.</p>`);
   ajustarAltura();
 }
+async function abrirMetaWizard(conexao) {
+  let passo = 1, bms = [], contas = [], pixels = [], escolha = {};
+  const render = () => {
+    const titulo = passo === 1 ? 'Escolha a BM' : passo === 2 ? 'Escolha a conta de anúncios' : 'Escolha o pixel/conjunto de dados';
+    const itens = passo === 1 ? bms : passo === 2 ? contas : pixels;
+    const chave = passo === 1 ? 'business_id' : passo === 2 ? 'conta_id' : 'pixel_id';
+    const nome = passo === 1 ? 'business_nome' : passo === 2 ? 'conta_nome' : 'pixel_nome';
+    $('dc-tit').textContent = 'Conectar Meta Ads'; $('dc-escolha').hidden = true; $('dc-salvar').hidden = true; $('dc-campos').hidden = false;
+    $('dc-campos').innerHTML = `<div class="meta-wizard"><p class="ajuda">Passo ${passo} de 3 · ${esc(titulo)}</p><label class="campo">Buscar<input id="meta-busca" autocomplete="off" placeholder="Digite para filtrar"></label><div id="meta-itens" class="plataformas"></div><div id="meta-status" class="status" role="status"></div><div class="grupo" style="margin-top:12px"><button type="button" id="meta-voltar" ${passo === 1 ? 'disabled' : ''}>Voltar</button><span style="flex:1"></span><button type="button" class="primario" id="meta-avancar" disabled>Continuar</button></div></div>`;
+    const list = () => { const f = $('meta-busca').value.trim().toLowerCase(); $('meta-itens').innerHTML = itens.filter(x => !f || `${x.nome} ${x.id}`.toLowerCase().includes(f)).map(x => `<button type="button" data-meta-id="${esc(x.id)}"><b>${esc(x.nome)}</b><small>${esc(x.id)}</small></button>`).join('') || '<p class="ajuda">Nenhum item encontrado.</p>'; };
+    list(); $('meta-busca').oninput = list; $('meta-itens').onclick = e => { const b=e.target.closest('[data-meta-id]'); if(!b)return; escolha[chave]=b.dataset.metaId; escolha[nome]=b.querySelector('b').textContent; $('meta-itens').querySelectorAll('button').forEach(x=>x.classList.toggle('selecionado',x===b)); $('meta-avancar').disabled=false; };
+    $('meta-voltar').onclick = () => { passo--; render(); };
+    $('meta-avancar').onclick = async () => { $('meta-avancar').disabled=true; $('meta-status').textContent='Carregando…'; try { if(passo===1){ const d=await api(`/api/marketing/meta?acao=contas&conexao_id=${encodeURIComponent(conexao.id)}&business_id=${encodeURIComponent(escolha.business_id)}`); contas=d.itens; passo=2; } else if(passo===2){ const d=await api(`/api/marketing/meta?acao=pixels&conexao_id=${encodeURIComponent(conexao.id)}&conta_id=${encodeURIComponent(escolha.conta_id)}`); pixels=d.itens; passo=3; } else { await api('/api/marketing/meta',{acao:'salvar_selecao',conexao_id:conexao.id,...escolha}); $('dc-campos').innerHTML=`<div class="aviso" role="status"><b>Meta conectada</b><br>BM: ${esc(escolha.business_nome)}<br>Conta: ${esc(escolha.conta_nome)}<br>Pixel: ${esc(escolha.pixel_nome)}<div class="grupo" style="margin-top:12px"><button type="button" id="meta-trocar">Trocar conta/pixel</button><button type="button" class="perigo" id="meta-desconectar">Desconectar</button></div></div>`; $('meta-trocar').onclick=()=>{passo=1;render();}; $('meta-desconectar').onclick=async()=>{await api('/api/marketing/meta',{acao:'desconectar_selecao',conexao_id:conexao.id}); $('dlg-conexao').close(); status('cx-status','Seleção Meta desconectada.');}; return; } render(); } catch(er){ $('meta-status').textContent=er.message||'Não foi possível carregar. Tente novamente.'; $('meta-status').classList.add('erro'); $('meta-avancar').disabled=false; } };
+  };
+  try { const d=await api(`/api/marketing/meta?acao=bms&conexao_id=${encodeURIComponent(conexao.id)}`); bms=d.itens||[]; if(!bms.length) throw new Error('Nenhuma BM encontrada. Confira a permissão business_management.'); $('dlg-conexao').showModal(); render(); } catch(er) { status('cx-status',er.message,true); }
+}
 $('cx-plats').addEventListener('click', e => { const b = e.target.closest('[data-plat-nova]'); if (!b) return; abrirConexao(null); $('dc-escolha').hidden = true; $('dc-campos').hidden = false; $('dc-salvar').hidden = false; camposConexao(b.dataset.platNova, null); });
 $('cx-lista').addEventListener('click', async e => {
   if (e.target.closest('[data-nova]')) return abrirConexao(null);
-  const t = e.target.closest('[data-testar]'), ed = e.target.closest('[data-editarcx]'), ex = e.target.closest('[data-excluir]');
+  const t = e.target.closest('[data-testar]'), ed = e.target.closest('[data-editarcx]'), ex = e.target.closest('[data-excluir]'), mw = e.target.closest('[data-meta-wizard]');
+  if (mw) return abrirMetaWizard(CX.conexoes.find(x => x.id === mw.dataset.metaWizard));
   if (ed) return abrirConexao(CX.conexoes.find(x => x.id === ed.dataset.editarcx));
   if (t) { t.disabled = true; t.textContent = 'Testando…';
     try { const d = await api('/api/marketing/conexoes', { acao: 'testar', id: t.dataset.testar }); trocarCx(d.conexao); status('cx-status', d.conexao.status === 'ok' ? 'Conexão funcionando.' : 'A conexão respondeu com erro.', d.conexao.status !== 'ok'); }
