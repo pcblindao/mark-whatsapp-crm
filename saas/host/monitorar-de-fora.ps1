@@ -30,6 +30,7 @@ print(json.dumps({
  "coleta_atrasada": agora - d["coletado_em"] > 900,
  "ram": round(100 * d["ram"]["usado_bytes"] / d["ram"]["total_bytes"],1),
  "disco": round(100 * d["disco"]["usado_bytes"] / d["disco"]["total_bytes"],1),
+ "disco_acima_de_80": 5 * d["disco"]["usado_bytes"] > 4 * d["disco"]["total_bytes"],
  "backup_falhou": resultado not in ("success",""),
  "backup_atrasado": ultimo is None or agora - ultimo > 30 * 3600,
  "saude_ruim": status.returncode != 0,
@@ -46,7 +47,7 @@ if ($LASTEXITCODE -ne 0) {
     $dados = $saida | ConvertFrom-Json
     if ($dados.coleta_atrasada) { $alertas.Add('A coleta privada está há mais de 15 minutos sem atualizar.') }
     if ($dados.ram -ge 85) { $alertas.Add("A RAM atingiu $($dados.ram)% de uso.") }
-    if ($dados.disco -ge 85) { $alertas.Add("O disco atingiu $($dados.disco)% de uso.") }
+    if ($dados.disco_acima_de_80) { $alertas.Add("O disco atingiu $($dados.disco)% de uso.") }
     if ($dados.backup_falhou) { $alertas.Add('A última rodada diária de backup falhou.') }
     if ($dados.backup_atrasado) { $alertas.Add('A VPS está há mais de 30 horas sem registrar uma cópia local.') }
     if ($dados.saude_ruim) { $alertas.Add('O monitor do host identificou um serviço sem saúde.') }

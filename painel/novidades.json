@@ -1,4 +1,6 @@
 [
+  {"id": "2026-12-11-menu-icones", "data": "2026-12-11", "titulo": "Menu lateral mostra só ícones em telas baixas (nome ao passar o mouse)",
+   "itens": ["O selo de Automações continua visível."]},
   {"id": "2026-12-11-saudacao-inicio", "data": "2026-12-11", "titulo": "Saudação do Início usa o nome de quem está logado",
    "itens": ["Quando o login é um e-mail, a saudação aparece sem nome."]},
   {"id": "2026-12-11-politicas-finais", "data": "2026-12-11", "titulo": "Políticas de privacidade, termos e segurança atualizadas",
