@@ -629,7 +629,10 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       const coluna = colunas.find(c => faixa.every(r => c + width / 2 <= r.left - 4 || c - width / 2 >= r.right + 4));
       if (coluna !== undefined) { popup.setOffset([coluna-x,base-y]); return; }
     }
-    popup.setOffset([limitarX(x)-x,Math.max(area.top + 8 + height,acima)-y]);
+    // Em mapas estreitos, preserve o acesso aos controles se os pinos ocuparem toda a área livre.
+    const topoLivre = Math.max(...[...controles].filter(el => el.matches('.maplibregl-ctrl-group'))
+      .map(el => el.getBoundingClientRect().bottom),$('mapa-estilos').getBoundingClientRect().bottom);
+    popup.setOffset([limitarX(x)-x,Math.max(topoLivre + 8 + height,acima)-y]);
   }
 
   function criarMarcador(id, posicao, dados, grupo) {
