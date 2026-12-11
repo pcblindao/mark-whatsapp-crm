@@ -1,8 +1,8 @@
 # Conta matriz do Mark CRM
 
 Cada instalação tem uma conta matriz. Escolha o endereço da matriz no primeiro
-provisionamento e use a conta existente quando migrar uma instalação. O cadastro
-público sempre cria contas comuns.
+provisionamento e use a conta existente quando migrar uma instalação. O cadastro público sempre cria contas comuns. No Docker individual, a conta
+inicial já é a matriz e o catálogo começa vazio.
 
 O item **Modo SaaS** aparece no menu lateral quando o dono entra na conta matriz.
 O catálogo reúne as contas do registro de operação, sejam de cadastro público,

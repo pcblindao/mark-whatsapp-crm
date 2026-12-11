@@ -6444,9 +6444,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json({"remoto": self.remoto})
             if u.path == saas_matriz.ROTA:
                 dono = (getattr(self, "_ac_quem", None) or {}).get("tipo") == "dono"
-                status, corpo = saas_matriz.resposta(
-                    os.environ.get("SLUG", ""), dono and sessao_valida(self._token())
-                )
+                matriz_local = os.environ.get("MARK_SAAS_MATRIZ_LOCAL") == "1"
+                sessao_dono = dono and ((matriz_local and not self.remoto) or sessao_valida(self._token()))
+                status, corpo = saas_matriz.resposta(os.environ.get("SLUG", ""), sessao_dono, matriz_local)
                 return self.json(corpo, status, extra={"Cache-Control": "no-store"})
             if u.path == "/gestao":
                 html = Path(os.path.join(AQUI, "gestao_portal.html")).read_text(encoding="utf-8")

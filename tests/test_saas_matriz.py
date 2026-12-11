@@ -56,6 +56,11 @@ class TestMatriz(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertEqual(corpo["clientes"][1]["url"], "https://web-cliente.crm.example.invalid/")
 
+    def test_docker_individual_tem_uma_matriz_sem_clientes(self):
+        self.assertEqual(matriz.resposta("matriz", True, True), (200, {"clientes": []}))
+        self.assertEqual(matriz.resposta("matriz", False, True)[0], 404)
+        self.assertEqual(matriz.resposta("outro-cliente", True, True)[0], 404)
+
     def test_instalacao_sem_matriz_e_catalogo_invalido(self):
         with patch.object(matriz, "CATALOGO", self.catalogo):
             self.assertEqual(matriz.resposta("matriz", True)[0], 404)
