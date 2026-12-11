@@ -16,6 +16,7 @@ from asaas import Asaas, FalhaAsaas, criar_assinatura, pago
 from encerramento import verificar_exclusao
 from cobranca import (BRASILIA, SLUG, Banco, Config, Conflito, EntradaInvalida, Pedido,
                       codigo_assinatura, codigo_cliente, data_iso, identificador, ler_tenant)
+from gestao import CANCELAR_GESTAO, PLANO_GESTAO, ROTAS_GESTAO, STATUS_GESTAO, Gestao
 
 WEBHOOK = "/webhooks/asaas"
 CHECKOUT = "/interno/checkout"
@@ -82,6 +83,9 @@ class Conciliador:
         return estado
 
     def reconciliar(self, conta, agora):
+        if self.banco.cancelamento(conta["slug"]):
+            self.banco.atualizar(conta, revisar=None)
+            return
         encerramento = self.banco.encerramento(conta["slug"])
         if encerramento and encerramento["autorizado"]:
             if self.banco.tem_confirmacao(conta["assinatura"]):
@@ -117,6 +121,8 @@ class Conciliador:
             convertido = liberar_teste = True
 
         with trava_markctl(self.config), self.banco.travar_checkout(conta["slug"]):
+            if self.banco.cancelamento(conta["slug"]):
+                return
             atual = self.banco.encerramento(conta["slug"])
             if atual and (not encerramento or atual["autorizado"]):
                 return
@@ -174,6 +180,8 @@ def token_valido(headers, nome, esperado):
 
 
 def criar_servidor(config, banco, api):
+    gestao = Gestao(config, banco, api)
+
     class Receptor(BaseHTTPRequestHandler):
         timeout = 10
 
@@ -211,6 +219,8 @@ def criar_servidor(config, banco, api):
                 cabecalho, token = "asaas-access-token", config.token_webhook
             elif self.path in {CHECKOUT, STATUS} and config.token_checkout:
                 cabecalho, token = "X-MarkCloud-Token", config.token_checkout
+            elif self.path in ROTAS_GESTAO and config.token_gestao:
+                cabecalho, token = "X-MarkCloud-Token", config.token_gestao
             else:
                 self.responder(404, {"erro": "Rota inexistente."})
                 return
@@ -225,6 +235,14 @@ def criar_servidor(config, banco, api):
                 elif self.path == CHECKOUT:
                     resultado = criar_assinatura(config, banco, api, Pedido.montar(config, dados),
                                                 dados.get("cliente_asaas"), dados.get("pagador"))
+                elif self.path in ROTAS_GESTAO:
+                    slug = identificador(dados.get("slug"), SLUG, "slug")
+                    if self.path == STATUS_GESTAO:
+                        resultado = gestao.status(slug)
+                    elif self.path == PLANO_GESTAO:
+                        resultado = gestao.alterar_plano(slug, dados)
+                    elif self.path == CANCELAR_GESTAO:
+                        resultado = gestao.cancelar(slug, dados.get("confirmar"))
                 else:
                     slug = identificador(dados.get("slug"), SLUG, "slug")
                     final = dados.get("verificar_exclusao", False)
@@ -261,6 +279,10 @@ def main():
                                       or any(c.isspace() for c in config.token_checkout)
                                       or config.token_checkout in {config.token_webhook, config.chave}):
             raise EntradaInvalida("Use um token interno distinto, com pelo menos 32 caracteres.")
+        if config.token_gestao and (len(config.token_gestao) < 32
+                                   or any(c.isspace() for c in config.token_gestao)
+                                   or config.token_gestao in {config.token_checkout, config.token_webhook, config.chave}):
+            raise EntradaInvalida("Use um token de gestão distinto, com pelo menos 32 caracteres.")
         if not config.chave or config.chave == config.token_webhook:
             raise EntradaInvalida("Configure ASAAS_API_KEY separadamente do token do webhook.")
         if not config.simulacao and os.name != "posix":

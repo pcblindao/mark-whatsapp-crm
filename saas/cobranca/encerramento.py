@@ -50,7 +50,9 @@ def verificar_cobrancas(api, conta):
         identificador(cobranca.get("id"), r"pay_[a-zA-Z0-9_-]{1,100}", "cobrança")
         if (cobranca.get("subscription") != conta["assinatura"]
                 or cobranca.get("customer") != conta["cliente"]):
-            raise FalhaAsaas("A lista contém uma cobrança fora do vínculo do teste.")
+            raise FalhaAsaas("A lista contém uma cobrança fora da assinatura vinculada.")
+        if not isinstance(cobranca.get("status"), str):
+            raise FalhaAsaas("O Asaas retornou uma cobrança sem situação válida.")
     return cobrancas
 
 

@@ -184,6 +184,8 @@ def _liberar_tentativa(banco, api, pedido):
 
 def criar_assinatura(config, banco, api, pedido, cliente=None, dados_pagador=None):
     with banco.travar_checkout(pedido.slug):
+        if banco.cancelamento(pedido.slug):
+            raise Conflito("A assinatura está em cancelamento ou foi cancelada.")
         if banco.encerramento(pedido.slug):
             raise Conflito("O teste está em encerramento e o checkout foi bloqueado.")
         return _criar_assinatura(config, banco, api, pedido, cliente, dados_pagador)
