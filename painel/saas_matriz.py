@@ -41,6 +41,10 @@ def resposta(matriz, dono_autenticado, matriz_local=False):
                 "empresa": str(um["empresa"])[:160],
                 "plano": str(um["plano"])[:32],
                 "estado": str(um["estado"])[:32],
+                "situacao": str(um.get("situacao") or ("bloqueado" if um["estado"] == "suspenso" else
+                                "teste" if um["estado"] == "ativo" and um["plano"] == "teste" else um["estado"]))[:32],
+                "exclusao_prevista": um.get("exclusao_prevista") if type(um.get("exclusao_prevista")) is int else None,
+                "mensal_centavos": um.get("mensal_centavos") if type(um.get("mensal_centavos")) is int else None,
                 "url": (f"https://{catalogo['dominio']}/entrar/?conta={slug}"
                         if central else f"https://{slug}.{catalogo['dominio']}/"),
             })

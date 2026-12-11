@@ -104,7 +104,7 @@ smtp_apply() { # smtp_apply slug; credenciais nunca entram no log.
   envset "$slug" PAINEL_SMTP_PORT "${port:-587}"
   envset "$slug" PAINEL_SMTP_USER "$user"
   envset "$slug" PAINEL_SMTP_PASSWORD "$password"
-  envset "$slug" PAINEL_SMTP_FROM "${sender:-nao-responda@markcloud.com.br}"
+  envset "$slug" PAINEL_SMTP_FROM "${sender:-no-reply@markcloud.com.br}"
   envset "$slug" PAINEL_SMTP_FROM_NAME "${name:-MarkCloud}"
 }
 
@@ -916,7 +916,7 @@ try:
     host = cfg.get("SMTP_HOST", "")
     port = int(cfg.get("SMTP_PORT", "587"))
     user, password = cfg.get("SMTP_USER", ""), cfg.get("SMTP_PASSWORD", "")
-    sender = cfg.get("SMTP_FROM", "nao-responda@markcloud.com.br")
+    sender = cfg.get("SMTP_FROM", "no-reply@markcloud.com.br")
     name = cfg.get("SMTP_FROM_NAME", "MarkCloud")
     if not host or not sender or not 1 <= port <= 65535:
         raise ValueError("configuracao incompleta")

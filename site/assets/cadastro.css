@@ -1,6 +1,13 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
+@font-face {
+  font-family: "Bandeiras do cadastro";
+  src: url("/assets/cadastro-bandeiras.woff2") format("woff2");
+  unicode-range: U+1F1E6-1F1FF;
+  font-display: swap;
+}
+
 body {
   margin: 0;
   background: var(--bg);
@@ -33,7 +40,7 @@ p { margin: 0; }
 .grupo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; }
 .campo { margin: 0 0 14px; min-width: 0; }
 label { display: block; margin: 0 0 5px; font-weight: 650; }
-input:not([type=checkbox]) {
+input:not([type=checkbox]), .telefone select {
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -45,6 +52,19 @@ input:not([type=checkbox]) {
   font: inherit;
 }
 input[aria-invalid=true] { border-color: var(--err-txt); }
+.telefone { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; }
+.telefone select { padding-right: 5px; font-family: "Bandeiras do cadastro", var(--fonte); }
+.senha-campo { position: relative; }
+.senha-campo input:not([type=checkbox]) { padding-right: 50px; }
+.senha-olho {
+  position: absolute; top: 1px; bottom: 1px; right: 1px; width: 44px; display: grid; place-items: center;
+  border: 0; border-radius: var(--r-campo); background: transparent; color: var(--sub); cursor: pointer;
+}
+.senha-olho:hover { color: var(--texto); }
+.senha-olho svg { width: 21px; height: 21px; }
+.senha-olho[aria-pressed=false] .olho-risco { display: none; }
+.forca-senha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--sub); font-size: .83rem; }
+.forca-senha meter { width: 96px; height: 10px; accent-color: var(--verde); }
 .aceite { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 10px; }
 .aceite input { width: 18px; height: 18px; accent-color: var(--verde); margin: 3px 0 0; }
 .aceite label { font-weight: 400; margin: 0; }

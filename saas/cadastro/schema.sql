@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS cadastros (
     slug TEXT NOT NULL UNIQUE,
     email TEXT NOT NULL UNIQUE,
     whatsapp_hash TEXT NOT NULL UNIQUE,
+    whatsapp_contato TEXT,
     empresa TEXT NOT NULL,
     nome TEXT NOT NULL,
     senha_hash TEXT,
@@ -41,13 +42,6 @@ CREATE TABLE IF NOT EXISTS testes_encerrados (
     slug_hash TEXT PRIMARY KEY,
     email_hash TEXT NOT NULL UNIQUE,
     whatsapp_hash TEXT NOT NULL UNIQUE,
-    expira_em INTEGER NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS captcha (
-    id TEXT PRIMARY KEY,
-    ip_hash TEXT NOT NULL,
-    resposta INTEGER NOT NULL,
     expira_em INTEGER NOT NULL
 );
 

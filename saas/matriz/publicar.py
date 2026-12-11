@@ -8,6 +8,7 @@ import re
 import tempfile
 from pathlib import Path
 
+from dados_matriz import CADASTROS, cadastro_resumo, centavos, estado_cliente, hora_atual
 
 APP = Path("/srv/markcloud/markcrm")
 CONFIG = Path("/etc/markcloud/markcrm-matriz.conf")
@@ -16,7 +17,7 @@ SLUG = re.compile(r"[a-z](?:[a-z0-9-]{1,29}[a-z0-9])", re.ASCII)
 DOMINIO = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+", re.ASCII)
 
 
-def catalogo(registro, matriz, dominio):
+def entradas_registro(registro, matriz, dominio):
     if not SLUG.fullmatch(matriz) or not DOMINIO.fullmatch(dominio):
         raise ValueError("Slug da matriz ou domínio inválido.")
     with registro.open(encoding="utf-8", newline="") as arquivo:
@@ -31,16 +32,38 @@ def catalogo(registro, matriz, dominio):
             if slug == matriz:
                 achou_matriz = True
             elif SLUG.fullmatch(slug or ""):
-                clientes.append({campo: linha[campo] or "" for campo in campos})
+                clientes.append({campo: valor or "" for campo, valor in linha.items() if campo})
     if not achou_matriz:
         raise ValueError("A conta matriz precisa estar no registro da instalação.")
     clientes.sort(key=lambda linha: (linha["empresa"].casefold(), linha["slug"]))
+    return clientes
+
+
+def catalogo(registro, matriz, dominio, banco=CADASTROS):
+    entradas = entradas_registro(registro, matriz, dominio)
+    testes = cadastro_resumo(banco)
+    agora = hora_atual()
+    clientes = []
+    for linha in entradas:
+        cadastro = testes.get(linha["slug"], {})
+        publico = {campo: linha[campo] for campo in ("slug", "empresa", "estado", "plano")}
+        publico.update(
+            situacao=estado_cliente(linha, cadastro, agora),
+            exclusao_prevista=cadastro.get("exclusao_prevista_em"),
+            mensal_centavos=centavos(linha.get("mensal")),
+        )
+        clientes.append(publico)
     return {"matriz": matriz, "dominio": dominio, "clientes": clientes}
 
 
 def carregar_config(caminho=CONFIG):
     dados = json.loads(caminho.read_text(encoding="utf-8"))
+    banco = dados.get("banco_cobranca")
+    if banco and not Path(banco).is_absolute():
+        raise ValueError("Configure um caminho absoluto para o banco de cobrança.")
     return {"matriz": dados["matriz"], "dominio": dados["dominio"],
+            "banco_cobranca": Path(banco) if banco else None,
+            "alterar_plano": dados.get("alterar_plano", False) is True,
             "entrada_unica": dados.get("entrada_unica", True) is True}
 
 
