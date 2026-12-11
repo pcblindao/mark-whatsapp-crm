@@ -90,6 +90,17 @@ class ConexaoPrivada(http.client.HTTPConnection):
         self.sock.connect(self.soquete)
 
 
+def sincronizar_quotas(matriz):
+    try:
+        with closing(ConexaoPrivada(SOQUETE)) as http:
+            http.timeout = 8
+            http.request("POST", "/interno/clientes", body=b'{"acao":"sincronizar-quotas"}',
+                         headers={"Content-Type": "application/json", "X-MarkCRM-Matriz": matriz})
+            return http.getresponse().status == 200
+    except (OSError, http.client.HTTPException):
+        return False
+
+
 def operacao(matriz, dono_autenticado, matriz_local, cabecalhos, entrada):
     if not autoriza_pagina(matriz, dono_autenticado, matriz_local):
         return 404, {"erro": "Rota inexistente."}

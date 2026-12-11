@@ -1,4 +1,5 @@
 [
+  {"id": "2026-12-11-limites-por-conta", "data": "2026-12-11", "titulo": "Limites do plano por conta", "itens": ["O plano define quantos usuários e números de WhatsApp a conta pode adicionar. Reduzir a quantidade preserva os acessos e números existentes."]},
   {"id": "2026-12-11-planos-limites", "data": "2026-12-11", "titulo": "Preço e quantidades incluídas no plano",
    "itens": ["Ao montar um plano na matriz, confira a mensalidade e registre quantos usuários e números de WhatsApp ele inclui."]},
   {"id": "2026-12-11-ficha-subconta", "data": "2026-12-11", "titulo": "Ficha da subconta", "itens": ["Consulte os dados, o plano, o uso e o histórico de cada cliente antes de administrar o acesso."]},

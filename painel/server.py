@@ -90,6 +90,7 @@ PROXY_ALIAS = (os.environ.get("PAINEL_PROXY_ALIAS") or "").strip().lower()
 PROXY_HOSTS = {host for host in (PROXY, PROXY_ALIAS) if host}
 import saas_matriz
 import saas_planos
+import quota_plano
 import saas_suporte
 from politica_senha import BASES_COMUNS, verificar as verificar_politica_senha
 import tenant as _tenant  # [saas] nomes do cliente por variável de ambiente (sem elas, os textos de sempre)
@@ -6002,10 +6003,13 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == saas_matriz.ROTA:
                 self.close_connection = True
                 if q.get("vista") == ["planos"]:
-                    status, corpo = saas_matriz.resposta(*self._sessao_matriz())
+                    matriz, dono, local = self._sessao_matriz()
+                    status, corpo = saas_matriz.resposta(matriz, dono, local)
                     if status == 200:
                         status, corpo = saas_planos.resposta(os.path.join(STORE, "saas-planos.db"),
                                                             corpo["clientes"], self.headers, self.rfile)
+                        if status == 200 and not local and not saas_matriz.sincronizar_quotas(matriz):
+                            corpo["aviso"] = "Alterações salvas. A matriz tentará entregar os limites novamente."
                     return self.json(corpo, status, extra={"Cache-Control": "no-store"})
                 status, corpo = saas_matriz.operacao(*self._sessao_matriz(), self.headers, self.rfile)
                 return self.json(corpo, status, extra={"Cache-Control": "no-store"})
@@ -9548,7 +9552,7 @@ def _pa_do_GET(self):
         self.json({"success": False, "erro": "Erro ao consultar a ponte."}, 500)
 
 
-def _pa_do_POST(self):
+def _pa_do_POST(self, conta_qr=None):
     u = urlparse(self.path)
     if u.path not in ("/api/pareamento/iniciar", "/api/pareamento/cancelar", "/api/ponte/retomar"):
         return _pa_post0(self)
@@ -9577,7 +9581,12 @@ def _pa_do_POST(self):
                 print("[pareamento] !!! pareamento FORÇADO: o aparelho atual será desvinculado (ip=%s)" % self.client_address[0], flush=True)
             else:
                 _pa_registrar(self, "pareamento_iniciar")
-            st, b, _ = _pa_ponte("POST", "/api/pair/start", {"force": forcar}, timeout=15)
+            aid = conta_qr or CONTA_ID
+            with _quota_numero(aid, substituir=forcar):
+                if conta_qr:
+                    st, b = _cn_req(aid, "POST", "/api/pair/start", {"force": forcar}, timeout=15)
+                else:
+                    st, b, _ = _pa_ponte("POST", "/api/pair/start", {"force": forcar}, timeout=15)
             _pa_invalida()
             if st == 409 and not forcar:
                 return self.json({"success": False, "conflito": True, "logado": True,
@@ -9609,6 +9618,8 @@ def _pa_do_POST(self):
                     return self.json({"success": True, "via": "comando", "message": "A ponte foi reiniciada."})
                 return self.json({"success": False, "erro": "A ponte não respondeu e o comando de reinício falhou."}, 502)
         return _pa_resposta(self, st, b, legado_msg="Esta ponte é antiga e não tem o botão de reconectar.")
+    except ValueError as e:
+        self.json({"success": False, "erro": str(e)}, 409)
     except ErroEnvio as e:
         self.json({"success": False, "erro": str(e)}, e.code)
     except Exception as e:
@@ -15802,6 +15813,14 @@ if __name__ == "__main__" and os.environ.get("PAINEL_SEM_CANAIS") != "1":
 
 
 # ---------- rotas ----------
+def _quota_numero(alvo, *, substituir=False):
+    def situacao(aid):
+        st, b = _cn_req(aid, "GET", "/api/pair/status", timeout=4)
+        return _cn_json(b) if st == 200 else {}
+    return quota_plano.numero(alvo, ACCOUNT_IDS_TODOS, situacao, lambda: _whatsapp_oficial.numeros_conversas(),
+                             substituir=substituir)
+
+
 def _cn_acao(self, d, quem):
     aid = str(d.get("conta") or "")
     acao = str(d.get("acao") or "")
@@ -15928,7 +15947,8 @@ def _cn_acao(self, d, quem):
             raise ErroEnvio("Este número já está ligado a um celular. Para ler outro QR é preciso desvincular o aparelho.", 409)
         else:
             reg("canais_qr_iniciar")
-        st, b = _cn_req(aid, "POST", "/api/pair/start", {"force": forcar}, timeout=15)
+        with _quota_numero(aid, substituir=forcar):
+            st, b = _cn_req(aid, "POST", "/api/pair/start", {"force": forcar}, timeout=15)
         _cn_cache.pop(("me", aid), None)
         dd = _cn_json(b)
         if st == 0:
@@ -15961,12 +15981,15 @@ def _cn_tratar(self, post):
             perm = _cn_permitidas(quem)
             if aid not in ACCOUNT_IDS_TODOS or (perm is not None and aid not in perm):
                 return self.enviar(404, "sem QR", "text/plain; charset=utf-8", nc)
-            st, b = _cn_req(aid, "GET", "/api/pair/qr.png", timeout=5)
+            with _quota_numero(aid):
+                st, b = _cn_req(aid, "GET", "/api/pair/qr.png", timeout=5)
             if st == 200 and b[:4] == b"\x89PNG":
                 return self.enviar(200, b, "image/png", {"Cache-Control": "no-store, max-age=0"})
             return self.enviar(404, "sem QR no momento", "text/plain; charset=utf-8", nc)
         if post and caminho == "/api/canais/whatsapp":
             return self.json(_cn_acao(self, _pa_corpo(self, 8192), quem), extra=nc)
+    except ValueError as e:
+        return self.json({"success": False, "erro": str(e)}, 409, extra=nc)
     except ErroEnvio as e:
         if post:
             self.close_connection = True

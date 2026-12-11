@@ -35,8 +35,9 @@ TENANT="$APP/tenants/$SLUG"
 install -d -m 755 /usr/local/lib/markcrm/matriz
 install -d -o root -g 10001 -m 0750 "$MONTAGEM"
 install -d -m 755 /srv/markcloud/edge/markcrm-http
-install -m 644 "$AQUI"/{publicar,operacoes,dados_matriz,cobranca_matriz,metricas,sonda}.py "$AQUI/../cadastro/regras.py" /usr/local/lib/markcrm/matriz/
+install -m 644 "$AQUI"/{publicar,operacoes,dados_matriz,cobranca_matriz,metricas,sonda,quotas}.py "$AQUI/../cadastro/regras.py" /usr/local/lib/markcrm/matriz/
 install -m 644 "$AQUI"/markcloud-markcrm-matriz.{service,timer,path} "$AQUI"/markcloud-markcrm-matriz-operacoes.service /etc/systemd/system/
+install -m 644 "$AQUI"/markcloud-markcrm-quotas.{service,timer} /etc/systemd/system/
 install -m 644 "$AQUI"/markcloud-markcrm-metricas.{service,timer} /etc/systemd/system/
 python3 - "$SLUG" "$DOMINIO" "$CONFIG" "$TENANT" "$MONTAGEM" <<'PY'
 import json
@@ -103,7 +104,7 @@ temporario.replace(destino)
 PY
 systemctl daemon-reload
 systemctl start markcloud-markcrm-matriz.service
-systemctl enable --now markcloud-markcrm-matriz.timer markcloud-markcrm-matriz.path markcloud-markcrm-matriz-operacoes.service markcloud-markcrm-metricas.timer
+systemctl enable --now markcloud-markcrm-quotas.timer markcloud-markcrm-matriz.timer markcloud-markcrm-matriz.path markcloud-markcrm-matriz-operacoes.service markcloud-markcrm-metricas.timer
 if docker inspect -f '{{.State.Running}}' caddy 2>/dev/null | grep -q true; then
   docker exec caddy caddy validate --config /etc/caddy/Caddyfile
   docker exec caddy caddy reload --config /etc/caddy/Caddyfile

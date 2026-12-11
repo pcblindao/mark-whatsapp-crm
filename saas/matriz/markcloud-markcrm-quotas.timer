@@ -1,0 +1,10 @@
+[Unit]
+Description=Repete entregas pendentes de limites comerciais
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=30s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
