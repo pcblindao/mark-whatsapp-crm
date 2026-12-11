@@ -6,7 +6,7 @@ Estes Termos regulam o uso do Mark CRM, serviço de gestão de conversas e relac
 
 ## 1. O serviço
 
-O Mark CRM é um painel web multiempresa, disponibilizado no endereço próprio do Cliente em `<empresa>.crm.markcloud.com.br` (substitua `<empresa>` pelo identificador informado na contratação). Conforme os recursos disponíveis na conta, o painel pode incluir conversas, contatos, CRM e funil, agenda, catálogo e estoque, controles financeiros, automações, relatórios, integrações de anúncios e recursos de inteligência artificial. A disponibilidade de cada recurso depende da versão, configuração, permissões e integrações da conta.
+O Mark CRM é um painel web multiempresa, acessado pela tela única de login em `https://crm.markcloud.com.br/entrar/`. Conforme os recursos disponíveis na conta, o painel pode incluir conversas, contatos, CRM e funil, agenda, catálogo e estoque, controles financeiros, automações, relatórios, integrações de anúncios e recursos de inteligência artificial. Cada Cliente tem sua própria conta. A disponibilidade de cada recurso depende da versão, configuração, permissões e integrações da conta.
 
 O sistema organiza registros e pode montar rascunhos, propostas ou informações para conferência. O Cliente deve conferir os dados e documentos antes de usá-los. O módulo de nota fiscal monta rascunhos e registra notas emitidas em outro emissor; não transmite notas à SEFAZ. O módulo “Consultar dados” responde com base nos registros, enquanto perguntas livres são feitas em “Pergunte à IA”. O Mark CRM não faz chamadas de voz ou vídeo. Automações não enviam mensagens automaticamente a grupos; a programação em grupos é um recurso separado. Recursos sujeitos a confirmação ou autorização do gestor só executam após essa autorização.
 
@@ -58,9 +58,9 @@ O Cliente mantém seus direitos sobre os dados e conteúdos que inserir. Concede
 
 ## 10. Encerramento e dados
 
-O Cliente pode solicitar o encerramento da conta pelo canal **[E-MAIL DE CONTATO]**. No teste grátis, se não houver pagamento confirmado, a conta e os dados do painel serão excluídos definitivamente **sete dias corridos após o bloqueio**. A MarkCloud enviará um aviso no momento do bloqueio e outro 24 horas antes da exclusão. Se o segundo aviso atrasar, a exclusão só ocorrerá depois de completadas 24 horas do envio. O pagamento confirmado antes do início da exclusão reativa a conta e preserva seus dados.
+O Cliente pode solicitar o encerramento da conta pelo canal **[E-MAIL DE CONTATO]**. No teste grátis, se não houver pagamento confirmado, a conta e os dados ativos do painel serão excluídos definitivamente **sete dias corridos após o bloqueio**. A MarkCloud enviará um aviso no momento do bloqueio e outro 24 horas antes da exclusão. Se o segundo aviso atrasar, a exclusão só ocorrerá depois de completadas 24 horas do envio. O pagamento confirmado antes do início da exclusão reativa a conta e preserva seus dados.
 
-A exclusão definitiva remove o espaço do Cliente e seus dados de operação do Mark CRM, inclusive as cópias isoladas associadas àquela conta. A Política de Privacidade explica quais registros mínimos podem permanecer para impedir repetição abusiva do teste e como são tratados registros de cobrança e cópias de segurança. Para cancelamentos de contas pagas, os dados serão devolvidos ou eliminados conforme as instruções do Cliente, a legislação aplicável e o DPA; podem ser mantidos apenas quando necessário por obrigação legal ou exercício regular de direitos.
+A exclusão remove o espaço do Cliente e seus dados de operação do Mark CRM, inclusive as cópias isoladas associadas àquela conta. Cópias de segurança e snapshots que ainda contenham esses dados serão apagados em até 30 dias após a exclusão da conta. Identificadores protegidos usados para evitar repetição abusiva do teste podem permanecer por 12 meses após a exclusão, conforme a Política de Privacidade. Registros de cobrança podem ser mantidos quando necessário para cumprir a lei ou exercer direitos. Para cancelamentos de contas pagas, os dados serão devolvidos ou eliminados conforme as instruções do Cliente, a legislação aplicável e o DPA.
 
 ## 11. Responsabilidade
 

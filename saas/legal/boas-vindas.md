@@ -1,10 +1,10 @@
 # Boas-vindas ao Mark CRM
 
-Seu espaço fica em `https://<empresa>.crm.markcloud.com.br`, usando o endereço de empresa informado na contratação. Separe alguns minutos para fazer o primeiro acesso e preparar sua equipe.
+O acesso de todos os clientes começa pela tela única de login em `https://crm.markcloud.com.br/entrar/`. Separe alguns minutos para fazer o primeiro acesso e preparar sua equipe.
 
 ## 1. Entrar no painel
 
-1. Abra o endereço do seu espaço, enviado na ativação da conta.
+1. Abra `https://crm.markcloud.com.br/entrar/`.
 2. Entre com o usuário e a senha inicial fornecidos ao responsável pela conta.
 3. Se o sistema solicitar, troque a senha inicial por uma senha forte e exclusiva.
 4. Confirme se você entrou no espaço da empresa correta. Não compartilhe a senha do gestor; crie um acesso próprio para cada pessoa da equipe.
