@@ -54,7 +54,12 @@ def contas():
     with registro:
         for linha in csv.DictReader(registro, delimiter="\t"):
             slug = linha["slug"]
-            if linha["estado"] != "ativo" or not SLUG.fullmatch(slug):
+            if not SLUG.fullmatch(slug):
+                continue
+            if linha["estado"] != "ativo":
+                motivo = APP / "tenants" / slug / "suspensao-matriz"
+                if linha["estado"] == "suspenso" and motivo.is_file() and motivo.read_text().strip() == "bloqueio":
+                    destinos[slug] = {"bloqueado": True, "emails": [], "teste": False}
                 continue
             ip = destino(slug)
             if not ip:

@@ -35,7 +35,7 @@ Uso: markctl <comando> [args]
   novo <slug> --plano teste --cadastro-stdin            cria conta do cadastro com credencial por hash
                                                       cria um cliente (N numeros WhatsApp; extra em blocos de 10 GB)
   listar                                              lista clientes
-  suspender <slug> [--motivo teste-expirado]            para o cliente e mostra página de suspensão
+  suspender <slug> [--motivo teste-expirado|pausa|bloqueio]            para o cliente e mostra página de suspensão
   reativar <slug> [--origem cobranca]                  volta a operar
   preparar-assinatura <slug> --plano essencial --numeros N --armazenamento-extra N
   alterar-plano <slug> --plano essencial --numeros N --armazenamento-extra N
@@ -209,6 +209,10 @@ site_suspenso() {
   [ "${2:-}" != teste-expirado ] || pagina=teste-expirado.html
   enderecos="$(enderecos_cliente "$1")"
   tls_cliente "$1" permitir
+  if [ "${2:-}" = bloqueio ]; then
+    printf '%s {\n tls {\n on_demand\n }\n header Cache-Control no-store\n respond "Conta bloqueada. Fale com o suporte para regularizar o acesso." 403\n}\n' "$enderecos" > "$SITES/$1.caddy"
+    return
+  fi
   cat > "$SITES/$1.caddy" <<SITE
 $enderecos {
 	tls {
@@ -495,20 +499,24 @@ cmd_listar() {
 
 cmd_suspender() {
   local slug="${1:-}" motivo=""
-  if [[ $# -eq 3 && "$2" == --motivo && "$3" == teste-expirado ]]; then
+  if [[ $# -eq 3 && "$2" == --motivo && "$3" =~ ^(teste-expirado|pausa|bloqueio)$ ]]; then
     motivo="$3"
   elif [ $# -ne 1 ]; then
-    die "uso: suspender <slug> [--motivo teste-expirado]"
+    die "uso: suspender <slug> [--motivo teste-expirado|pausa|bloqueio]"
   fi
   exigir "$slug"
-  if [ -n "$motivo" ]; then
+  if [ "$motivo" = teste-expirado ]; then
     [ -f "$PEDIDOS/$slug" ] && [ ! -f "$TENANTS/$slug/assinatura-ativa" ] \
       && [ "$(envget "$slug" MARK_PLANO)" = teste ] || die "o cliente não tem teste expirável"
+  fi
+  if [[ "$motivo" == pausa || "$motivo" == bloqueio ]]; then
+    [ "$(estado "$slug")" = ativo ] || die "a conta já está suspensa"
+    printf '%s\n' "$motivo" > "$TENANTS/$slug/suspensao-matriz"
   fi
   dc "$slug" stop
   site_suspenso "$slug" "$motivo"
   caddy_reload
-  if [ -n "$motivo" ]; then
+  if [ "$motivo" = teste-expirado ]; then
     install -m 600 /dev/null "$TENANTS/$slug/suspensao-teste"
   fi
   reg_set "$slug" suspenso
@@ -670,6 +678,9 @@ cmd_reativar() {
   fi
   exigir "$slug"
   [ ! -f "$PEDIDOS/$slug.encerrando" ] || die "encerramento já confirmado"
+  if [[ -f "$dir/suspensao-matriz" && "$origem" == cobranca ]]; then
+    die "a matriz precisa liberar o acesso"
+  fi
   if [ "$(estado "$slug" || true)" != ativo ]; then verificar_lotacao; fi
   caddy_conectar "$slug"
   if [[ "$origem" == cobranca && -f "$dir/assinatura-pedida" && ! -f "$dir/assinatura-ativa" ]]; then
@@ -680,7 +691,7 @@ cmd_reativar() {
     site_ativo "$slug"
     caddy_reload
   fi
-  rm -f "$dir/suspensao-teste"
+  rm -f "$dir/suspensao-teste" "$dir/suspensao-matriz"
   reg_set "$slug" ativo
   log "reativar $slug $origem"
   echo "Cliente $slug reativado."
@@ -710,12 +721,12 @@ gerar_copia() (
   if [ -f "$TENANTS/$slug/compose.matriz.yaml" ]; then
     arquivos+=("$slug/compose.matriz.yaml" "$slug/migracao-runtime")
   fi
-  tar --zstd -C "$TENANTS" -cf "$temporario" "${arquivos[@]}"
+  tar --zstd -C "$TENANTS" -cf "$temporario" "${arquivos[@]}" || exit 1
   if [ "$parou" -eq 1 ]; then
     dc "$slug" start >&2
     parou=0
   fi
-  mv -f -- "$temporario" "$out"
+  mv -f -- "$temporario" "$out" || exit 1
   log "exportar $slug -> $out"
   echo "$out"
 )
@@ -797,6 +808,13 @@ cmd_excluir() {
   [[ ( $# -eq 3 || $# -eq 6 ) && "$2" == --confirmar && "$3" == "$1" ]] \
     || die "uso: excluir <slug> --confirmar <slug> [--definitivo --pedido ID]"
   local slug="$1"
+  [[ "$slug" != marcos && ! -f "$TENANTS/$slug/compose.matriz.yaml" ]] || die "a matriz está protegida"
+  local config_matriz=/etc/markcloud/markcrm-matriz.conf
+  if [ -f "$config_matriz" ]; then
+    local matriz
+    matriz="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["matriz"])' "$config_matriz")" || die "configuração da matriz inválida"
+    [ "$slug" != "$matriz" ] || die "a matriz está protegida"
+  fi
   if [ $# -eq 6 ]; then
     [[ "$4" == --definitivo && "$5" == --pedido ]] || die "informe --definitivo --pedido ID"
     excluir_teste "$slug" "$6"
@@ -804,6 +822,7 @@ cmd_excluir() {
   fi
   exigir "$slug"
   [ "$(estado "$slug")" = suspenso ] || die "suspenda o cliente antes (markctl suspender $slug)"
+  cmd_backup "$slug" || die "backup não concluído; conta preservada"
   local arq; arq="$(cmd_exportar "$slug")"
   echo "Copia final: $arq"
   dc "$slug" down 2>/dev/null || true

@@ -61,6 +61,7 @@ def resposta(matriz, dono_autenticado, matriz_local=False):
                                 "teste" if um["estado"] == "ativo" and um["plano"] == "teste" else um["estado"]))[:32],
                 **numeros(um, NUMEROS_CLIENTE),
                 "criado_em": data(um.get("criado_em"), datetime),
+                "vencimento_manual": data(um.get("vencimento_manual")),
                 "proxima_cobranca": data(um.get("proxima_cobranca")),
                 "mensagens_por_dia": serie_cliente(um.get("mensagens_por_dia")),
                 "url": (f"https://{catalogo['dominio']}/entrar/?conta={slug}"
@@ -80,7 +81,7 @@ def resposta(matriz, dono_autenticado, matriz_local=False):
 
 class ConexaoPrivada(http.client.HTTPConnection):
     def __init__(self, soquete):
-        super().__init__("localhost", timeout=165)
+        super().__init__("localhost", timeout=1845)
         self.soquete = str(soquete)
 
     def connect(self):

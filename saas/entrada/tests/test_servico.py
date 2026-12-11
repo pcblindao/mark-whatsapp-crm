@@ -91,6 +91,21 @@ class RotaDoPainelTest(unittest.TestCase):
         handler.do_GET()
         self.assertEqual(handler.responder.call_args.args[0], 401)
 
+    def test_sessao_de_conta_bloqueada_recebe_aviso_sem_encaminhamento(self):
+        handler = Handler.__new__(Handler)
+        handler.path = "/interno/rota"
+        handler.token = Mock(return_value="sessao-ficticia")
+        handler.server = SimpleNamespace(controle=Mock())
+        handler.server.controle.sessao.return_value = ("exemplo", "nativa")
+        handler.server.controle.indice.return_value = {"exemplo": {"bloqueado": True}}
+        handler.responder = Mock()
+        handler.headers = {"X-MarkCloud-Caminho": "/app/"}
+        handler.do_GET()
+        handler.responder.assert_called_once_with(303, headers={"Location": "/entrar/?aviso=bloqueio"})
+        handler.headers["X-MarkCloud-Caminho"] = "/api/teste"
+        handler.do_GET()
+        self.assertEqual(handler.responder.call_args.args[0], 403)
+
     def test_pagina_saas_sem_sessao_retorna_404(self):
         handler = Handler.__new__(Handler)
         handler.path = "/interno/rota"

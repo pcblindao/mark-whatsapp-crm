@@ -226,6 +226,59 @@ class TestMatriz(unittest.TestCase):
                 self.assertEqual(erro.exception.status, status)
         self.comando.assert_not_called()
 
+    def test_matriz_protegida_e_transicoes_administrativas(self):
+        for slug in ("matriz", "marcos"):
+            for acao in ("editar", "pausar", "bloquear", "reativar", "excluir"):
+                with self.subTest(slug=slug, acao=acao), self.assertRaises(regras.ErroCadastro):
+                    self.operacoes.agir("matriz", {"slug": slug, "acao": acao, "confirmar": slug})
+        for acao, motivo in (("pausar", "pausa"), ("bloquear", "bloqueio")):
+            with self.assertRaises(regras.ErroCadastro):
+                self.operacoes.agir("matriz", {"slug": "outro-cliente", "acao": acao})
+            self.operacoes.agir("matriz", {"slug": "web-cliente", "acao": acao})
+            self.comando.assert_called_with("suspender", "web-cliente", "--motivo", motivo)
+        registro = {"estado": "suspenso", "plano": "essencial", "pausado": True}
+        self.assertEqual(dados_matriz.estado_cliente(registro, {}, 0), "pausado")
+        self.assertEqual(dados_matriz.estado_cliente(registro, {}, 0, "inadimplente"), "inadimplente")
+
+    def test_edicao_preserva_registro_e_valida_vencimento(self):
+        dados = {"acao": "editar", "slug": "outro-cliente", "empresa": "Empresa Fictícia",
+                 "email": "contato@example.invalid", "vencimento_manual": "2027-01-16"}
+        self.operacoes.agir("matriz", dados)
+        _, ficha = self.operacoes.agir("matriz", {"slug": dados["slug"], "acao": "detalhar"})
+        for campo in ("empresa", "email", "vencimento_manual"):
+            self.assertEqual(ficha[campo], dados[campo])
+        anterior = self.registro.read_bytes()
+        for alteracao in ({"email": "inválido"}, {"vencimento_manual": "2027-02-30"}, {"slug": "web-cliente"}):
+            with self.assertRaises(regras.ErroCadastro):
+                self.operacoes.agir("matriz", dados | alteracao)
+            self.assertEqual(anterior, self.registro.read_bytes())
+
+    def test_falha_backup_impede_exportacao_e_remocao(self):
+        import shutil
+        import subprocess
+        bash = shutil.which("bash")
+        if sys.platform == "win32" and shutil.which("git"):
+            git_bash = Path(shutil.which("git")).parents[1] / "bin/bash.exe"
+            if git_bash.exists():
+                bash = str(git_bash)
+        if not bash:
+            self.skipTest("Bash indisponível")
+        fonte = (RAIZ / "saas/bin/markctl").read_text(encoding="utf-8")
+        funcao = fonte[fonte.index("cmd_excluir()"):fonte.index("excluir_teste()")]
+        # Somente a função isolada, com comandos simulados. Parar antes de tocar em arquivos.
+        script = """set -e
+TENANTS=/inexistente
+exigir() { :; }
+estado() { echo suspenso; }
+die() { exit 72; }
+cmd_backup() { echo backup; return 1; }
+cmd_exportar() { echo exportou >&2; exit 73; }
+""" + funcao + "\ncmd_excluir exemplo --confirmar exemplo\n"
+        resultado = subprocess.run([bash, "-s"], input=script.encode(), capture_output=True)
+        self.assertEqual(resultado.returncode, 72)
+        self.assertEqual(resultado.stdout.strip(), b"backup")
+        self.assertFalse(resultado.stderr)
+
     def test_detalhe_mostra_dados_e_historico_apenas_da_conta(self):
         with closing(sqlite3.connect(self.banco_cadastro)) as db:
             db.executescript("""

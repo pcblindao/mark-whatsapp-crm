@@ -65,8 +65,10 @@ def estado_cliente(registro, cadastro, agora, cobranca=None):
         return cobranca
     if situacao == "encerrando" or (situacao == "bloqueado" and prazo and prazo <= agora):
         return "a_excluir"
-    if situacao == "bloqueado" or (situacao == "teste" and fim and fim <= agora) or estado == "suspenso":
+    if situacao == "bloqueado" or (situacao == "teste" and fim and fim <= agora):
         return "bloqueado"
+    if estado == "suspenso":
+        return "pausado" if registro.get("pausado") else "bloqueado"
     if estado == "ativo" and (situacao in ("criando", "teste") or registro["plano"] == "teste"):
         return "teste"
     return estado
@@ -183,6 +185,7 @@ def detalhe(registro, app, banco_cadastro, banco_cobranca, cobranca_instalada):
     return {
         "slug": slug,
         "empresa": registro["empresa"],
+        "vencimento_manual": registro.get("vencimento_manual"),
         "contato": cadastro.get("nome"),
         "email": registro.get("email"),
         "whatsapp": cadastro.get("whatsapp_contato"),
