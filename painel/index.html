@@ -8896,7 +8896,19 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 
   const P = {st: null, t: 0, busy: false};          // último estado vindo de /api/pareamento
   const suportado = () => !!(P.st && P.st.suportado === true);
-  async function buscar(){ try { P.st = await get("/api/pareamento"); P.t = Date.now(); } catch(e){ if(e.message === "login") throw e; } return P.st; }
+  let consulta;
+  function buscar(){
+    if(!consulta){
+      consulta = get("/api/pareamento").then(s => {
+        P.st = s; P.t = Date.now(); P.recebido = performance.now();
+        return s;
+      }).catch(e => {
+        P.st = null; if(e.message === "login") throw e;
+        return null;
+      }).finally(() => { consulta = null; });
+    }
+    return consulta;
+  }
   async function chamar(url, dados){
     const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json", "X-Painel": "1"}, body: JSON.stringify(dados || {})});
     if(r.status === 401){ location.href = "/login"; throw new Error("login"); }
@@ -8954,7 +8966,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 
   // ---------- modal (um só, várias vistas) ----------
   let ov = null, opener = null, vista = "", fechando = false;
-  const Q = {ativo: false, iniciou: false, poll: 0, tick: 0, chave: 0, t0: 0, exp: null, sig: ""};
+  const Q = {ativo: false, iniciou: false, poll: 0, tick: 0, chave: null, prazo: null, sig: ""};
   const focaveis = () => Array.from(ov.querySelectorAll('button:not([disabled]),input:not([disabled]),[href],[tabindex]:not([tabindex="-1"])')).filter(x => x.offsetParent !== null || x === document.activeElement);
   function criar(){
     if(ov) return;
@@ -9041,8 +9053,14 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     rodapeQR(modo);
   }
   function pintarContagem(){
-    const c = $("#pa-conta"); if(!c || Q.exp == null || vista !== "qr" || !$("#pa-img")) return;
-    const r = Math.max(0, Math.round(Q.exp - (Date.now() - Q.t0) / 1000)); c.textContent = r > 0 ? `Expira em ${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}` : "Atualizando…";
+    const c = $("#pa-conta"); if(!c || vista !== "qr" || !$("#pa-img")) return;
+    if(Q.prazo == null){ c.textContent = ""; return; }
+    const r = Math.max(0, Math.ceil((Q.prazo - performance.now()) / 1000));
+    if(!r){
+      pintar("renovando", "Aguardando o próximo QR code…", "amb", `<div class="pa-spin" aria-hidden="true"></div>`);
+      return;
+    }
+    c.textContent = `Expira em ${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}`;
   }
   function aoReceber(){
     const s = P.st; if(!Q.ativo || vista !== "qr") return;
@@ -9053,12 +9071,23 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       setTimeout(() => { if(vista === "qr") fechar(true); }, 2000); return;
     }
     if(s.state === "qr" && s.has_qr){
-      Q.exp = typeof s.expires_in_s === "number" ? s.expires_in_s : null; Q.t0 = Date.now();
-      const chave = Math.round(Date.now() / 1000 - (s.qr_age_s || 0));
+      const restante = Number.isFinite(s.expires_at) && Number.isFinite(s.server_time_ms)
+        ? s.expires_at * 1000 - s.server_time_ms
+        : Number.isFinite(s.expires_in_s) ? s.expires_in_s * 1000 : null;
+      const chave = s.generated_at || s.expires_at || Math.round(P.t / 1000 - (s.qr_age_s || 0));
+      const mudou = Q.chave == null || (s.generated_at || s.expires_at ? chave !== Q.chave : Math.abs(chave - Q.chave) > 1);
+      const prazo = restante == null ? null : P.recebido + restante;
+      if(mudou || Q.prazo == null || prazo == null) Q.prazo = prazo;
+      else Q.prazo = Math.min(Q.prazo, prazo);
+      // Ao abrir perto do vencimento, aguarda a troca automática antes de pedir a leitura.
+      if(!$("#pa-img") && prazo != null && prazo - performance.now() <= 5000){
+        pintar("renovando", "Aguardando o próximo QR code…", "amb", `<div class="pa-spin" aria-hidden="true"></div>`);
+        return;
+      }
       let img = $("#pa-img");
-      if(!img){ const b = $("#pa-box"); b.className = "pa-qrbox"; b.dataset.m = "qr"; b.innerHTML = `<img class="pa-qr" id="pa-img" alt="QR code para conectar o WhatsApp">`; img = $("#pa-img"); Q.chave = 0;
-        img.onerror = () => { Q.chave = 0; }; }
-      if(Math.abs(chave - Q.chave) > 1 || !img.getAttribute("src")){ Q.chave = chave; img.src = window.__waApiUrl("/api/pareamento/qr.png?t=" + Date.now()); }
+      if(!img){ const b = $("#pa-box"); b.className = "pa-qrbox"; b.dataset.m = "qr"; b.innerHTML = `<img class="pa-qr" id="pa-img" alt="QR code para conectar o WhatsApp">`; img = $("#pa-img");
+        img.onerror = () => { Q.chave = null; }; }
+      if(mudou || !img.getAttribute("src")){ Q.chave = chave; img.src = window.__waApiUrl("/api/pareamento/qr.png?t=" + Date.now()); }
       pintar("qr", "QR pronto: escaneie agora", "ok"); pintarContagem(); return;
     }
     if(s.state === "expired"){ pintar("expirou", "O QR expirou", "amb", `<div>${ic("refresh-cw", 40)}</div><div>Clique em “Gerar novo QR”.</div>`); return; }
@@ -9072,7 +9101,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
   }
   async function comecar(forcar, conf){
     if(vista !== "qr") esqueletoQR();
-    Q.ativo = true; Q.iniciou = false; Q.chave = 0; Q.exp = null;
+    Q.ativo = true; Q.iniciou = false; Q.chave = null; Q.prazo = null;
     const img = $("#pa-img"); if(img){ const b = $("#pa-box"); b.dataset.m = ""; b.innerHTML = ""; }
     pintar("gerando", "Gerando o QR code…", "amb", `<div class="pa-spin" aria-hidden="true"></div><div>Gerando…</div>`);
     let r;
@@ -9101,7 +9130,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       let s; try { s = await buscar(); } catch(e){ return; }
       if(!s || s.suportado !== true){ fechar(true); if(window.__pa_mostrarQR0) window.__pa_mostrarQR0(); else toast("A ponte do WhatsApp não está respondendo.", "erro"); return; }
       if(s.logged_in && s.conn_state === "connected" && s.state !== "qr"){ vistaJaConectado(); return; }
-      if(s.state === "qr" && s.has_qr){ Q.iniciou = true; iniciarPoll(); aoReceber(); return; }
+      if(s.state === "qr" && s.has_qr){ Q.iniciou = true; Q.chave = null; Q.prazo = null; iniciarPoll(); aoReceber(); return; }
       await comecar(false);
     } finally { Q.abrindo = false; }
   }
@@ -11978,6 +12007,7 @@ function avisarCRM(conta){
 
   // [novidades 10/12] Card "Atualização" no topo (à esquerda do perfil) com as notas de cada mudança do painel.
   (function(){
+    if(!document.getElementById("saas-painel")) return;
     const ICONE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>'; // [10/12] sino: mostra quantas novidades ainda não foram vistas
     let N = [];
     const vistas = () => { try { return new Set(JSON.parse(lsGet("painel.novidadesVistas", "[]"))); } catch(e){ return new Set(); } };
@@ -12017,7 +12047,7 @@ function avisarCRM(conta){
       p.querySelector("[data-nv=x]").focus();
     }
     document.addEventListener("keydown", e => { if(e.key === "Escape" && document.getElementById("nv-painel")){ e.stopPropagation(); fechar(); } }, true);
-    const buscar = async () => { try { N = (await get("/api/novidades")).novidades || []; } catch(e){ if(!N.length) N = []; } card(); };
+    const buscar = async () => { try { N = (await get("/api/novidades")).novidades || []; } catch(e){ N = []; } if(N.length) card(); else { fechar(); document.getElementById("nv-card")?.remove(); } };
     buscar(); setInterval(() => { if(!document.hidden) buscar(); }, 5 * 60000); // novidades publicadas aparecem sem recarregar
     new MutationObserver(() => { if(N.length && !document.getElementById("nv-card")?.isConnected) card(); })
       .observe(document.querySelector("#conv > .cab") || document.body, {childList: true});
