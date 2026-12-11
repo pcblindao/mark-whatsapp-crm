@@ -57,6 +57,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 .abas button[aria-pressed=true] { background:var(--surface); border-color:var(--line); color:var(--focus) }
 .barra-busca { position:relative; z-index:4; padding:8px 12px }
 .filtros { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(80px,.32fr) auto auto; gap:8px; align-items:end }
+.filtros-local { display:contents }
 .filtros label { font-size:12px }
 .filtros input,.filtros select,.filtros button { height:var(--control) }
 #buscar-bt { min-width:96px }
@@ -186,7 +187,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   .mapa-contexto { bottom:64px }
   .barra-busca { padding:6px 8px }
   .filtros { grid-template-columns:minmax(0,1fr) auto auto; gap:4px 8px }
-  .filtros label:nth-child(2) { grid-column:2 / -1 }
+  .filtros-local { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; grid-column:1 / -1 }
   .filtros input,.filtros select,.filtros button { padding-inline:8px }
   input,select,textarea { font-size:16px }
   .filtros-extra { max-height:54dvh }
@@ -208,8 +209,10 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 </header>
 <form id="buscar" class="card barra-busca">
   <div class="filtros">
-    <label>Segmento<input name="segmento" placeholder="Ex.: padaria" aria-describedby="segmento-ajuda" maxlength="100"></label>
-    <label>Cidade<input name="cidade" placeholder="Ex.: Campinas" maxlength="100"></label>
+    <div class="filtros-local">
+      <label>Segmento<input name="segmento" placeholder="Ex.: padaria" aria-describedby="segmento-ajuda" maxlength="100"></label>
+      <label>Cidade<input name="cidade" placeholder="Ex.: Campinas" maxlength="100"></label>
+    </div>
     <label>Estado<select name="uf" id="uf"><option value="">Todos</option></select></label>
     <button id="buscar-bt" type="submit" class="primary" aria-describedby="busca-ajuda" disabled>Buscar</button>
     <button id="mais-filtros" type="button" aria-expanded="false" aria-controls="filtros-extra">Mais filtros<span id="total-filtros" class="chip" hidden></span></button>
@@ -229,7 +232,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     </div>
     <details id="consulta-ia" class="consulta-ia" hidden>
       <summary>Preencher filtros com IA</summary>
-      <div class="ia-busca"><label>Que tipo de empresa você procura?<input id="pergunta" maxlength="400" placeholder="Padarias em Campinas com mais de 5 anos"></label>
+      <div class="ia-busca"><label>Que tipo de empresa você procura?<input id="pergunta" maxlength="400" placeholder="Ex.: padarias em Campinas"></label>
       <button id="sugerir" type="button">Preencher filtros</button></div>
     </details>
     <p id="status" class="status" role="status"></p>
@@ -260,7 +263,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     <footer class="mapa-rodape">
       <small id="satelite-creditos" hidden><a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> · <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> · Contém dados Copernicus Sentinel modificados (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" title="Licença CC BY 4.0" aria-label="Imagens de 2016, licença CC BY 4.0">2016</a>)</small>
       <small class="erro" id="satelite-aviso" role="status"></small>
-      <small class="mapa-resumo"><strong id="mapa-regiao">Brasil</strong><span id="mapa-aviso"></span></small>
+      <small class="mapa-resumo"><strong id="mapa-regiao" tabindex="-1">Brasil</strong><span id="mapa-aviso"></span></small>
       <ul class="legenda" id="mapa-legenda" aria-label="Situações dos pinos" hidden>
         <li><i class="pino-novo"></i>Novo</li>
         <li><i class="pino-contatado"></i>Contatado</li>
@@ -545,7 +548,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     ficha(); mapa?.triggerRepaint();
     const doMapa = origemFicha?.classList.contains('pin');
     if (doMapa && mobile.matches) mostrarVista('mapa');
-    focar(origemFicha?.isConnected ? origemFicha : $(doMapa ? 'mapa-titulo' : 'resultado-titulo'));
+    focar(origemFicha?.isConnected ? origemFicha : $(doMapa ? 'mapa-regiao' : 'resultado-titulo'));
   };
   function ficha() {
     $('ficha').hidden = !atual;
