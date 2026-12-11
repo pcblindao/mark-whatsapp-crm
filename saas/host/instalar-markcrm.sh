@@ -66,6 +66,7 @@ printf 'import /etc/caddy/sites/markcrm/*.caddy\n' > "$EDGE/produtos/markcrm.cad
 cat > "$SITES/_site.caddy" <<SITE
 $BASE_DOMAIN {
 	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
 	import /etc/caddy/markcrm-http/*.caddy
 	handle {
 		root * /srv/apps/markcrm/site

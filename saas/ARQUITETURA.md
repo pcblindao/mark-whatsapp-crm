@@ -43,6 +43,7 @@ Cada produto tem um arquivo em `edge/produtos/`, que importa `sites/<produto>/*.
 - UFW nas portas TCP 22, 80 e 443. SSH aceita chave, com Fail2ban para tentativas repetidas. O Ubuntu instala correções automaticamente e deixa o reinício para uma janela de manutenção. Confira a necessidade de reinício em `/var/run/reboot-required`. [Atualizações automáticas do Ubuntu](https://ubuntu.com/server/docs/how-to/software/automatic-updates/)
 - Apenas o Caddy publica portas de containers. Cada CRM roda como usuário sem privilégios adicionais, com limite de processos. Credenciais do cliente e configurações privadas ficam no servidor com permissão `0600`.
 - Os logs dos containers têm até três arquivos de 10 MiB cada. O `logrotate` gira o log do `markctl` e conserva sete rotações. [Rotação de logs no Docker](https://docs.docker.com/engine/logging/configure/)
+- O domínio oficial envia HSTS por um ano. O navegador conserva a obrigação de usar HTTPS para esse endereço. [Cabeçalhos no Caddy](https://caddyserver.com/docs/caddyfile/directives/header)
 - `markctl status` mostra saúde do Caddy e dos clientes, disco, RAM e swap. A checagem roda a cada cinco minutos e registra o resultado no servidor. `markctl uso` detalha o consumo por cliente.
 
 ## Backups
