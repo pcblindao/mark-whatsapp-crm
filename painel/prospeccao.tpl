@@ -263,7 +263,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 <section id="pesquisa-card" class="card pesquisa-card" aria-label="Pesquisar empresas com IA" hidden>
   <form id="pesquisa-form">
     <label for="pesquisa-pedido">Quais empresas você procura?</label>
-    <div class="linha"><input id="pesquisa-pedido" maxlength="400" required placeholder="Ex.: padarias em Santo André com telefone" aria-describedby="pesquisa-custo">
+    <div class="linha"><input id="pesquisa-pedido" maxlength="400" required placeholder="Ex.: padarias no ABC" aria-describedby="pesquisa-custo">
       <button type="submit" id="pesquisa-iniciar" class="primary">Pesquisar</button>
       <button type="button" id="pesquisa-cancelar" hidden>Cancelar</button>
     </div>
@@ -1108,6 +1108,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     const antigas = new Set(itens.map(e=>e.cnpj));
     const listaMudou = p.empresas.length !== itens.length || p.empresas.some(e=>!antigas.has(e.cnpj));
     const fim = pesquisando() && p.estado !== 'em_curso';
+    if (pesquisaAtual?.id !== p.id) $('pesquisa-pedido').value = p.pedido;
     pesquisaAtual = p; cobertura = p.cobertura || [];
     const prov = {openai:'OpenAI',claude:'Claude',chatgpt:'Conta OpenAI',claude_conta:'Conta Claude',qwen:'Qwen'};
     const quando = new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(new Date(p.inicio*1000));

@@ -513,6 +513,22 @@ class PesquisaWebTest(unittest.TestCase):
             self.assertEqual(rodada.call_count, 1)
             self.assertEqual(rodada.call_args.args[-1], 1)
 
+    def test_catalogo_local_confirma_e_geocodifica_antes_da_api(self):
+        cnpj = "12ABC34501DE35"
+        local = self.raiz / "abc.db"
+        prospeccao.gravar_catalogo([dict(cnpj=cnpj, nome=self.empresa["nome"], cnae="4721102", segmento="Padaria",
+            cidade="Santo André", uf="SP", endereco="Rua da Demostração, 42", lat="-23.66", lon="-46.53",
+            localizacao_fonte=prospeccao_geo.PRECISOES[1])], local, "2026-11-14")
+        self.carteira.catalogo = local
+        with patch.object(prospeccao_web, "rodada", return_value=([dict(self.empresa, cnpj_web=cnpj)], "")), patch.object(
+                prospeccao_cnpj.Cadastros, "validar") as api:
+            r = self.pesquisas.iniciar("Padaria", "Operador")
+            (item,) = self.esperar(r["id"])["empresas"]
+            api.assert_not_called()
+        self.assertTrue(item["confirmado"])
+        self.assertEqual(item["cnpj"], cnpj)
+        self.assertEqual(item["localizacao_fonte"], prospeccao_geo.PRECISOES[1])
+
     def test_cnpja_open_confirma_sem_persistir_ficha(self):
         chave = "12ABC34501DE35"
         ficha = prospeccao_cnpj.Cadastros(self.carteira, consultar=lambda prov, *_: (404,None) if prov != "CNPJá Open"
