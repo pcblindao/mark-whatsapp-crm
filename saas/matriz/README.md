@@ -18,6 +18,26 @@ Use as credenciais autorizadas naquela conta. Para retornar à matriz, volte à
 tela de entrada e entre com o login da matriz. As credenciais iniciais das contas
 criadas manualmente ficam com o responsável pelo servidor, pelo fluxo do markctl.
 
+## Chamados de suporte
+
+No menu **Mais** do painel, clientes e equipe abrem um chamado com assunto,
+descrição e, se quiserem, um print. O menu fica fora da área da conversa para
+não cobrir a seta de fim, o microfone ou a lista. Antes de anexar, o painel avisa
+que o print pode mostrar conversas e deixa conferir ou remover a imagem.
+
+  Os chamados e prints são guardados na matriz. Na aba **Suporte** da página `/saas`, o dono
+configura o WhatsApp que receberá os avisos e consulta o texto, os dados técnicos
+e o print. Informe o número com código do país. Para que o envio automático seja
+aceito, o número precisa estar disponível para a conta WhatsApp da matriz, de
+acordo com a validação de destinatários do painel. Chamados não são descartados
+se o WhatsApp estiver indisponível; a aba mostra quando o aviso está pendente.
+
+O encaminhamento central pede uma sessão ativa na entrada única e envia o chamado
+diretamente ao contêiner da matriz. O instalador da matriz publica essa rota no
+Caddy. Cada conta pode abrir até três chamados por minuto; cada print tem limite
+de 2 MB e o pedido completo, de 3 MB. Os testes automatizados usam um notificador
+simulado e nunca enviam mensagens reais.
+
 ## Ligar na instalação
 
 Depois de construir e registrar a primeira imagem Mark CRM, prepare a matriz

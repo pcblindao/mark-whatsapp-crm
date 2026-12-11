@@ -34,6 +34,10 @@ TENANT="$APP/tenants/$SLUG"
 
 install -d -m 755 /usr/local/lib/markcrm/matriz
 install -d -o root -g 10001 -m 0750 "$MONTAGEM"
+install -d -m 755 /srv/markcloud/edge/sites/markcrm
+[ -f /srv/markcloud/edge/sites/markcrm/_matriz-suporte.caddy ] || {
+  echo "Rode instalar-markcrm.sh para preparar a rota do suporte." >&2; exit 1;
+}
 install -m 644 "$AQUI"/{publicar,operacoes,dados_matriz,cobranca_matriz,metricas,sonda}.py "$AQUI/../cadastro/regras.py" /usr/local/lib/markcrm/matriz/
 install -m 644 "$AQUI"/markcloud-markcrm-matriz.{service,timer,path} "$AQUI"/markcloud-markcrm-matriz-operacoes.service /etc/systemd/system/
 install -m 644 "$AQUI"/markcloud-markcrm-metricas.{service,timer} /etc/systemd/system/
@@ -86,7 +90,25 @@ if anterior.get("banco_cobranca"):
     atual["banco_cobranca"] = str(anterior["banco_cobranca"])
 atomico(config, json.dumps(atual) + "\n")
 PY
+python3 - "$SLUG" "$DOMINIO" "$AQUI" <<'PY'
+import os
+import sys
+from pathlib import Path
+slug, dominio, origem = sys.argv[1:]
+modelo = Path(origem).parent / "edge" / "matriz-suporte.caddy"
+destino = Path("/srv/markcloud/edge/sites/markcrm/_matriz-suporte.caddy")
+texto = modelo.read_text(encoding="utf-8")
+texto = texto.replace("@@MATRIX_CONTAINER@@", "crm-" + slug).replace("@@MATRIX_DOMAIN@@", dominio)
+temporario = destino.with_suffix(".caddy.tmp")
+temporario.write_text(texto, encoding="utf-8")
+os.chmod(temporario, 0o644)
+temporario.replace(destino)
+PY
 systemctl daemon-reload
 systemctl start markcloud-markcrm-matriz.service
 systemctl enable --now markcloud-markcrm-matriz.timer markcloud-markcrm-matriz.path markcloud-markcrm-matriz-operacoes.service markcloud-markcrm-metricas.timer
+if docker inspect -f '{{.State.Running}}' caddy 2>/dev/null | grep -q true; then
+  docker exec caddy caddy validate --config /etc/caddy/Caddyfile
+  docker exec caddy caddy reload --config /etc/caddy/Caddyfile
+fi
 echo "Catálogo da matriz preparado. Recrie somente a conta matriz com a imagem que contém o menu Modo SaaS."

@@ -135,6 +135,22 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 .bt:disabled{opacity:.4;cursor:default}
 .pill{border:1px solid var(--borda);background:var(--painel);color:var(--texto);border-radius:16px;padding:4px 12px;cursor:pointer;font-size:12.5px;white-space:nowrap}
 .pill:hover{background:var(--sel)}
+#suporte-modal{width:min(560px,calc(100% - 28px));max-height:88dvh;overflow:auto;box-sizing:border-box;background:var(--painel);color:var(--texto);border:1px solid var(--borda);border-radius:16px;padding:clamp(14px,3vw,22px)}
+#suporte-modal::backdrop{background:#0b141a9e}
+#suporte-modal header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#suporte-modal h2{margin:0;font-size:20px}
+#suporte-form{display:grid;gap:12px;margin-top:14px}
+#suporte-form label{display:grid;gap:5px}
+#suporte-form input,#suporte-form select,#suporte-form textarea{width:100%;box-sizing:border-box;border:1px solid var(--borda);border-radius:9px;background:var(--sel);color:var(--texto);font:inherit;padding:9px}
+#suporte-form textarea{min-height:120px;resize:vertical}
+#suporte-print-aviso,#suporte-status{color:var(--sub);font-size:13px;line-height:1.45}
+#suporte-preview{display:grid;gap:8px}
+#suporte-preview[hidden]{display:none}
+#suporte-preview img{display:block;max-width:100%;max-height:280px;object-fit:contain;border:1px solid var(--borda);border-radius:8px}
+#suporte-acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#suporte-acoes a{color:var(--link)}
+#suporte-status[data-tipo=erro]{color:#b42318}
+#suporte-status[data-tipo=ok]{color:var(--verde)}
 
 .agenda-nav #aba-modo-saas[hidden]{display:none}
 #busca{margin:8px 10px;padding:8px 12px;border-radius:8px;border:1px solid var(--borda);background:var(--sel);color:var(--texto);font:inherit}
@@ -2973,10 +2989,10 @@ $("#bt-emoji").innerHTML = luc("smile", 22); $("#bt-emoji").onclick = e => { e.s
 $("#rec-descartar").innerHTML = luc("trash-2", 22); $("#rec-parar").innerHTML = '<i class="quad"></i>'; $("#rec-enviar").innerHTML = luc("send-horizontal", 22);
 $("#bt-mais").innerHTML = luc("ellipsis-vertical", 20);
 $("#bt-mais").onclick = e => { e.stopPropagation(); const m = $("#menu-mais"), r = $("#bt-mais").getBoundingClientRect();
-  m.innerHTML = `<button data-href="/crm#oportunidades">${luc("list-checks", 18)}Funil de vendas</button><button data-alvo="#bt-favs">${luc("star", 18)}Mensagens favoritas</button><button data-alvo="#bt-tema">${luc("sun-moon", 18)}Trocar tema</button>
+  m.innerHTML = `${instanciaMarkCRM ? `<button data-suporte>${luc("info", 18)}Suporte</button>` : ""}<button data-href="/crm#oportunidades">${luc("list-checks", 18)}Funil de vendas</button><button data-alvo="#bt-favs">${luc("star", 18)}Mensagens favoritas</button><button data-alvo="#bt-tema">${luc("sun-moon", 18)}Trocar tema</button>
     <button data-alvo="#bt-integracoes">${luc("sparkles", 18)}Integrações (IA)</button><button data-alvo="#bt-cfg">${luc("settings", 18)}Configurações</button>${$("#bt-sair").hidden ? "" : `<button data-alvo="#bt-sair">${luc("log-out", 18)}Sair deste aparelho</button>`}`;
   m.classList.toggle("on"); m.style.top = (r.bottom + 6) + "px"; m.style.left = Math.max(8, Math.min(r.right - m.offsetWidth, innerWidth - m.offsetWidth - 8)) + "px"; };
-$("#menu-mais").onclick = e => { const b = e.target.closest("button"); if(!b) return; $("#menu-mais").classList.remove("on"); if(b.dataset.gestao){ window.abrirGestao(b.dataset.gestao); return; } if(b.dataset.href){ location.assign(b.dataset.href); return; } $(b.dataset.alvo).click(); };
+$("#menu-mais").onclick = e => { const b = e.target.closest("button"); if(!b) return; $("#menu-mais").classList.remove("on"); if(b.dataset.suporte !== undefined){ window.abrirSuporte?.(); return; } if(b.dataset.gestao){ window.abrirGestao(b.dataset.gestao); return; } if(b.dataset.href){ location.assign(b.dataset.href); return; } $(b.dataset.alvo).click(); };
 document.addEventListener("click", e => { if(!e.target.closest("#menu-mais") && !e.target.closest("#bt-mais")) $("#menu-mais").classList.remove("on"); });
 document.querySelectorAll("#menu-anexo [data-ic]").forEach(el => el.innerHTML = luc(el.dataset.ic, 20));
 for(const [id, ic] of [["#bt-inicio", "inicio"], ["#bt-clip", "clip"], ["#bt-fig", "fig"], ["#bt-cam", "cam"], ["#bt-mic", "mic"], ["#bt-enviar", "enviar"], ["#voltar", "voltar"], ["#bt-tema", "tema"]]){ const el = $(id); if(el) el.innerHTML = ICO[ic]; }
@@ -17257,6 +17273,142 @@ aplicarMenuAuto();
   fetch('/api/saas/clientes', {cache: 'no-store'}).then(resposta => {
     botao.hidden = !resposta.ok;
   }).catch(() => {});
+})();
+</script>
+<dialog id="suporte-modal" aria-labelledby="suporte-titulo">
+  <header><h2 id="suporte-titulo">Falar com o suporte</h2><button type="button" class="pill" id="suporte-fechar">Fechar</button></header>
+  <form id="suporte-form">
+    <label>O que aconteceu?<textarea name="descricao" required maxlength="5000" placeholder="Conte o que você tentou fazer e o que aconteceu."></textarea></label>
+    <label>Assunto (opcional)<select name="assunto"><option value="">Selecione</option><option>Erro</option><option>Dúvida</option><option>Sugestão</option></select></label>
+    <div>
+      <p id="suporte-print-aviso">O print pode mostrar conversas ou dados pessoais. Confira a prévia antes de enviar. Você pode removê-lo se não quiser compartilhar.</p>
+      <button type="button" class="pill" id="suporte-capturar">Anexar print da tela</button>
+      <div id="suporte-preview" hidden><img alt="Prévia do print anexado"><button type="button" class="pill" id="suporte-remover-print">Remover print</button></div>
+    </div>
+    <p id="suporte-status" role="status" aria-live="polite"></p>
+    <div id="suporte-acoes"><button type="submit" class="pill prim" id="suporte-enviar">Enviar ao suporte</button><button type="button" class="pill" id="suporte-tentar" hidden>Tentar de novo</button><a id="suporte-whatsapp" hidden target="_blank" rel="noopener noreferrer">Abrir WhatsApp do suporte</a></div>
+  </form>
+</dialog>
+<script>
+(() => {
+  if (!instanciaMarkCRM) return;
+  const modal = document.getElementById('suporte-modal');
+  const form = document.getElementById('suporte-form');
+  const status = document.getElementById('suporte-status');
+  const enviar = document.getElementById('suporte-enviar');
+  const tentar = document.getElementById('suporte-tentar');
+  const abrirWhatsApp = document.getElementById('suporte-whatsapp');
+  const preview = document.getElementById('suporte-preview');
+  const previewImg = preview.querySelector('img');
+  let printAtual = '';
+  let requestId = '';
+  let erros = [];
+  let numeroSuporte = '';
+  let ocupada = false;
+  const adicionarErro = erro => { erros.push(erro); if (erros.length > 10) erros.shift(); };
+  const fetchPainel = window.fetch;
+  window.fetch = function(input, init) {
+    const raw = typeof input === 'string' ? input : (input && input.url) || '';
+    const url = new URL(raw, location.href);
+    const api = url.origin === location.origin && url.pathname.startsWith('/api/');
+    return fetchPainel.call(this, input, init).then(resposta => {
+      if (api && resposta.status >= 400) adicionarErro({tipo: 'api', rota: url.pathname, status: resposta.status});
+      return resposta;
+    }).catch(erro => {
+      if (api) adicionarErro({tipo: 'rede', rota: url.pathname, status: 0});
+      throw erro;
+    });
+  };
+  window.addEventListener('error', evento => {
+    let rota = '';
+    try { rota = evento.filename ? new URL(evento.filename, location.href).pathname : ''; } catch {}
+    adicionarErro({tipo: 'javascript', rota, status: 0});
+  });
+  window.addEventListener('unhandledrejection', () => adicionarErro({tipo: 'promise', rota: location.pathname, status: 0}));
+  const consoleErro = console.error;
+  console.error = function() { adicionarErro({tipo: 'console', rota: location.pathname, status: 0}); return consoleErro.apply(this, arguments); };
+  const xhrOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function(metodo, caminho) {
+    try { const url = new URL(String(caminho), location.href); this.__suporteRota = url.origin === location.origin && url.pathname.startsWith('/api/') ? url.pathname : ''; } catch { this.__suporteRota = ''; }
+    if (this.__suporteRota) this.addEventListener('loadend', () => { if (this.status >= 400) adicionarErro({tipo: 'api', rota: this.__suporteRota, status: this.status}); }, {once: true});
+    return xhrOpen.apply(this, arguments);
+  };
+
+  function idNovo() {
+    if (crypto.randomUUID) return crypto.randomUUID();
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40; bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map(x => x.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20)}`;
+  }
+  function estado(tipo, texto) { status.dataset.tipo = tipo || ''; status.textContent = texto || ''; }
+  function atualizarWhatsappLink() {
+    const texto = 'Olá, tive um problema ao enviar um chamado no Mark CRM.';
+    const destino = numeroSuporte.replace(/\D/g, '');
+    if (!destino) { abrirWhatsApp.hidden = true; return; }
+    abrirWhatsApp.href = `https://wa.me/${destino}?text=${encodeURIComponent(texto)}`;
+    abrirWhatsApp.hidden = false;
+  }
+  async function carregarDestino() {
+    try { const info = await get('/api/saas/suporte/info'); numeroSuporte = String(info.whatsapp || ''); }
+    catch { numeroSuporte = ''; }
+    atualizarWhatsappLink();
+  }
+  window.abrirSuporte = async () => {
+    if (!modal.open) modal.showModal();
+    requestId = requestId || idNovo();
+    tentar.hidden = true; abrirWhatsApp.hidden = true; estado('', '');
+    await carregarDestino();
+    form.elements.descricao.focus();
+  };
+  document.getElementById('suporte-fechar').addEventListener('click', () => modal.close());
+  document.getElementById('suporte-remover-print').addEventListener('click', () => {
+    printAtual = ''; previewImg.removeAttribute('src'); preview.hidden = true;
+  });
+  document.getElementById('suporte-capturar').addEventListener('click', async evento => {
+    const botao = evento.currentTarget;
+    if (!navigator.mediaDevices?.getDisplayMedia) { estado('erro', 'Seu navegador não permite capturar esta tela.'); return; }
+    botao.disabled = true; estado('', 'Escolha a janela ou tela para anexar.');
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({video: {frameRate: 1}, audio: false});
+      const video = document.createElement('video'); video.muted = true; video.srcObject = stream;
+      await video.play(); await new Promise(resolve => requestAnimationFrame(resolve));
+      const fator = Math.min(1, 1600 / video.videoWidth, 1600 / video.videoHeight);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(video.videoWidth * fator)); canvas.height = Math.max(1, Math.round(video.videoHeight * fator));
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      let qualidade = .82; printAtual = canvas.toDataURL('image/jpeg', qualidade);
+      while (printAtual.length * .75 > 2 * 1024 * 1024 && qualidade > .35) { qualidade -= .1; printAtual = canvas.toDataURL('image/jpeg', qualidade); }
+      if (printAtual.length * .75 > 2 * 1024 * 1024) throw new Error('O print continua maior que 2 MB. Tente uma janela menor.');
+      previewImg.src = printAtual; preview.hidden = false; estado('', 'Confira a prévia antes de enviar.');
+    } catch (erro) {
+      printAtual = ''; preview.hidden = true;
+      estado('erro', erro?.name === 'NotAllowedError' ? 'Captura cancelada. Você ainda pode enviar o chamado sem print.' : (erro.message || 'Não foi possível capturar a tela.'));
+    } finally { stream?.getTracks().forEach(track => track.stop()); botao.disabled = false; }
+  });
+  async function enviarChamado() {
+    if (ocupada) return;
+    ocupada = true; enviar.disabled = true; tentar.disabled = true; tentar.hidden = true; estado('', 'Enviando chamado…');
+    const selecao = document.querySelector('#seletor-conta option:checked');
+    const dados = {request_id: requestId, assunto: form.elements.assunto.value, descricao: form.elements.descricao.value,
+      print: printAtual, tecnico: {conta: instanciaMarkCRM, numero_ativo: selecao?.textContent || window.__WA_ACCOUNT_ID || '',
+        pagina: location.pathname, navegador: navigator.userAgent, versao: document.querySelector('.versao-painel b')?.textContent || '', erros: erros.slice(-10)}};
+    try {
+      const resultado = await post('/api/saas/suporte/novo', dados);
+      estado('ok', `Chamado ${resultado.ticket} recebido. Vamos responder pelo WhatsApp.`);
+      if (!resultado.notificado) estado('ok', `Chamado ${resultado.ticket} registrado. Vamos responder pelo WhatsApp; o aviso está pendente.`);
+      form.elements.descricao.value = ''; form.elements.assunto.value = ''; printAtual = ''; previewImg.removeAttribute('src'); preview.hidden = true;
+      requestId = idNovo(); erros = [];
+      return;
+    } catch (erro) {
+      const mensagem = String(erro?.message || 'falha de conexão').replace(/[.!?]+$/, '');
+      estado('erro', `Não foi possível enviar: ${mensagem}. Seu texto foi mantido.`);
+      tentar.hidden = false; await carregarDestino();
+    } finally { ocupada = false; enviar.disabled = false; tentar.disabled = false; }
+  }
+  form.addEventListener('submit', evento => { evento.preventDefault(); enviarChamado(); });
+  tentar.addEventListener('click', enviarChamado);
 })();
 </script>
 </body>

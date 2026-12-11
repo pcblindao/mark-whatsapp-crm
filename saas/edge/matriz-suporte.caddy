@@ -1,0 +1,26 @@
+@matriz_suporte path /api/saas/suporte/novo /api/saas/suporte/info
+handle @matriz_suporte {
+	request_body {
+		max_size 4MB
+	}
+	route {
+		request_header -X-MarkCloud-Upstream
+		request_header -X-MarkCloud-Host
+		request_header -X-MarkCloud-Nativo
+		request_header -X-MarkCloud-Account
+		forward_auth unix//etc/caddy/entrada-run/entrada.sock {
+			uri /interno/rota
+			header_up X-MarkCloud-Caminho {path}
+			copy_headers X-MarkCloud-Upstream X-MarkCloud-Host X-MarkCloud-Nativo
+		}
+		reverse_proxy @@MATRIX_CONTAINER@@:8780 {
+			header_up Host @@MATRIX_DOMAIN@@
+			header_up Origin https://@@MATRIX_DOMAIN@@
+			header_up X-MarkCloud-Account {http.request.header.X-MarkCloud-Upstream}
+			header_up Cookie "painel_sessao={http.request.header.X-MarkCloud-Nativo}"
+			header_up -X-MarkCloud-Upstream
+			header_up -X-MarkCloud-Host
+			header_up -X-MarkCloud-Nativo
+		}
+	}
+}
