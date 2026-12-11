@@ -1,0 +1,5572 @@
+uf,cidade,lon,lat
+AC,Acrelândia,-67.0504,-10.0774
+AC,Assis Brasil,-69.5672,-10.9401
+AC,Brasiléia,-68.7500,-11.0154
+AC,Bujari,-67.9524,-9.8311
+AC,Capixaba,-67.6753,-10.5722
+AC,Cruzeiro do Sul,-72.6665,-7.6345
+AC,Epitaciolândia,-68.7384,-11.0302
+AC,Feijó,-70.3545,-8.1657
+AC,Jordão,-71.9497,-9.1943
+AC,Manoel Urbano,-69.2577,-8.8364
+AC,Marechal Thaumaturgo,-72.7909,-8.9427
+AC,Mâncio Lima,-72.9063,-7.6079
+AC,Plácido de Castro,-67.1847,-10.3367
+AC,Porto Acre,-67.5330,-9.5898
+AC,Porto Walter,-72.7425,-8.2667
+AC,Rio Branco,-67.8101,-9.9724
+AC,Rodrigues Alves,-72.6536,-7.7381
+AC,Santa Rosa do Purus,-70.4936,-9.4343
+AC,Sena Madureira,-68.6561,-9.0639
+AC,Senador Guiomard,-67.7375,-10.1553
+AC,Tarauacá,-70.7646,-8.1599
+AC,Xapuri,-68.5059,-10.6525
+AL,Anadia,-36.3048,-9.6824
+AL,Arapiraca,-36.6568,-9.7339
+AL,Atalaia,-36.0225,-9.5022
+AL,Barra de Santo Antônio,-35.5071,-9.4117
+AL,Barra de São Miguel,-35.9032,-9.8428
+AL,Batalha,-37.1241,-9.6764
+AL,Belo Monte,-37.2802,-9.8287
+AL,Belém,-36.4932,-9.5705
+AL,Boca da Mata,-36.2200,-9.6427
+AL,Branquinha,-36.0162,-9.2473
+AL,Cacimbinhas,-36.9909,-9.3998
+AL,Cajueiro,-36.1508,-9.3957
+AL,Campestre,-35.5659,-8.8502
+AL,Campo Alegre,-36.3524,-9.7854
+AL,Campo Grande,-36.7902,-9.9584
+AL,Canapi,-37.6050,-9.1178
+AL,Capela,-36.0750,-9.4155
+AL,Carneiros,-37.3755,-9.4831
+AL,Chã Preta,-36.2962,-9.2566
+AL,Coité do Nóia,-36.5769,-9.6334
+AL,Colônia Leopoldina,-35.7234,-8.9106
+AL,Coqueiro Seco,-35.7911,-9.6368
+AL,Coruripe,-36.1757,-10.1268
+AL,Craíbas,-36.7679,-9.6185
+AL,Delmiro Gouveia,-37.9982,-9.3857
+AL,Dois Riachos,-37.0895,-9.3863
+AL,Estrela de Alagoas,-36.7587,-9.3902
+AL,Feira Grande,-36.6777,-9.9008
+AL,Feliz Deserto,-36.3055,-10.2916
+AL,Flexeiras,-35.7233,-9.2768
+AL,Girau do Ponciano,-36.8302,-9.8850
+AL,Ibateguara,-35.9274,-8.9720
+AL,Igaci,-36.6301,-9.5338
+AL,Igreja Nova,-36.6567,-10.1285
+AL,Inhapi,-37.7473,-9.2229
+AL,Jacaré dos Homens,-37.2063,-9.6364
+AL,Jacuípe,-35.4579,-8.8404
+AL,Japaratinga,-35.2583,-9.0884
+AL,Jaramataia,-37.0009,-9.6596
+AL,Jequiá da Praia,-36.0234,-10.0118
+AL,Joaquim Gomes,-35.7482,-9.1360
+AL,Jundiá,-35.5539,-8.9424
+AL,Junqueiro,-36.4732,-9.9323
+AL,Lagoa da Canoa,-36.7350,-9.8287
+AL,Limoeiro de Anadia,-36.5031,-9.7392
+AL,Maceió,-35.7406,-9.6599
+AL,Major Isidoro,-36.9855,-9.5308
+AL,Mar Vermelho,-36.3875,-9.4487
+AL,Maragogi,-35.2211,-9.0121
+AL,Maravilha,-37.3492,-9.2323
+AL,Marechal Deodoro,-35.8938,-9.7184
+AL,Maribondo,-36.3086,-9.5813
+AL,Mata Grande,-37.7314,-9.1189
+AL,Matriz de Camaragibe,-35.5344,-9.1583
+AL,Messias,-35.8396,-9.3948
+AL,Minador do Negrão,-36.8658,-9.3064
+AL,Monteirópolis,-37.2484,-9.6041
+AL,Murici,-35.9445,-9.3134
+AL,Novo Lino,-35.6643,-8.9411
+AL,Olho d'Água Grande,-36.8141,-10.0572
+AL,Olho d'Água das Flores,-37.2929,-9.5381
+AL,Olho d'Água do Casado,-37.8329,-9.5023
+AL,Olivença,-37.1945,-9.5111
+AL,Ouro Branco,-37.3589,-9.1621
+AL,Palestina,-37.3295,-9.6716
+AL,Palmeira dos Índios,-36.6310,-9.4060
+AL,Pariconha,-38.0055,-9.2535
+AL,Paripueira,-35.5516,-9.4652
+AL,Passo de Camaragibe,-35.4907,-9.2424
+AL,Paulo Jacinto,-36.3728,-9.3707
+AL,Penedo,-36.5860,-10.2892
+AL,Piaçabuçu,-36.4362,-10.4070
+AL,Pilar,-35.9548,-9.6073
+AL,Pindoba,-36.2892,-9.4742
+AL,Piranhas,-37.7580,-9.6245
+AL,Porto Calvo,-35.3984,-9.0551
+AL,Porto Real do Colégio,-36.8360,-10.1852
+AL,Porto de Pedras,-35.2972,-9.1604
+AL,Poço das Trincheiras,-37.2850,-9.3060
+AL,Pão de Açúcar,-37.4351,-9.7492
+AL,Quebrangulo,-36.4738,-9.3215
+AL,Rio Largo,-35.8182,-9.5075
+AL,Roteiro,-35.9784,-9.8335
+AL,Santa Luzia do Norte,-35.8231,-9.6033
+AL,Santana do Ipanema,-37.2431,-9.3722
+AL,Santana do Mundaú,-36.2217,-9.1708
+AL,Satuba,-35.8256,-9.5726
+AL,Senador Rui Palmeira,-37.4542,-9.4649
+AL,São Brás,-36.8986,-10.1268
+AL,São José da Laje,-36.0565,-9.0071
+AL,São José da Tapera,-37.3808,-9.5577
+AL,São Luís do Quitunde,-35.5617,-9.3159
+AL,São Miguel dos Campos,-36.1052,-9.7802
+AL,São Miguel dos Milagres,-35.3727,-9.2656
+AL,São Sebastião,-36.5543,-9.9344
+AL,Tanque d'Arca,-36.4371,-9.5334
+AL,Taquarana,-36.4962,-9.6455
+AL,Teotônio Vilela,-36.3521,-9.9078
+AL,Traipu,-37.0031,-9.9710
+AL,União dos Palmares,-36.0324,-9.1583
+AL,Viçosa,-36.2432,-9.3747
+AL,Água Branca,-37.9366,-9.2616
+AM,Alvarães,-64.8077,-3.2128
+AM,Amaturá,-68.2000,-3.3618
+AM,Anamã,-61.4055,-3.5770
+AM,Anori,-61.6600,-3.7486
+AM,Apuí,-59.8844,-7.2034
+AM,Atalaia do Norte,-70.1911,-4.3649
+AM,Autazes,-59.1300,-3.5822
+AM,Barcelos,-62.9264,-0.9692
+AM,Barreirinha,-57.0709,-2.7927
+AM,Benjamin Constant,-70.0246,-4.3819
+AM,Beruri,-61.3752,-3.8980
+AM,Boa Vista do Ramos,-57.5884,-2.9704
+AM,Boca do Acre,-67.3360,-8.7724
+AM,Borba,-59.5890,-4.3945
+AM,Caapiranga,-61.2134,-3.3268
+AM,Canutama,-64.3872,-6.5328
+AM,Carauari,-66.8972,-4.8781
+AM,Careiro,-60.3627,-3.8239
+AM,Careiro da Várzea,-59.8250,-3.1988
+AM,Coari,-63.1426,-4.0861
+AM,Codajás,-62.0596,-3.8387
+AM,Eirunepé,-69.8650,-6.6678
+AM,Envira,-70.0233,-7.4363
+AM,Fonte Boa,-66.1040,-2.5150
+AM,Guajará,-72.5888,-7.5484
+AM,Humaitá,-63.0217,-7.5068
+AM,Ipixuna,-71.6930,-7.0522
+AM,Iranduba,-60.1847,-3.2800
+AM,Itacoatiara,-58.4474,-3.1460
+AM,Itamarati,-68.2460,-6.4399
+AM,Itapiranga,-58.0220,-2.7495
+AM,Japurá,-66.9980,-1.8792
+AM,Juruá,-66.0645,-3.4731
+AM,Jutaí,-66.7687,-2.7425
+AM,Lábrea,-64.7962,-7.2656
+AM,Manacapuru,-60.6208,-3.3020
+AM,Manaquiri,-60.4594,-3.4297
+AM,Manaus,-60.0604,-3.0922
+AM,Manicoré,-61.5645,-7.9257
+AM,Maraã,-65.5913,-1.8604
+AM,Maués,-57.7187,-3.3959
+AM,Nhamundá,-56.7121,-2.1898
+AM,Nova Olinda do Norte,-59.0901,-3.8859
+AM,Novo Airão,-60.9429,-2.6233
+AM,Novo Aripuanã,-60.3800,-5.1209
+AM,Parintins,-56.7349,-2.6264
+AM,Pauini,-66.9992,-7.7149
+AM,Presidente Figueiredo,-60.0270,-2.0502
+AM,Rio Preto da Eva,-59.6996,-2.6996
+AM,Santa Isabel do Rio Negro,-65.0191,-0.4152
+AM,Santo Antônio do Içá,-67.9465,-3.0995
+AM,Silves,-58.2082,-2.8379
+AM,São Gabriel da Cachoeira,-67.0879,-0.1299
+AM,São Paulo de Olivença,-68.9488,-3.4639
+AM,São Sebastião do Uatumã,-57.8710,-2.5717
+AM,Tabatinga,-69.9363,-4.2266
+AM,Tapauá,-63.1885,-5.6204
+AM,Tefé,-64.7084,-3.3461
+AM,Tonantins,-67.7764,-2.8627
+AM,Uarini,-65.1606,-2.9849
+AM,Urucará,-57.7618,-2.5374
+AM,Urucurituba,-58.1570,-3.1281
+AP,Amapá,-50.7917,2.0502
+AP,Calçoene,-50.9505,2.4928
+AP,Cutias,-50.7996,0.9724
+AP,Ferreira Gomes,-51.1807,0.8603
+AP,Itaubal,-50.6989,0.6032
+AP,Laranjal do Jari,-52.5202,-0.8413
+AP,Macapá,-51.0574,0.0407
+AP,Mazagão,-51.2840,-0.1159
+AP,Oiapoque,-51.8371,3.8470
+AP,Pedra Branca do Amapari,-51.9525,0.7775
+AP,Porto Grande,-51.4094,0.7054
+AP,Pracuúba,-50.7833,1.7462
+AP,Santana,-51.1780,-0.0308
+AP,Serra do Navio,-52.0026,0.9012
+AP,Tartarugalzinho,-50.9104,1.5060
+AP,Vitória do Jari,-52.4284,-0.9289
+BA,Abaré,-39.1145,-8.7218
+BA,Abaíra,-41.6648,-13.2512
+BA,Acajutiba,-38.0191,-11.6611
+BA,Adustina,-38.1170,-10.5373
+BA,Aiquara,-39.8884,-14.1290
+BA,Alagoinhas,-38.4244,-12.1377
+BA,Alcobaça,-39.1924,-17.5412
+BA,Almadina,-39.6372,-14.7018
+BA,Amargosa,-39.6030,-13.0321
+BA,Amélia Rodrigues,-38.7549,-12.3987
+BA,América Dourada,-41.4360,-11.4536
+BA,Anagé,-41.1355,-14.6114
+BA,Andaraí,-41.3271,-12.8005
+BA,Andorinha,-39.8339,-10.3456
+BA,Angical,-44.6940,-12.0066
+BA,Anguera,-39.2453,-12.1515
+BA,Antas,-38.3296,-10.4113
+BA,Antônio Cardoso,-39.1207,-12.4356
+BA,Antônio Gonçalves,-40.2732,-10.5690
+BA,Aporá,-38.0795,-11.6600
+BA,Apuarema,-39.7444,-13.8572
+BA,Aracatu,-41.4593,-14.4293
+BA,Araci,-38.9630,-11.3372
+BA,Aramari,-38.4970,-12.0904
+BA,Arataca,-39.4137,-15.2598
+BA,Aratuípe,-39.0006,-13.0785
+BA,Araçás,-38.1999,-12.2124
+BA,Aurelino Leal,-39.3303,-14.3133
+BA,Baianópolis,-44.5373,-12.3063
+BA,Baixa Grande,-40.1678,-11.9602
+BA,Banzaê,-38.6130,-10.5805
+BA,Barra,-43.1450,-11.0919
+BA,Barra da Estiva,-41.3280,-13.6272
+BA,Barra do Choça,-40.5788,-14.8619
+BA,Barra do Mendes,-42.0590,-11.8073
+BA,Barra do Rocha,-39.5991,-14.2091
+BA,Barreiras,-44.9945,-12.1467
+BA,Barro Alto,-41.9086,-11.7612
+BA,Barro Preto,-39.4722,-14.8101
+BA,Barrocas,-39.0782,-11.5383
+BA,Belmonte,-38.8816,-15.8606
+BA,Belo Campo,-41.2587,-15.0391
+BA,Biritinga,-38.8052,-11.6213
+BA,Boa Nova,-40.2073,-14.3623
+BA,Boa Vista do Tupim,-40.6074,-12.6595
+BA,Bom Jesus da Lapa,-43.4202,-13.2554
+BA,Bom Jesus da Serra,-40.5043,-14.3752
+BA,Boninal,-41.8273,-12.7093
+BA,Bonito,-41.2685,-11.9680
+BA,Boquira,-42.7312,-12.8208
+BA,Botuporã,-42.5228,-13.3797
+BA,Brejolândia,-43.9600,-12.4846
+BA,Brejões,-39.7926,-13.1027
+BA,Brotas de Macaúbas,-42.6293,-12.0011
+BA,Brumado,-41.6699,-14.2040
+BA,Buerarema,-39.3013,-14.9582
+BA,Buritirama,-43.6336,-10.7143
+BA,Caatiba,-40.4092,-14.9796
+BA,Cabaceiras do Paraguaçu,-39.1908,-12.5358
+BA,Cachoeira,-38.9632,-12.6037
+BA,Caculé,-42.2203,-14.5075
+BA,Caetanos,-40.9080,-14.3391
+BA,Caetité,-42.4719,-14.0540
+BA,Cafarnaum,-41.4683,-11.6946
+BA,Cairu,-39.0444,-13.4875
+BA,Caldeirão Grande,-40.3032,-11.0201
+BA,Camacan,-39.4946,-15.4218
+BA,Camamu,-39.1039,-13.9426
+BA,Camaçari,-38.3202,-12.7058
+BA,Campo Alegre de Lourdes,-43.0105,-9.5165
+BA,Campo Formoso,-40.3208,-10.5087
+BA,Canarana,-41.7687,-11.6837
+BA,Canavieiras,-38.9445,-15.6810
+BA,Candeal,-39.1174,-11.8066
+BA,Candeias,-38.5375,-12.6459
+BA,Candiba,-42.8655,-14.4106
+BA,Cansanção,-39.5049,-10.6666
+BA,Canudos,-39.0271,-9.8978
+BA,Canápolis,-44.2013,-13.0710
+BA,Capela do Alto Alegre,-39.8382,-11.6685
+BA,Capim Grosso,-40.0069,-11.3790
+BA,Caravelas,-39.2656,-17.7338
+BA,Caraíbas,-41.2601,-14.7228
+BA,Cardeal da Silva,-37.9483,-11.9400
+BA,Carinhanha,-43.7681,-14.3060
+BA,Casa Nova,-40.9741,-9.1755
+BA,Castro Alves,-39.4257,-12.7651
+BA,Catolândia,-44.8625,-12.3137
+BA,Catu,-38.3758,-12.3549
+BA,Caturama,-42.2925,-13.3306
+BA,Caém,-40.4357,-11.0918
+BA,Central,-42.1099,-11.1342
+BA,Chorrochó,-39.1003,-8.9795
+BA,Cipó,-38.5150,-11.0978
+BA,Coaraci,-39.5494,-14.6406
+BA,Cocos,-44.5324,-14.1786
+BA,Conceição da Feira,-39.0007,-12.5029
+BA,Conceição do Almeida,-39.1703,-12.7772
+BA,Conceição do Coité,-39.2814,-11.5714
+BA,Conceição do Jacuípe,-38.7628,-12.3278
+BA,Conde,-37.6086,-11.8125
+BA,Condeúba,-41.9677,-14.8975
+BA,Contendas do Sincorá,-41.0421,-13.7641
+BA,Coração de Maria,-38.7480,-12.2473
+BA,Cordeiros,-41.9342,-15.0391
+BA,Coribe,-44.4550,-13.8288
+BA,Coronel João Sá,-37.9272,-10.2845
+BA,Correntina,-44.6235,-13.3434
+BA,Cotegipe,-44.2581,-12.0303
+BA,Cravolândia,-39.8138,-13.3594
+BA,Cristópolis,-44.4144,-12.2333
+BA,Crisópolis,-38.1497,-11.5101
+BA,Cruz das Almas,-39.1074,-12.6771
+BA,Curaçá,-39.9091,-8.9909
+BA,Cândido Sales,-41.2380,-15.5055
+BA,Cícero Dantas,-38.3856,-10.5920
+BA,Dias d'Ávila,-38.3103,-12.6080
+BA,Dom Basílio,-41.7720,-13.7599
+BA,Dom Macedo Costa,-39.1915,-12.9065
+BA,Dário Meira,-39.9035,-14.4336
+BA,Elísio Medrado,-39.5210,-12.9443
+BA,Encruzilhada,-40.9076,-15.5335
+BA,Entre Rios,-38.0865,-11.9461
+BA,Esplanada,-37.9451,-11.8005
+BA,Euclides da Cunha,-39.0100,-10.5021
+BA,Eunápolis,-39.5906,-16.3650
+BA,Feira da Mata,-44.2820,-14.2114
+BA,Feira de Santana,-38.9652,-12.2556
+BA,Filadélfia,-40.1330,-10.7401
+BA,Firmino Alves,-39.9246,-14.9868
+BA,Floresta Azul,-39.6548,-14.8597
+BA,Formosa do Rio Preto,-45.1928,-11.0493
+BA,Fátima,-38.2111,-10.5972
+BA,Gandu,-39.4876,-13.7460
+BA,Gavião,-39.7830,-11.4746
+BA,Gentio do Ouro,-42.5050,-11.4282
+BA,Glória,-38.2533,-9.3416
+BA,Gongogi,-39.4657,-14.3242
+BA,Governador Mangabeira,-39.0431,-12.6023
+BA,Guajeru,-41.9367,-14.5470
+BA,Guanambi,-42.7817,-14.2197
+BA,Guaratinga,-39.7798,-16.5857
+BA,Heliópolis,-38.2819,-10.6761
+BA,Iaçu,-40.2059,-12.7674
+BA,Ibiassucê,-42.2576,-14.2694
+BA,Ibicaraí,-39.5848,-14.8666
+BA,Ibicoara,-41.2853,-13.4146
+BA,Ibicuí,-39.9880,-14.8407
+BA,Ibipeba,-42.0091,-11.6440
+BA,Ibipitanga,-42.4898,-12.8805
+BA,Ibiquera,-40.9340,-12.6513
+BA,Ibirapitanga,-39.3673,-14.1621
+BA,Ibirapuã,-40.1098,-17.6885
+BA,Ibirataia,-39.6408,-14.0620
+BA,Ibitiara,-42.2184,-12.6525
+BA,Ibititá,-41.9770,-11.5466
+BA,Ibotirama,-43.2217,-12.1860
+BA,Ichu,-39.1861,-11.7494
+BA,Igaporã,-42.7157,-13.7721
+BA,Igrapiúna,-39.1421,-13.8188
+BA,Iguaí,-40.0903,-14.7552
+BA,Ilhéus,-39.0340,-14.7978
+BA,Inhambupe,-38.3532,-11.7855
+BA,Ipecaetá,-39.3075,-12.3161
+BA,Ipiaú,-39.7367,-14.1360
+BA,Ipirá,-39.7463,-12.1616
+BA,Ipupiara,-42.6126,-11.8220
+BA,Irajuba,-40.0842,-13.2516
+BA,Iramaia,-40.9584,-13.2930
+BA,Iraquara,-41.6189,-12.2440
+BA,Irará,-38.7671,-12.0399
+BA,Irecê,-41.8579,-11.3030
+BA,Itabela,-39.5583,-16.5729
+BA,Itaberaba,-40.3054,-12.5318
+BA,Itabuna,-39.2767,-14.8053
+BA,Itacaré,-38.9955,-14.2784
+BA,Itaeté,-40.9614,-12.9924
+BA,Itagi,-40.0060,-14.1612
+BA,Itagibá,-39.8438,-14.2828
+BA,Itagimirim,-39.6163,-16.0876
+BA,Itaguaçu da Bahia,-42.3959,-11.0098
+BA,Itaju do Colônia,-39.7230,-15.1415
+BA,Itajuípe,-39.3765,-14.6749
+BA,Itamaraju,-39.5386,-17.0434
+BA,Itamari,-39.6858,-13.7815
+BA,Itambé,-40.6225,-15.2406
+BA,Itanagra,-38.0382,-12.2642
+BA,Itanhém,-40.3299,-17.1717
+BA,Itaparica,-38.6834,-12.8859
+BA,Itapebi,-39.5346,-15.9683
+BA,Itapetinga,-40.2483,-15.2451
+BA,Itapicuru,-38.2202,-11.3108
+BA,Itapitanga,-39.5666,-14.4237
+BA,Itapé,-39.4278,-14.8974
+BA,Itaquara,-39.9403,-13.4526
+BA,Itarantim,-40.0599,-15.6550
+BA,Itatim,-39.6977,-12.7076
+BA,Itiruçu,-40.1500,-13.5313
+BA,Itiúba,-39.8525,-10.6941
+BA,Itororó,-40.0699,-15.1201
+BA,Ituaçu,-41.2977,-13.8138
+BA,Ituberá,-39.1481,-13.7345
+BA,Iuiu,-43.5528,-14.4123
+BA,Jaborandi,-44.4675,-13.6229
+BA,Jacaraci,-42.4335,-14.8500
+BA,Jacobina,-40.5097,-11.1834
+BA,Jaguaquara,-39.9692,-13.5270
+BA,Jaguarari,-40.1948,-10.2577
+BA,Jaguaripe,-38.8950,-13.1126
+BA,Jandaíra,-37.7831,-11.5638
+BA,Jequié,-40.0730,-13.8725
+BA,Jeremoabo,-38.3497,-10.0716
+BA,Jiquiriçá,-39.5684,-13.2590
+BA,Jitaúna,-39.8908,-14.0192
+BA,João Dourado,-41.6632,-11.3485
+BA,Juazeiro,-40.5051,-9.4112
+BA,Jucuruçu,-40.1585,-16.8433
+BA,Jussara,-41.9700,-11.0480
+BA,Jussari,-39.4952,-15.1917
+BA,Jussiape,-41.5918,-13.5132
+BA,Lafaiete Coutinho,-40.2136,-13.6564
+BA,Lagoa Real,-42.1442,-14.0350
+BA,Laje,-39.4233,-13.1818
+BA,Lajedinho,-40.9040,-12.3550
+BA,Lajedo do Tabocal,-40.2224,-13.4737
+BA,Lajedão,-40.3456,-17.6124
+BA,Lamarão,-38.8829,-11.7935
+BA,Lapão,-41.8330,-11.3843
+BA,Lauro de Freitas,-38.3247,-12.8965
+BA,Lençóis,-41.3920,-12.5637
+BA,Licínio de Almeida,-42.5063,-14.6836
+BA,Livramento de Nossa Senhora,-41.8415,-13.6510
+BA,Luís Eduardo Magalhães,-45.7966,-12.0905
+BA,Macajuba,-40.3601,-12.1371
+BA,Macarani,-40.4238,-15.5649
+BA,Macaúbas,-42.6944,-13.0184
+BA,Macururé,-39.0591,-9.1678
+BA,Madre de Deus,-38.6154,-12.7456
+BA,Maetinga,-41.4918,-14.6633
+BA,Maiquinique,-40.2648,-15.6184
+BA,Mairi,-40.1485,-11.7120
+BA,Malhada,-43.7735,-14.3360
+BA,Malhada de Pedras,-41.8791,-14.3875
+BA,Manoel Vitorino,-40.2438,-14.1453
+BA,Mansidão,-44.0356,-10.7182
+BA,Maracás,-40.4328,-13.4406
+BA,Maragogipe,-38.9190,-12.7786
+BA,Maraú,-39.0169,-14.1016
+BA,Marcionílio Souza,-40.5332,-13.0018
+BA,Mascote,-39.3039,-15.5670
+BA,Mata de São João,-38.2976,-12.5310
+BA,Matina,-42.8408,-13.9072
+BA,Medeiros Neto,-40.2204,-17.3737
+BA,Miguel Calmon,-40.5951,-11.4277
+BA,Milagres,-39.8532,-12.8589
+BA,Mirangaba,-40.5748,-10.9562
+BA,Mirante,-40.7659,-14.2420
+BA,Monte Santo,-39.3317,-10.4404
+BA,Morpará,-43.2804,-11.5598
+BA,Morro do Chapéu,-41.1576,-11.5512
+BA,Mortugaba,-42.3689,-15.0230
+BA,Mucugê,-41.3695,-13.0056
+BA,Mucuri,-39.5516,-18.0869
+BA,Mulungu do Morro,-41.6375,-11.9673
+BA,Mundo Novo,-40.4720,-11.8602
+BA,Muniz Ferreira,-39.1081,-13.0009
+BA,Muquém do São Francisco,-43.5489,-12.0662
+BA,Muritiba,-38.9913,-12.6248
+BA,Mutuípe,-39.5032,-13.2278
+BA,Nazaré,-39.0092,-13.0334
+BA,Nilo Peçanha,-39.1067,-13.6004
+BA,Nordestina,-39.4301,-10.8234
+BA,Nova Canaã,-40.1429,-14.7926
+BA,Nova Fátima,-39.6315,-11.6068
+BA,Nova Ibiá,-39.6248,-13.8110
+BA,Nova Itarana,-40.0688,-13.0268
+BA,Nova Redenção,-41.0743,-12.8220
+BA,Nova Soure,-38.4807,-11.2406
+BA,Nova Viçosa,-39.3859,-17.9104
+BA,Novo Horizonte,-42.1685,-12.8103
+BA,Novo Triunfo,-38.4202,-10.3347
+BA,Olindina,-38.3277,-11.3574
+BA,Oliveira dos Brejinhos,-42.8959,-12.3163
+BA,Ouriçangas,-38.6285,-12.0111
+BA,Ourolândia,-41.0816,-10.9694
+BA,Palmas de Monte Alto,-43.1635,-14.2666
+BA,Palmeiras,-41.5742,-12.5150
+BA,Paramirim,-42.2385,-13.4409
+BA,Paratinga,-43.1856,-12.6933
+BA,Paripiranga,-37.8648,-10.6817
+BA,Pau Brasil,-39.6520,-15.4648
+BA,Paulo Afonso,-38.2269,-9.3993
+BA,Pedro Alexandre,-37.8949,-10.0120
+BA,Pedrão,-38.6516,-12.1460
+BA,Piatã,-41.7687,-13.1525
+BA,Pilão Arcado,-42.4826,-10.0004
+BA,Pindaí,-42.6853,-14.4909
+BA,Pindobaçu,-40.3619,-10.7430
+BA,Pintadas,-39.9082,-11.8145
+BA,Piraí do Norte,-39.3776,-13.7610
+BA,Piripá,-41.7207,-14.9418
+BA,Piritiba,-40.5535,-11.7290
+BA,Planaltino,-40.3696,-13.2583
+BA,Planalto,-40.4754,-14.6688
+BA,Pojuca,-38.3302,-12.4320
+BA,Ponto Novo,-40.1342,-10.8649
+BA,Porto Seguro,-39.0673,-16.4504
+BA,Potiraguá,-39.8743,-15.5942
+BA,Poções,-40.3649,-14.5266
+BA,Prado,-39.2302,-17.3357
+BA,Presidente Dutra,-41.9860,-11.2942
+BA,Presidente Jânio Quadros,-41.6783,-14.6886
+BA,Presidente Tancredo Neves,-39.4241,-13.4545
+BA,Pé de Serra,-39.6156,-11.8360
+BA,Queimadas,-39.6237,-10.9789
+BA,Quijingue,-39.2083,-10.7534
+BA,Quixabeira,-40.1280,-11.4110
+BA,Rafael Jambeiro,-39.5033,-12.4052
+BA,Remanso,-42.0808,-9.6254
+BA,Retirolândia,-39.4272,-11.4943
+BA,Riacho de Santana,-42.9419,-13.6100
+BA,Riachão das Neves,-44.9091,-11.7479
+BA,Riachão do Jacuípe,-39.3856,-11.8082
+BA,Ribeira do Amparo,-38.4305,-11.0392
+BA,Ribeira do Pombal,-38.5419,-10.8454
+BA,Ribeirão do Largo,-40.7408,-15.4594
+BA,Rio Real,-37.9263,-11.4881
+BA,Rio de Contas,-41.8110,-13.5782
+BA,Rio do Antônio,-42.0767,-14.4122
+BA,Rio do Pires,-42.2885,-13.1217
+BA,Rodelas,-38.7682,-8.8485
+BA,Ruy Barbosa,-40.4950,-12.2865
+BA,Salinas da Margarida,-38.7603,-12.8730
+BA,Salvador,-38.5124,-12.9742
+BA,Santa Brígida,-38.1293,-9.7354
+BA,Santa Bárbara,-38.9732,-11.9606
+BA,Santa Cruz Cabrália,-39.0243,-16.2820
+BA,Santa Cruz da Vitória,-39.8101,-14.9604
+BA,Santa Inês,-39.8179,-13.2922
+BA,Santa Luzia,-39.3327,-15.4319
+BA,Santa Maria da Vitória,-44.1910,-13.3847
+BA,Santa Rita de Cássia,-44.5203,-11.0038
+BA,Santa Terezinha,-39.5209,-12.7696
+BA,Santaluz,-39.3748,-11.2543
+BA,Santana,-44.0489,-12.9842
+BA,Santanópolis,-38.8666,-12.0255
+BA,Santo Amaro,-38.7094,-12.5486
+BA,Santo Antônio de Jesus,-39.2657,-12.9664
+BA,Santo Estêvão,-39.2515,-12.4295
+BA,Sapeaçu,-39.1851,-12.7299
+BA,Saubara,-38.7676,-12.7386
+BA,Saúde,-40.4190,-10.9412
+BA,Seabra,-41.7680,-12.4188
+BA,Sebastião Laranjeiras,-42.9435,-14.5700
+BA,Senhor do Bonfim,-40.1913,-10.4620
+BA,Sento Sé,-41.8830,-9.7395
+BA,Serra Dourada,-43.9563,-12.7615
+BA,Serra Preta,-39.3319,-12.1607
+BA,Serra do Ramalho,-43.5754,-13.5438
+BA,Serrinha,-39.0092,-11.6602
+BA,Serrolândia,-40.3014,-11.4156
+BA,Simões Filho,-38.3989,-12.7877
+BA,Sobradinho,-40.8053,-9.4719
+BA,Souto Soares,-41.6509,-12.0915
+BA,Sátiro Dias,-38.5813,-11.6039
+BA,São Desidério,-44.9769,-12.3648
+BA,São Domingos,-39.5278,-11.4649
+BA,São Felipe,-39.0882,-12.8472
+BA,São Francisco do Conde,-38.6777,-12.6313
+BA,São Félix,-38.9695,-12.6066
+BA,São Félix do Coribe,-44.1965,-13.4027
+BA,São Gabriel,-41.8761,-11.2275
+BA,São Gonçalo dos Campos,-38.9494,-12.4340
+BA,São José da Vitória,-39.3381,-15.0809
+BA,São José do Jacuípe,-40.0242,-11.5042
+BA,São Miguel das Matas,-39.4558,-13.0481
+BA,São Sebastião do Passé,-38.4940,-12.5148
+BA,Sítio do Mato,-43.4663,-13.0833
+BA,Sítio do Quinto,-38.2008,-10.3649
+BA,Tabocas do Brejo Velho,-44.0086,-12.7058
+BA,Tanhaçu,-41.2449,-14.0223
+BA,Tanque Novo,-42.4900,-13.5463
+BA,Tanquinho,-39.1050,-11.9761
+BA,Taperoá,-39.0995,-13.5379
+BA,Tapiramutá,-40.7899,-11.8477
+BA,Teixeira de Freitas,-39.7389,-17.5385
+BA,Teodoro Sampaio,-38.6409,-12.3057
+BA,Teofilândia,-38.9998,-11.4895
+BA,Teolândia,-39.4898,-13.6053
+BA,Terra Nova,-38.6233,-12.4089
+BA,Tremedal,-41.4094,-14.9759
+BA,Tucano,-38.7884,-10.9689
+BA,Uauá,-39.4829,-9.8437
+BA,Ubaitaba,-39.3236,-14.3078
+BA,Ubatã,-39.5188,-14.2170
+BA,Ubaíra,-39.6625,-13.2697
+BA,Uibaí,-42.1347,-11.3392
+BA,Umburanas,-41.3244,-10.7311
+BA,Una,-39.0743,-15.2937
+BA,Urandi,-42.6553,-14.7679
+BA,Uruçuca,-39.2837,-14.5932
+BA,Utinga,-41.0942,-12.0831
+BA,Valente,-39.4639,-11.4102
+BA,Valença,-39.0714,-13.3708
+BA,Varzedo,-39.3951,-12.9772
+BA,Vera Cruz,-38.6081,-12.9634
+BA,Vereda,-40.0849,-17.2216
+BA,Vitória da Conquista,-40.8370,-14.8497
+BA,Várzea Nova,-40.9448,-11.2550
+BA,Várzea da Roça,-40.1380,-11.6080
+BA,Várzea do Poço,-40.3217,-11.5251
+BA,Wagner,-41.1655,-12.2821
+BA,Wanderley,-43.8933,-12.1244
+BA,Wenceslau Guimarães,-39.4787,-13.6875
+BA,Xique-Xique,-42.7320,-10.8234
+BA,Água Fria,-38.7628,-11.8697
+BA,Érico Cardoso,-42.1403,-13.4174
+CE,Abaiara,-39.0480,-7.3592
+CE,Acarape,-38.7047,-4.2242
+CE,Acaraú,-40.1191,-2.8816
+CE,Acopiara,-39.4534,-6.0957
+CE,Aiuaba,-40.1225,-6.5713
+CE,Alcântaras,-40.5443,-3.5873
+CE,Altaneira,-39.7395,-6.9995
+CE,Alto Santo,-38.2711,-5.5210
+CE,Amontada,-39.8271,-3.3608
+CE,Antonina do Norte,-39.9867,-6.7740
+CE,Apuiarés,-39.4294,-3.9458
+CE,Aquiraz,-38.3889,-3.9061
+CE,Aracati,-37.7752,-4.5688
+CE,Aracoiaba,-38.8090,-4.3740
+CE,Ararendá,-40.8303,-4.7507
+CE,Araripe,-40.1362,-7.2119
+CE,Aratuba,-39.0464,-4.4176
+CE,Arneiroz,-40.1607,-6.3234
+CE,Assaré,-39.8689,-6.8733
+CE,Aurora,-38.9684,-6.9430
+CE,Baixio,-38.7178,-6.7310
+CE,Banabuiú,-38.9175,-5.3121
+CE,Barbalha,-39.3015,-7.3120
+CE,Barreira,-38.6395,-4.2873
+CE,Barro,-38.7793,-7.1788
+CE,Barroquinha,-41.1353,-3.0198
+CE,Baturité,-38.8826,-4.3289
+CE,Beberibe,-38.1302,-4.1790
+CE,Bela Cruz,-40.1671,-3.0552
+CE,Boa Viagem,-39.7305,-5.1260
+CE,Brejo Santo,-38.9853,-7.4915
+CE,Camocim,-40.8430,-2.9003
+CE,Campos Sales,-40.3763,-7.0737
+CE,Canindé,-39.3131,-4.3503
+CE,Capistrano,-38.9008,-4.4689
+CE,Caridade,-39.1951,-4.2320
+CE,Caririaçu,-39.2852,-7.0467
+CE,Cariré,-40.4733,-3.9488
+CE,Cariús,-39.4970,-6.5382
+CE,Carnaubal,-40.9421,-4.1624
+CE,Cascavel,-38.2423,-4.1326
+CE,Catarina,-39.8762,-6.1350
+CE,Catunda,-40.2015,-4.6510
+CE,Caucaia,-38.6451,-3.7334
+CE,Cedro,-39.0592,-6.6079
+CE,Chaval,-41.2414,-3.0322
+CE,Chorozinho,-38.4978,-4.2939
+CE,Choró,-39.1331,-4.8458
+CE,Coreaú,-40.6550,-3.5514
+CE,Crateús,-40.6683,-5.1758
+CE,Crato,-39.4130,-7.2309
+CE,Croatá,-40.9025,-4.4132
+CE,Cruz,-40.1807,-2.9306
+CE,Deputado Irapuan Pinheiro,-39.2675,-5.9155
+CE,Ereré,-38.3496,-6.0324
+CE,Eusébio,-38.4635,-3.8932
+CE,Farias Brito,-39.5731,-6.9272
+CE,Forquilha,-40.2621,-3.7985
+CE,Fortaleza,-38.5236,-3.7254
+CE,Fortim,-37.7980,-4.4509
+CE,Frecheirinha,-40.8142,-3.7610
+CE,General Sampaio,-39.4506,-4.0515
+CE,Granja,-40.8258,-3.1196
+CE,Granjeiro,-39.2173,-6.8900
+CE,Graça,-40.7522,-4.0454
+CE,Groaíras,-40.3824,-3.9148
+CE,Guaiúba,-38.6349,-4.0397
+CE,Guaraciaba do Norte,-40.7525,-4.1620
+CE,Guaramiranga,-38.9331,-4.2618
+CE,Hidrolândia,-40.4047,-4.4087
+CE,Horizonte,-38.4936,-4.1047
+CE,Ibaretama,-38.8207,-4.8196
+CE,Ibiapina,-40.8895,-3.9230
+CE,Ibicuitinga,-38.6381,-4.9775
+CE,Icapuí,-37.3557,-4.7106
+CE,Icó,-38.8614,-6.4013
+CE,Iguatu,-39.3139,-6.3704
+CE,Independência,-40.3132,-5.3938
+CE,Ipaporanga,-40.7579,-4.9014
+CE,Ipaumirim,-38.7183,-6.7887
+CE,Ipu,-40.7094,-4.3245
+CE,Ipueiras,-40.7173,-4.5388
+CE,Iracema,-38.3054,-5.8097
+CE,Irauçuba,-39.7801,-3.7473
+CE,Itaitinga,-38.5188,-3.9749
+CE,Itaiçaba,-37.8211,-4.6757
+CE,Itapajé,-39.5857,-3.6847
+CE,Itapipoca,-39.5656,-3.4824
+CE,Itapiúna,-38.9198,-4.5611
+CE,Itarema,-39.9154,-2.9205
+CE,Itatira,-39.6229,-4.5295
+CE,Jaguaretama,-38.7631,-5.6136
+CE,Jaguaribara,-38.4619,-5.4613
+CE,Jaguaribe,-38.6233,-5.8889
+CE,Jaguaruana,-37.7824,-4.8376
+CE,Jardim,-39.2836,-7.5814
+CE,Jati,-39.0063,-7.6884
+CE,Jijoca de Jericoacoara,-40.4507,-2.8939
+CE,Juazeiro do Norte,-39.3183,-7.2090
+CE,Jucás,-39.5220,-6.5225
+CE,Lavras da Mangabeira,-38.9633,-6.7544
+CE,Limoeiro do Norte,-38.0995,-5.1481
+CE,Madalena,-39.5723,-4.8504
+CE,Maracanaú,-38.6232,-3.8621
+CE,Maranguape,-38.6835,-3.8906
+CE,Marco,-40.1497,-3.1174
+CE,Martinópole,-40.6927,-3.2261
+CE,Massapê,-40.3414,-3.5225
+CE,Mauriti,-38.7693,-7.3822
+CE,Meruoca,-40.4534,-3.5433
+CE,Milagres,-38.9439,-7.3138
+CE,Milhã,-39.1939,-5.6765
+CE,Miraíma,-39.9699,-3.5710
+CE,Missão Velha,-39.1481,-7.2497
+CE,Mombaça,-39.6267,-5.7429
+CE,Monsenhor Tabosa,-40.0630,-4.7894
+CE,Morada Nova,-38.3682,-5.1122
+CE,Moraújo,-40.6779,-3.4669
+CE,Morrinhos,-40.1261,-3.2286
+CE,Mucambo,-40.7429,-3.9030
+CE,Mulungu,-38.9951,-4.3042
+CE,Nova Olinda,-39.6811,-7.0924
+CE,Nova Russas,-40.5645,-4.7054
+CE,Novo Oriente,-40.7747,-5.5365
+CE,Ocara,-38.6011,-4.4904
+CE,Orós,-38.9135,-6.2423
+CE,Pacajus,-38.4661,-4.1724
+CE,Pacatuba,-38.6206,-3.9848
+CE,Pacoti,-38.9188,-4.2249
+CE,Pacujá,-40.6966,-3.9796
+CE,Palhano,-37.9622,-4.7476
+CE,Palmácia,-38.8470,-4.1476
+CE,Paracuru,-39.0299,-3.4089
+CE,Paraipaba,-39.1471,-3.4366
+CE,Parambu,-40.6976,-6.2147
+CE,Paramoti,-39.2386,-4.1010
+CE,Pedra Branca,-39.7164,-5.4540
+CE,Penaforte,-39.0800,-7.8275
+CE,Pentecoste,-39.2762,-3.7898
+CE,Pereiro,-38.4589,-6.0463
+CE,Pindoretama,-38.3060,-4.0282
+CE,Piquet Carneiro,-39.4183,-5.8051
+CE,Pires Ferreira,-40.6415,-4.2437
+CE,Poranga,-40.9161,-4.7454
+CE,Porteiras,-39.1186,-7.5332
+CE,Potengi,-40.0260,-7.0913
+CE,Potiretama,-38.1561,-5.7215
+CE,Quiterianópolis,-40.7037,-5.8451
+CE,Quixadá,-39.0109,-4.9655
+CE,Quixelô,-39.1998,-6.2531
+CE,Quixeramobim,-39.2978,-5.1982
+CE,Quixeré,-37.9893,-5.0741
+CE,Redenção,-38.7308,-4.2250
+CE,Reriutaba,-40.5822,-4.1424
+CE,Russas,-37.9727,-4.9386
+CE,Saboeiro,-39.9080,-6.5414
+CE,Salitre,-40.4555,-7.2827
+CE,Santa Quitéria,-40.1547,-4.3360
+CE,Santana do Acaraú,-40.2133,-3.4604
+CE,Santana do Cariri,-39.7368,-7.1858
+CE,Senador Pompeu,-39.3715,-5.5874
+CE,Senador Sá,-40.4639,-3.3523
+CE,Sobral,-40.3563,-3.6839
+CE,Solonópole,-39.0072,-5.7306
+CE,São Benedito,-40.8653,-4.0458
+CE,São Gonçalo do Amarante,-38.9682,-3.6116
+CE,São João do Jaguaribe,-38.2721,-5.2694
+CE,São Luís do Curu,-39.2410,-3.6690
+CE,Tabuleiro do Norte,-38.1304,-5.2512
+CE,Tamboril,-40.3184,-4.8284
+CE,Tarrafas,-39.7582,-6.6825
+CE,Tauá,-40.2948,-6.0017
+CE,Tejuçuoca,-39.5797,-3.9898
+CE,Tianguá,-40.9813,-3.7167
+CE,Trairi,-39.2747,-3.2660
+CE,Tururu,-39.4358,-3.5995
+CE,Ubajara,-40.9203,-3.8542
+CE,Umari,-38.7004,-6.6443
+CE,Umirim,-39.3456,-3.6772
+CE,Uruburetama,-39.5066,-3.6248
+CE,Uruoca,-40.5596,-3.3148
+CE,Varjota,-40.4683,-4.1986
+CE,Viçosa do Ceará,-41.0919,-3.5652
+CE,Várzea Alegre,-39.2973,-6.7902
+DF,Brasília,-47.9081,-15.7843
+ES,Afonso Cláudio,-41.1229,-20.0789
+ES,Alegre,-41.5316,-20.7636
+ES,Alfredo Chaves,-40.7503,-20.6348
+ES,Alto Rio Novo,-41.0176,-19.0583
+ES,Anchieta,-40.6342,-20.8122
+ES,Apiacá,-41.5650,-21.1560
+ES,Aracruz,-40.2648,-19.8250
+ES,Atílio Vivácqua,-41.1901,-20.9164
+ES,Baixo Guandu,-41.0127,-19.5135
+ES,Barra de São Francisco,-40.8913,-18.7569
+ES,Boa Esperança,-40.2984,-18.5399
+ES,Bom Jesus do Norte,-41.6765,-21.1315
+ES,Brejetuba,-41.2875,-20.1436
+ES,Cachoeiro de Itapemirim,-41.1130,-20.8487
+ES,Cariacica,-40.3776,-20.3338
+ES,Castelo,-41.2034,-20.6045
+ES,Colatina,-40.6345,-19.5379
+ES,Conceição da Barra,-39.7311,-18.5945
+ES,Conceição do Castelo,-41.2448,-20.3575
+ES,Divino de São Lourenço,-41.6855,-20.6204
+ES,Domingos Martins,-40.6589,-20.3616
+ES,Dores do Rio Preto,-41.8494,-20.6907
+ES,Ecoporanga,-40.8326,-18.3730
+ES,Fundão,-40.4035,-19.9336
+ES,Governador Lindenberg,-40.4636,-19.2501
+ES,Guarapari,-40.4814,-20.6404
+ES,Guaçuí,-41.6775,-20.7727
+ES,Ibatiba,-41.5103,-20.2349
+ES,Ibiraçu,-40.3689,-19.8306
+ES,Ibitirama,-41.6658,-20.5383
+ES,Iconha,-40.8141,-20.7870
+ES,Irupi,-41.6417,-20.3456
+ES,Itaguaçu,-40.8559,-19.8031
+ES,Itapemirim,-40.8340,-21.0107
+ES,Itarana,-40.8756,-19.8720
+ES,Iúna,-41.5338,-20.3480
+ES,Jaguaré,-40.0749,-18.9053
+ES,Jerônimo Monteiro,-41.3871,-20.7869
+ES,João Neiva,-40.3858,-19.7572
+ES,Laranja da Terra,-41.0575,-19.8987
+ES,Linhares,-40.0653,-19.3989
+ES,Mantenópolis,-41.1224,-18.8625
+ES,Marataízes,-40.8159,-21.0231
+ES,Marechal Floriano,-40.6747,-20.4101
+ES,Marilândia,-40.5434,-19.4109
+ES,Mimoso do Sul,-41.3635,-21.0629
+ES,Montanha,-40.3643,-18.1264
+ES,Mucurici,-40.5172,-18.0941
+ES,Muniz Freire,-41.4128,-20.4641
+ES,Muqui,-41.3460,-20.9517
+ES,Nova Venécia,-40.4001,-18.7099
+ES,Pancas,-40.8493,-19.2238
+ES,Pedro Canário,-39.9552,-18.3060
+ES,Pinheiros,-40.2144,-18.4110
+ES,Piúma,-40.7297,-20.8398
+ES,Ponto Belo,-40.5406,-18.1232
+ES,Presidente Kennedy,-41.0451,-21.0993
+ES,Rio Bananal,-40.3274,-19.2734
+ES,Rio Novo do Sul,-40.9369,-20.8635
+ES,Santa Leopoldina,-40.5241,-20.0991
+ES,Santa Maria de Jetibá,-40.7426,-20.0314
+ES,Santa Teresa,-40.5961,-19.9356
+ES,Serra,-40.3050,-20.1244
+ES,Sooretama,-40.0963,-19.1902
+ES,São Domingos do Norte,-40.6258,-19.1538
+ES,São Gabriel da Palha,-40.5326,-19.0204
+ES,São José do Calçado,-41.6536,-21.0256
+ES,São Mateus,-39.8554,-18.7145
+ES,São Roque do Canaã,-40.6592,-19.7380
+ES,Vargem Alta,-41.0084,-20.6733
+ES,Venda Nova do Imigrante,-41.1317,-20.3298
+ES,Viana,-40.4949,-20.3894
+ES,Vila Pavão,-40.6057,-18.6204
+ES,Vila Valério,-40.3905,-19.0014
+ES,Vila Velha,-40.2989,-20.3597
+ES,Vitória,-40.3393,-20.3212
+ES,Água Doce do Norte,-40.9773,-18.5472
+ES,Águia Branca,-40.7404,-18.9846
+GO,Abadia de Goiás,-49.4378,-16.7583
+GO,Abadiânia,-48.7060,-16.1973
+GO,Acreúna,-50.3798,-17.3972
+GO,Adelândia,-50.1644,-16.4163
+GO,Alexânia,-48.5041,-16.0851
+GO,Aloândia,-49.4812,-17.7279
+GO,Alto Horizonte,-49.3390,-14.1950
+GO,Alto Paraíso de Goiás,-47.5197,-14.1348
+GO,Alvorada do Norte,-46.5109,-14.4839
+GO,Amaralina,-49.2988,-13.9284
+GO,Americano do Brasil,-49.9824,-16.2554
+GO,Amorinópolis,-51.0954,-16.6203
+GO,Anhanguera,-48.2191,-18.3372
+GO,Anicuns,-49.9580,-16.4620
+GO,Anápolis,-48.9573,-16.3280
+GO,Aparecida de Goiânia,-49.2447,-16.8227
+GO,Aparecida do Rio Doce,-51.1487,-18.2966
+GO,Aporé,-51.9252,-18.9626
+GO,Aragarças,-52.2481,-15.9011
+GO,Aragoiânia,-49.4507,-16.9125
+GO,Araguapaz,-50.6323,-15.0939
+GO,Araçu,-49.6810,-16.3577
+GO,Arenópolis,-51.5603,-16.3872
+GO,Aruanã,-51.0832,-14.9204
+GO,Aurilândia,-50.4652,-16.6788
+GO,Avelinópolis,-49.7576,-16.4660
+GO,Baliza,-52.5462,-16.1966
+GO,Barro Alto,-48.9154,-14.9714
+GO,Bela Vista de Goiás,-48.9526,-16.9748
+GO,Bom Jardim de Goiás,-52.1755,-16.2029
+GO,Bom Jesus,-49.7353,-18.2175
+GO,Bonfinópolis,-48.9673,-16.6201
+GO,Bonópolis,-49.8322,-13.6502
+GO,Brazabrantes,-49.3879,-16.4315
+GO,Britânia,-51.1603,-15.2405
+GO,Buriti Alegre,-49.0405,-18.1415
+GO,Buriti de Goiás,-50.4344,-16.1845
+GO,Buritinópolis,-46.4304,-14.4575
+GO,Cabeceiras,-46.9284,-15.8025
+GO,Cachoeira Alta,-50.9461,-18.7610
+GO,Cachoeira Dourada,-49.4734,-18.4948
+GO,Cachoeira de Goiás,-50.6471,-16.6677
+GO,Caiapônia,-51.8108,-16.9567
+GO,Caldas Novas,-48.6252,-17.7422
+GO,Caldazinha,-49.0013,-16.7145
+GO,Campestre de Goiás,-49.6941,-16.7618
+GO,Campinaçu,-48.5707,-13.7892
+GO,Campinorte,-49.1523,-14.3135
+GO,Campo Alegre de Goiás,-47.7793,-17.6337
+GO,Campo Limpo de Goiás,-49.0873,-16.2984
+GO,Campos Belos,-46.7727,-13.0366
+GO,Campos Verdes,-49.6576,-14.2728
+GO,Carmo do Rio Verde,-49.6995,-15.3628
+GO,Castelândia,-50.2233,-18.0894
+GO,Catalão,-47.9508,-18.1703
+GO,Caturaí,-49.4927,-16.4473
+GO,Cavalcante,-47.4604,-13.7963
+GO,Caçu,-51.1309,-18.5583
+GO,Ceres,-49.6033,-15.3106
+GO,Cezarina,-49.7763,-16.9738
+GO,Chapadão do Céu,-52.6690,-18.3967
+GO,Cidade Ocidental,-47.9324,-16.1099
+GO,Cocalzinho de Goiás,-48.7702,-15.7846
+GO,Colinas do Sul,-48.0766,-14.1511
+GO,Corumbaíba,-48.5650,-18.1335
+GO,Corumbá de Goiás,-48.8078,-15.9246
+GO,Cristalina,-47.6018,-16.7654
+GO,Cristianópolis,-48.7051,-17.1983
+GO,Crixás,-49.9684,-14.5467
+GO,Cromínia,-49.3820,-17.2874
+GO,Cumari,-48.1492,-18.2663
+GO,Córrego do Ouro,-50.5520,-16.2949
+GO,Damianópolis,-46.1753,-14.5613
+GO,Damolândia,-49.3648,-16.2533
+GO,Davinópolis,-47.5625,-18.1537
+GO,Diorama,-51.2591,-16.2361
+GO,Divinópolis de Goiás,-46.3973,-13.2923
+GO,Doverlândia,-52.3149,-16.7211
+GO,Edealina,-49.6647,-17.4231
+GO,Edéia,-49.9298,-17.3376
+GO,Estrela do Norte,-49.0684,-13.8662
+GO,Faina,-50.3627,-15.4484
+GO,Fazenda Nova,-50.7783,-16.1875
+GO,Firminópolis,-50.3007,-16.5746
+GO,Flores de Goiás,-47.0390,-14.4586
+GO,Formosa,-47.3373,-15.5452
+GO,Formoso,-48.8778,-13.6526
+GO,Gameleira de Goiás,-48.6467,-16.4854
+GO,Goiandira,-48.0880,-18.1383
+GO,Goianira,-49.4251,-16.4966
+GO,Goianápolis,-49.0214,-16.5060
+GO,Goianésia,-49.1166,-15.3266
+GO,Goiatuba,-49.3581,-18.0129
+GO,Goiás,-50.1402,-15.9340
+GO,Goiânia,-49.2565,-16.6802
+GO,Gouvelândia,-50.1369,-18.4409
+GO,Guapó,-49.5324,-16.8327
+GO,Guarani de Goiás,-46.4805,-13.9380
+GO,Guaraíta,-50.0297,-15.6309
+GO,Guarinos,-49.7023,-14.7322
+GO,Heitoraí,-49.8258,-15.7238
+GO,Hidrolina,-49.4656,-14.7251
+GO,Hidrolândia,-49.2325,-16.9665
+GO,Iaciara,-46.6333,-14.0978
+GO,Inaciolândia,-49.9919,-18.4877
+GO,Indiara,-49.9879,-17.1411
+GO,Inhumas,-49.4943,-16.3588
+GO,Ipameri,-48.1604,-17.7225
+GO,Ipiranga de Goiás,-49.6705,-15.1711
+GO,Iporá,-51.1205,-16.4432
+GO,Israelândia,-50.9074,-16.3191
+GO,Itaberaí,-49.8005,-16.0223
+GO,Itaguari,-49.6037,-15.9199
+GO,Itaguaru,-49.6313,-15.7649
+GO,Itajá,-51.5449,-19.0680
+GO,Itapaci,-49.5488,-14.9555
+GO,Itapirapuã,-50.6137,-15.8230
+GO,Itapuranga,-49.9466,-15.5610
+GO,Itarumã,-51.3461,-18.7665
+GO,Itauçu,-49.6042,-16.2025
+GO,Itumbiara,-49.2162,-18.4194
+GO,Ivolândia,-50.7932,-16.6042
+GO,Jandaia,-50.1451,-17.0477
+GO,Jaraguá,-49.3327,-15.7535
+GO,Jataí,-51.7240,-17.8858
+GO,Jaupaci,-50.9528,-16.1820
+GO,Jesúpolis,-49.3738,-15.9520
+GO,Joviânia,-49.6204,-17.8061
+GO,Jussara,-50.8691,-15.8651
+GO,Lagoa Santa,-51.4025,-19.1847
+GO,Leopoldo de Bulhões,-48.7432,-16.6199
+GO,Luziânia,-47.9500,-16.2536
+GO,Mairipotaba,-49.4948,-17.2973
+GO,Mambaí,-46.1131,-14.4885
+GO,Mara Rosa,-49.1791,-14.0169
+GO,Marzagão,-48.6410,-17.9819
+GO,Matrinchã,-50.7440,-15.4367
+GO,Maurilândia,-50.3382,-17.9743
+GO,Mimoso de Goiás,-48.1617,-15.0585
+GO,Minaçu,-48.2199,-13.5314
+GO,Mineiros,-52.5515,-17.5703
+GO,Moiporá,-50.7387,-16.5452
+GO,Monte Alegre de Goiás,-46.8931,-13.2571
+GO,Montes Claros de Goiás,-51.3921,-16.0030
+GO,Montividiu,-51.1770,-17.4485
+GO,Montividiu do Norte,-48.6864,-13.3454
+GO,Morrinhos,-49.1212,-17.7339
+GO,Morro Agudo de Goiás,-50.0566,-15.3201
+GO,Mossâmedes,-50.2152,-16.1276
+GO,Mozarlândia,-50.5715,-14.7476
+GO,Mundo Novo,-50.2800,-13.7710
+GO,Mutunópolis,-49.2740,-13.7302
+GO,Nazário,-49.8822,-16.5822
+GO,Nerópolis,-49.2164,-16.4069
+GO,Niquelândia,-48.4602,-14.4707
+GO,Nova América,-49.8944,-15.0223
+GO,Nova Aurora,-48.2548,-18.0584
+GO,Nova Crixás,-50.3397,-14.0972
+GO,Nova Glória,-49.5774,-15.1482
+GO,Nova Iguaçu de Goiás,-49.3905,-14.2880
+GO,Nova Roma,-46.8802,-13.7408
+GO,Nova Veneza,-49.3212,-16.3709
+GO,Novo Brasil,-50.7127,-16.0337
+GO,Novo Gama,-48.0363,-16.0543
+GO,Novo Planalto,-49.5035,-13.2422
+GO,Orizona,-48.2964,-17.0316
+GO,Ouro Verde de Goiás,-49.1925,-16.2210
+GO,Ouvidor,-47.8371,-18.2327
+GO,Padre Bernardo,-48.2838,-15.1661
+GO,Palestina de Goiás,-51.5308,-16.7461
+GO,Palmeiras de Goiás,-49.9252,-16.8054
+GO,Palmelo,-48.4233,-17.3237
+GO,Palminópolis,-50.1651,-16.7959
+GO,Panamá,-49.3537,-18.1765
+GO,Paranaiguara,-50.6571,-18.9113
+GO,Paraúna,-50.4486,-16.9478
+GO,Perolândia,-52.0653,-17.5298
+GO,Petrolina de Goiás,-49.3356,-16.1007
+GO,Pilar de Goiás,-49.5792,-14.7641
+GO,Piracanjuba,-49.0220,-17.3048
+GO,Piranhas,-51.8227,-16.4265
+GO,Pirenópolis,-48.9589,-15.8526
+GO,Pires do Rio,-48.2801,-17.3004
+GO,Planaltina,-47.6155,-15.4531
+GO,Pontalina,-49.4491,-17.5192
+GO,Porangatu,-49.1472,-13.4411
+GO,Porteirão,-50.1631,-17.8153
+GO,Portelândia,-52.6793,-17.3542
+GO,Posse,-46.3698,-14.0931
+GO,Professor Jamil,-49.2428,-17.2495
+GO,Quirinópolis,-50.4531,-18.4484
+GO,Rialma,-49.5792,-15.3146
+GO,Rianápolis,-49.5119,-15.4488
+GO,Rio Quente,-48.7625,-17.8094
+GO,Rio Verde,-50.9081,-17.7853
+GO,Rubiataba,-49.8026,-15.1649
+GO,Sanclerlândia,-50.3095,-16.1992
+GO,Santa Bárbara de Goiás,-49.6938,-16.5739
+GO,Santa Cruz de Goiás,-48.4823,-17.3167
+GO,Santa Fé de Goiás,-51.1035,-15.7728
+GO,Santa Helena de Goiás,-50.5972,-17.8137
+GO,Santa Isabel,-49.4249,-15.2984
+GO,Santa Rita do Araguaia,-53.2059,-17.3259
+GO,Santa Rita do Novo Destino,-49.1181,-15.1356
+GO,Santa Rosa de Goiás,-49.4928,-16.0844
+GO,Santa Tereza de Goiás,-49.0155,-13.7135
+GO,Santa Terezinha de Goiás,-49.7092,-14.4359
+GO,Santo Antônio da Barra,-50.6362,-17.5599
+GO,Santo Antônio de Goiás,-49.3104,-16.4842
+GO,Santo Antônio do Descoberto,-48.2632,-15.9464
+GO,Senador Canedo,-49.0928,-16.7083
+GO,Serranópolis,-51.9608,-18.3065
+GO,Silvânia,-48.6074,-16.6592
+GO,Simolândia,-46.4835,-14.4739
+GO,São Domingos,-46.3199,-13.3988
+GO,São Francisco de Goiás,-49.2609,-15.9311
+GO,São João d'Aliança,-47.5251,-14.7058
+GO,São João da Paraúna,-50.4105,-16.8153
+GO,São Luiz do Norte,-49.3315,-14.8623
+GO,São Luís de Montes Belos,-50.3715,-16.5232
+GO,São Miguel do Araguaia,-50.1594,-13.2737
+GO,São Miguel do Passa Quatro,-48.6640,-17.0580
+GO,São Patrício,-49.8164,-15.3500
+GO,São Simão,-50.5477,-18.9949
+GO,Sítio d'Abadia,-46.2528,-14.8052
+GO,Taquaral de Goiás,-49.6036,-16.0534
+GO,Teresina de Goiás,-47.2644,-13.7757
+GO,Terezópolis de Goiás,-49.0939,-16.4830
+GO,Trindade,-49.4917,-16.6556
+GO,Trombas,-48.7397,-13.5083
+GO,Três Ranchos,-47.7828,-18.3540
+GO,Turvelândia,-50.3025,-17.8522
+GO,Turvânia,-50.1345,-16.6142
+GO,Uirapuru,-49.9223,-14.2834
+GO,Uruana,-49.6862,-15.5011
+GO,Uruaçu,-49.1409,-14.5246
+GO,Urutaí,-48.2018,-17.4644
+GO,Valparaíso de Goiás,-47.9820,-16.0685
+GO,Varjão,-49.6310,-17.0451
+GO,Vianópolis,-48.5144,-16.7421
+GO,Vicentinópolis,-49.8055,-17.7351
+GO,Vila Boa,-47.0579,-15.0383
+GO,Vila Propício,-48.8850,-15.4595
+GO,Água Fria de Goiás,-47.7847,-14.9861
+GO,Água Limpa,-48.7640,-18.0780
+GO,Águas Lindas de Goiás,-48.2831,-15.7355
+MA,Afonso Cunha,-43.3240,-4.1341
+MA,Alcântara,-44.4176,-2.4089
+MA,Aldeias Altas,-43.4710,-4.6288
+MA,Altamira do Maranhão,-45.4648,-4.1670
+MA,Alto Alegre do Maranhão,-44.4440,-4.2096
+MA,Alto Alegre do Pindaré,-45.8447,-3.6661
+MA,Alto Parnaíba,-45.9333,-9.1118
+MA,Amapá do Maranhão,-46.0099,-1.6749
+MA,Amarante do Maranhão,-46.7471,-5.5690
+MA,Anajatuba,-44.6178,-3.2656
+MA,Anapurus,-43.1101,-3.6734
+MA,Apicum-Açu,-45.0817,-1.5351
+MA,Araguanã,-45.6642,-2.9540
+MA,Araioses,-41.9038,-2.8910
+MA,Arame,-46.0120,-4.8882
+MA,Arari,-44.7791,-3.4527
+MA,Axixá,-44.0520,-2.8381
+MA,Açailândia,-47.4653,-4.9403
+MA,Bacabal,-44.7758,-4.2294
+MA,Bacabeira,-44.3161,-2.9788
+MA,Bacuri,-45.1420,-1.7282
+MA,Bacurituba,-44.7374,-2.7075
+MA,Balsas,-46.0401,-7.5332
+MA,Barra do Corda,-45.2464,-5.5082
+MA,Barreirinhas,-42.8271,-2.7502
+MA,Barão de Grajaú,-43.0242,-6.7576
+MA,Bela Vista do Maranhão,-45.2504,-3.7418
+MA,Belágua,-43.5078,-3.1605
+MA,Benedito Leite,-44.5581,-7.2249
+MA,Bequimão,-44.7830,-2.4493
+MA,Bernardo do Mearim,-44.7642,-4.6351
+MA,Boa Vista do Gurupi,-46.3087,-1.7953
+MA,Bom Jardim,-45.6055,-3.5458
+MA,Bom Jesus das Selvas,-46.8496,-4.4878
+MA,Bom Lugar,-45.0348,-4.3706
+MA,Brejo,-42.7507,-3.6816
+MA,Brejo de Areia,-45.5849,-4.3323
+MA,Buriti,-42.9247,-3.9427
+MA,Buriti Bravo,-43.8374,-5.8430
+MA,Buriticupu,-46.4601,-4.3178
+MA,Buritirana,-47.0182,-5.5920
+MA,Cachoeira Grande,-44.0613,-2.9277
+MA,Cajapió,-44.6753,-2.8816
+MA,Cajari,-45.0104,-3.3210
+MA,Campestre do Maranhão,-47.3657,-6.1738
+MA,Cantanhede,-44.3768,-3.6342
+MA,Capinzal do Norte,-44.3272,-4.7240
+MA,Carolina,-47.4734,-7.3348
+MA,Carutapera,-46.0213,-1.2025
+MA,Caxias,-43.3639,-4.8622
+MA,Cedral,-44.5352,-1.9974
+MA,Central do Maranhão,-44.8323,-2.1955
+MA,Centro Novo do Maranhão,-46.1255,-2.1397
+MA,Centro do Guilherme,-46.0369,-2.4485
+MA,Chapadinha,-43.3548,-3.7415
+MA,Cidelândia,-47.7816,-5.1757
+MA,Codó,-43.8876,-4.4528
+MA,Coelho Neto,-43.0121,-4.2570
+MA,Colinas,-44.2495,-6.0262
+MA,Conceição do Lago-Açu,-44.8978,-3.8379
+MA,Coroatá,-44.1276,-4.1282
+MA,Cururupu,-44.8672,-1.8256
+MA,Cândido Mendes,-45.7282,-1.4556
+MA,Davinópolis,-47.3964,-5.5283
+MA,Dom Pedro,-44.4386,-5.0398
+MA,Duque Bacelar,-42.9456,-4.1541
+MA,Esperantinópolis,-44.8826,-4.8765
+MA,Estreito,-47.4393,-6.5596
+MA,Feira Nova do Maranhão,-46.6831,-6.9626
+MA,Fernando Falcão,-44.9011,-6.1508
+MA,Formosa da Serra Negra,-46.1907,-6.4421
+MA,Fortaleza dos Nogueiras,-46.1704,-6.9651
+MA,Fortuna,-44.1606,-5.7373
+MA,Godofredo Viana,-45.7733,-1.4148
+MA,Gonçalves Dias,-44.3004,-5.1554
+MA,Governador Archer,-44.2698,-5.0231
+MA,Governador Edison Lobão,-47.3635,-5.7481
+MA,Governador Eugênio Barros,-44.2442,-5.3178
+MA,Governador Luiz Rocha,-44.0704,-5.4702
+MA,Governador Newton Bello,-45.6700,-3.4259
+MA,Governador Nunes Freire,-45.8881,-2.1299
+MA,Grajaú,-46.1433,-5.8169
+MA,Graça Aranha,-44.3305,-5.4092
+MA,Guimarães,-44.6009,-2.1337
+MA,Humberto de Campos,-43.4617,-2.5972
+MA,Icatu,-44.0656,-2.7763
+MA,Igarapé Grande,-44.8542,-4.6620
+MA,Igarapé do Meio,-45.1847,-3.6408
+MA,Imperatriz,-47.4902,-5.5271
+MA,Itaipava do Grajaú,-45.7912,-5.1423
+MA,Itapecuru Mirim,-44.3580,-3.3930
+MA,Itinga do Maranhão,-47.5280,-4.4508
+MA,Jatobá,-44.2303,-5.8186
+MA,Jenipapo dos Vieiras,-45.6375,-5.3693
+MA,Joselândia,-44.6986,-4.9833
+MA,João Lisboa,-47.4010,-5.4489
+MA,Junco do Maranhão,-46.0727,-1.8787
+MA,Lago Verde,-44.9348,-4.0418
+MA,Lago da Pedra,-45.1310,-4.5713
+MA,Lago do Junco,-45.0530,-4.6067
+MA,Lago dos Rodrigues,-44.9822,-4.6145
+MA,Lagoa Grande do Maranhão,-45.3848,-4.9929
+MA,Lagoa do Mato,-43.5266,-6.0458
+MA,Lajeado Novo,-47.0387,-6.1909
+MA,Lima Campos,-44.4647,-4.5180
+MA,Loreto,-45.1418,-7.0858
+MA,Luís Domingues,-45.8969,-1.3267
+MA,Magalhães de Almeida,-42.2047,-3.3995
+MA,Maracaçumé,-45.9638,-2.0424
+MA,Marajá do Sena,-45.4560,-4.6219
+MA,Maranhãozinho,-45.8589,-2.2410
+MA,Mata Roma,-43.1100,-3.6258
+MA,Matinha,-45.0318,-3.0993
+MA,Matões,-43.2014,-5.5201
+MA,Matões do Norte,-44.5516,-3.6314
+MA,Milagres do Maranhão,-42.6072,-3.5813
+MA,Mirador,-44.3609,-6.3720
+MA,Miranda do Norte,-44.5856,-3.5622
+MA,Mirinzal,-44.7845,-2.0625
+MA,Montes Altos,-47.0667,-5.8322
+MA,Monção,-45.2521,-3.4913
+MA,Morros,-44.0420,-2.8658
+MA,Nina Rodrigues,-43.9066,-3.4658
+MA,Nova Colinas,-46.2626,-7.1200
+MA,Nova Iorque,-44.0461,-6.7361
+MA,Nova Olinda do Maranhão,-45.7027,-2.8070
+MA,Olho d'Água das Cunhãs,-45.1171,-4.1408
+MA,Olinda Nova do Maranhão,-44.9967,-2.9990
+MA,Palmeirândia,-44.8955,-2.6454
+MA,Paraibano,-43.9840,-6.4332
+MA,Parnarama,-43.0910,-5.6820
+MA,Passagem Franca,-43.7834,-6.1810
+MA,Pastos Bons,-44.0803,-6.5942
+MA,Paulino Neves,-42.5336,-2.7197
+MA,Paulo Ramos,-45.2423,-4.4450
+MA,Paço do Lumiar,-44.1653,-2.5512
+MA,Pedreiras,-44.6051,-4.5703
+MA,Pedro do Rosário,-45.3464,-2.9678
+MA,Penalva,-45.1734,-3.2940
+MA,Peri Mirim,-44.8538,-2.5780
+MA,Peritoró,-44.3394,-4.3781
+MA,Pindaré-Mirim,-45.3420,-3.6057
+MA,Pinheiro,-45.0810,-2.5193
+MA,Pio XII,-45.1699,-3.8906
+MA,Pirapemas,-44.2243,-3.7292
+MA,Porto Franco,-47.4067,-6.3391
+MA,Porto Rico do Maranhão,-44.5881,-1.8604
+MA,Poção de Pedras,-44.9448,-4.7528
+MA,Presidente Dutra,-44.4753,-5.3012
+MA,Presidente Juscelino,-44.0643,-2.9261
+MA,Presidente Médici,-45.8207,-2.3781
+MA,Presidente Sarney,-45.3646,-2.5939
+MA,Presidente Vargas,-44.0288,-3.4081
+MA,Primeira Cruz,-43.4414,-2.5096
+MA,Raposa,-44.1105,-2.4412
+MA,Riachão,-46.6182,-7.3626
+MA,Ribamar Fiquene,-47.3887,-5.9308
+MA,Rosário,-44.2451,-2.9372
+MA,Sambaíba,-45.3460,-7.1403
+MA,Santa Filomena do Maranhão,-44.5556,-5.4952
+MA,Santa Helena,-45.3015,-2.2305
+MA,Santa Inês,-45.3778,-3.6573
+MA,Santa Luzia,-45.6566,-3.9707
+MA,Santa Luzia do Paruá,-45.7753,-2.5437
+MA,Santa Quitéria do Maranhão,-42.5629,-3.5013
+MA,Santa Rita,-44.3262,-3.1413
+MA,Santana do Maranhão,-42.4132,-3.1181
+MA,Santo Amaro do Maranhão,-43.2539,-2.5002
+MA,Santo Antônio dos Lopes,-44.3590,-4.8694
+MA,Satubinha,-45.2362,-4.0404
+MA,Senador Alexandre Costa,-44.0559,-5.2609
+MA,Senador La Rocque,-47.2985,-5.4365
+MA,Serrano do Maranhão,-45.1137,-1.8529
+MA,Sucupira do Norte,-44.1917,-6.4786
+MA,Sucupira do Riachão,-43.5463,-6.4114
+MA,São Benedito do Rio Preto,-43.5271,-3.3308
+MA,São Bento,-44.8233,-2.7027
+MA,São Bernardo,-42.4212,-3.3620
+MA,São Domingos do Azeitão,-44.6444,-6.8125
+MA,São Domingos do Maranhão,-44.3847,-5.5785
+MA,São Francisco do Brejão,-47.3896,-5.1253
+MA,São Francisco do Maranhão,-42.8571,-6.2510
+MA,São Félix de Balsas,-44.8128,-7.0836
+MA,São José de Ribamar,-44.0557,-2.5632
+MA,São José dos Basílios,-44.5861,-5.0529
+MA,São João Batista,-44.7955,-2.9599
+MA,São João do Carú,-46.2583,-3.5547
+MA,São João do Paraíso,-47.0544,-6.4673
+MA,São João do Soter,-43.8102,-5.1141
+MA,São João dos Patos,-43.7019,-6.4987
+MA,São Luís,-44.3061,-2.5274
+MA,São Luís Gonzaga do Maranhão,-44.6735,-4.3772
+MA,São Mateus do Maranhão,-44.4700,-4.0394
+MA,São Pedro da Água Branca,-48.4299,-5.0833
+MA,São Pedro dos Crentes,-46.5323,-6.8228
+MA,São Raimundo das Mangabeiras,-45.4785,-7.0200
+MA,São Raimundo do Doca Bezerra,-45.0893,-5.1047
+MA,São Roberto,-44.9933,-5.0170
+MA,São Vicente Ferrer,-44.8783,-2.8894
+MA,Sítio Novo,-46.7007,-5.8773
+MA,Tasso Fragoso,-45.7443,-8.4745
+MA,Timbiras,-43.9391,-4.2553
+MA,Timon,-42.8246,-5.0987
+MA,Trizidela do Vale,-44.6277,-4.5693
+MA,Tufilândia,-45.6357,-3.6716
+MA,Tuntum,-44.6475,-5.2577
+MA,Turiaçu,-45.3709,-1.6719
+MA,Turilândia,-45.3090,-2.2237
+MA,Tutóia,-42.2742,-2.7632
+MA,Urbano Santos,-43.4050,-3.2082
+MA,Vargem Grande,-43.9176,-3.5422
+MA,Viana,-45.0027,-3.2184
+MA,Vila Nova dos Martírios,-48.1361,-5.1856
+MA,Vitorino Freire,-45.2462,-4.2937
+MA,Vitória do Mearim,-44.8724,-3.4658
+MA,Zé Doca,-45.6523,-3.2703
+MA,Água Doce do Maranhão,-42.1163,-2.8379
+MG,Abadia dos Dourados,-47.4065,-18.4911
+MG,Abaeté,-45.4480,-19.1571
+MG,Abre Campo,-42.4781,-20.3017
+MG,Acaiaca,-43.1422,-20.3637
+MG,Aguanil,-45.3933,-20.9429
+MG,Aimorés,-41.0636,-19.4924
+MG,Aiuruoca,-44.6054,-21.9779
+MG,Alagoa,-44.6399,-22.1702
+MG,Albertina,-46.6160,-22.2004
+MG,Alfenas,-45.9497,-21.4251
+MG,Alfredo Vasconcelos,-43.7763,-21.1457
+MG,Almenara,-40.7010,-16.1937
+MG,Alpercata,-41.9841,-18.9794
+MG,Alpinópolis,-46.3881,-20.8647
+MG,Alterosa,-46.1424,-21.2487
+MG,Alto Caparaó,-41.8682,-20.4408
+MG,Alto Jequitibá,-41.9659,-20.4221
+MG,Alto Rio Doce,-43.4120,-21.0253
+MG,Alvarenga,-41.7277,-19.4190
+MG,Alvinópolis,-43.0579,-20.1084
+MG,Alvorada de Minas,-43.3645,-18.7319
+MG,Além Paraíba,-42.6772,-21.8735
+MG,Amparo do Serra,-42.8026,-20.5071
+MG,Andradas,-46.5709,-22.0694
+MG,Andrelândia,-44.3082,-21.7394
+MG,Angelândia,-42.2708,-17.7272
+MG,Antônio Carlos,-43.7499,-21.3192
+MG,Antônio Dias,-42.8725,-19.6530
+MG,Antônio Prado de Minas,-42.1115,-21.0179
+MG,Aracitaba,-43.3784,-21.3416
+MG,Araguari,-48.1973,-18.6442
+MG,Arantina,-44.2544,-21.9131
+MG,Araponga,-42.5208,-20.6668
+MG,Araporã,-49.1847,-18.4371
+MG,Arapuá,-46.1547,-19.0344
+MG,Araxá,-46.9491,-19.5984
+MG,Araçaí,-44.2489,-19.1990
+MG,Araçuaí,-42.0618,-16.8551
+MG,Araújos,-45.1683,-19.9499
+MG,Arceburgo,-46.9416,-21.3649
+MG,Arcos,-45.5404,-20.2853
+MG,Areado,-46.1471,-21.3570
+MG,Argirita,-42.8354,-21.6091
+MG,Aricanduva,-42.5563,-17.8680
+MG,Arinos,-46.1069,-15.9191
+MG,Astolfo Dutra,-42.8621,-21.3136
+MG,Ataléia,-41.1108,-18.0434
+MG,Augusto de Lima,-44.2665,-18.1103
+MG,Açucena,-42.5464,-19.0731
+MG,Baependi,-44.8904,-21.9597
+MG,Baldim,-43.9567,-19.2882
+MG,Bambuí,-45.9789,-20.0115
+MG,Bandeira,-40.5598,-15.8866
+MG,Bandeira do Sul,-46.3859,-21.7283
+MG,Barbacena,-43.7738,-21.2260
+MG,Barra Longa,-43.0417,-20.2830
+MG,Barroso,-43.9772,-21.1871
+MG,Barão de Cocais,-43.4873,-19.9451
+MG,Barão do Monte Alto,-42.2379,-21.2458
+MG,Bela Vista de Minas,-43.0974,-19.8285
+MG,Belmiro Braga,-43.4171,-21.9510
+MG,Belo Horizonte,-43.9363,-19.9237
+MG,Belo Oriente,-42.4834,-19.2221
+MG,Belo Vale,-44.0243,-20.4102
+MG,Berilo,-42.4638,-16.9496
+MG,Berizal,-41.7414,-15.6130
+MG,Bertópolis,-40.5725,-17.0651
+MG,Betim,-44.2075,-19.9697
+MG,Bias Fortes,-43.7569,-21.6062
+MG,Bicas,-43.0628,-21.7175
+MG,Biquinhas,-45.5035,-18.7830
+MG,Boa Esperança,-45.5629,-21.0926
+MG,Bocaina de Minas,-44.3951,-22.1680
+MG,Bocaiúva,-43.8153,-17.1078
+MG,Bom Despacho,-45.2521,-19.7373
+MG,Bom Jardim de Minas,-44.1879,-21.9502
+MG,Bom Jesus da Penha,-46.5228,-21.0171
+MG,Bom Jesus do Amparo,-43.4755,-19.7049
+MG,Bom Jesus do Galho,-42.3168,-19.8284
+MG,Bom Repouso,-46.1470,-22.4711
+MG,Bom Sucesso,-44.7611,-21.0369
+MG,Bonfim,-44.2393,-20.3269
+MG,Bonfinópolis de Minas,-45.9864,-16.5661
+MG,Bonito de Minas,-44.7550,-15.3251
+MG,Borda da Mata,-46.1660,-22.2734
+MG,Botelhos,-46.3956,-21.6499
+MG,Botumirim,-43.0110,-16.8608
+MG,Brasilândia de Minas,-46.0066,-17.0095
+MG,Brasília de Minas,-44.4327,-16.2100
+MG,Brazópolis,-45.6185,-22.4734
+MG,Braúnas,-42.7188,-19.0575
+MG,Brumadinho,-44.2166,-20.1489
+MG,Brás Pires,-43.2437,-20.8478
+MG,Bueno Brandão,-46.3512,-22.4418
+MG,Buenópolis,-44.1772,-17.8736
+MG,Bugre,-42.2561,-19.4262
+MG,Buritis,-46.4229,-15.6238
+MG,Buritizeiro,-44.9571,-17.3525
+MG,Cabeceira Grande,-47.0912,-16.0281
+MG,Cabo Verde,-46.3973,-21.4732
+MG,Cachoeira Dourada,-49.5002,-18.5171
+MG,Cachoeira da Prata,-44.4514,-19.5245
+MG,Cachoeira de Minas,-45.7792,-22.3554
+MG,Cachoeira de Pajeú,-41.4961,-15.9642
+MG,Caetanópolis,-44.4135,-19.2954
+MG,Caeté,-43.6707,-19.8985
+MG,Caiana,-41.9232,-20.6955
+MG,Cajuri,-42.7960,-20.7894
+MG,Caldas,-46.3874,-21.9240
+MG,Camacho,-45.1574,-20.6252
+MG,Camanducaia,-46.1330,-22.7430
+MG,Cambuquira,-45.2955,-21.8509
+MG,Cambuí,-46.0576,-22.6118
+MG,Campanha,-45.3994,-21.8351
+MG,Campanário,-41.7298,-18.2389
+MG,Campestre,-46.2469,-21.7114
+MG,Campina Verde,-49.4799,-19.5325
+MG,Campo Azul,-44.8137,-16.5088
+MG,Campo Belo,-45.2770,-20.8934
+MG,Campo Florido,-48.5725,-19.7605
+MG,Campo do Meio,-45.8293,-21.1074
+MG,Campos Altos,-46.1711,-19.6966
+MG,Campos Gerais,-45.7580,-21.2355
+MG,Cana Verde,-45.1838,-21.0201
+MG,Canaã,-42.6207,-20.6856
+MG,Candeias,-45.2747,-20.7700
+MG,Cantagalo,-42.6278,-18.5244
+MG,Canápolis,-49.2023,-18.7235
+MG,Caparaó,-41.9050,-20.5248
+MG,Capela Nova,-43.6181,-20.9238
+MG,Capelinha,-42.5169,-17.6926
+MG,Capetinga,-47.0569,-20.6187
+MG,Capim Branco,-44.1338,-19.5486
+MG,Capinópolis,-49.5714,-18.6819
+MG,Capitão Andrade,-41.8600,-19.0720
+MG,Capitão Enéas,-43.7094,-16.3247
+MG,Capitólio,-46.0506,-20.6152
+MG,Caputira,-42.2705,-20.1723
+MG,Caranaíba,-43.7375,-20.8748
+MG,Carandaí,-43.8067,-20.9528
+MG,Carangola,-42.0294,-20.7335
+MG,Caratinga,-42.1400,-19.7902
+MG,Caraí,-41.6983,-17.1878
+MG,Carbonita,-43.0158,-17.5272
+MG,Careaçu,-45.6995,-22.0433
+MG,Carlos Chagas,-40.7627,-17.7042
+MG,Carmo da Cachoeira,-45.2243,-21.4606
+MG,Carmo da Mata,-44.8694,-20.5605
+MG,Carmo de Minas,-45.1315,-22.1233
+MG,Carmo do Cajuru,-44.7698,-20.1870
+MG,Carmo do Paranaíba,-46.3166,-18.9972
+MG,Carmo do Rio Claro,-46.1219,-20.9707
+MG,Carmésia,-43.1419,-19.0870
+MG,Carmópolis de Minas,-44.6352,-20.5416
+MG,Carneirinho,-50.6938,-19.6983
+MG,Carrancas,-44.6423,-21.4883
+MG,Carvalhos,-44.4638,-21.9980
+MG,Carvalhópolis,-45.8432,-21.7782
+MG,Casa Grande,-43.9300,-20.7937
+MG,Cascalho Rico,-47.8755,-18.5767
+MG,Cataguases,-42.6972,-21.3893
+MG,Catas Altas,-43.4077,-20.0749
+MG,Catas Altas da Noruega,-43.4979,-20.6906
+MG,Catuji,-41.5167,-17.3000
+MG,Catuti,-42.9607,-15.3612
+MG,Caxambu,-44.9346,-21.9791
+MG,Cedro do Abaeté,-45.7158,-19.1454
+MG,Central de Minas,-41.3065,-18.7614
+MG,Centralina,-49.1987,-18.5842
+MG,Chalé,-41.6893,-20.0438
+MG,Chapada Gaúcha,-45.6257,-15.2969
+MG,Chapada do Norte,-42.5381,-17.0883
+MG,Chiador,-43.0578,-22.0034
+MG,Chácara,-43.2208,-21.6717
+MG,Cipotânea,-43.3657,-20.9052
+MG,Claraval,-47.2852,-20.4023
+MG,Claro dos Poções,-44.2079,-17.0820
+MG,Cláudio,-44.7647,-20.4448
+MG,Coimbra,-42.8023,-20.8566
+MG,Coluna,-42.8407,-18.2330
+MG,Comendador Gomes,-49.0843,-19.6930
+MG,Comercinho,-41.7942,-16.2971
+MG,Conceição da Aparecida,-46.2038,-21.0937
+MG,Conceição da Barra de Minas,-44.4726,-21.1286
+MG,Conceição das Alagoas,-48.3864,-19.9180
+MG,Conceição das Pedras,-45.4553,-22.1601
+MG,Conceição de Ipanema,-41.6918,-19.9297
+MG,Conceição do Mato Dentro,-43.4257,-19.0365
+MG,Conceição do Pará,-44.8973,-19.7535
+MG,Conceição do Rio Verde,-45.0879,-21.8804
+MG,Conceição dos Ouros,-45.7969,-22.4124
+MG,Confins,-43.9924,-19.6261
+MG,Congonhal,-46.0399,-22.1530
+MG,Congonhas,-43.8608,-20.5077
+MG,Congonhas do Norte,-43.6807,-18.8078
+MG,Conquista,-47.5443,-19.9370
+MG,Conselheiro Lafaiete,-43.7857,-20.6603
+MG,Conselheiro Pena,-41.4726,-19.1721
+MG,Consolação,-45.9231,-22.5528
+MG,Contagem,-44.0928,-19.9192
+MG,Coqueiral,-45.4407,-21.1899
+MG,Coração de Jesus,-44.3626,-16.6881
+MG,Cordisburgo,-44.3226,-19.1226
+MG,Cordislândia,-45.7014,-21.7923
+MG,Corinto,-44.4555,-18.3627
+MG,Coroaci,-42.2842,-18.6210
+MG,Coromandel,-47.2023,-18.4725
+MG,Coronel Fabriciano,-42.6245,-19.5273
+MG,Coronel Murta,-42.1829,-16.6161
+MG,Coronel Pacheco,-43.2658,-21.5880
+MG,Coronel Xavier Chaves,-44.2257,-21.0229
+MG,Couto de Magalhães de Minas,-43.4717,-18.0725
+MG,Cristais,-45.5165,-20.8770
+MG,Cristiano Otoni,-43.8050,-20.8304
+MG,Cristina,-45.2629,-22.2100
+MG,Cristália,-42.8635,-16.7113
+MG,Crisólita,-40.9116,-17.2377
+MG,Crucilândia,-44.3379,-20.3929
+MG,Cruzeiro da Fortaleza,-46.6731,-18.9465
+MG,Cruzília,-44.8102,-21.8416
+MG,Cuparaque,-41.0997,-18.9701
+MG,Curral de Dentro,-41.8551,-15.9371
+MG,Curvelo,-44.4284,-18.7523
+MG,Cássia,-46.9218,-20.5840
+MG,Córrego Danta,-45.9042,-19.8236
+MG,Córrego Fundo,-45.5506,-20.4516
+MG,Córrego Novo,-42.4015,-19.8330
+MG,Córrego do Bom Jesus,-46.0197,-22.6300
+MG,Cônego Marinho,-44.4141,-15.2964
+MG,Datas,-43.6587,-18.4470
+MG,Delfim Moreira,-45.2842,-22.5097
+MG,Delfinópolis,-46.8553,-20.3448
+MG,Delta,-47.7780,-19.9728
+MG,Descoberto,-42.9676,-21.4597
+MG,Desterro de Entre Rios,-44.3349,-20.6598
+MG,Desterro do Melo,-43.5180,-21.1472
+MG,Diamantina,-43.5973,-18.2448
+MG,Diogo de Vasconcelos,-43.1993,-20.4880
+MG,Dionísio,-42.7766,-19.8420
+MG,Divino,-42.1478,-20.6145
+MG,Divino das Laranjeiras,-41.4802,-18.7785
+MG,Divinolândia de Minas,-42.6118,-18.8048
+MG,Divinésia,-43.0036,-20.9904
+MG,Divinópolis,-44.9109,-20.1703
+MG,Divisa Alegre,-41.3463,-15.7257
+MG,Divisa Nova,-46.1943,-21.5122
+MG,Divisópolis,-41.0014,-15.7257
+MG,Dom Bosco,-46.2654,-16.6477
+MG,Dom Cavati,-42.1073,-19.3751
+MG,Dom Joaquim,-43.2554,-18.9677
+MG,Dom Silvério,-42.9679,-20.1608
+MG,Dom Viçoso,-45.1614,-22.2538
+MG,Dona Euzébia,-42.8119,-21.3154
+MG,Dores de Campos,-44.0209,-21.1111
+MG,Dores de Guanhães,-42.9285,-19.0585
+MG,Dores do Indaiá,-45.6021,-19.4628
+MG,Dores do Turvo,-43.1884,-20.9750
+MG,Doresópolis,-45.9032,-20.2884
+MG,Douradoquara,-47.6090,-18.4328
+MG,Durandé,-41.8004,-20.2025
+MG,Elói Mendes,-45.5661,-21.6100
+MG,Engenheiro Caldas,-42.0470,-19.1989
+MG,Engenheiro Navarro,-43.9491,-17.2840
+MG,Entre Folhas,-42.2325,-19.6262
+MG,Entre Rios de Minas,-44.0657,-20.6719
+MG,Ervália,-42.6565,-20.8400
+MG,Esmeraldas,-44.3143,-19.7613
+MG,Espera Feliz,-41.9086,-20.6508
+MG,Espinosa,-42.8170,-14.9268
+MG,Espírito Santo do Dourado,-45.9514,-22.0474
+MG,Estiva,-46.0179,-22.4652
+MG,Estrela Dalva,-42.4615,-21.7429
+MG,Estrela do Indaiá,-45.7879,-19.5214
+MG,Estrela do Sul,-47.6900,-18.7422
+MG,Eugenópolis,-42.1834,-21.0973
+MG,Ewbank da Câmara,-43.5091,-21.5502
+MG,Extrema,-46.3282,-22.8401
+MG,Fama,-45.8317,-21.4071
+MG,Faria Lemos,-42.0116,-20.8061
+MG,Felisburgo,-40.7615,-16.6397
+MG,Felixlândia,-44.8990,-18.7578
+MG,Felício dos Santos,-43.2470,-18.0769
+MG,Fernandes Tourinho,-42.0828,-19.1528
+MG,Ferros,-43.0218,-19.2320
+MG,Fervedouro,-42.2804,-20.7309
+MG,Florestal,-44.4329,-19.8875
+MG,Formiga,-45.4296,-20.4650
+MG,Formoso,-46.2321,-14.9477
+MG,Fortaleza de Minas,-46.7129,-20.8497
+MG,Fortuna de Minas,-44.4476,-19.5611
+MG,Francisco Badaró,-42.3524,-16.9902
+MG,Francisco Dumont,-44.2318,-17.3145
+MG,Francisco Sá,-43.4901,-16.4763
+MG,Franciscópolis,-42.0064,-17.9603
+MG,Frei Gaspar,-41.4286,-18.0648
+MG,Frei Inocêncio,-41.9077,-18.5651
+MG,Frei Lagonegro,-42.7663,-18.1678
+MG,Fronteira,-49.2040,-20.2854
+MG,Fronteira dos Vales,-40.9253,-16.8925
+MG,Fruta de Leite,-42.5291,-16.1176
+MG,Frutal,-48.9358,-20.0286
+MG,Funilândia,-44.0565,-19.3669
+MG,Galiléia,-41.5382,-19.0017
+MG,Gameleiras,-43.1171,-15.0830
+MG,Glaucilândia,-43.6934,-16.8519
+MG,Goiabeira,-41.2213,-18.9799
+MG,Goianá,-43.2018,-21.5381
+MG,Gonzaga,-42.4791,-18.8251
+MG,Gonçalves,-45.8549,-22.6596
+MG,Gouveia,-43.7412,-18.4550
+MG,Governador Valadares,-41.9450,-18.8584
+MG,Grupiara,-47.7232,-18.4933
+MG,Grão Mogol,-42.8929,-16.5637
+MG,Guanhães,-42.9338,-18.7753
+MG,Guapé,-45.9169,-20.7597
+MG,Guaraciaba,-43.0073,-20.5717
+MG,Guaraciama,-43.6695,-17.0133
+MG,Guarani,-43.0491,-21.3591
+MG,Guaranésia,-46.8026,-21.2999
+MG,Guarará,-43.0385,-21.7324
+MG,Guarda-Mor,-47.1013,-17.7709
+MG,Guaxupé,-46.7122,-21.3056
+MG,Guidoval,-42.7993,-21.1513
+MG,Guimarânia,-46.7938,-18.8438
+MG,Guiricema,-42.7191,-21.0090
+MG,Gurinhatã,-49.7873,-19.2146
+MG,Heliodora,-45.5421,-22.0670
+MG,Iapu,-42.2157,-19.4369
+MG,Ibertioga,-43.9631,-21.4310
+MG,Ibiaí,-44.9139,-16.8587
+MG,Ibiracatu,-44.1672,-15.6646
+MG,Ibiraci,-47.1231,-20.4628
+MG,Ibirité,-44.0671,-20.0212
+MG,Ibitiúra de Minas,-46.4402,-22.0606
+MG,Ibituruna,-44.7481,-21.1514
+MG,Ibiá,-46.5435,-19.4881
+MG,Icaraí de Minas,-44.9071,-16.2181
+MG,Igarapé,-44.3026,-20.0706
+MG,Igaratinga,-44.7078,-19.9526
+MG,Iguatama,-45.7057,-20.1759
+MG,Ijaci,-44.9245,-21.1711
+MG,Ilicínea,-45.8268,-20.9380
+MG,Imbé de Minas,-41.9699,-19.5978
+MG,Inconfidentes,-46.3281,-22.3175
+MG,Indaiabira,-42.1977,-15.4925
+MG,Indianópolis,-47.9176,-19.0396
+MG,Ingaí,-44.9181,-21.4019
+MG,Inhapim,-42.1221,-19.5503
+MG,Inhaúma,-44.3883,-19.4912
+MG,Inimutaba,-44.3622,-18.7280
+MG,Ipaba,-42.4197,-19.4117
+MG,Ipanema,-41.7143,-19.8008
+MG,Ipatinga,-42.5278,-19.4792
+MG,Ipiaçu,-49.9434,-18.6921
+MG,Ipuiúna,-46.1900,-22.0988
+MG,Iraí de Minas,-47.4615,-18.9829
+MG,Itabira,-43.2210,-19.6251
+MG,Itabirinha,-41.2341,-18.5683
+MG,Itabirito,-43.7999,-20.2550
+MG,Itacambira,-43.3101,-17.0643
+MG,Itacarambi,-44.0954,-15.1018
+MG,Itaguara,-44.4876,-20.3916
+MG,Itaipé,-41.6701,-17.4031
+MG,Itajubá,-45.4528,-22.4259
+MG,Itamarandiba,-42.8582,-17.8568
+MG,Itamarati de Minas,-42.8186,-21.4177
+MG,Itambacuri,-41.6851,-18.0324
+MG,Itambé do Mato Dentro,-43.3223,-19.4143
+MG,Itamogi,-47.0424,-21.0778
+MG,Itamonte,-44.8678,-22.2838
+MG,Itanhandu,-44.9366,-22.2957
+MG,Itanhomi,-41.8649,-19.1716
+MG,Itaobim,-41.5025,-16.5620
+MG,Itapagipe,-49.3709,-19.9023
+MG,Itapecerica,-45.1247,-20.4709
+MG,Itapeva,-46.2225,-22.7665
+MG,Itatiaiuçu,-44.4225,-20.1979
+MG,Itaverava,-43.6089,-20.6761
+MG,Itaú de Minas,-46.7523,-20.7402
+MG,Itaúna,-44.5770,-20.0735
+MG,Itinga,-41.7709,-16.6105
+MG,Itueta,-41.2269,-19.3962
+MG,Ituiutaba,-49.4643,-18.9691
+MG,Itumirim,-44.8707,-21.3156
+MG,Iturama,-50.1936,-19.7277
+MG,Itutinga,-44.6577,-21.2981
+MG,Jaboticatubas,-43.7465,-19.5176
+MG,Jacinto,-40.2916,-16.1449
+MG,Jacutinga,-46.6142,-22.2883
+MG,Jacuí,-46.7419,-21.0160
+MG,Jaguaraçu,-42.7513,-19.6471
+MG,Jampruca,-41.8096,-18.4614
+MG,Janaúba,-43.3071,-15.7984
+MG,Januária,-44.3624,-15.4887
+MG,Japaraíba,-45.5048,-20.1416
+MG,Japonvar,-44.2729,-15.9991
+MG,Jaíba,-43.6741,-15.3338
+MG,Jeceaba,-43.9828,-20.5358
+MG,Jenipapo de Minas,-42.2589,-17.0830
+MG,Jequeri,-42.6667,-20.4534
+MG,Jequitaí,-44.4406,-17.2318
+MG,Jequitibá,-44.0257,-19.2371
+MG,Jequitinhonha,-41.0035,-16.4337
+MG,Jesuânia,-45.2896,-21.9988
+MG,Joanésia,-42.6809,-19.1739
+MG,Joaquim Felício,-44.1691,-17.7594
+MG,Joaíma,-41.0253,-16.6552
+MG,Jordânia,-40.1775,-15.8990
+MG,Josenópolis,-42.5153,-16.5436
+MG,José Gonçalves de Minas,-42.6050,-16.9083
+MG,José Raydan,-42.4977,-18.2211
+MG,João Monlevade,-43.1763,-19.8108
+MG,João Pinheiro,-46.1741,-17.7400
+MG,Juatuba,-44.3414,-19.9540
+MG,Juiz de Fora,-43.3444,-21.7577
+MG,Juramento,-43.5878,-16.8509
+MG,Juruaia,-46.5776,-21.2530
+MG,Juvenília,-44.1615,-14.2696
+MG,Ladainha,-41.7409,-17.6317
+MG,Lagamar,-46.8063,-18.1785
+MG,Lagoa Dourada,-44.0734,-20.9157
+MG,Lagoa Formosa,-46.4055,-18.7770
+MG,Lagoa Grande,-46.5212,-17.8365
+MG,Lagoa Santa,-43.8953,-19.6267
+MG,Lagoa da Prata,-45.5442,-20.0230
+MG,Lagoa dos Patos,-44.5800,-16.9822
+MG,Lajinha,-41.6241,-20.1516
+MG,Lambari,-45.3485,-21.9744
+MG,Lamim,-43.4724,-20.7925
+MG,Laranjal,-42.4797,-21.3634
+MG,Lassance,-44.5766,-17.8866
+MG,Lavras,-44.9999,-21.2450
+MG,Leandro Ferreira,-45.0248,-19.7174
+MG,Leme do Prado,-42.6954,-17.0815
+MG,Leopoldina,-42.6440,-21.5304
+MG,Liberdade,-44.3198,-22.0276
+MG,Lima Duarte,-43.7920,-21.8391
+MG,Limeira do Oeste,-50.5766,-19.5542
+MG,Lontra,-44.3029,-15.9033
+MG,Luisburgo,-42.1017,-20.4389
+MG,Luislândia,-44.5837,-16.1194
+MG,Luminárias,-44.9044,-21.5115
+MG,Luz,-45.6859,-19.8011
+MG,Machacalis,-40.7180,-17.0784
+MG,Machado,-45.9191,-21.6799
+MG,Madre de Deus de Minas,-44.3304,-21.4823
+MG,Malacacheta,-42.0791,-17.8438
+MG,Mamonas,-42.9512,-15.0490
+MG,Manga,-43.9336,-14.7565
+MG,Manhuaçu,-42.0338,-20.2568
+MG,Manhumirim,-41.9596,-20.3506
+MG,Mantena,-40.9817,-18.7830
+MG,Mar de Espanha,-43.0100,-21.8672
+MG,Maravilhas,-44.6769,-19.5127
+MG,Maria da Fé,-45.3737,-22.3080
+MG,Mariana,-43.4180,-20.3782
+MG,Marilac,-42.0819,-18.5068
+MG,Maripá de Minas,-42.9604,-21.6972
+MG,Marliéria,-42.7342,-19.7119
+MG,Marmelópolis,-45.1644,-22.4492
+MG,Martinho Campos,-45.2366,-19.3311
+MG,Martins Soares,-41.8776,-20.2570
+MG,Mata Verde,-40.7392,-15.6861
+MG,Materlândia,-43.0590,-18.4740
+MG,Mateus Leme,-44.4292,-19.9871
+MG,Mathias Lobato,-41.9156,-18.5737
+MG,Matias Barbosa,-43.3183,-21.8689
+MG,Matias Cardoso,-43.9224,-14.8552
+MG,Matipó,-42.3417,-20.2849
+MG,Mato Verde,-42.8614,-15.3981
+MG,Matozinhos,-44.0817,-19.5583
+MG,Matutina,-45.9715,-19.2225
+MG,Medeiros,-46.2213,-19.9954
+MG,Medina,-41.4780,-16.2252
+MG,Mendes Pimentel,-41.4024,-18.6582
+MG,Mercês,-43.3418,-21.1951
+MG,Mesquita,-42.6098,-19.2211
+MG,Minas Novas,-42.5950,-17.2173
+MG,Minduri,-44.6001,-21.6815
+MG,Mirabela,-44.1594,-16.2566
+MG,Miradouro,-42.3429,-20.8902
+MG,Miravânia,-44.4104,-14.7478
+MG,Miraí,-42.6128,-21.1955
+MG,Moeda,-44.0533,-20.3308
+MG,Moema,-45.4147,-19.8435
+MG,Monjolos,-44.1191,-18.3241
+MG,Monsenhor Paulo,-45.5414,-21.7581
+MG,Montalvânia,-44.3676,-14.4221
+MG,Monte Alegre de Minas,-48.8652,-18.8620
+MG,Monte Azul,-42.8712,-15.1532
+MG,Monte Belo,-46.3679,-21.3262
+MG,Monte Carmelo,-47.4968,-18.7293
+MG,Monte Formoso,-41.2555,-16.8664
+MG,Monte Santo de Minas,-46.9803,-21.1904
+MG,Monte Sião,-46.5703,-22.4315
+MG,Montes Claros,-43.8708,-16.7306
+MG,Montezuma,-42.4992,-15.1705
+MG,Morada Nova de Minas,-45.3570,-18.6071
+MG,Morro da Garça,-44.6027,-18.5473
+MG,Morro do Pilar,-43.3768,-19.2172
+MG,Munhoz,-46.3618,-22.6120
+MG,Muriaé,-42.3704,-21.1280
+MG,Mutum,-41.4381,-19.8159
+MG,Muzambinho,-46.5225,-21.3687
+MG,Mário Campos,-44.1873,-20.0487
+MG,Nacip Raydan,-42.2473,-18.4565
+MG,Nanuque,-40.3508,-17.8390
+MG,Naque,-42.3303,-19.2260
+MG,Natalândia,-46.4946,-16.5069
+MG,Natércia,-45.5126,-22.1193
+MG,Nazareno,-44.6141,-21.2167
+MG,Nepomuceno,-45.2357,-21.2331
+MG,Ninheira,-41.7554,-15.3188
+MG,Nova Belém,-41.1022,-18.4964
+MG,Nova Era,-43.0354,-19.7669
+MG,Nova Lima,-43.8474,-19.9855
+MG,Nova Módica,-41.5008,-18.4432
+MG,Nova Ponte,-47.6719,-19.1687
+MG,Nova Porteirinha,-43.2990,-15.8045
+MG,Nova Resende,-46.4212,-21.1265
+MG,Nova Serrana,-44.9850,-19.8759
+MG,Nova União,-43.5791,-19.6899
+MG,Novo Cruzeiro,-41.8793,-17.4671
+MG,Novo Oriente de Minas,-41.2183,-17.4153
+MG,Novorizonte,-42.4084,-16.0180
+MG,Olaria,-43.9368,-21.8599
+MG,Olhos-d'Água,-43.5724,-17.3988
+MG,Oliveira,-44.8279,-20.6971
+MG,Oliveira Fortes,-43.4569,-21.3391
+MG,Olímpio Noronha,-45.2631,-22.0691
+MG,Onça de Pitangui,-44.8068,-19.7303
+MG,Oratórios,-42.8055,-20.4318
+MG,Orizânia,-42.2051,-20.5057
+MG,Ouro Branco,-43.6919,-20.5210
+MG,Ouro Fino,-46.3694,-22.2820
+MG,Ouro Preto,-43.5036,-20.3854
+MG,Ouro Verde de Minas,-41.2698,-18.0679
+MG,Padre Carvalho,-42.5147,-16.3655
+MG,Padre Paraíso,-41.4841,-17.0759
+MG,Pai Pedro,-43.0672,-15.5340
+MG,Paineiras,-45.5356,-18.9023
+MG,Pains,-45.6629,-20.3702
+MG,Paiva,-43.4152,-21.2896
+MG,Palma,-42.3181,-21.3775
+MG,Palmópolis,-40.4206,-16.7385
+MG,Papagaios,-44.7477,-19.4490
+MG,Paracatu,-46.8932,-17.2380
+MG,Paraguaçu,-45.7370,-21.5479
+MG,Paraisópolis,-45.7802,-22.5495
+MG,Paraopeba,-44.4045,-19.2755
+MG,Pará de Minas,-44.6077,-19.8597
+MG,Passa Quatro,-44.9671,-22.3900
+MG,Passa Tempo,-44.4958,-20.6514
+MG,Passa Vinte,-44.2345,-22.2101
+MG,Passabém,-43.1383,-19.3524
+MG,Passos,-46.6105,-20.7193
+MG,Patis,-44.0809,-16.0768
+MG,Patos de Minas,-46.5096,-18.6044
+MG,Patrocínio,-46.9874,-18.9439
+MG,Patrocínio do Muriaé,-42.2130,-21.1531
+MG,Paula Cândido,-42.9805,-20.8739
+MG,Paulistas,-42.8689,-18.4285
+MG,Pavão,-40.9992,-17.4304
+MG,Pedra Azul,-41.2795,-16.0060
+MG,Pedra Bonita,-42.3278,-20.5236
+MG,Pedra Dourada,-42.1559,-20.8319
+MG,Pedra do Anta,-42.7141,-20.5977
+MG,Pedra do Indaiá,-45.2088,-20.2567
+MG,Pedralva,-45.4660,-22.2431
+MG,Pedras de Maria da Cruz,-44.3894,-15.6052
+MG,Pedrinópolis,-47.4616,-19.2283
+MG,Pedro Leopoldo,-44.0405,-19.6200
+MG,Pedro Teixeira,-43.7429,-21.7046
+MG,Pequeri,-43.1210,-21.8357
+MG,Pequi,-44.6632,-19.6294
+MG,Perdigão,-45.0847,-19.9528
+MG,Perdizes,-47.2943,-19.3520
+MG,Perdões,-45.0900,-21.0919
+MG,Periquito,-42.2398,-19.1567
+MG,Pescador,-41.5978,-18.3556
+MG,Peçanha,-42.5599,-18.5480
+MG,Piau,-43.3201,-21.5091
+MG,Piedade de Caratinga,-42.0770,-19.7601
+MG,Piedade de Ponte Nova,-42.7343,-20.2454
+MG,Piedade do Rio Grande,-44.1929,-21.4686
+MG,Piedade dos Gerais,-44.2242,-20.4701
+MG,Pimenta,-45.8015,-20.4803
+MG,Pingo-d'Água,-42.4098,-19.7277
+MG,Pintópolis,-45.1455,-16.0569
+MG,Piracema,-44.4800,-20.5091
+MG,Pirajuba,-48.7002,-19.9077
+MG,Piranga,-43.3004,-20.6852
+MG,Piranguinho,-45.5321,-22.4021
+MG,Piranguçu,-45.4961,-22.5279
+MG,Pirapetinga,-42.3448,-21.6566
+MG,Pirapora,-44.9483,-17.3514
+MG,Piraúba,-43.0263,-21.2766
+MG,Pitangui,-44.8900,-19.6827
+MG,Piumhi,-45.9611,-20.4683
+MG,Planura,-48.7020,-20.1399
+MG,Pocrane,-41.6358,-19.6204
+MG,Pompéu,-45.0027,-19.2317
+MG,Ponte Nova,-42.9088,-20.4162
+MG,Ponto Chique,-45.0632,-16.6332
+MG,Ponto dos Volantes,-41.5036,-16.7528
+MG,Porteirinha,-43.0281,-15.7466
+MG,Porto Firme,-43.0847,-20.6724
+MG,Poté,-41.7880,-17.8047
+MG,Pouso Alegre,-45.9361,-22.2309
+MG,Pouso Alto,-44.9725,-22.1948
+MG,Poço Fundo,-45.9660,-21.7863
+MG,Poços de Caldas,-46.5681,-21.7864
+MG,Prados,-44.0782,-21.0584
+MG,Prata,-48.9271,-19.3078
+MG,Pratinha,-46.3819,-19.7530
+MG,Pratápolis,-46.8614,-20.7446
+MG,Presidente Bernardes,-43.1875,-20.7688
+MG,Presidente Juscelino,-44.0599,-18.6388
+MG,Presidente Kubitschek,-43.5625,-18.6144
+MG,Presidente Olegário,-46.4201,-18.4185
+MG,Prudente de Morais,-44.1555,-19.4815
+MG,Quartel Geral,-45.5580,-19.2718
+MG,Queluzito,-43.8849,-20.7396
+MG,Raposos,-43.8043,-19.9679
+MG,Raul Soares,-42.4527,-20.1016
+MG,Recreio,-42.4698,-21.5262
+MG,Reduto,-41.9830,-20.2409
+MG,Resende Costa,-44.2357,-20.9201
+MG,Resplendor,-41.2558,-19.3239
+MG,Ressaquinha,-43.7628,-21.0625
+MG,Riachinho,-46.0016,-16.2215
+MG,Riacho dos Machados,-43.0497,-16.0052
+MG,Ribeirão Vermelho,-45.0612,-21.1915
+MG,Ribeirão das Neves,-44.0871,-19.7664
+MG,Rio Acima,-43.7911,-20.0880
+MG,Rio Casca,-42.6515,-20.2261
+MG,Rio Doce,-42.8950,-20.2455
+MG,Rio Espera,-43.4741,-20.8564
+MG,Rio Manso,-44.3086,-20.2661
+MG,Rio Novo,-43.1256,-21.4759
+MG,Rio Paranaíba,-46.2411,-19.1963
+MG,Rio Pardo de Minas,-42.5459,-15.6157
+MG,Rio Piracicaba,-43.1738,-19.9296
+MG,Rio Pomba,-43.1798,-21.2749
+MG,Rio Preto,-43.8281,-22.0905
+MG,Rio Vermelho,-43.0082,-18.2933
+MG,Rio do Prado,-40.5705,-16.6096
+MG,Ritápolis,-44.3192,-21.0261
+MG,Rochedo de Minas,-43.0196,-21.6297
+MG,Rodeiro,-42.8652,-21.2010
+MG,Romaria,-47.5855,-18.8827
+MG,Rosário da Limeira,-42.5105,-20.9797
+MG,Rubelita,-42.2619,-16.4086
+MG,Rubim,-40.5406,-16.3752
+MG,Sabará,-43.8109,-19.8900
+MG,Sabinópolis,-43.0840,-18.6658
+MG,Sacramento,-47.4398,-19.8628
+MG,Salinas,-42.2903,-16.1704
+MG,Salto da Divisa,-39.9499,-15.9981
+MG,Santa Bárbara,-43.4176,-19.9600
+MG,Santa Bárbara do Leste,-42.1411,-19.9781
+MG,Santa Bárbara do Monte Verde,-43.7055,-21.9587
+MG,Santa Bárbara do Tugúrio,-43.5601,-21.2462
+MG,Santa Cruz de Minas,-44.2244,-21.1201
+MG,Santa Cruz de Salinas,-41.7467,-16.0988
+MG,Santa Cruz do Escalvado,-42.8142,-20.2360
+MG,Santa Efigênia de Minas,-42.4394,-18.8273
+MG,Santa Fé de Minas,-45.4137,-16.6892
+MG,Santa Helena de Minas,-40.6862,-16.9380
+MG,Santa Juliana,-47.5263,-19.3106
+MG,Santa Luzia,-43.8506,-19.7703
+MG,Santa Margarida,-42.2512,-20.3843
+MG,Santa Maria de Itabira,-43.1143,-19.4492
+MG,Santa Maria do Salto,-40.1487,-16.2487
+MG,Santa Maria do Suaçuí,-42.4186,-18.1894
+MG,Santa Rita de Caldas,-46.3375,-22.0289
+MG,Santa Rita de Ibitipoca,-43.9148,-21.5628
+MG,Santa Rita de Jacutinga,-44.0951,-22.1489
+MG,Santa Rita de Minas,-42.1330,-19.8745
+MG,Santa Rita do Itueto,-41.3798,-19.3587
+MG,Santa Rita do Sapucaí,-45.7040,-22.2525
+MG,Santa Rosa da Serra,-45.9649,-19.5280
+MG,Santa Vitória,-50.1227,-18.8389
+MG,Santana da Vargem,-45.5068,-21.2492
+MG,Santana de Cataguases,-42.5568,-21.2869
+MG,Santana de Pirapama,-44.0412,-19.0069
+MG,Santana do Deserto,-43.1666,-21.9516
+MG,Santana do Garambéu,-44.1055,-21.6023
+MG,Santana do Jacaré,-45.1308,-20.8996
+MG,Santana do Manhuaçu,-41.9243,-20.1087
+MG,Santana do Paraíso,-42.5496,-19.3688
+MG,Santana do Riacho,-43.7163,-19.1701
+MG,Santana dos Montes,-43.6914,-20.7880
+MG,Santo Antônio do Amparo,-44.9167,-20.9480
+MG,Santo Antônio do Aventureiro,-42.8175,-21.7583
+MG,Santo Antônio do Grama,-42.6096,-20.3152
+MG,Santo Antônio do Itambé,-43.3063,-18.4643
+MG,Santo Antônio do Jacinto,-40.1752,-16.5364
+MG,Santo Antônio do Monte,-45.2916,-20.0858
+MG,Santo Antônio do Retiro,-42.6244,-15.3412
+MG,Santo Antônio do Rio Abaixo,-43.2534,-19.2284
+MG,Santo Hipólito,-44.2219,-18.2972
+MG,Santos Dumont,-43.5528,-21.4561
+MG,Sapucaí-Mirim,-45.7450,-22.7475
+MG,Sardoá,-42.3665,-18.7827
+MG,Sarzedo,-44.1445,-20.0335
+MG,Sem-Peixe,-42.8404,-20.1012
+MG,Senador Amaral,-46.1744,-22.5936
+MG,Senador Cortes,-42.9450,-21.8009
+MG,Senador Firmino,-43.1004,-20.9170
+MG,Senador José Bento,-46.1777,-22.1645
+MG,Senador Modestino Gonçalves,-43.2250,-17.9470
+MG,Senhora de Oliveira,-43.3445,-20.7942
+MG,Senhora do Porto,-43.0839,-18.8929
+MG,Senhora dos Remédios,-43.5823,-21.0286
+MG,Sericita,-42.4817,-20.4735
+MG,Seritinga,-44.5199,-21.9083
+MG,Serra Azul de Minas,-43.1702,-18.3619
+MG,Serra da Saudade,-45.7931,-19.4399
+MG,Serra do Salitre,-46.6868,-19.1128
+MG,Serra dos Aimorés,-40.2471,-17.7932
+MG,Serrania,-46.0432,-21.5484
+MG,Serranos,-44.5082,-21.8911
+MG,Serranópolis de Minas,-42.8715,-15.8107
+MG,Serro,-43.3825,-18.6049
+MG,Sete Lagoas,-44.2450,-19.4651
+MG,Setubinha,-42.1620,-17.6007
+MG,Silveirânia,-43.2157,-21.1590
+MG,Silvianópolis,-45.8359,-22.0295
+MG,Simonésia,-42.0024,-20.1233
+MG,Simão Pereira,-43.3137,-21.9650
+MG,Sobrália,-42.0972,-19.2363
+MG,Soledade de Minas,-45.0441,-22.0592
+MG,São Bento Abade,-45.0739,-21.5836
+MG,São Brás do Suaçuí,-43.9511,-20.6271
+MG,São Domingos das Dores,-42.0134,-19.5275
+MG,São Domingos do Prata,-42.9660,-19.8670
+MG,São Francisco,-44.8673,-15.9492
+MG,São Francisco de Paula,-44.9849,-20.7103
+MG,São Francisco de Sales,-49.7655,-19.8596
+MG,São Francisco do Glória,-42.2696,-20.7901
+MG,São Félix de Minas,-41.4878,-18.5917
+MG,São Geraldo,-42.8334,-20.9227
+MG,São Geraldo da Piedade,-42.2887,-18.8440
+MG,São Geraldo do Baixio,-41.3589,-18.9168
+MG,São Gonçalo do Abaeté,-45.8377,-18.3393
+MG,São Gonçalo do Pará,-44.8581,-19.9826
+MG,São Gonçalo do Rio Abaixo,-43.3597,-19.8265
+MG,São Gonçalo do Rio Preto,-43.3818,-18.0049
+MG,São Gonçalo do Sapucaí,-45.5953,-21.8925
+MG,São Gotardo,-46.0487,-19.3107
+MG,São Joaquim de Bicas,-44.2634,-20.0453
+MG,São José da Barra,-46.3117,-20.7182
+MG,São José da Lapa,-43.9608,-19.6999
+MG,São José da Safira,-42.1463,-18.3242
+MG,São José da Varginha,-44.5576,-19.7101
+MG,São José do Alegre,-45.5264,-22.3291
+MG,São José do Divino,-41.3903,-18.4823
+MG,São José do Goiabal,-42.7077,-19.9256
+MG,São José do Jacuri,-42.6714,-18.2768
+MG,São José do Mantimento,-41.7463,-20.0034
+MG,São João Batista do Glória,-46.5061,-20.6422
+MG,São João Evangelista,-42.7648,-18.5477
+MG,São João Nepomuceno,-43.0107,-21.5407
+MG,São João da Lagoa,-44.3463,-16.8526
+MG,São João da Mata,-45.9277,-21.9328
+MG,São João da Ponte,-44.0078,-15.9307
+MG,São João das Missões,-44.0835,-14.8815
+MG,São João del Rei,-44.2597,-21.1358
+MG,São João do Manhuaçu,-42.1519,-20.3952
+MG,São João do Manteninha,-41.1608,-18.7261
+MG,São João do Oriente,-42.1586,-19.3403
+MG,São João do Pacuí,-44.5288,-16.5327
+MG,São João do Paraíso,-42.0154,-15.3148
+MG,São Lourenço,-45.0521,-22.1138
+MG,São Miguel do Anta,-42.7192,-20.7064
+MG,São Pedro da União,-46.6152,-21.1276
+MG,São Pedro do Suaçuí,-42.6009,-18.3643
+MG,São Pedro dos Ferros,-42.5224,-20.1695
+MG,São Romão,-45.0700,-16.3688
+MG,São Roque de Minas,-46.3658,-20.2449
+MG,São Sebastião da Bela Vista,-45.7544,-22.1589
+MG,São Sebastião da Vargem Alegre,-42.6364,-21.0729
+MG,São Sebastião do Anta,-41.9836,-19.4980
+MG,São Sebastião do Maranhão,-42.5719,-18.0844
+MG,São Sebastião do Oeste,-45.0031,-20.2747
+MG,São Sebastião do Paraíso,-46.9919,-20.9173
+MG,São Sebastião do Rio Preto,-43.1756,-19.2921
+MG,São Sebastião do Rio Verde,-44.9776,-22.2181
+MG,São Tiago,-44.5085,-20.9116
+MG,São Tomás de Aquino,-47.0985,-20.7845
+MG,São Tomé das Letras,-44.9855,-21.7224
+MG,São Vicente de Minas,-44.4422,-21.7017
+MG,Tabuleiro,-43.2478,-21.3592
+MG,Taiobeiras,-42.2323,-15.8115
+MG,Taparuba,-41.6151,-19.7616
+MG,Tapira,-46.8224,-19.9247
+MG,Tapiraí,-46.0206,-19.8873
+MG,Taquaraçu de Minas,-43.6890,-19.6683
+MG,Tarumirim,-42.0069,-19.2812
+MG,Teixeiras,-42.8566,-20.6518
+MG,Teófilo Otoni,-41.5082,-17.8647
+MG,Timóteo,-42.6430,-19.5771
+MG,Tiradentes,-44.1674,-21.1077
+MG,Tiros,-45.9657,-19.0020
+MG,Tocantins,-43.0199,-21.1751
+MG,Tocos do Moji,-46.0966,-22.3712
+MG,Toledo,-46.3719,-22.7430
+MG,Tombos,-42.0278,-20.9080
+MG,Três Corações,-45.2562,-21.6994
+MG,Três Marias,-45.2280,-18.2057
+MG,Três Pontas,-45.5127,-21.3664
+MG,Tumiritinga,-41.6479,-18.9781
+MG,Tupaciguara,-48.6911,-18.6006
+MG,Turmalina,-42.7319,-17.2869
+MG,Turvolândia,-45.7869,-21.8764
+MG,Ubaporanga,-42.1073,-19.6374
+MG,Ubaí,-44.7809,-16.2882
+MG,Uberaba,-47.9509,-19.7487
+MG,Uberlândia,-48.2567,-18.9121
+MG,Ubá,-42.9425,-21.1201
+MG,Umburatiba,-40.5701,-17.2550
+MG,Unaí,-46.9060,-16.3575
+MG,União de Minas,-50.3369,-19.5302
+MG,Uruana de Minas,-46.2554,-16.0586
+MG,Urucuia,-45.7418,-16.1264
+MG,Urucânia,-42.7438,-20.3557
+MG,Vargem Alegre,-42.2998,-19.6071
+MG,Vargem Bonita,-46.3683,-20.3290
+MG,Vargem Grande do Rio Pardo,-42.3097,-15.4037
+MG,Varginha,-45.4339,-21.5565
+MG,Varjão de Minas,-46.0307,-18.3795
+MG,Varzelândia,-44.0269,-15.7018
+MG,Vazante,-46.9005,-17.9897
+MG,Verdelândia,-43.6102,-15.5921
+MG,Veredinha,-42.7380,-17.3951
+MG,Vermelho Novo,-42.2667,-20.0364
+MG,Veríssimo,-48.3081,-19.6668
+MG,Vespasiano,-43.9199,-19.6925
+MG,Vieiras,-42.2454,-20.8624
+MG,Virgem da Lapa,-42.3431,-16.8039
+MG,Virginópolis,-42.7046,-18.8233
+MG,Virgolândia,-42.3076,-18.4755
+MG,Virgínia,-45.0932,-22.3334
+MG,Visconde do Rio Branco,-42.8397,-21.0103
+MG,Viçosa,-42.8815,-20.7536
+MG,Volta Grande,-42.5395,-21.7699
+MG,Várzea da Palma,-44.7340,-17.6005
+MG,Wenceslau Braz,-45.3615,-22.5353
+MG,Água Boa,-42.3909,-17.9936
+MG,Água Comprida,-48.1095,-20.0580
+MG,Águas Formosas,-40.9339,-17.0835
+MG,Águas Vermelhas,-41.4581,-15.7449
+MS,Alcinópolis,-53.7135,-18.3288
+MS,Amambai,-55.2317,-23.1055
+MS,Anastácio,-55.8056,-20.4842
+MS,Anaurilândia,-52.7203,-22.1830
+MS,Angélica,-53.7718,-22.1589
+MS,Antônio João,-55.9481,-22.1947
+MS,Aparecida do Taboado,-51.1024,-20.0868
+MS,Aquidauana,-55.7813,-20.4593
+MS,Aral Moreira,-55.6308,-22.9479
+MS,Bandeirantes,-54.3627,-19.9200
+MS,Bataguassu,-52.4217,-21.7186
+MS,Batayporã,-53.2672,-22.2955
+MS,Bela Vista,-56.5355,-22.1057
+MS,Bodoquena,-56.6773,-20.5526
+MS,Bonito,-56.4872,-21.1277
+MS,Brasilândia,-52.0363,-21.2471
+MS,Caarapó,-54.8241,-22.6348
+MS,Camapuã,-54.0417,-19.5336
+MS,Campo Grande,-54.6086,-20.4626
+MS,Caracol,-57.0288,-22.0180
+MS,Cassilândia,-51.7333,-19.1133
+MS,Chapadão do Sul,-52.6194,-18.7972
+MS,Corguinho,-54.8290,-19.8334
+MS,Coronel Sapucaia,-55.5413,-23.2764
+MS,Corumbá,-57.6746,-19.0058
+MS,Costa Rica,-53.1330,-18.5449
+MS,Coxim,-54.7606,-18.5033
+MS,Deodápolis,-54.1643,-22.2752
+MS,Dois Irmãos do Buriti,-55.2865,-20.6913
+MS,Douradina,-54.6107,-22.0412
+MS,Dourados,-54.7831,-22.2410
+MS,Eldorado,-54.2873,-23.7862
+MS,Figueirão,-53.6417,-18.6752
+MS,Fátima do Sul,-54.5167,-22.3879
+MS,Glória de Dourados,-54.2344,-22.4083
+MS,Guia Lopes da Laguna,-56.1082,-21.4558
+MS,Iguatemi,-54.5627,-23.6843
+MS,Inocência,-51.9296,-19.7288
+MS,Itaporã,-54.7871,-22.0823
+MS,Itaquiraí,-54.1824,-23.4846
+MS,Ivinhema,-53.8302,-22.3069
+MS,Japorã,-54.4035,-23.8941
+MS,Jaraguari,-54.4368,-20.1020
+MS,Jardim,-56.1399,-21.4809
+MS,Jateí,-54.3068,-22.4804
+MS,Juti,-54.6069,-22.8608
+MS,Ladário,-57.6113,-19.0063
+MS,Laguna Carapã,-55.1492,-22.5544
+MS,Maracaju,-55.1563,-21.6218
+MS,Miranda,-56.3862,-20.2396
+MS,Mundo Novo,-54.2785,-23.9374
+MS,Naviraí,-54.2018,-23.0629
+MS,Nioaque,-55.8314,-21.1589
+MS,Nova Alvorada do Sul,-54.3828,-21.4666
+MS,Nova Andradina,-53.3434,-22.2424
+MS,Novo Horizonte do Sul,-53.8600,-22.6561
+MS,Paranaíba,-51.1986,-19.6773
+MS,Paranhos,-55.4299,-23.8896
+MS,Paraíso das Águas,-53.0109,-19.0218
+MS,Pedro Gomes,-54.5551,-18.1006
+MS,Ponta Porã,-55.7246,-22.5385
+MS,Porto Murtinho,-57.8889,-21.6979
+MS,Ribas do Rio Pardo,-53.7561,-20.4441
+MS,Rio Brilhante,-54.5428,-21.8016
+MS,Rio Negro,-54.9885,-19.4490
+MS,Rio Verde de Mato Grosso,-54.8406,-18.9180
+MS,Rochedo,-54.8928,-19.9619
+MS,Santa Rita do Pardo,-52.8212,-21.3056
+MS,Selvíria,-51.4239,-20.3643
+MS,Sete Quedas,-55.0407,-23.9791
+MS,Sidrolândia,-54.9606,-20.9320
+MS,Sonora,-54.7529,-17.5879
+MS,São Gabriel do Oeste,-54.5772,-19.4031
+MS,Tacuru,-55.0189,-23.6404
+MS,Taquarussu,-53.3503,-22.4869
+MS,Terenos,-54.8650,-20.4405
+MS,Três Lagoas,-51.7089,-20.7911
+MS,Vicentina,-54.4405,-22.4109
+MS,Água Clara,-52.8832,-20.4431
+MT,Acorizal,-56.3716,-15.1929
+MT,Alta Floresta,-56.0834,-9.8700
+MT,Alto Araguaia,-53.2153,-17.3145
+MT,Alto Boa Vista,-51.3767,-11.6749
+MT,Alto Garças,-53.5315,-16.9432
+MT,Alto Paraguai,-56.4952,-14.5137
+MT,Alto Taquari,-53.2838,-17.8297
+MT,Apiacás,-57.3937,-9.5634
+MT,Araguaiana,-51.8356,-15.7223
+MT,Araguainha,-53.0335,-16.8598
+MT,Araputanga,-58.3480,-15.4714
+MT,Arenápolis,-56.8431,-14.4566
+MT,Aripuanã,-59.4540,-10.1749
+MT,Barra do Bugres,-57.1786,-15.0645
+MT,Barra do Garças,-52.2649,-15.8941
+MT,Barão de Melgaço,-55.9679,-16.1949
+MT,Boa Esperança do Norte,-55.1500,-13.5103
+MT,Bom Jesus do Araguaia,-51.5050,-12.1728
+MT,Brasnorte,-58.0029,-12.1223
+MT,Campinápolis,-52.7926,-14.5493
+MT,Campo Novo do Parecis,-57.8840,-13.6659
+MT,Campo Verde,-55.1640,-15.5433
+MT,Campos de Júlio,-59.2619,-13.7119
+MT,Canabrava do Norte,-51.8366,-11.0547
+MT,Canarana,-52.2714,-13.5559
+MT,Carlinda,-55.8270,-9.9707
+MT,Castanheira,-58.6129,-11.1394
+MT,Chapada dos Guimarães,-55.7490,-15.4601
+MT,Cláudia,-54.8837,-11.5077
+MT,Cocalinho,-51.0004,-14.3942
+MT,Colniza,-59.2248,-9.4606
+MT,Colíder,-55.4564,-10.8053
+MT,Comodoro,-59.7902,-13.6601
+MT,Confresa,-51.5712,-10.6540
+MT,Conquista D'Oeste,-59.5440,-14.5375
+MT,Cotriguaçu,-58.5698,-9.9053
+MT,Cuiabá,-56.0750,-15.5676
+MT,Curvelândia,-57.9177,-15.6122
+MT,Cáceres,-57.6755,-16.0837
+MT,Denise,-57.0538,-14.7275
+MT,Diamantino,-56.4331,-14.4051
+MT,Dom Aquino,-54.9203,-15.8094
+MT,Feliz Natal,-54.9360,-12.3887
+MT,Figueirópolis D'Oeste,-58.7375,-15.4461
+MT,Gaúcha do Norte,-53.2586,-13.1867
+MT,General Carneiro,-52.7571,-15.7049
+MT,Glória D'Oeste,-58.3112,-15.7673
+MT,Guarantã do Norte,-54.9021,-9.9525
+MT,Guiratinga,-53.7640,-16.3502
+MT,Indiavaí,-58.5775,-15.4961
+MT,Ipiranga do Norte,-56.1468,-12.2407
+MT,Itanhangá,-56.6472,-12.2373
+MT,Itaúba,-55.2423,-11.0074
+MT,Itiquira,-54.1482,-17.2063
+MT,Jaciara,-54.9672,-15.9670
+MT,Jangada,-56.4923,-15.2327
+MT,Jauru,-58.8701,-15.3393
+MT,Juara,-57.5110,-11.2529
+MT,Juruena,-58.4936,-10.3247
+MT,Juscimeira,-54.8907,-16.0540
+MT,Juína,-58.7571,-11.4233
+MT,Lambari D'Oeste,-58.0065,-15.3169
+MT,Lucas do Rio Verde,-55.9248,-13.0921
+MT,Luciara,-50.6673,-11.2213
+MT,Marcelândia,-54.5220,-11.0850
+MT,Matupá,-54.9347,-10.1793
+MT,Mirassol d'Oeste,-58.1024,-15.6745
+MT,Nobres,-56.3425,-14.7264
+MT,Nortelândia,-56.8040,-14.4536
+MT,Nossa Senhora do Livramento,-56.3466,-15.7746
+MT,Nova Bandeirantes,-57.8153,-9.8503
+MT,Nova Brasilândia,-54.9747,-14.9321
+MT,Nova Canaã do Norte,-55.7097,-10.6406
+MT,Nova Guarita,-55.4036,-10.3095
+MT,Nova Lacerda,-59.5863,-14.4775
+MT,Nova Marilândia,-56.9690,-14.3643
+MT,Nova Maringá,-57.0914,-13.0353
+MT,Nova Monte Verde,-57.4666,-9.9797
+MT,Nova Mutum,-56.0878,-13.8167
+MT,Nova Nazaré,-51.8003,-13.9882
+MT,Nova Olímpia,-57.2838,-14.7794
+MT,Nova Santa Helena,-55.1771,-10.8489
+MT,Nova Ubiratã,-55.2470,-13.0357
+MT,Nova Xavantina,-52.3530,-14.6755
+MT,Novo Horizonte do Norte,-57.3178,-11.3890
+MT,Novo Mundo,-55.1708,-9.9741
+MT,Novo Santo Antônio,-50.9679,-12.2946
+MT,Novo São Joaquim,-53.0236,-14.9143
+MT,Paranatinga,-54.0532,-14.4255
+MT,Paranaíta,-56.4758,-9.6655
+MT,Pedra Preta,-54.4768,-16.6225
+MT,Peixoto de Azevedo,-54.9920,-10.2453
+MT,Planalto da Serra,-54.7751,-14.6638
+MT,Poconé,-56.6262,-16.2658
+MT,Pontal do Araguaia,-52.2574,-15.9015
+MT,Ponte Branca,-52.8341,-16.7645
+MT,Pontes e Lacerda,-59.3407,-15.2259
+MT,Porto Alegre do Norte,-51.6398,-10.8776
+MT,Porto Esperidião,-58.4643,-15.8554
+MT,Porto Estrela,-57.2066,-15.3312
+MT,Porto dos Gaúchos,-57.4139,-11.5354
+MT,Poxoréu,-54.3960,-15.8271
+MT,Primavera do Leste,-54.3002,-15.5554
+MT,Querência,-52.2081,-12.5955
+MT,Reserva do Cabaçal,-58.3867,-15.1186
+MT,Ribeirão Cascalheira,-51.8270,-12.9446
+MT,Ribeirãozinho,-52.6961,-16.4871
+MT,Rio Branco,-58.1061,-15.2364
+MT,Rondolândia,-61.4597,-10.8444
+MT,Rondonópolis,-54.6221,-16.4750
+MT,Rosário Oeste,-56.4334,-14.8379
+MT,Salto do Céu,-58.1250,-15.1295
+MT,Santa Carmem,-55.2771,-11.9749
+MT,Santa Cruz do Xingu,-52.3907,-10.1568
+MT,Santa Rita do Trivelato,-55.2752,-13.8162
+MT,Santa Terezinha,-50.5094,-10.4694
+MT,Santo Afonso,-57.0004,-14.4956
+MT,Santo Antônio de Leverger,-56.0785,-15.8635
+MT,Santo Antônio do Leste,-53.6088,-14.8056
+MT,Sapezal,-58.8169,-13.5475
+MT,Serra Nova Dourada,-51.3989,-12.0917
+MT,Sinop,-55.5083,-11.8573
+MT,Sorriso,-55.7275,-12.5453
+MT,São Félix do Araguaia,-50.6623,-11.6167
+MT,São José do Povo,-54.2539,-16.4653
+MT,São José do Rio Claro,-56.7227,-13.4442
+MT,São José do Xingu,-52.7321,-10.8070
+MT,São José dos Quatro Marcos,-58.1781,-15.6254
+MT,São Pedro da Cipa,-54.9181,-16.0015
+MT,Tabaporã,-56.8223,-11.3069
+MT,Tangará da Serra,-57.4706,-14.6068
+MT,Tapurah,-56.5135,-12.7422
+MT,Terra Nova do Norte,-55.1221,-10.5984
+MT,Tesouro,-53.5545,-16.0798
+MT,Torixoréu,-52.5595,-16.2054
+MT,União do Sul,-54.3688,-11.5305
+MT,Vale de São Domingos,-59.0660,-15.2969
+MT,Vera,-55.2946,-12.2953
+MT,Vila Bela da Santíssima Trindade,-59.9515,-15.0062
+MT,Vila Rica,-51.1062,-10.0117
+MT,Várzea Grande,-56.1320,-15.6660
+MT,Água Boa,-52.1618,-14.0570
+PA,Abaetetuba,-48.8901,-1.7251
+PA,Abel Figueiredo,-48.3941,-4.9527
+PA,Acará,-48.1986,-1.9611
+PA,Afuá,-50.3918,-0.1552
+PA,Alenquer,-54.7401,-1.9543
+PA,Almeirim,-52.5771,-1.5285
+PA,Altamira,-52.2189,-3.2069
+PA,Anajás,-49.9384,-0.9844
+PA,Ananindeua,-48.3720,-1.3665
+PA,Anapu,-51.2022,-3.4700
+PA,Augusto Corrêa,-46.6359,-1.0218
+PA,Aurora do Pará,-47.5662,-2.1293
+PA,Aveiro,-55.3320,-3.6044
+PA,Bagre,-50.2117,-1.9008
+PA,Baião,-49.6725,-2.7913
+PA,Bannach,-50.4081,-7.3531
+PA,Barcarena,-48.6257,-1.5047
+PA,Belterra,-54.9423,-2.6376
+PA,Belém,-48.5051,-1.4554
+PA,Benevides,-48.2434,-1.3608
+PA,Bom Jesus do Tocantins,-48.6070,-5.0485
+PA,Bonito,-47.3059,-1.3628
+PA,Bragança,-46.7621,-1.0673
+PA,Brasil Novo,-52.5403,-3.3028
+PA,Brejo Grande do Araguaia,-48.4065,-5.7042
+PA,Breu Branco,-49.5691,-3.7779
+PA,Breves,-50.4831,-1.6913
+PA,Bujaru,-48.0464,-1.5151
+PA,Cachoeira do Arari,-48.9612,-1.0098
+PA,Cachoeira do Piriá,-46.5439,-1.7584
+PA,Cametá,-49.4979,-2.2431
+PA,Canaã dos Carajás,-49.8498,-6.5318
+PA,Capanema,-47.1788,-1.1940
+PA,Capitão Poço,-47.0644,-1.7449
+PA,Castanhal,-47.9264,-1.2941
+PA,Chaves,-49.9815,-0.1644
+PA,Colares,-48.2885,-0.9305
+PA,Conceição do Araguaia,-49.2705,-8.2712
+PA,Concórdia do Pará,-47.9454,-1.9941
+PA,Cumaru do Norte,-50.7656,-7.8105
+PA,Curionópolis,-49.6049,-6.0980
+PA,Curralinho,-49.7978,-1.8141
+PA,Curuá,-55.1192,-1.8885
+PA,Curuçá,-47.8490,-0.7298
+PA,Dom Eliseu,-47.5557,-4.2990
+PA,Eldorado do Carajás,-49.3719,-6.1032
+PA,Faro,-56.7467,-2.1744
+PA,Floresta do Araguaia,-49.7058,-7.5627
+PA,Garrafão do Norte,-47.0463,-1.9368
+PA,Goianésia do Pará,-49.0992,-3.8385
+PA,Gurupá,-51.6480,-1.4068
+PA,Igarapé-Açu,-47.6244,-1.1279
+PA,Igarapé-Miri,-48.9623,-1.9727
+PA,Inhangapi,-47.9101,-1.4308
+PA,Ipixuna do Pará,-47.4952,-2.5546
+PA,Irituia,-47.4373,-1.7711
+PA,Itaituba,-55.9873,-4.2775
+PA,Itupiranga,-49.3281,-5.1345
+PA,Jacareacanga,-57.7564,-6.2221
+PA,Jacundá,-49.1122,-4.4476
+PA,Juruti,-56.0948,-2.1580
+PA,Limoeiro do Ajuru,-49.3812,-1.8948
+PA,Magalhães Barata,-47.5989,-0.7947
+PA,Marabá,-49.0984,-5.3478
+PA,Maracanã,-47.4564,-0.7630
+PA,Marapanim,-47.6993,-0.7163
+PA,Marituba,-48.3368,-1.3646
+PA,Medicilândia,-52.8895,-3.4465
+PA,Melgaço,-50.7129,-1.8072
+PA,Mocajuba,-49.5102,-2.5819
+PA,Moju,-48.7679,-1.8844
+PA,Mojuí dos Campos,-54.6418,-2.6821
+PA,Monte Alegre,-54.0677,-2.0051
+PA,Muaná,-49.2176,-1.5290
+PA,Mãe do Rio,-47.5456,-2.0543
+PA,Nova Esperança do Piriá,-46.9671,-2.2709
+PA,Nova Ipixuna,-49.0740,-4.9113
+PA,Nova Timboteua,-47.3877,-1.2060
+PA,Novo Progresso,-55.4068,-7.0382
+PA,Novo Repartimento,-49.9514,-4.2485
+PA,Oeiras do Pará,-49.8546,-2.0036
+PA,Oriximiná,-55.8664,-1.7697
+PA,Ourilândia do Norte,-51.0672,-6.7543
+PA,Ourém,-47.1139,-1.5508
+PA,Pacajá,-50.6406,-3.8303
+PA,Palestina do Pará,-48.3165,-5.7475
+PA,Paragominas,-47.3554,-3.0000
+PA,Parauapebas,-49.8885,-6.0713
+PA,Pau D'Arco,-50.0402,-7.8304
+PA,Peixe-Boi,-47.3169,-1.1935
+PA,Piçarra,-48.8628,-6.4431
+PA,Placas,-54.2160,-3.8641
+PA,Ponta de Pedras,-48.8712,-1.3938
+PA,Portel,-50.8238,-1.9391
+PA,Porto de Moz,-52.2397,-1.7541
+PA,Prainha,-53.4806,-1.8073
+PA,Primavera,-47.1172,-0.9403
+PA,Quatipuru,-47.0050,-0.8987
+PA,Redenção,-50.0357,-8.0362
+PA,Rio Maria,-50.0466,-7.3144
+PA,Rondon do Pará,-48.0668,-4.7790
+PA,Rurópolis,-54.9079,-4.0973
+PA,Salinópolis,-47.3565,-0.6145
+PA,Salvaterra,-48.5149,-0.7554
+PA,Santa Bárbara do Pará,-48.2918,-1.2285
+PA,Santa Cruz do Arari,-49.1715,-0.6644
+PA,Santa Izabel do Pará,-48.1649,-1.2988
+PA,Santa Luzia do Pará,-46.8980,-1.5247
+PA,Santa Maria das Barreiras,-49.7163,-8.8711
+PA,Santa Maria do Pará,-47.5757,-1.3497
+PA,Santana do Araguaia,-50.3370,-9.3395
+PA,Santarém,-54.7157,-2.4385
+PA,Santarém Novo,-47.3989,-0.9287
+PA,Santo Antônio do Tauá,-48.1298,-1.1521
+PA,Sapucaia,-49.6997,-6.9429
+PA,Senador José Porfírio,-51.9548,-2.5915
+PA,Soure,-48.5207,-0.7293
+PA,São Caetano de Odivelas,-48.0198,-0.7475
+PA,São Domingos do Araguaia,-48.7304,-5.5409
+PA,São Domingos do Capim,-47.7752,-1.6747
+PA,São Francisco do Pará,-47.7973,-1.1697
+PA,São Félix do Xingu,-51.9943,-6.6424
+PA,São Geraldo do Araguaia,-48.5611,-6.3874
+PA,São João da Ponta,-47.9226,-0.8489
+PA,São João de Pirabas,-47.1742,-0.7688
+PA,São João do Araguaia,-48.7889,-5.3555
+PA,São Miguel do Guamá,-47.4850,-1.6245
+PA,São Sebastião da Boa Vista,-49.5326,-1.7184
+PA,Tailândia,-48.9533,-2.9464
+PA,Terra Alta,-47.9074,-1.0392
+PA,Terra Santa,-56.4917,-2.1107
+PA,Tomé-Açu,-48.1510,-2.4208
+PA,Tracuateua,-46.9032,-1.0745
+PA,Trairão,-55.9964,-4.7039
+PA,Tucumã,-51.1552,-6.7532
+PA,Tucuruí,-49.6702,-3.7662
+PA,Ulianópolis,-47.4988,-3.7452
+PA,Uruará,-53.7345,-3.7235
+PA,Vigia,-48.1448,-0.8524
+PA,Viseu,-46.1374,-1.2086
+PA,Vitória do Xingu,-52.0131,-2.8826
+PA,Xinguara,-49.9462,-7.1046
+PA,Água Azul do Norte,-50.4827,-6.8027
+PA,Óbidos,-55.5158,-1.9166
+PB,Aguiar,-38.1724,-7.0916
+PB,Alagoa Grande,-35.6305,-7.0392
+PB,Alagoa Nova,-35.7633,-7.0610
+PB,Alagoinha,-35.5468,-6.9515
+PB,Alcantil,-36.0649,-7.7423
+PB,Algodão de Jandaíra,-36.0111,-6.9042
+PB,Alhandra,-34.9127,-7.4364
+PB,Amparo,-37.0645,-7.5696
+PB,Aparecida,-38.0841,-6.7848
+PB,Arara,-35.7591,-6.8297
+PB,Araruna,-35.7403,-6.5304
+PB,Araçagi,-35.3874,-6.8510
+PB,Areia,-35.7025,-6.9671
+PB,Areia de Baraúnas,-36.9457,-7.1236
+PB,Areial,-35.9282,-7.0507
+PB,Aroeiras,-35.7081,-7.5466
+PB,Assunção,-36.7276,-7.0735
+PB,Bananeiras,-35.6339,-6.7542
+PB,Baraúna,-36.2510,-6.6437
+PB,Barra de Santa Rosa,-36.0604,-6.7206
+PB,Barra de Santana,-35.9995,-7.5233
+PB,Barra de São Miguel,-36.3186,-7.7511
+PB,Bayeux,-34.9268,-7.1251
+PB,Baía da Traição,-34.9377,-6.6877
+PB,Belém,-35.5378,-6.6966
+PB,Belém do Brejo do Cruz,-37.5367,-6.1904
+PB,Bernardino Batista,-38.5501,-6.4542
+PB,Boa Ventura,-38.2177,-7.4201
+PB,Boa Vista,-36.2426,-7.2631
+PB,Bom Jesus,-38.6555,-6.8154
+PB,Bom Sucesso,-37.9298,-6.4441
+PB,Bonito de Santa Fé,-38.5168,-7.3148
+PB,Boqueirão,-36.1291,-7.4809
+PB,Borborema,-35.5998,-6.8068
+PB,Brejo do Cruz,-37.4969,-6.3503
+PB,Brejo dos Santos,-37.8280,-6.3766
+PB,Caaporã,-34.9175,-7.5155
+PB,Cabaceiras,-36.2858,-7.4883
+PB,Cabedelo,-34.8293,-6.9769
+PB,Cachoeira dos Índios,-38.6734,-6.9222
+PB,Cacimba de Areia,-37.1566,-7.1285
+PB,Cacimba de Dentro,-35.7923,-6.6416
+PB,Cacimbas,-37.0589,-7.2111
+PB,Caiçara,-35.4683,-6.6157
+PB,Cajazeiras,-38.5589,-6.8877
+PB,Cajazeirinhas,-37.7995,-6.9622
+PB,Caldas Brandão,-35.3501,-7.1678
+PB,Camalaú,-36.8238,-7.8886
+PB,Campina Grande,-35.8898,-7.2191
+PB,Capim,-35.1735,-6.9206
+PB,Caraúbas,-36.4946,-7.7284
+PB,Carrapateira,-38.3442,-7.0386
+PB,Casserengue,-35.8187,-6.7821
+PB,Catingueira,-37.6078,-7.1244
+PB,Catolé do Rocha,-37.7460,-6.3430
+PB,Caturité,-36.0202,-7.4194
+PB,Conceição,-38.5024,-7.5601
+PB,Condado,-37.6025,-6.9108
+PB,Conde,-34.9120,-7.2611
+PB,Congo,-36.6598,-7.7964
+PB,Coremas,-37.9467,-7.0159
+PB,Coxixola,-36.6033,-7.6314
+PB,Cruz do Espírito Santo,-35.0913,-7.1417
+PB,Cubati,-36.3515,-6.8652
+PB,Cuitegi,-35.5243,-6.8977
+PB,Cuité,-36.1520,-6.4855
+PB,Cuité de Mamanguape,-35.2483,-6.9121
+PB,Curral Velho,-38.1969,-7.5376
+PB,Curral de Cima,-35.2667,-6.7183
+PB,Damião,-35.9060,-6.6300
+PB,Desterro,-37.0884,-7.2886
+PB,Diamante,-38.2668,-7.4263
+PB,Dona Inês,-35.6277,-6.6065
+PB,Duas Estradas,-35.4181,-6.6861
+PB,Emas,-37.7152,-7.1058
+PB,Esperança,-35.8584,-7.0179
+PB,Fagundes,-35.7834,-7.3584
+PB,Frei Martinho,-36.4548,-6.4035
+PB,Gado Bravo,-35.7915,-7.5824
+PB,Guarabira,-35.4892,-6.8531
+PB,Gurinhém,-35.4259,-7.1261
+PB,Gurjão,-36.4890,-7.2475
+PB,Ibiara,-38.4029,-7.4996
+PB,Igaracy,-38.1483,-7.1789
+PB,Imaculada,-37.5089,-7.3900
+PB,Ingá,-35.6103,-7.2895
+PB,Itabaiana,-35.3360,-7.3300
+PB,Itaporanga,-38.1491,-7.3058
+PB,Itapororoca,-35.2470,-6.8286
+PB,Itatuba,-35.6300,-7.3769
+PB,Jacaraú,-35.2914,-6.6151
+PB,Jericó,-37.8087,-6.5540
+PB,Joca Claudino,-38.4775,-6.4849
+PB,João Pessoa,-34.8638,-7.1688
+PB,Juarez Távora,-35.5892,-7.1747
+PB,Juazeirinho,-36.5757,-7.0686
+PB,Junco do Seridó,-36.7143,-6.9953
+PB,Juripiranga,-35.2384,-7.3751
+PB,Juru,-37.8185,-7.5382
+PB,Lagoa,-37.9151,-6.5906
+PB,Lagoa Seca,-35.8536,-7.1568
+PB,Lagoa de Dentro,-35.3773,-6.6742
+PB,Lastro,-38.1781,-6.5150
+PB,Livramento,-36.9476,-7.3755
+PB,Logradouro,-35.4424,-6.6148
+PB,Lucena,-34.8706,-6.8989
+PB,Malta,-37.5212,-6.9076
+PB,Mamanguape,-35.1202,-6.8356
+PB,Manaíra,-38.1532,-7.7061
+PB,Marcação,-35.0134,-6.7675
+PB,Mari,-35.3193,-7.0607
+PB,Marizópolis,-38.3533,-6.8444
+PB,Massaranduba,-35.7343,-7.1802
+PB,Mataraca,-35.0503,-6.6016
+PB,Matinhas,-35.7714,-7.1221
+PB,Mato Grosso,-37.7135,-6.5429
+PB,Maturéia,-37.3496,-7.2666
+PB,Mogeiro,-35.4780,-7.3025
+PB,Montadas,-35.9601,-7.0872
+PB,Monte Horebe,-38.5863,-7.2145
+PB,Monteiro,-37.1260,-7.8915
+PB,Mulungu,-35.4652,-7.0307
+PB,Mãe d'Água,-37.4265,-7.2589
+PB,Natuba,-35.5542,-7.6420
+PB,Nazarezinho,-38.3243,-6.9163
+PB,Nova Floresta,-36.2047,-6.4577
+PB,Nova Olinda,-38.0423,-7.4792
+PB,Nova Palmeira,-36.4158,-6.6766
+PB,Olho d'Água,-37.7487,-7.2288
+PB,Olivedos,-36.2430,-6.9895
+PB,Ouro Velho,-37.1512,-7.6208
+PB,Parari,-36.6542,-7.3179
+PB,Passagem,-37.0475,-7.1373
+PB,Patos,-37.2768,-7.0264
+PB,Paulista,-37.6242,-6.5937
+PB,Pedra Branca,-38.0683,-7.4268
+PB,Pedra Lavrada,-36.4646,-6.7556
+PB,Pedras de Fogo,-35.1157,-7.4018
+PB,Pedro Régis,-35.2912,-6.6382
+PB,Piancó,-37.9286,-7.1988
+PB,Picuí,-36.3512,-6.5088
+PB,Pilar,-35.2591,-7.2669
+PB,Pilões,-35.6137,-6.8688
+PB,Pilõezinhos,-35.5312,-6.8429
+PB,Pirpirituba,-35.4962,-6.7812
+PB,Pitimbu,-34.8082,-7.4733
+PB,Pocinhos,-36.0588,-7.0775
+PB,Pombal,-37.7986,-6.7712
+PB,Poço Dantas,-38.4977,-6.4052
+PB,Poço de José de Moura,-38.5113,-6.5764
+PB,Prata,-37.0844,-7.6948
+PB,Princesa Isabel,-37.9944,-7.7352
+PB,Puxinanã,-35.9634,-7.1470
+PB,Queimadas,-35.9001,-7.3623
+PB,Quixaba,-37.1479,-7.0310
+PB,Remígio,-35.7953,-6.9657
+PB,Riacho de Santo Antônio,-36.1569,-7.6938
+PB,Riacho dos Cavalos,-37.6522,-6.4358
+PB,Riachão,-35.6597,-6.5410
+PB,Riachão do Bacamarte,-35.6631,-7.2500
+PB,Riachão do Poço,-35.2642,-7.1466
+PB,Rio Tinto,-35.0756,-6.8107
+PB,Salgadinho,-36.8442,-7.1026
+PB,Salgado de São Félix,-35.4346,-7.3556
+PB,Santa Cecília,-35.8794,-7.7441
+PB,Santa Cruz,-38.0614,-6.5343
+PB,Santa Helena,-38.6405,-6.7219
+PB,Santa Inês,-38.5593,-7.6271
+PB,Santa Luzia,-36.9186,-6.8695
+PB,Santa Rita,-34.9764,-7.1205
+PB,Santa Teresinha,-37.4439,-7.0852
+PB,Santana de Mangueira,-38.3369,-7.5515
+PB,Santana dos Garrotes,-37.9906,-7.3829
+PB,Santo André,-36.6310,-7.2192
+PB,Sapé,-35.2302,-7.0962
+PB,Serra Branca,-36.6600,-7.4833
+PB,Serra Grande,-38.3684,-7.2147
+PB,Serra Redonda,-35.6805,-7.1863
+PB,Serra da Raiz,-35.4429,-6.6875
+PB,Serraria,-35.6416,-6.8201
+PB,Sertãozinho,-35.4399,-6.7531
+PB,Sobrado,-35.2381,-7.1469
+PB,Soledade,-36.3636,-7.0599
+PB,Solânea,-35.6559,-6.7626
+PB,Sossêgo,-36.2475,-6.7672
+PB,Sousa,-38.2290,-6.7586
+PB,Sumé,-36.8791,-7.6721
+PB,São Bentinho,-37.7269,-6.8905
+PB,São Bento,-37.4504,-6.4910
+PB,São Domingos,-37.9418,-6.8150
+PB,São Domingos do Cariri,-36.4313,-7.6330
+PB,São Francisco,-38.0949,-6.6197
+PB,São José da Lagoa Tapada,-38.1646,-6.9405
+PB,São José de Caiana,-38.3005,-7.2515
+PB,São José de Espinharas,-37.3263,-6.8473
+PB,São José de Piranhas,-38.4994,-7.1196
+PB,São José de Princesa,-38.0981,-7.7404
+PB,São José do Bonfim,-37.3089,-7.1621
+PB,São José do Brejo do Cruz,-37.3554,-6.2133
+PB,São José do Sabugi,-36.7952,-6.7750
+PB,São José dos Cordeiros,-36.8065,-7.3911
+PB,São José dos Ramos,-35.3803,-7.2491
+PB,São João do Cariri,-36.5324,-7.3919
+PB,São João do Rio do Peixe,-38.4543,-6.7231
+PB,São João do Tigre,-36.8484,-8.0806
+PB,São Mamede,-37.0965,-6.9273
+PB,São Miguel de Taipu,-35.2089,-7.2505
+PB,São Sebastião de Lagoa de Roça,-35.8663,-7.1033
+PB,São Sebastião do Umbuzeiro,-37.0086,-8.1533
+PB,São Vicente do Seridó,-36.4025,-6.9344
+PB,Tacima,-35.6398,-6.4883
+PB,Taperoá,-36.8242,-7.2112
+PB,Tavares,-37.8765,-7.6338
+PB,Teixeira,-37.2540,-7.2220
+PB,Tenório,-36.6276,-6.9402
+PB,Triunfo,-38.5978,-6.5786
+PB,Uiraúna,-38.4110,-6.5212
+PB,Umbuzeiro,-35.6627,-7.6969
+PB,Vieirópolis,-38.2774,-6.5446
+PB,Vista Serrana,-37.5677,-6.7395
+PB,Várzea,-36.9929,-6.7719
+PB,Zabelê,-37.0980,-8.0751
+PB,Água Branca,-37.6389,-7.5133
+PE,Abreu e Lima,-34.9014,-7.9038
+PE,Afogados da Ingazeira,-37.6381,-7.7498
+PE,Afrânio,-41.0059,-8.5159
+PE,Agrestina,-35.9476,-8.4555
+PE,Alagoinha,-36.7754,-8.4663
+PE,Aliança,-35.2302,-7.6028
+PE,Altinho,-36.0606,-8.4903
+PE,Amaraji,-35.4513,-8.3785
+PE,Angelim,-36.2834,-8.8897
+PE,Araripina,-40.5014,-7.5785
+PE,Araçoiaba,-35.0916,-7.7892
+PE,Arcoverde,-37.0547,-8.4210
+PE,Barra de Guabiraba,-35.6636,-8.4215
+PE,Barreiros,-35.1971,-8.8133
+PE,Belo Jardim,-36.4202,-8.3344
+PE,Belém de Maria,-35.8427,-8.6234
+PE,Belém do São Francisco,-38.9651,-8.7569
+PE,Betânia,-38.0341,-8.2741
+PE,Bezerros,-35.7524,-8.2350
+PE,Bodocó,-39.9384,-7.7796
+PE,Bom Conselho,-36.6799,-9.1699
+PE,Bom Jardim,-35.5882,-7.7980
+PE,Bonito,-35.7273,-8.4727
+PE,Brejinho,-37.2858,-7.3491
+PE,Brejo da Madre de Deus,-36.3706,-8.1458
+PE,Brejão,-36.5686,-9.0292
+PE,Buenos Aires,-35.3261,-7.7245
+PE,Buíque,-37.1557,-8.6236
+PE,Cabo de Santo Agostinho,-35.0326,-8.2869
+PE,Cabrobó,-39.3105,-8.5141
+PE,Cachoeirinha,-36.2365,-8.4899
+PE,Caetés,-36.6237,-8.7748
+PE,Calumbi,-38.1509,-7.9402
+PE,Calçado,-36.3385,-8.7420
+PE,Camaragibe,-34.9924,-8.0226
+PE,Camocim de São Félix,-35.7634,-8.3616
+PE,Camutanga,-35.2747,-7.4074
+PE,Canhotinho,-36.1909,-8.8816
+PE,Capoeiras,-36.6265,-8.7371
+PE,Carnaubeira da Penha,-38.7433,-8.3189
+PE,Carnaíba,-37.7943,-7.8077
+PE,Carpina,-35.2563,-7.8441
+PE,Caruaru,-35.9713,-8.2847
+PE,Casinhas,-35.7251,-7.7421
+PE,Catende,-35.7203,-8.6702
+PE,Cedro,-39.2370,-7.7211
+PE,Chã Grande,-35.4620,-8.2391
+PE,Chã de Alegria,-35.2121,-7.9995
+PE,Condado,-35.1043,-7.5874
+PE,Correntes,-36.3280,-9.1294
+PE,Cortês,-35.5429,-8.4729
+PE,Cumaru,-35.6974,-8.0099
+PE,Cupira,-35.9501,-8.6090
+PE,Custódia,-37.6422,-8.0898
+PE,Dormentes,-40.7663,-8.4486
+PE,Escada,-35.2406,-8.3696
+PE,Exu,-39.7221,-7.5112
+PE,Feira Nova,-35.3880,-7.9507
+PE,Fernando de Noronha,-32.4109,-3.8413
+PE,Ferreiros,-35.2467,-7.4482
+PE,Flores,-37.9744,-7.8671
+PE,Floresta,-38.5688,-8.6019
+PE,Frei Miguelinho,-35.9210,-7.9411
+PE,Gameleira,-35.3874,-8.5846
+PE,Garanhuns,-36.4930,-8.8907
+PE,Glória do Goitá,-35.2935,-8.0031
+PE,Goiana,-34.9986,-7.5582
+PE,Granito,-39.6158,-7.7165
+PE,Gravatá,-35.5704,-8.2046
+PE,Iati,-36.8488,-9.0421
+PE,Ibimirim,-37.6887,-8.5387
+PE,Ibirajuba,-36.1781,-8.5797
+PE,Igarassu,-34.9065,-7.8332
+PE,Iguaracy,-37.5152,-7.8357
+PE,Ilha de Itamaracá,-34.8246,-7.7481
+PE,Inajá,-37.8245,-8.9011
+PE,Ingazeira,-37.4590,-7.6766
+PE,Ipojuca,-35.0637,-8.4002
+PE,Ipubi,-40.1474,-7.6509
+PE,Itacuruba,-38.6849,-8.7275
+PE,Itambé,-35.1200,-7.4046
+PE,Itapetim,-37.1891,-7.3798
+PE,Itapissuma,-34.8912,-7.7745
+PE,Itaquitinga,-35.1008,-7.6669
+PE,Itaíba,-37.4228,-8.9472
+PE,Jaboatão dos Guararapes,-34.9230,-8.1512
+PE,Jaqueira,-35.7966,-8.7296
+PE,Jataúba,-36.4985,-7.9854
+PE,Jatobá,-38.2691,-9.1849
+PE,Joaquim Nabuco,-35.5234,-8.6266
+PE,João Alfredo,-35.5919,-7.8588
+PE,Jucati,-36.4879,-8.7061
+PE,Jupi,-36.4153,-8.7109
+PE,Jurema,-36.1367,-8.7196
+PE,Lagoa Grande,-40.2724,-8.9974
+PE,Lagoa de Itaenga,-35.2954,-7.9274
+PE,Lagoa do Carro,-35.3108,-7.8440
+PE,Lagoa do Ouro,-36.4588,-9.1245
+PE,Lagoa dos Gatos,-35.9036,-8.6542
+PE,Lajedo,-36.3236,-8.6613
+PE,Limoeiro,-35.4563,-7.8806
+PE,Macaparana,-35.4530,-7.5562
+PE,Machados,-35.5153,-7.6838
+PE,Manari,-37.6260,-8.9633
+PE,Maraial,-35.8125,-8.7842
+PE,Mirandiba,-38.7292,-8.1193
+PE,Moreilândia,-39.5513,-7.6254
+PE,Moreno,-35.1013,-8.1185
+PE,Nazaré da Mata,-35.2270,-7.7430
+PE,Olinda,-34.8522,-8.0183
+PE,Orobó,-35.6037,-7.7480
+PE,Orocó,-39.6014,-8.6192
+PE,Ouricuri,-40.0806,-7.8836
+PE,Palmares,-35.5939,-8.6879
+PE,Palmeirina,-36.3264,-9.0041
+PE,Panelas,-36.0060,-8.6641
+PE,Paranatama,-36.6576,-8.9215
+PE,Parnamirim,-39.5764,-8.0892
+PE,Passira,-35.5825,-7.9783
+PE,Paudalho,-35.1781,-7.8957
+PE,Paulista,-34.8797,-7.9409
+PE,Pedra,-36.9463,-8.5006
+PE,Pesqueira,-36.7014,-8.3591
+PE,Petrolina,-40.5000,-9.3998
+PE,Petrolândia,-38.2184,-8.9802
+PE,Pombos,-35.3972,-8.1406
+PE,Poção,-36.7036,-8.1863
+PE,Primavera,-35.3518,-8.3314
+PE,Quipapá,-36.0135,-8.8291
+PE,Quixaba,-37.8603,-7.7192
+PE,Recife,-34.8711,-8.0632
+PE,Riacho das Almas,-35.8594,-8.1383
+PE,Ribeirão,-35.3744,-8.5102
+PE,Rio Formoso,-35.1526,-8.6613
+PE,Sairé,-35.7089,-8.3291
+PE,Salgadinho,-35.6340,-7.9410
+PE,Salgueiro,-39.1229,-8.0698
+PE,Saloá,-36.6882,-8.9759
+PE,Sanharó,-36.5633,-8.3615
+PE,Santa Cruz,-40.3347,-8.2403
+PE,Santa Cruz da Baixa Verde,-38.1521,-7.8212
+PE,Santa Cruz do Capibaribe,-36.2004,-7.9594
+PE,Santa Filomena,-40.6139,-8.1610
+PE,Santa Maria da Boa Vista,-39.8269,-8.8051
+PE,Santa Maria do Cambucá,-35.8808,-7.8334
+PE,Santa Terezinha,-37.4795,-7.3784
+PE,Serra Talhada,-38.3010,-7.9904
+PE,Serrita,-39.2935,-7.9465
+PE,Sertânia,-37.2665,-8.0756
+PE,Sirinhaém,-35.1159,-8.5918
+PE,Solidão,-37.6506,-7.6005
+PE,Surubim,-35.7595,-7.8366
+PE,São Benedito do Sul,-35.9338,-8.8100
+PE,São Bento do Una,-36.4451,-8.5213
+PE,São Caitano,-36.1373,-8.3273
+PE,São Joaquim do Monte,-35.8073,-8.4316
+PE,São José da Coroa Grande,-35.1451,-8.8986
+PE,São José do Belmonte,-38.7591,-7.8624
+PE,São José do Egito,-37.2757,-7.4788
+PE,São João,-36.3661,-8.8770
+PE,São Lourenço da Mata,-35.0402,-7.9964
+PE,São Vicente Férrer,-35.4892,-7.5907
+PE,Tabira,-37.5409,-7.5902
+PE,Tacaimbó,-36.2918,-8.3167
+PE,Tacaratu,-38.1520,-9.1070
+PE,Tamandaré,-35.0937,-8.7468
+PE,Taquaritinga do Norte,-36.0441,-7.9026
+PE,Terezinha,-36.6240,-9.0572
+PE,Terra Nova,-39.3758,-8.2302
+PE,Timbaúba,-35.3173,-7.5129
+PE,Toritama,-36.0549,-8.0091
+PE,Tracunhaém,-35.2398,-7.8043
+PE,Trindade,-40.2636,-7.7618
+PE,Triunfo,-38.1063,-7.8358
+PE,Tupanatinga,-37.3396,-8.7537
+PE,Tuparetama,-37.3105,-7.6025
+PE,Venturosa,-36.8742,-8.5773
+PE,Verdejante,-38.9700,-7.9271
+PE,Vertente do Lério,-35.8527,-7.7736
+PE,Vertentes,-35.9881,-7.9040
+PE,Vicência,-35.3229,-7.6560
+PE,Vitória de Santo Antão,-35.2983,-8.1219
+PE,Xexéu,-35.6272,-8.8054
+PE,Água Preta,-35.5210,-8.7066
+PE,Águas Belas,-37.1224,-9.1120
+PI,Acauã,-41.0833,-8.2147
+PI,Agricolândia,-42.6619,-5.7968
+PI,Alagoinha do Piauí,-40.9385,-7.0100
+PI,Alegrete do Piauí,-40.8606,-7.2434
+PI,Alto Longá,-42.2103,-5.2525
+PI,Altos,-42.4598,-5.0396
+PI,Alvorada do Gurguéia,-43.8649,-8.4432
+PI,Amarante,-42.8529,-6.2448
+PI,Angical do Piauí,-42.7345,-6.0831
+PI,Antônio Almeida,-44.1976,-7.2199
+PI,Anísio de Abreu,-43.0461,-9.1881
+PI,Aroazes,-41.7887,-6.1112
+PI,Aroeiras do Itaim,-41.5634,-7.2797
+PI,Arraial,-42.5340,-6.6543
+PI,Assunção do Piauí,-41.0485,-5.8652
+PI,Avelino Lopes,-43.9461,-10.1405
+PI,Baixa Grande do Ribeiro,-45.2127,-7.8583
+PI,Barra D'Alcântara,-42.1069,-6.5192
+PI,Barras,-42.2956,-4.2468
+PI,Barreiras do Piauí,-45.4785,-9.9242
+PI,Barro Duro,-42.5098,-5.8198
+PI,Batalha,-42.0762,-4.0239
+PI,Bela Vista do Piauí,-41.8709,-7.9731
+PI,Belém do Piauí,-40.9721,-7.3789
+PI,Beneditinos,-42.3597,-5.4560
+PI,Bertolínia,-43.9551,-7.6379
+PI,Betânia do Piauí,-40.7971,-8.1462
+PI,Boa Hora,-42.1246,-4.4095
+PI,Bocaina,-41.3217,-6.9458
+PI,Bom Jesus,-44.3598,-9.0723
+PI,Bom Princípio do Piauí,-41.6378,-3.1891
+PI,Bonfim do Piauí,-42.8727,-9.1664
+PI,Boqueirão do Piauí,-42.1173,-4.4871
+PI,Brasileira,-41.7810,-4.1333
+PI,Brejo do Piauí,-42.8340,-8.2069
+PI,Buriti dos Lopes,-41.8715,-3.1732
+PI,Buriti dos Montes,-41.0981,-5.3120
+PI,Cabeceiras do Piauí,-42.3096,-4.4733
+PI,Cajazeiras do Piauí,-42.3912,-6.7981
+PI,Cajueiro da Praia,-41.3420,-2.9303
+PI,Caldeirão Grande do Piauí,-40.6377,-7.3339
+PI,Campinas do Piauí,-41.8809,-7.6603
+PI,Campo Alegre do Fidalgo,-41.8362,-8.3769
+PI,Campo Grande do Piauí,-41.0389,-7.1343
+PI,Campo Largo do Piauí,-42.6300,-3.8118
+PI,Campo Maior,-42.1669,-4.8255
+PI,Canavieira,-43.7194,-7.6915
+PI,Canto do Buriti,-42.9443,-8.1109
+PI,Capitão Gervásio Oliveira,-41.8169,-8.4977
+PI,Capitão de Campos,-41.9430,-4.4579
+PI,Caracol,-43.3284,-9.2801
+PI,Caraúbas do Piauí,-41.8439,-3.4760
+PI,Caridade do Piauí,-40.9891,-7.7328
+PI,Castelo do Piauí,-41.5490,-5.3222
+PI,Caxingó,-41.8913,-3.4226
+PI,Cocal,-41.5570,-3.4702
+PI,Cocal de Telha,-41.9678,-4.5547
+PI,Cocal dos Alves,-41.4432,-3.6020
+PI,Coivaras,-42.2053,-5.0903
+PI,Colônia do Gurguéia,-43.7939,-8.1814
+PI,Colônia do Piauí,-42.1828,-7.2285
+PI,Conceição do Canindé,-41.5958,-7.8781
+PI,Coronel José Dias,-42.4802,-8.8262
+PI,Corrente,-45.1786,-10.4354
+PI,Cristalândia do Piauí,-45.1833,-10.6509
+PI,Cristino Castro,-44.2239,-8.8192
+PI,Curimatá,-44.3033,-10.0355
+PI,Currais,-44.3996,-9.0157
+PI,Curral Novo do Piauí,-40.9018,-7.8333
+PI,Curralinhos,-42.8286,-5.6190
+PI,Demerval Lobão,-42.6781,-5.3528
+PI,Dirceu Arcoverde,-42.4370,-9.3413
+PI,Dom Expedito Lopes,-41.6455,-6.9591
+PI,Dom Inocêncio,-41.9735,-9.0011
+PI,Domingos Mourão,-41.2707,-4.2530
+PI,Elesbão Veloso,-42.1351,-6.2060
+PI,Eliseu Martins,-43.6642,-8.0983
+PI,Esperantina,-42.2360,-3.8979
+PI,Fartura do Piauí,-42.7929,-9.4840
+PI,Flores do Piauí,-42.9251,-7.7949
+PI,Floresta do Piauí,-41.7981,-7.4668
+PI,Floriano,-43.0211,-6.7742
+PI,Francinópolis,-42.2642,-6.3974
+PI,Francisco Ayres,-42.6928,-6.6233
+PI,Francisco Macedo,-40.7911,-7.3285
+PI,Francisco Santos,-41.1377,-6.9940
+PI,Fronteiras,-40.6167,-7.0874
+PI,Geminiano,-41.3628,-7.1571
+PI,Gilbués,-45.3433,-9.8337
+PI,Guadalupe,-43.5693,-6.7859
+PI,Guaribas,-43.6869,-9.3947
+PI,Hugo Napoleão,-42.5581,-5.9894
+PI,Ilha Grande,-41.8179,-2.8518
+PI,Inhuma,-41.7081,-6.6712
+PI,Ipiranga do Piauí,-41.7381,-6.8230
+PI,Isaías Coelho,-41.6771,-7.7358
+PI,Itainópolis,-41.4790,-7.4492
+PI,Itaueira,-43.0256,-7.6034
+PI,Jacobina do Piauí,-41.2111,-7.9358
+PI,Jaicós,-41.1387,-7.3563
+PI,Jardim do Mulato,-42.6363,-6.0952
+PI,Jatobá do Piauí,-41.8191,-4.7705
+PI,Jerumenha,-43.5088,-7.0878
+PI,Joaquim Pires,-42.1942,-3.5089
+PI,Joca Marques,-42.4319,-3.4976
+PI,José de Freitas,-42.5765,-4.7577
+PI,João Costa,-42.4185,-8.4898
+PI,Juazeiro do Piauí,-41.7058,-5.1713
+PI,Jurema,-43.1288,-9.2213
+PI,Júlio Borges,-44.2376,-10.3290
+PI,Lagoa Alegre,-42.6238,-4.5158
+PI,Lagoa de São Francisco,-41.6010,-4.3905
+PI,Lagoa do Barro do Piauí,-41.5307,-8.4815
+PI,Lagoa do Piauí,-42.6430,-5.4146
+PI,Lagoa do Sítio,-41.5685,-6.5161
+PI,Lagoinha do Piauí,-42.6325,-5.8298
+PI,Landri Sales,-43.9298,-7.2669
+PI,Luzilândia,-42.3724,-3.4598
+PI,Luís Correia,-41.6659,-2.8815
+PI,Madeiro,-42.4988,-3.4832
+PI,Manoel Emídio,-43.8713,-8.0131
+PI,Marcolândia,-40.6622,-7.4446
+PI,Marcos Parente,-43.8924,-7.1176
+PI,Massapê do Piauí,-41.1257,-7.4641
+PI,Matias Olímpio,-42.5545,-3.7155
+PI,Miguel Alves,-42.8947,-4.1660
+PI,Miguel Leão,-42.7384,-5.6807
+PI,Milton Brandão,-41.4485,-4.7022
+PI,Monsenhor Gil,-42.6109,-5.5620
+PI,Monsenhor Hipólito,-41.0310,-6.9987
+PI,Monte Alegre do Piauí,-45.3050,-9.7505
+PI,Morro Cabeça no Tempo,-43.9072,-9.7279
+PI,Morro do Chapéu do Piauí,-42.3114,-3.7445
+PI,Murici dos Portelas,-42.0902,-3.3229
+PI,Nazaré do Piauí,-42.6723,-6.9745
+PI,Nazária,-42.8201,-5.3502
+PI,Nossa Senhora de Nazaré,-42.1716,-4.6336
+PI,Nossa Senhora dos Remédios,-42.6218,-3.9794
+PI,Nova Santa Rita,-42.0483,-8.0750
+PI,Novo Oriente do Piauí,-41.9272,-6.4511
+PI,Novo Santo Antônio,-41.9347,-5.2881
+PI,Oeiras,-42.1317,-7.0169
+PI,Olho D'Água do Piauí,-42.5743,-5.8474
+PI,Padre Marcos,-40.9070,-7.3552
+PI,Paes Landim,-42.2548,-7.7781
+PI,Pajeú do Piauí,-42.8220,-7.8559
+PI,Palmeira do Piauí,-44.2362,-8.7249
+PI,Palmeirais,-43.0608,-5.9775
+PI,Paquetá,-41.7023,-7.1011
+PI,Parnaguá,-44.6402,-10.2261
+PI,Parnaíba,-41.7567,-2.9169
+PI,Passagem Franca do Piauí,-42.4422,-5.8570
+PI,Patos do Piauí,-41.2425,-7.6793
+PI,Pau D'Arco do Piauí,-42.3884,-5.2534
+PI,Paulistana,-41.1481,-8.1409
+PI,Pavussu,-43.2239,-7.9667
+PI,Pedro II,-41.4589,-4.4258
+PI,Pedro Laurentino,-42.2888,-8.0678
+PI,Picos,-41.4657,-7.0850
+PI,Pimenteiras,-41.4200,-6.2387
+PI,Pio IX,-40.6149,-6.8361
+PI,Piracuruca,-41.7105,-3.9347
+PI,Piripiri,-41.7773,-4.2744
+PI,Porto,-42.7100,-3.8940
+PI,Porto Alegre do Piauí,-44.1992,-6.9704
+PI,Prata do Piauí,-42.2049,-5.6665
+PI,Queimada Nova,-41.4180,-8.5822
+PI,Redenção do Gurguéia,-44.5843,-9.4875
+PI,Regeneração,-42.6892,-6.2383
+PI,Riacho Frio,-44.9522,-10.1259
+PI,Ribeira do Piauí,-42.7118,-7.6916
+PI,Ribeiro Gonçalves,-45.2424,-7.5595
+PI,Rio Grande do Piauí,-43.1384,-7.7780
+PI,Santa Cruz do Piauí,-41.7657,-7.1840
+PI,Santa Cruz dos Milagres,-41.9555,-5.7997
+PI,Santa Filomena,-45.9228,-9.1099
+PI,Santa Luz,-44.1315,-8.9502
+PI,Santa Rosa do Piauí,-42.2797,-6.7987
+PI,Santana do Piauí,-41.5187,-6.9459
+PI,Santo Antônio de Lisboa,-41.2314,-6.9826
+PI,Santo Antônio dos Milagres,-42.7105,-6.0457
+PI,Santo Inácio do Piauí,-41.9113,-7.4266
+PI,Sebastião Barros,-44.8315,-10.8141
+PI,Sebastião Leal,-44.0644,-7.5677
+PI,Sigefredo Pacheco,-41.7352,-4.9163
+PI,Simplício Mendes,-41.9102,-7.8605
+PI,Simões,-40.8196,-7.5954
+PI,Socorro do Piauí,-42.5053,-7.8642
+PI,Sussuapara,-41.3849,-7.0087
+PI,São Braz do Piauí,-42.9985,-9.0644
+PI,São Francisco de Assis do Piauí,-41.6876,-8.2378
+PI,São Francisco do Piauí,-42.5445,-7.2457
+PI,São Félix do Piauí,-42.1137,-5.9325
+PI,São Gonçalo do Gurguéia,-45.3030,-10.0289
+PI,São Gonçalo do Piauí,-42.7026,-5.9966
+PI,São José do Divino,-41.8329,-3.8108
+PI,São José do Peixe,-42.5643,-7.4941
+PI,São José do Piauí,-41.4773,-6.8723
+PI,São João da Canabrava,-41.3465,-6.8161
+PI,São João da Fronteira,-41.2588,-3.9422
+PI,São João da Serra,-41.8985,-5.5153
+PI,São João da Varjota,-41.8643,-6.9158
+PI,São João do Arraial,-42.4471,-3.8157
+PI,São João do Piauí,-42.2471,-8.3593
+PI,São Julião,-40.8378,-7.0833
+PI,São Lourenço do Piauí,-42.5466,-9.1667
+PI,São Luis do Piauí,-41.3233,-6.8288
+PI,São Miguel da Baixa Grande,-42.1855,-5.8646
+PI,São Miguel do Fidalgo,-42.3717,-7.5841
+PI,São Miguel do Tapuio,-41.3211,-5.5030
+PI,São Pedro do Piauí,-42.7203,-5.9273
+PI,São Raimundo Nonato,-42.6888,-9.0147
+PI,Tamboril do Piauí,-42.9119,-8.4008
+PI,Tanque do Piauí,-42.2838,-6.5989
+PI,Teresina,-42.8116,-5.0911
+PI,União,-42.8652,-4.5855
+PI,Uruçuí,-44.5553,-7.2299
+PI,Valença do Piauí,-41.7355,-6.4022
+PI,Vera Mendes,-41.4834,-7.6038
+PI,Vila Nova do Piauí,-40.9397,-7.1421
+PI,Várzea Branca,-42.9645,-9.2381
+PI,Várzea Grande,-42.2487,-6.5459
+PI,Wall Ferraz,-41.9119,-7.2340
+PI,Água Branca,-42.6364,-5.8927
+PR,Abatiá,-50.3119,-23.3022
+PR,Adrianópolis,-48.9921,-24.6582
+PR,Agudos do Sul,-49.3333,-25.9888
+PR,Almirante Tamandaré,-49.2997,-25.3134
+PR,Altamira do Paraná,-52.7157,-24.7993
+PR,Alto Paraná,-52.3204,-23.1290
+PR,Alto Paraíso,-53.7270,-23.5059
+PR,Alto Piquiri,-53.4413,-24.0252
+PR,Altônia,-53.8941,-23.8711
+PR,Alvorada do Sul,-51.2313,-22.7812
+PR,Amaporã,-52.7869,-23.0976
+PR,Ampére,-53.4753,-25.9186
+PR,Anahy,-53.1335,-24.6507
+PR,Andirá,-50.2337,-23.0514
+PR,Antonina,-48.7102,-25.4289
+PR,Antônio Olinto,-50.1971,-25.9872
+PR,Apucarana,-51.4677,-23.5538
+PR,Arapongas,-51.4376,-23.4075
+PR,Arapoti,-49.8237,-24.1434
+PR,Arapuã,-51.7843,-24.3058
+PR,Araruna,-52.4974,-23.9332
+PR,Araucária,-49.4005,-25.5905
+PR,Ariranha do Ivaí,-51.5913,-24.3840
+PR,Assaí,-50.8453,-23.3734
+PR,Assis Chateaubriand,-53.5102,-24.4045
+PR,Astorga,-51.6640,-23.2340
+PR,Atalaia,-52.0533,-23.1515
+PR,Balsa Nova,-49.6297,-25.5805
+PR,Bandeirantes,-50.3720,-23.1069
+PR,Barbosa Ferraz,-52.0136,-24.0297
+PR,Barra do Jacaré,-50.1857,-23.1168
+PR,Barracão,-53.6347,-26.2522
+PR,Bela Vista da Caroba,-53.6675,-25.8804
+PR,Bela Vista do Paraíso,-51.1894,-22.9963
+PR,Bituruna,-51.5547,-26.1594
+PR,Boa Esperança,-52.7881,-24.2410
+PR,Boa Esperança do Iguaçu,-53.2191,-25.6350
+PR,Boa Ventura de São Roque,-51.5452,-24.8838
+PR,Boa Vista da Aparecida,-53.4092,-25.4367
+PR,Bocaiúva do Sul,-49.1125,-25.2097
+PR,Bom Jesus do Sul,-53.6022,-26.1934
+PR,Bom Sucesso,-51.7623,-23.7095
+PR,Bom Sucesso do Sul,-52.8343,-26.0738
+PR,Borrazópolis,-51.5838,-23.9399
+PR,Braganey,-53.1208,-24.8179
+PR,Brasilândia do Sul,-53.5265,-24.1957
+PR,Cafeara,-51.7129,-22.7885
+PR,Cafelândia,-53.3192,-24.6198
+PR,Cafezal do Sul,-53.5178,-23.9056
+PR,Califórnia,-51.3581,-23.6672
+PR,Cambará,-50.0735,-23.0419
+PR,Cambira,-51.5761,-23.5996
+PR,Cambé,-51.2832,-23.2787
+PR,Campina Grande do Sul,-49.0541,-25.3060
+PR,Campina da Lagoa,-52.8044,-24.5923
+PR,Campina do Simão,-51.8085,-25.1034
+PR,Campo Bonito,-52.9950,-25.0335
+PR,Campo Largo,-49.5180,-25.4552
+PR,Campo Magro,-49.4500,-25.3706
+PR,Campo Mourão,-52.3792,-24.0429
+PR,Campo do Tenente,-49.6837,-25.9795
+PR,Candói,-52.0557,-25.5752
+PR,Cantagalo,-52.1270,-25.3722
+PR,Capanema,-53.8089,-25.6702
+PR,Capitão Leônidas Marques,-53.6074,-25.4896
+PR,Carambeí,-50.1112,-24.9532
+PR,Carlópolis,-49.7178,-23.4253
+PR,Cascavel,-53.4796,-24.9530
+PR,Castro,-50.0058,-24.7846
+PR,Catanduvas,-53.1536,-25.1996
+PR,Centenário do Sul,-51.5941,-22.8218
+PR,Cerro Azul,-49.2632,-24.8246
+PR,Chopinzinho,-52.5265,-25.8525
+PR,Cianorte,-52.6124,-23.6543
+PR,Cidade Gaúcha,-52.9445,-23.3835
+PR,Clevelândia,-52.3543,-26.4055
+PR,Colombo,-49.2244,-25.2926
+PR,Colorado,-51.9715,-22.8363
+PR,Congonhinhas,-50.5539,-23.5499
+PR,Conselheiro Mairinck,-50.1681,-23.6225
+PR,Contenda,-49.5367,-25.6782
+PR,Corbélia,-53.2934,-24.7956
+PR,Cornélio Procópio,-50.6496,-23.1812
+PR,Coronel Domingos Soares,-52.0306,-26.2247
+PR,Coronel Vivida,-52.5636,-25.9801
+PR,Corumbataí do Sul,-52.1201,-24.0985
+PR,Cruz Machado,-51.3532,-26.0186
+PR,Cruzeiro do Iguaçu,-53.1281,-25.6146
+PR,Cruzeiro do Oeste,-53.0712,-23.7832
+PR,Cruzeiro do Sul,-52.1647,-22.9631
+PR,Cruzmaltina,-51.4470,-23.9909
+PR,Curitiba,-49.2679,-25.4133
+PR,Curiúva,-50.4586,-24.0334
+PR,Cândido de Abreu,-51.3376,-24.5667
+PR,Céu Azul,-53.8497,-25.1491
+PR,Diamante D'Oeste,-54.1047,-24.9436
+PR,Diamante do Norte,-52.8633,-22.6608
+PR,Diamante do Sul,-52.6803,-25.0423
+PR,Dois Vizinhos,-53.0536,-25.7497
+PR,Douradina,-53.2923,-23.3825
+PR,Doutor Camargo,-52.2189,-23.5558
+PR,Doutor Ulysses,-49.4206,-24.5686
+PR,Engenheiro Beltrão,-52.2591,-23.7972
+PR,Entre Rios do Oeste,-54.2428,-24.7056
+PR,Enéas Marques,-53.1634,-25.9441
+PR,Esperança Nova,-53.8121,-23.7262
+PR,Espigão Alto do Iguaçu,-52.8353,-25.4232
+PR,Farol,-52.6262,-24.0989
+PR,Faxinal,-51.3259,-24.0023
+PR,Fazenda Rio Grande,-49.3093,-25.6501
+PR,Fernandes Pinheiro,-50.5488,-25.4103
+PR,Figueira,-50.4025,-23.8504
+PR,Flor da Serra do Sul,-53.3116,-26.2592
+PR,Floraí,-52.3014,-23.3210
+PR,Floresta,-52.0832,-23.6160
+PR,Florestópolis,-51.3900,-22.8665
+PR,Flórida,-51.9552,-23.0864
+PR,Formosa do Oeste,-53.3115,-24.2942
+PR,Foz do Iguaçu,-54.5884,-25.5468
+PR,Foz do Jordão,-52.1212,-25.7392
+PR,Francisco Alves,-53.8448,-24.0692
+PR,Francisco Beltrão,-53.0554,-26.0802
+PR,Fênix,-51.9795,-23.9134
+PR,General Carneiro,-51.3183,-26.4290
+PR,Godoy Moreira,-51.9242,-24.1958
+PR,Goioerê,-53.0209,-24.1881
+PR,Goioxim,-51.9927,-25.1981
+PR,Grandes Rios,-51.5093,-24.1422
+PR,Guairaçá,-52.6860,-22.9331
+PR,Guamiranga,-50.8085,-25.1897
+PR,Guapirama,-50.0424,-23.5163
+PR,Guaporema,-52.7789,-23.3407
+PR,Guaraci,-51.6491,-22.9741
+PR,Guaraniaçu,-52.8677,-25.0999
+PR,Guarapuava,-51.4699,-25.3863
+PR,Guaraqueçaba,-48.3300,-25.2991
+PR,Guaratuba,-48.5751,-25.8763
+PR,Guaíra,-54.2552,-24.0821
+PR,Honório Serpa,-52.3802,-26.1458
+PR,Ibaiti,-50.1887,-23.8450
+PR,Ibema,-53.0162,-25.1169
+PR,Ibiporã,-51.0498,-23.2671
+PR,Icaraíma,-53.6235,-23.3949
+PR,Iguaraçu,-51.8240,-23.1977
+PR,Iguatu,-53.0875,-24.7113
+PR,Imbaú,-50.7613,-24.4467
+PR,Imbituva,-50.6042,-25.2285
+PR,Inajá,-52.1971,-22.7503
+PR,Indianópolis,-52.6982,-23.4797
+PR,Inácio Martins,-51.0775,-25.5735
+PR,Ipiranga,-50.5839,-25.0254
+PR,Iporã,-53.7180,-24.0081
+PR,Iracema do Oeste,-53.3570,-24.4295
+PR,Irati,-50.6495,-25.4645
+PR,Iretama,-52.1029,-24.4222
+PR,Itaguajé,-51.9674,-22.6189
+PR,Itaipulândia,-54.2975,-25.1412
+PR,Itambaracá,-50.4076,-23.0136
+PR,Itambé,-51.9901,-23.6594
+PR,Itapejara d'Oeste,-52.8149,-25.9601
+PR,Itaperuçu,-49.3540,-25.2250
+PR,Itaúna do Sul,-52.8842,-22.7301
+PR,Ivaiporã,-51.6667,-24.2384
+PR,Ivatuba,-52.2170,-23.6195
+PR,Ivaté,-53.3750,-23.4065
+PR,Ivaí,-50.8580,-25.0103
+PR,Jaboti,-50.0745,-23.7447
+PR,Jacarezinho,-49.9735,-23.1597
+PR,Jaguapitã,-51.5325,-23.1081
+PR,Jaguariaíva,-49.7061,-24.2481
+PR,Jandaia do Sul,-51.6449,-23.6010
+PR,Janiópolis,-52.7814,-24.1415
+PR,Japira,-50.1405,-23.8123
+PR,Japurá,-52.5568,-23.4707
+PR,Jardim Alegre,-51.6890,-24.1778
+PR,Jardim Olinda,-52.0385,-22.5533
+PR,Jataizinho,-50.9799,-23.2538
+PR,Jesuítas,-53.3838,-24.3800
+PR,Joaquim Távora,-49.9245,-23.4978
+PR,Jundiaí do Sul,-50.2497,-23.4370
+PR,Juranda,-52.8438,-24.4220
+PR,Jussara,-52.4722,-23.6233
+PR,Kaloré,-51.6679,-23.8241
+PR,Lapa,-49.7170,-25.7687
+PR,Laranjal,-52.4729,-24.8883
+PR,Laranjeiras do Sul,-52.4132,-25.4020
+PR,Leópolis,-50.7533,-23.0810
+PR,Lidianópolis,-51.6576,-24.1091
+PR,Lindoeste,-53.5724,-25.2686
+PR,Loanda,-53.1363,-22.9207
+PR,Lobato,-51.9531,-23.0083
+PR,Londrina,-51.1506,-23.3355
+PR,Luiziana,-52.2747,-24.2872
+PR,Lunardelli,-51.7446,-24.0803
+PR,Lupionópolis,-51.6579,-22.7517
+PR,Mallet,-50.8268,-25.8842
+PR,Mamborê,-52.5287,-24.3107
+PR,Mandaguari,-51.6706,-23.5282
+PR,Mandaguaçu,-52.0956,-23.3465
+PR,Mandirituba,-49.3270,-25.7784
+PR,Manfrinópolis,-53.3125,-26.1451
+PR,Mangueirinha,-52.1735,-25.9376
+PR,Manoel Ribas,-51.6642,-24.5185
+PR,Marechal Cândido Rondon,-54.0591,-24.5580
+PR,Maria Helena,-53.2057,-23.6123
+PR,Marialva,-51.7904,-23.4853
+PR,Marilena,-53.0408,-22.7364
+PR,Mariluz,-53.1483,-24.0082
+PR,Marilândia do Sul,-51.3074,-23.7467
+PR,Maringá,-51.9395,-23.4240
+PR,Maripá,-53.8247,-24.4179
+PR,Mariópolis,-52.5555,-26.3566
+PR,Marmeleiro,-53.0254,-26.1489
+PR,Marquinho,-52.2554,-25.1151
+PR,Marumbi,-51.6395,-23.7086
+PR,Matelândia,-53.9783,-25.2399
+PR,Matinhos,-48.5404,-25.8213
+PR,Mato Rico,-52.1464,-24.7054
+PR,Mauá da Serra,-51.2255,-23.8980
+PR,Medianeira,-54.0875,-25.2904
+PR,Mercedes,-54.1644,-24.4547
+PR,Mirador,-52.7763,-23.2570
+PR,Miraselva,-51.4832,-22.9682
+PR,Missal,-54.2490,-25.0908
+PR,Moreira Sales,-53.0106,-24.0492
+PR,Morretes,-48.8335,-25.4790
+PR,Munhoz de Melo,-51.7714,-23.1468
+PR,Nossa Senhora das Graças,-51.7962,-22.9145
+PR,Nova Aliança do Ivaí,-52.6031,-23.1745
+PR,Nova América da Colina,-50.7185,-23.3310
+PR,Nova Aurora,-53.2547,-24.5287
+PR,Nova Cantu,-52.5728,-24.6757
+PR,Nova Esperança,-52.1997,-23.1894
+PR,Nova Esperança do Sudoeste,-53.2631,-25.8989
+PR,Nova Fátima,-50.5617,-23.4326
+PR,Nova Laranjeiras,-52.5366,-25.3085
+PR,Nova Londrina,-52.9902,-22.7623
+PR,Nova Olímpia,-53.0860,-23.4703
+PR,Nova Prata do Iguaçu,-53.3502,-25.6331
+PR,Nova Santa Bárbara,-50.7622,-23.5917
+PR,Nova Santa Rosa,-53.9512,-24.4678
+PR,Nova Tebas,-51.9476,-24.4386
+PR,Novo Itacolomi,-51.5081,-23.7634
+PR,Ortigueira,-50.9250,-24.2112
+PR,Ourizona,-52.1967,-23.4047
+PR,Ouro Verde do Oeste,-53.8999,-24.7760
+PR,Paiçandu,-52.0516,-23.4593
+PR,Palmas,-51.9889,-26.4890
+PR,Palmeira,-49.9992,-25.4238
+PR,Palmital,-52.2119,-24.8859
+PR,Palotina,-53.8405,-24.2848
+PR,Paranacity,-52.1528,-22.9324
+PR,Paranaguá,-48.5091,-25.5189
+PR,Paranapoema,-52.0846,-22.6548
+PR,Paranavaí,-52.4643,-23.0821
+PR,Paraíso do Norte,-52.6000,-23.2803
+PR,Pato Bragado,-54.2252,-24.6254
+PR,Pato Branco,-52.6730,-26.2285
+PR,Paula Freitas,-50.9353,-26.2097
+PR,Paulo Frontin,-50.8334,-26.0426
+PR,Peabiru,-52.3457,-23.9134
+PR,Perobal,-53.4080,-23.8945
+PR,Pinhais,-49.1879,-25.4326
+PR,Pinhal de São Bento,-53.4854,-26.0345
+PR,Pinhalão,-50.0587,-23.7913
+PR,Pinhão,-51.6588,-25.6953
+PR,Piraquara,-49.0693,-25.4512
+PR,Piraí do Sul,-49.9366,-24.5315
+PR,Pitanga,-51.7592,-24.7574
+PR,Pitangueiras,-51.5856,-23.2333
+PR,Piên,-49.4306,-26.0996
+PR,Planaltina do Paraná,-52.9183,-23.0217
+PR,Planalto,-53.7697,-25.7184
+PR,Ponta Grossa,-50.1722,-25.0964
+PR,Pontal do Paraná,-48.4784,-25.6973
+PR,Porecatu,-51.3799,-22.7580
+PR,Porto Amazonas,-49.8905,-25.5465
+PR,Porto Barreiro,-52.4082,-25.5496
+PR,Porto Rico,-53.2673,-22.7751
+PR,Porto Vitória,-51.2312,-26.1614
+PR,Prado Ferreira,-51.4422,-23.0404
+PR,Pranchita,-53.7388,-26.0207
+PR,Presidente Castelo Branco,-52.1524,-23.2794
+PR,Primeiro de Maio,-51.0246,-22.8531
+PR,Prudentópolis,-50.9813,-25.2149
+PR,Pérola,-53.6879,-23.8039
+PR,Pérola d'Oeste,-53.7428,-25.8274
+PR,Quarto Centenário,-53.0744,-24.2797
+PR,Quatiguá,-49.9158,-23.5672
+PR,Quatro Barras,-49.0742,-25.3691
+PR,Quatro Pontes,-53.9780,-24.5738
+PR,Quedas do Iguaçu,-52.9077,-25.4552
+PR,Querência do Norte,-53.4856,-23.0842
+PR,Quinta do Sol,-52.1315,-23.8521
+PR,Quitandinha,-49.4980,-25.8718
+PR,Ramilândia,-54.0322,-25.1191
+PR,Rancho Alegre,-50.9131,-23.0683
+PR,Rancho Alegre D'Oeste,-52.9560,-24.3060
+PR,Realeza,-53.5326,-25.7749
+PR,Rebouças,-50.6949,-25.6203
+PR,Renascença,-52.9722,-26.1560
+PR,Reserva,-50.8490,-24.6500
+PR,Reserva do Iguaçu,-52.0282,-25.8344
+PR,Ribeirão Claro,-49.7566,-23.1954
+PR,Ribeirão do Pinhal,-50.3597,-23.4067
+PR,Rio Azul,-50.7882,-25.7233
+PR,Rio Bom,-51.4116,-23.7607
+PR,Rio Bonito do Iguaçu,-52.5257,-25.4906
+PR,Rio Branco do Ivaí,-51.3138,-24.3167
+PR,Rio Branco do Sul,-49.3129,-25.1923
+PR,Rio Negro,-49.8041,-26.0824
+PR,Rolândia,-51.3664,-23.3149
+PR,Roncador,-52.2740,-24.5955
+PR,Rondon,-52.7659,-23.4153
+PR,Rosário do Ivaí,-51.2513,-24.2555
+PR,Sabáudia,-51.5543,-23.3193
+PR,Salgado Filho,-53.3630,-26.1723
+PR,Salto do Itararé,-49.6266,-23.6012
+PR,Salto do Lontra,-53.3113,-25.7839
+PR,Santa Amélia,-50.4259,-23.2657
+PR,Santa Cecília do Pavão,-50.7840,-23.5162
+PR,Santa Cruz de Monte Castelo,-53.2935,-22.9571
+PR,Santa Fé,-51.8084,-23.0420
+PR,Santa Helena,-54.3332,-24.8590
+PR,Santa Inês,-51.9016,-22.6402
+PR,Santa Isabel do Ivaí,-53.1969,-23.0014
+PR,Santa Izabel do Oeste,-53.4843,-25.8180
+PR,Santa Lúcia,-53.5674,-25.4081
+PR,Santa Maria do Oeste,-51.8656,-24.9404
+PR,Santa Mariana,-50.5133,-23.1464
+PR,Santa Mônica,-53.1084,-23.1091
+PR,Santa Tereza do Oeste,-53.6228,-25.0556
+PR,Santa Terezinha de Itaipu,-54.3996,-25.4430
+PR,Santana do Itararé,-49.6283,-23.7560
+PR,Santo Antônio da Platina,-50.0741,-23.2922
+PR,Santo Antônio do Caiuá,-52.3437,-22.7348
+PR,Santo Antônio do Paraíso,-50.6437,-23.4940
+PR,Santo Antônio do Sudoeste,-53.7259,-26.0716
+PR,Santo Inácio,-51.7945,-22.7018
+PR,Sapopema,-50.5794,-23.9107
+PR,Sarandi,-51.8728,-23.4431
+PR,Saudade do Iguaçu,-52.6171,-25.6914
+PR,Sengés,-49.4714,-24.1152
+PR,Serranópolis do Iguaçu,-54.0481,-25.4033
+PR,Sertaneja,-50.8168,-23.0373
+PR,Sertanópolis,-51.0388,-23.0596
+PR,Siqueira Campos,-49.8316,-23.6896
+PR,Sulina,-52.7211,-25.7016
+PR,São Carlos do Ivaí,-52.4742,-23.3177
+PR,São Jerônimo da Serra,-50.7408,-23.7287
+PR,São Jorge d'Oeste,-52.9165,-25.7101
+PR,São Jorge do Ivaí,-52.2927,-23.4333
+PR,São Jorge do Patrocínio,-53.8806,-23.7642
+PR,São José da Boa Vista,-49.6529,-23.9176
+PR,São José das Palmeiras,-54.0643,-24.8347
+PR,São José dos Pinhais,-49.2074,-25.5339
+PR,São João,-52.7288,-25.8231
+PR,São João do Caiuá,-52.3396,-22.8540
+PR,São João do Ivaí,-51.8195,-23.9914
+PR,São João do Triunfo,-50.2968,-25.6817
+PR,São Manoel do Paraná,-52.6445,-23.3955
+PR,São Mateus do Sul,-50.3855,-25.8732
+PR,São Miguel do Iguaçu,-54.2386,-25.3445
+PR,São Pedro do Iguaçu,-53.8631,-24.9320
+PR,São Pedro do Ivaí,-51.8562,-23.8663
+PR,São Pedro do Paraná,-53.2222,-22.8247
+PR,São Sebastião da Amoreira,-50.7615,-23.4640
+PR,São Tomé,-52.5889,-23.5350
+PR,Tamarana,-51.0940,-23.7283
+PR,Tamboara,-52.5000,-23.1984
+PR,Tapejara,-52.8676,-23.7364
+PR,Tapira,-53.0739,-23.3238
+PR,Teixeira Soares,-50.4613,-25.3743
+PR,Telêmaco Borba,-50.6217,-24.3294
+PR,Terra Boa,-52.4465,-23.7662
+PR,Terra Rica,-52.6229,-22.7263
+PR,Terra Roxa,-54.0974,-24.1650
+PR,Tibagi,-50.4092,-24.5153
+PR,Tijucas do Sul,-49.1799,-25.9276
+PR,Toledo,-53.7403,-24.7227
+PR,Tomazina,-49.9569,-23.7794
+PR,Três Barras do Paraná,-53.1900,-25.4226
+PR,Tunas do Paraná,-49.0861,-24.9740
+PR,Tuneiras do Oeste,-52.8770,-23.8705
+PR,Tupãssi,-53.5155,-24.5855
+PR,Turvo,-51.5394,-25.0430
+PR,Ubiratã,-52.9905,-24.5393
+PR,Umuarama,-53.3118,-23.7595
+PR,Uniflor,-52.1575,-23.0832
+PR,União da Vitória,-51.0882,-26.2307
+PR,Uraí,-50.7960,-23.2011
+PR,Ventania,-50.2434,-24.2501
+PR,Vera Cruz do Oeste,-53.8771,-25.0581
+PR,Verê,-52.9052,-25.8781
+PR,Virmond,-52.2047,-25.3825
+PR,Vitorino,-52.7824,-26.2679
+PR,Wenceslau Braz,-49.8041,-23.8773
+PR,Xambrê,-53.4946,-23.7321
+PR,Ângulo,-51.9126,-23.1968
+RJ,Angra dos Reis,-44.3194,-23.0090
+RJ,Aperibé,-42.1184,-21.6182
+RJ,Araruama,-42.3400,-22.8773
+RJ,Areal,-43.1010,-22.2318
+RJ,Armação dos Búzios,-41.8862,-22.7583
+RJ,Arraial do Cabo,-42.0260,-22.9693
+RJ,Barra Mansa,-44.1768,-22.5410
+RJ,Barra do Piraí,-43.8275,-22.4670
+RJ,Belford Roxo,-43.3996,-22.7636
+RJ,Bom Jardim,-42.4220,-22.1503
+RJ,Bom Jesus do Itabapoana,-41.6767,-21.1368
+RJ,Cabo Frio,-42.0141,-22.8772
+RJ,Cachoeiras de Macacu,-42.6529,-22.4625
+RJ,Cambuci,-41.9141,-21.5761
+RJ,Campos dos Goytacazes,-41.3237,-21.7567
+RJ,Cantagalo,-42.3648,-21.9811
+RJ,Carapebus,-41.6616,-22.1871
+RJ,Cardoso Moreira,-41.6096,-21.4869
+RJ,Carmo,-42.6100,-21.9327
+RJ,Casimiro de Abreu,-42.2007,-22.4798
+RJ,Comendador Levy Gasparian,-43.2046,-22.0292
+RJ,Conceição de Macabu,-41.8708,-22.0838
+RJ,Cordeiro,-42.3615,-22.0271
+RJ,Duas Barras,-42.5210,-22.0520
+RJ,Duque de Caxias,-43.3110,-22.7859
+RJ,Engenheiro Paulo de Frontin,-43.6778,-22.5494
+RJ,Guapimirim,-42.9857,-22.5301
+RJ,Iguaba Grande,-42.2124,-22.8407
+RJ,Itaboraí,-42.8583,-22.7456
+RJ,Itaguaí,-43.7775,-22.8642
+RJ,Italva,-41.6910,-21.4219
+RJ,Itaocara,-42.0819,-21.6672
+RJ,Itaperuna,-41.8886,-21.2064
+RJ,Itatiaia,-44.5644,-22.4975
+RJ,Japeri,-43.6557,-22.6446
+RJ,Laje do Muriaé,-42.1219,-21.2068
+RJ,Macaé,-41.7766,-22.3746
+RJ,Macuco,-42.2545,-21.9869
+RJ,Magé,-43.0386,-22.6569
+RJ,Mangaratiba,-44.0414,-22.9607
+RJ,Maricá,-42.8209,-22.9201
+RJ,Mendes,-43.7314,-22.5256
+RJ,Mesquita,-43.4316,-22.7828
+RJ,Miguel Pereira,-43.4730,-22.4563
+RJ,Miracema,-42.1955,-21.4150
+RJ,Natividade,-41.9731,-21.0442
+RJ,Nilópolis,-43.4194,-22.8078
+RJ,Niterói,-43.1183,-22.8929
+RJ,Nova Friburgo,-42.5318,-22.2880
+RJ,Nova Iguaçu,-43.4509,-22.7545
+RJ,Paracambi,-43.7110,-22.6126
+RJ,Paraty,-44.7135,-23.2179
+RJ,Paraíba do Sul,-43.2855,-22.1590
+RJ,Paty do Alferes,-43.4224,-22.4301
+RJ,Petrópolis,-43.1816,-22.5076
+RJ,Pinheiral,-44.0008,-22.5211
+RJ,Piraí,-43.8999,-22.6281
+RJ,Porciúncula,-42.0402,-20.9632
+RJ,Porto Real,-44.3024,-22.4192
+RJ,Quatis,-44.2590,-22.4148
+RJ,Queimados,-43.5604,-22.7130
+RJ,Quissamã,-41.4713,-22.1071
+RJ,Resende,-44.4474,-22.4693
+RJ,Rio Bonito,-42.6482,-22.7106
+RJ,Rio Claro,-44.1372,-22.7250
+RJ,Rio das Flores,-43.5778,-22.1696
+RJ,Rio das Ostras,-41.9220,-22.4986
+RJ,Rio de Janeiro,-43.2057,-22.9111
+RJ,Santa Maria Madalena,-42.0144,-21.9661
+RJ,Santo Antônio de Pádua,-42.1811,-21.5389
+RJ,Sapucaia,-42.9133,-21.9944
+RJ,Saquarema,-42.4969,-22.9324
+RJ,Seropédica,-43.7056,-22.7430
+RJ,Silva Jardim,-42.3902,-22.6512
+RJ,Sumidouro,-42.6734,-22.0485
+RJ,São Fidélis,-41.7459,-21.6468
+RJ,São Francisco de Itabapoana,-41.1163,-21.4735
+RJ,São Gonçalo,-43.0491,-22.8251
+RJ,São José de Ubá,-41.9429,-21.3584
+RJ,São José do Vale do Rio Preto,-42.9176,-22.1514
+RJ,São João da Barra,-41.0488,-21.6335
+RJ,São João de Meriti,-43.3685,-22.7784
+RJ,São Pedro da Aldeia,-42.1013,-22.8412
+RJ,São Sebastião do Alto,-42.1346,-21.9566
+RJ,Tanguá,-42.7213,-22.7360
+RJ,Teresópolis,-42.9737,-22.4181
+RJ,Trajano de Moraes,-42.0595,-22.0648
+RJ,Três Rios,-43.2090,-22.1168
+RJ,Valença,-43.7056,-22.2463
+RJ,Varre-Sai,-41.8680,-20.9288
+RJ,Vassouras,-43.6578,-22.4044
+RJ,Volta Redonda,-44.0942,-22.5086
+RN,Acari,-36.6406,-6.4340
+RN,Afonso Bezerra,-36.5069,-5.5004
+RN,Alexandria,-38.0165,-6.4126
+RN,Almino Afonso,-37.7661,-6.1531
+RN,Alto do Rodrigues,-36.7616,-5.2884
+RN,Angicos,-36.6009,-5.6650
+RN,Antônio Martins,-37.8898,-6.2161
+RN,Apodi,-37.7999,-5.6666
+RN,Areia Branca,-37.1359,-4.9563
+RN,Arez,-35.1610,-6.1943
+RN,Assú,-36.9069,-5.5738
+RN,Baraúna,-37.6176,-5.0776
+RN,Barcelona,-35.9281,-5.9506
+RN,Baía Formosa,-35.0072,-6.3692
+RN,Bento Fernandes,-35.8198,-5.6929
+RN,Bodó,-36.4134,-5.9866
+RN,Bom Jesus,-35.5817,-5.9823
+RN,Brejinho,-35.3589,-6.1915
+RN,Caicó,-37.0943,-6.4627
+RN,Caiçara do Norte,-36.0487,-5.0616
+RN,Caiçara do Rio do Vento,-35.9987,-5.7596
+RN,Campo Grande,-37.3112,-5.8639
+RN,Campo Redondo,-36.1854,-6.2419
+RN,Canguaretama,-35.1296,-6.3805
+RN,Caraúbas,-37.5582,-5.7945
+RN,Carnaubais,-36.8341,-5.3380
+RN,Carnaúba dos Dantas,-36.5937,-6.5558
+RN,Ceará-Mirim,-35.4229,-5.6370
+RN,Cerro Corá,-36.3464,-6.0455
+RN,Coronel Ezequiel,-36.2166,-6.3855
+RN,Coronel João Pessoa,-38.4435,-6.2611
+RN,Cruzeta,-36.7901,-6.4123
+RN,Currais Novos,-36.5156,-6.2636
+RN,Doutor Severiano,-38.3749,-6.0947
+RN,Encanto,-38.3069,-6.1126
+RN,Equador,-36.7137,-6.9463
+RN,Espírito Santo,-35.3080,-6.3315
+RN,Extremoz,-35.3056,-5.7068
+RN,Felipe Guerra,-37.6933,-5.6002
+RN,Fernando Pedroza,-36.5313,-5.6972
+RN,Florânia,-36.8177,-6.1257
+RN,Francisco Dantas,-38.1235,-6.0894
+RN,Frutuoso Gomes,-37.8411,-6.1605
+RN,Galinhos,-36.2748,-5.0915
+RN,Goianinha,-35.2104,-6.2703
+RN,Governador Dix-Sept Rosado,-37.5194,-5.4586
+RN,Grossos,-37.1536,-4.9828
+RN,Guamaré,-36.3181,-5.1073
+RN,Ielmo Marinho,-35.5527,-5.8235
+RN,Ipanguaçu,-36.8586,-5.5074
+RN,Ipueira,-37.1983,-6.8154
+RN,Itajá,-36.8710,-5.6435
+RN,Itaú,-37.9929,-5.8420
+RN,Jandaíra,-36.1281,-5.3555
+RN,Janduís,-37.4083,-6.0157
+RN,Januário Cicco,-35.6032,-6.1584
+RN,Japi,-35.9456,-6.4672
+RN,Jardim de Angicos,-35.9697,-5.6528
+RN,Jardim de Piranhas,-37.3494,-6.3791
+RN,Jardim do Seridó,-36.7744,-6.5842
+RN,Jaçanã,-36.2039,-6.4261
+RN,José da Penha,-38.2855,-6.3199
+RN,João Câmara,-35.8170,-5.5391
+RN,João Dias,-37.7970,-6.2763
+RN,Jucurutu,-37.0221,-6.0357
+RN,Jundiá,-35.3281,-6.2693
+RN,Lagoa Nova,-36.4673,-6.0972
+RN,Lagoa Salgada,-35.4773,-6.1242
+RN,Lagoa d'Anta,-35.5958,-6.3937
+RN,Lagoa de Pedras,-35.4364,-6.1495
+RN,Lagoa de Velhos,-35.8689,-6.0023
+RN,Lajes,-36.2419,-5.6977
+RN,Lajes Pintadas,-36.1166,-6.1487
+RN,Lucrécia,-37.8123,-6.1172
+RN,Luís Gomes,-38.3889,-6.4153
+RN,Macau,-36.6348,-5.1164
+RN,Macaíba,-35.3560,-5.8599
+RN,Major Sales,-38.3207,-6.4013
+RN,Marcelino Vieira,-38.1670,-6.2951
+RN,Martins,-37.9118,-6.0906
+RN,Maxaranguape,-35.2580,-5.5191
+RN,Messias Targino,-37.5140,-6.0784
+RN,Montanhas,-35.2868,-6.4865
+RN,Monte Alegre,-35.3324,-6.0675
+RN,Monte das Gameleiras,-35.7842,-6.4396
+RN,Mossoró,-37.3450,-5.1922
+RN,Natal,-35.2128,-5.8301
+RN,Nova Cruz,-35.4355,-6.4749
+RN,Nísia Floresta,-35.2088,-6.0911
+RN,Olho d'Água do Borges,-37.7035,-5.9569
+RN,Ouro Branco,-36.9449,-6.7024
+RN,Paraná,-38.3125,-6.4852
+RN,Parazinho,-35.8399,-5.2263
+RN,Paraú,-37.1005,-5.7780
+RN,Parelhas,-36.6566,-6.6880
+RN,Parnamirim,-35.2658,-5.9246
+RN,Passa e Fica,-35.6428,-6.4354
+RN,Passagem,-35.3770,-6.2789
+RN,Patu,-37.6379,-6.1099
+RN,Pau dos Ferros,-38.2035,-6.1127
+RN,Pedra Grande,-35.8784,-5.1507
+RN,Pedra Preta,-36.1047,-5.5813
+RN,Pedro Avelino,-36.3876,-5.5193
+RN,Pedro Velho,-35.2199,-6.4397
+RN,Pendências,-36.7194,-5.2564
+RN,Pilões,-38.0413,-6.2694
+RN,Portalegre,-37.9873,-6.0267
+RN,Porto do Mangue,-36.7802,-5.0675
+RN,Poço Branco,-35.6571,-5.6214
+RN,Pureza,-35.5559,-5.4672
+RN,Rafael Fernandes,-38.2251,-6.1944
+RN,Rafael Godeiro,-37.7169,-6.0749
+RN,Riacho da Cruz,-37.9461,-5.9363
+RN,Riacho de Santana,-38.3160,-6.2651
+RN,Riachuelo,-35.8247,-5.8179
+RN,Rio do Fogo,-35.3824,-5.2748
+RN,Rodolfo Fernandes,-38.0604,-5.7890
+RN,Ruy Barbosa,-35.9347,-5.8811
+RN,Santa Cruz,-36.0195,-6.2298
+RN,Santa Maria,-35.6942,-5.8410
+RN,Santana do Matos,-36.6544,-5.9581
+RN,Santana do Seridó,-36.7333,-6.7708
+RN,Santo Antônio,-35.4782,-6.3082
+RN,Senador Elói de Souza,-35.6927,-6.0358
+RN,Senador Georgino Avelino,-35.1227,-6.1612
+RN,Serra Caiada,-35.7122,-6.1070
+RN,Serra Negra do Norte,-37.3957,-6.6668
+RN,Serra de São Bento,-35.7047,-6.4167
+RN,Serra do Mel,-37.0396,-5.1758
+RN,Serrinha,-35.4981,-6.2792
+RN,Serrinha dos Pintos,-37.9568,-6.1129
+RN,Severiano Melo,-37.9583,-5.7810
+RN,São Bento do Norte,-36.0422,-5.0670
+RN,São Bento do Trairí,-36.0854,-6.3427
+RN,São Fernando,-37.1859,-6.3774
+RN,São Francisco do Oeste,-38.1677,-5.9986
+RN,São Gonçalo do Amarante,-35.3361,-5.7894
+RN,São José de Mipibu,-35.2387,-6.0731
+RN,São José do Campestre,-35.7120,-6.3187
+RN,São José do Seridó,-36.8786,-6.4499
+RN,São João do Sabugi,-37.2008,-6.7184
+RN,São Miguel,-38.4982,-6.2126
+RN,São Miguel do Gostoso,-35.6357,-5.1228
+RN,São Paulo do Potengi,-35.7644,-5.8945
+RN,São Pedro,-35.6341,-5.8976
+RN,São Rafael,-36.8869,-5.8028
+RN,São Tomé,-36.0732,-5.9748
+RN,São Vicente,-36.6822,-6.2169
+RN,Sítio Novo,-35.9101,-6.1050
+RN,Taboleiro Grande,-38.0441,-5.9288
+RN,Taipu,-35.5970,-5.6209
+RN,Tangará,-35.8007,-6.1999
+RN,Tenente Ananias,-38.1796,-6.4686
+RN,Tenente Laurentino Cruz,-36.7185,-6.1470
+RN,Tibau,-37.2554,-4.8359
+RN,Tibau do Sul,-35.0918,-6.1870
+RN,Timbaúba dos Batistas,-37.2744,-6.4651
+RN,Touros,-35.4573,-5.2002
+RN,Triunfo Potiguar,-37.1880,-5.8655
+RN,Umarizal,-37.8132,-5.9888
+RN,Upanema,-37.2580,-5.6410
+RN,Venha-Ver,-38.4892,-6.3223
+RN,Vera Cruz,-35.4326,-6.0440
+RN,Vila Flor,-35.0763,-6.3168
+RN,Viçosa,-37.9445,-5.9945
+RN,Várzea,-35.3761,-6.3468
+RN,Água Nova,-38.2919,-6.2067
+RO,Alta Floresta D'Oeste,-62.0037,-11.9330
+RO,Alto Alegre dos Parecis,-61.8587,-12.1340
+RO,Alto Paraíso,-63.3179,-9.7201
+RO,Alvorada D'Oeste,-62.2845,-11.3547
+RO,Ariquemes,-63.0338,-9.9120
+RO,Buritis,-63.8349,-10.2025
+RO,Cabixi,-60.5429,-13.4945
+RO,Cacaulândia,-62.9011,-10.3423
+RO,Cacoal,-61.4512,-11.4356
+RO,Campo Novo de Rondônia,-63.6201,-10.5680
+RO,Candeias do Jamari,-63.7006,-8.7966
+RO,Castanheiras,-61.8876,-11.5005
+RO,Cerejeiras,-60.8117,-13.1864
+RO,Chupinguaia,-60.8997,-12.5514
+RO,Colorado do Oeste,-60.5437,-13.1212
+RO,Corumbiara,-61.1279,-13.0092
+RO,Costa Marques,-64.2292,-12.4384
+RO,Cujubim,-62.5825,-9.3683
+RO,Espigão D'Oeste,-61.0164,-11.5347
+RO,Governador Jorge Teixeira,-62.7341,-10.6136
+RO,Guajará-Mirim,-65.3401,-10.7871
+RO,Itapuã do Oeste,-63.1884,-9.1871
+RO,Jaru,-62.4616,-10.4382
+RO,Ji-Paraná,-61.9575,-10.8768
+RO,Machadinho D'Oeste,-62.2562,-9.4657
+RO,Ministro Andreazza,-61.5177,-11.1969
+RO,Mirante da Serra,-62.6746,-11.0308
+RO,Monte Negro,-63.3339,-10.0375
+RO,Nova Brasilândia D'Oeste,-62.3177,-11.7198
+RO,Nova Mamoré,-65.3321,-10.4174
+RO,Nova União,-62.5553,-10.9164
+RO,Novo Horizonte do Oeste,-62.0001,-11.7065
+RO,Ouro Preto do Oeste,-62.2555,-10.7192
+RO,Parecis,-61.6043,-12.1796
+RO,Pimenta Bueno,-61.1888,-11.6707
+RO,Pimenteiras do Oeste,-61.0465,-13.4835
+RO,Porto Velho,-63.9599,-9.6462
+RO,Presidente Médici,-61.9041,-11.1698
+RO,Primavera de Rondônia,-61.3769,-11.9749
+RO,Rio Crespo,-62.8983,-9.7054
+RO,Rolim de Moura,-61.5543,-11.7251
+RO,Santa Luzia D'Oeste,-61.7846,-11.9079
+RO,Seringueiras,-63.0369,-11.7714
+RO,São Felipe D'Oeste,-61.4737,-11.8002
+RO,São Francisco do Guaporé,-63.5677,-12.0794
+RO,São Miguel do Guaporé,-62.7152,-11.6890
+RO,Teixeirópolis,-62.2553,-10.9336
+RO,Theobroma,-62.3495,-10.2459
+RO,Urupá,-62.3756,-11.1215
+RO,Vale do Anari,-62.1762,-9.8557
+RO,Vale do Paraíso,-62.1332,-10.4270
+RO,Vilhena,-60.1348,-12.7351
+RR,Alto Alegre,-61.3110,2.9921
+RR,Amajari,-61.4147,3.6551
+RR,Boa Vista,-60.6730,2.8212
+RR,Bonfim,-59.8319,3.3579
+RR,Cantá,-60.6010,2.6102
+RR,Caracaraí,-61.1253,1.8275
+RR,Caroebe,-59.6981,0.8763
+RR,Iracema,-61.0550,2.1646
+RR,Mucajaí,-60.9182,2.4437
+RR,Normandia,-59.6280,3.8793
+RR,Pacaraima,-61.1392,4.4832
+RR,Rorainópolis,-60.4253,0.9324
+RR,São João da Baliza,-59.9103,0.9501
+RR,São Luiz do Anauá,-60.0446,1.0166
+RR,Uiramutã,-60.1632,4.5948
+RS,Aceguá,-54.1650,-31.8681
+RS,Agudo,-53.2495,-29.6426
+RS,Ajuricaba,-53.7706,-28.2393
+RS,Alecrim,-54.7672,-27.6576
+RS,Alegrete,-55.7969,-29.8016
+RS,Alegria,-54.0573,-27.8322
+RS,Almirante Tamandaré do Sul,-52.9148,-28.1111
+RS,Alpestre,-53.0345,-27.2518
+RS,Alto Alegre,-52.9912,-28.7767
+RS,Alto Feliz,-51.3135,-29.3842
+RS,Alvorada,-51.0773,-29.9982
+RS,Amaral Ferrador,-52.2538,-30.8768
+RS,Ametista do Sul,-53.1835,-27.3617
+RS,André da Rocha,-51.5742,-28.6315
+RS,Anta Gorda,-52.0055,-28.9705
+RS,Antônio Prado,-51.2830,-28.8577
+RS,Arambaré,-51.4944,-30.9058
+RS,Araricá,-50.9279,-29.6158
+RS,Aratiba,-52.3015,-27.3935
+RS,Arroio Grande,-53.0862,-32.2385
+RS,Arroio do Meio,-51.9448,-29.4013
+RS,Arroio do Padre,-52.4191,-31.4415
+RS,Arroio do Sal,-49.8875,-29.5488
+RS,Arroio do Tigre,-53.0855,-29.3350
+RS,Arroio dos Ratos,-51.7270,-30.0893
+RS,Arvorezinha,-52.1803,-28.8771
+RS,Augusto Pestana,-53.9897,-28.5143
+RS,Bagé,-54.1071,-31.3312
+RS,Balneário Pinhal,-50.2390,-30.2572
+RS,Barra Funda,-53.0421,-27.9239
+RS,Barra do Guarita,-53.7148,-27.1876
+RS,Barra do Quaraí,-57.5559,-30.2107
+RS,Barra do Ribeiro,-51.3056,-30.3014
+RS,Barra do Rio Azul,-52.4152,-27.4100
+RS,Barracão,-51.4581,-27.6790
+RS,Barros Cassal,-52.5829,-29.0929
+RS,Barão,-51.5006,-29.3753
+RS,Barão de Cotegipe,-52.3789,-27.6222
+RS,Barão do Triunfo,-51.7358,-30.3901
+RS,Benjamin Constant do Sul,-52.6014,-27.5098
+RS,Bento Gonçalves,-51.5169,-29.1668
+RS,Boa Vista das Missões,-53.3151,-27.6652
+RS,Boa Vista do Buricá,-54.1120,-27.6686
+RS,Boa Vista do Cadeado,-53.8127,-28.5759
+RS,Boa Vista do Incra,-53.3835,-28.8204
+RS,Boa Vista do Sul,-51.6761,-29.3507
+RS,Bom Jesus,-50.4362,-28.6695
+RS,Bom Princípio,-51.3571,-29.4897
+RS,Bom Progresso,-53.8639,-27.5528
+RS,Bom Retiro do Sul,-51.9448,-29.6093
+RS,Boqueirão do Leão,-52.4325,-29.3039
+RS,Bossoroca,-54.9102,-28.7303
+RS,Bozano,-53.7717,-28.3684
+RS,Braga,-53.7401,-27.6146
+RS,Brochier,-51.5919,-29.5576
+RS,Butiá,-51.9701,-30.1179
+RS,Cacequi,-54.8266,-29.8844
+RS,Cachoeira do Sul,-52.8890,-30.0485
+RS,Cachoeirinha,-51.0922,-29.9475
+RS,Cacique Doble,-51.6646,-27.7665
+RS,Caibaté,-54.6370,-28.2891
+RS,Caiçara,-53.4302,-27.2761
+RS,Camaquã,-51.8129,-30.8514
+RS,Camargo,-52.2078,-28.5872
+RS,Cambará do Sul,-50.1455,-29.0481
+RS,Campestre da Serra,-51.0938,-28.7993
+RS,Campina das Missões,-54.8395,-27.9901
+RS,Campinas do Sul,-52.6267,-27.7156
+RS,Campo Bom,-51.0587,-29.6820
+RS,Campo Novo,-53.8055,-27.6757
+RS,Campos Borges,-52.9958,-28.8774
+RS,Candelária,-52.7864,-29.6736
+RS,Candiota,-53.7143,-31.5468
+RS,Canela,-50.8111,-29.3625
+RS,Canguçu,-52.6773,-31.3976
+RS,Canoas,-51.1800,-29.9218
+RS,Canudos do Vale,-52.2362,-29.3230
+RS,Capela de Santana,-51.3205,-29.6862
+RS,Capitão,-51.9872,-29.2714
+RS,Capivari do Sul,-50.5130,-30.1459
+RS,Capão Bonito do Sul,-51.3952,-28.1280
+RS,Capão da Canoa,-50.0182,-29.7579
+RS,Capão do Cipó,-54.5555,-28.9324
+RS,Capão do Leão,-52.4998,-31.7642
+RS,Carazinho,-52.7872,-28.2856
+RS,Caraá,-50.4288,-29.7841
+RS,Carlos Barbosa,-51.5007,-29.2992
+RS,Carlos Gomes,-51.9146,-27.7159
+RS,Casca,-51.9769,-28.5647
+RS,Caseiros,-51.6903,-28.2736
+RS,Catuípe,-54.0137,-28.2509
+RS,Caxias do Sul,-51.1768,-29.1731
+RS,Caçapava do Sul,-53.4921,-30.5144
+RS,Centenário,-51.9981,-27.7611
+RS,Cerrito,-52.8166,-31.8540
+RS,Cerro Branco,-52.9348,-29.6659
+RS,Cerro Grande,-53.1664,-27.6101
+RS,Cerro Grande do Sul,-51.7497,-30.5942
+RS,Cerro Largo,-54.7381,-28.1470
+RS,Chapada,-53.0676,-28.0574
+RS,Charqueadas,-51.6280,-29.9588
+RS,Charrua,-52.0323,-27.9538
+RS,Chiapetta,-53.9412,-27.9228
+RS,Chuvisca,-51.9783,-30.7575
+RS,Chuí,-53.4439,-33.6893
+RS,Cidreira,-50.2072,-30.1840
+RS,Ciríaco,-51.8762,-28.3431
+RS,Colinas,-51.8694,-29.3892
+RS,Colorado,-52.9927,-28.5272
+RS,Condor,-53.4842,-28.2089
+RS,Constantina,-52.9950,-27.7331
+RS,Coqueiro Baixo,-52.0990,-29.1772
+RS,Coqueiros do Sul,-52.7826,-28.1187
+RS,Coronel Barros,-54.0735,-28.3825
+RS,Coronel Bicaco,-53.7080,-27.7181
+RS,Coronel Pilar,-51.6858,-29.2733
+RS,Cotiporã,-51.6966,-28.9942
+RS,Coxilha,-52.3001,-28.1266
+RS,Crissiumal,-54.1025,-27.4979
+RS,Cristal,-52.0465,-31.0010
+RS,Cristal do Sul,-53.2480,-27.4542
+RS,Cruz Alta,-53.6058,-28.6451
+RS,Cruzaltense,-52.6488,-27.6684
+RS,Cruzeiro do Sul,-51.9845,-29.5134
+RS,Cândido Godói,-54.7533,-27.9529
+RS,David Canabarro,-51.8474,-28.3868
+RS,Derrubadas,-53.8613,-27.2666
+RS,Dezesseis de Novembro,-55.0468,-28.2257
+RS,Dilermando de Aguiar,-54.2084,-29.7063
+RS,Dois Irmãos,-51.0904,-29.5895
+RS,Dois Irmãos das Missões,-53.5327,-27.6596
+RS,Dois Lajeados,-51.8357,-28.9845
+RS,Dom Feliciano,-52.1090,-30.7022
+RS,Dom Pedrito,-54.6739,-30.9835
+RS,Dom Pedro de Alcântara,-49.8482,-29.3690
+RS,Dona Francisca,-53.3560,-29.6220
+RS,Doutor Maurício Cardoso,-54.3635,-27.5089
+RS,Doutor Ricardo,-51.9886,-29.0933
+RS,Eldorado do Sul,-51.3122,-30.0010
+RS,Encantado,-51.8723,-29.2369
+RS,Encruzilhada do Sul,-52.5212,-30.5415
+RS,Engenho Velho,-52.9132,-27.7103
+RS,Entre Rios do Sul,-52.7320,-27.5299
+RS,Entre-Ijuís,-54.2719,-28.3596
+RS,Erebango,-52.3028,-27.8521
+RS,Erechim,-52.2743,-27.6353
+RS,Ernestina,-52.5729,-28.4986
+RS,Erval Grande,-52.5699,-27.3896
+RS,Erval Seco,-53.5088,-27.5488
+RS,Esmeralda,-51.1902,-28.0535
+RS,Esperança do Sul,-53.9875,-27.3650
+RS,Espumoso,-52.8446,-28.7263
+RS,Estação,-52.2623,-27.9137
+RS,Esteio,-51.1789,-29.8534
+RS,Estrela,-51.9674,-29.5021
+RS,Estrela Velha,-53.1561,-29.1774
+RS,Estância Velha,-51.1771,-29.6484
+RS,Eugênio de Castro,-54.1483,-28.5261
+RS,Fagundes Varela,-51.7046,-28.8851
+RS,Farroupilha,-51.3482,-29.2239
+RS,Faxinal do Soturno,-53.4465,-29.5810
+RS,Faxinalzinho,-52.6763,-27.4216
+RS,Fazenda Vilanova,-51.8277,-29.5906
+RS,Feliz,-51.3075,-29.4539
+RS,Flores da Cunha,-51.1837,-29.0352
+RS,Floriano Peixoto,-52.0842,-27.8601
+RS,Fontoura Xavier,-52.3459,-28.9835
+RS,Formigueiro,-53.5011,-30.0015
+RS,Forquetinha,-52.0968,-29.3848
+RS,Fortaleza dos Valos,-53.2285,-28.7914
+RS,Frederico Westphalen,-53.3976,-27.3556
+RS,Garibaldi,-51.5340,-29.2545
+RS,Garruchos,-55.6416,-28.1833
+RS,Gaurama,-52.0924,-27.5871
+RS,General Câmara,-51.7628,-29.9058
+RS,Gentil,-52.0351,-28.4316
+RS,Getúlio Vargas,-52.2226,-27.8914
+RS,Giruá,-54.3492,-28.0300
+RS,Glorinha,-50.7869,-29.8790
+RS,Gramado,-50.8710,-29.3788
+RS,Gramado Xavier,-52.5793,-29.2675
+RS,Gramado dos Loureiros,-52.9171,-27.4446
+RS,Gravataí,-50.9938,-29.9433
+RS,Guabiju,-51.6905,-28.5373
+RS,Guaporé,-51.8906,-28.8482
+RS,Guarani das Missões,-54.5593,-28.1422
+RS,Guaíba,-51.3293,-30.1140
+RS,Harmonia,-51.4168,-29.5522
+RS,Herval,-53.3950,-32.0267
+RS,Herveiras,-52.6526,-29.4539
+RS,Horizontina,-54.3085,-27.6275
+RS,Hulha Negra,-53.8709,-31.4076
+RS,Humaitá,-53.9685,-27.5649
+RS,Ibarama,-53.1269,-29.4242
+RS,Ibiaçá,-51.8572,-28.0570
+RS,Ibiraiaras,-51.6383,-28.3733
+RS,Ibirapuitã,-52.5113,-28.6246
+RS,Ibirubá,-53.0911,-28.6275
+RS,Igrejinha,-50.8040,-29.5870
+RS,Ijuí,-53.9160,-28.3886
+RS,Ilópolis,-52.1271,-28.9279
+RS,Imbé,-50.1337,-29.9726
+RS,Imigrante,-51.7781,-29.3546
+RS,Independência,-54.1885,-27.8503
+RS,Inhacorá,-54.0231,-27.8828
+RS,Ipiranga do Sul,-52.4217,-27.9403
+RS,Ipê,-51.2804,-28.8188
+RS,Iraí,-53.2490,-27.1966
+RS,Itaara,-53.7623,-29.6097
+RS,Itacurubi,-55.2358,-28.7979
+RS,Itapuca,-52.1732,-28.7799
+RS,Itaqui,-56.5572,-29.1216
+RS,Itati,-50.1009,-29.4913
+RS,Itatiba do Sul,-52.4552,-27.3821
+RS,Ivorá,-53.5815,-29.5215
+RS,Ivoti,-51.1607,-29.5926
+RS,Jaboticaba,-53.2788,-27.6329
+RS,Jacuizinho,-53.0496,-29.0356
+RS,Jacutinga,-52.5364,-27.7289
+RS,Jaguari,-54.6905,-29.5015
+RS,Jaguarão,-53.3779,-32.5655
+RS,Jaquirana,-50.3607,-28.8835
+RS,Jari,-54.2217,-29.2897
+RS,Jóia,-54.1218,-28.6475
+RS,Júlio de Castilhos,-53.6832,-29.2287
+RS,Lagoa Bonita do Sul,-53.0179,-29.4898
+RS,Lagoa Vermelha,-51.5276,-28.2084
+RS,Lagoa dos Três Cantos,-52.8543,-28.5716
+RS,Lagoão,-52.7742,-29.2230
+RS,Lajeado,-51.9633,-29.4666
+RS,Lajeado do Bugre,-53.1799,-27.6918
+RS,Lavras do Sul,-53.8980,-30.8110
+RS,Liberato Salzano,-53.0696,-27.6013
+RS,Lindolfo Collor,-51.2137,-29.5918
+RS,Linha Nova,-51.1971,-29.4680
+RS,Machadinho,-51.6672,-27.5697
+RS,Mampituba,-49.9364,-29.2138
+RS,Manoel Viana,-55.4815,-29.5936
+RS,Maquiné,-50.2052,-29.6778
+RS,Maratá,-51.5569,-29.5491
+RS,Marau,-52.2001,-28.4489
+RS,Marcelino Ramos,-51.9081,-27.4626
+RS,Mariana Pimentel,-51.5842,-30.3538
+RS,Mariano Moro,-52.1470,-27.3558
+RS,Marques de Souza,-52.0950,-29.3278
+RS,Mata,-54.4541,-29.5645
+RS,Mato Castelhano,-52.1970,-28.2769
+RS,Mato Leitão,-52.1279,-29.5248
+RS,Mato Queimado,-54.6147,-28.2560
+RS,Maximiliano de Almeida,-51.8058,-27.6325
+RS,Maçambará,-56.0674,-29.1473
+RS,Minas do Leão,-52.0474,-30.1265
+RS,Miraguaí,-53.6849,-27.4968
+RS,Montauri,-52.0775,-28.6530
+RS,Monte Alegre dos Campos,-50.7834,-28.6854
+RS,Monte Belo do Sul,-51.6354,-29.1633
+RS,Montenegro,-51.4606,-29.6892
+RS,Mormaço,-52.6927,-28.6932
+RS,Morrinhos do Sul,-49.9332,-29.3684
+RS,Morro Redondo,-52.6267,-31.5959
+RS,Morro Reuter,-51.0792,-29.5402
+RS,Mostardas,-50.9163,-31.1075
+RS,Muitos Capões,-51.1846,-28.3158
+RS,Muliterno,-51.7680,-28.3283
+RS,Muçum,-51.8714,-29.1665
+RS,Nicolau Vergueiro,-52.4614,-28.5359
+RS,Nonoai,-52.7735,-27.3633
+RS,Nova Alvorada,-52.1661,-28.6774
+RS,Nova Araçá,-51.7445,-28.6609
+RS,Nova Bassano,-51.7011,-28.7410
+RS,Nova Boa Vista,-52.9803,-27.9919
+RS,Nova Bréscia,-52.0276,-29.2146
+RS,Nova Candelária,-54.1068,-27.6087
+RS,Nova Esperança do Sul,-54.8312,-29.4098
+RS,Nova Hartz,-50.9051,-29.5861
+RS,Nova Palma,-53.4662,-29.4707
+RS,Nova Petrópolis,-51.1129,-29.3759
+RS,Nova Prata,-51.6098,-28.7838
+RS,Nova Pádua,-51.3045,-29.0301
+RS,Nova Ramada,-53.7066,-28.0825
+RS,Nova Roma do Sul,-51.4081,-28.9904
+RS,Nova Santa Rita,-51.2752,-29.8553
+RS,Novo Barreiro,-53.1099,-27.9091
+RS,Novo Cabrais,-52.9535,-29.7390
+RS,Novo Hamburgo,-51.1159,-29.6947
+RS,Novo Machado,-54.5003,-27.5781
+RS,Novo Tiradentes,-53.1826,-27.5630
+RS,Novo Xingu,-53.0611,-27.7480
+RS,Não-Me-Toque,-52.8174,-28.4627
+RS,Osório,-50.2730,-29.8891
+RS,Paim Filho,-51.7590,-27.7102
+RS,Palmares do Sul,-50.5097,-30.2606
+RS,Palmeira das Missões,-53.3132,-27.9016
+RS,Palmitinho,-53.5596,-27.3550
+RS,Panambi,-53.5084,-28.3067
+RS,Pantano Grande,-52.3713,-30.1899
+RS,Paraí,-51.7869,-28.5975
+RS,Paraíso do Sul,-53.1793,-29.7323
+RS,Pareci Novo,-51.3969,-29.6390
+RS,Parobé,-50.8291,-29.6267
+RS,Passa Sete,-52.9650,-29.4522
+RS,Passo Fundo,-52.3956,-28.2516
+RS,Passo do Sobrado,-52.2764,-29.7500
+RS,Paulo Bento,-52.4233,-27.7033
+RS,Paverama,-51.7353,-29.5512
+RS,Pedras Altas,-53.5854,-31.7325
+RS,Pedro Osório,-52.8219,-31.8616
+RS,Pejuçara,-53.6572,-28.4237
+RS,Pelotas,-52.3424,-31.7196
+RS,Picada Café,-51.1328,-29.4505
+RS,Pinhal,-53.2183,-27.5098
+RS,Pinhal Grande,-53.3315,-29.3494
+RS,Pinhal da Serra,-51.1715,-27.8755
+RS,Pinheirinho do Vale,-53.6138,-27.2126
+RS,Pinheiro Machado,-53.3819,-31.5797
+RS,Pinto Bandeira,-51.4504,-29.0982
+RS,Pirapó,-55.1991,-28.0438
+RS,Piratini,-53.1043,-31.4488
+RS,Planalto,-53.0620,-27.3345
+RS,Ponte Preta,-52.4900,-27.6592
+RS,Pontão,-52.6788,-28.0588
+RS,Porto Alegre,-51.2286,-30.0282
+RS,Porto Lucena,-55.0190,-27.8534
+RS,Porto Mauá,-54.6721,-27.5735
+RS,Porto Vera Cruz,-54.9018,-27.7352
+RS,Porto Xavier,-55.1395,-27.9070
+RS,Portão,-51.2353,-29.6925
+RS,Pouso Novo,-52.2085,-29.1705
+RS,Poço das Antas,-51.6695,-29.4503
+RS,Presidente Lucena,-51.1840,-29.5237
+RS,Progresso,-52.3113,-29.2423
+RS,Protásio Alves,-51.4731,-28.7598
+RS,Putinga,-52.1559,-29.0002
+RS,Quaraí,-56.4528,-30.3895
+RS,Quatro Irmãos,-52.4457,-27.8197
+RS,Quevedos,-54.0721,-29.3526
+RS,Quinze de Novembro,-53.0941,-28.7416
+RS,Redentora,-53.6416,-27.6624
+RS,Relvado,-52.0709,-29.1132
+RS,Restinga Sêca,-53.3705,-29.8151
+RS,Rio Grande,-52.0978,-32.0308
+RS,Rio Pardo,-52.3789,-29.9856
+RS,Rio dos Índios,-52.8408,-27.3025
+RS,Riozinho,-50.4594,-29.6406
+RS,Roca Sales,-51.8698,-29.2846
+RS,Rodeio Bonito,-53.1685,-27.4748
+RS,Rolador,-54.8173,-28.2576
+RS,Rolante,-50.5750,-29.6524
+RS,Ronda Alta,-52.8071,-27.7804
+RS,Rondinha,-52.9079,-27.8313
+RS,Roque Gonzales,-55.0259,-28.1336
+RS,Rosário do Sul,-54.9159,-30.2592
+RS,Sagrada Família,-53.1352,-27.7091
+RS,Saldanha Marinho,-53.0954,-28.3959
+RS,Salto do Jacuí,-53.2074,-29.0920
+RS,Salvador das Missões,-54.8360,-28.1269
+RS,Salvador do Sul,-51.5116,-29.4409
+RS,Sananduva,-51.8086,-27.9512
+RS,Sant'Ana do Livramento,-55.5324,-30.8894
+RS,Santa Bárbara do Sul,-53.2517,-28.3739
+RS,Santa Cecília do Sul,-51.9315,-28.1630
+RS,Santa Clara do Sul,-52.0817,-29.4655
+RS,Santa Cruz do Sul,-52.4286,-29.7137
+RS,Santa Margarida do Sul,-54.0812,-30.3349
+RS,Santa Maria,-53.8036,-29.6852
+RS,Santa Maria do Herval,-50.9938,-29.4995
+RS,Santa Rosa,-54.4462,-27.8607
+RS,Santa Tereza,-51.7359,-29.1713
+RS,Santa Vitória do Palmar,-53.3695,-33.5214
+RS,Santana da Boa Vista,-53.1136,-30.8710
+RS,Santiago,-54.8658,-29.1908
+RS,Santo Antônio da Patrulha,-50.5141,-29.8203
+RS,Santo Antônio das Missões,-55.2290,-28.5110
+RS,Santo Antônio do Palma,-52.0248,-28.4966
+RS,Santo Antônio do Planalto,-52.6917,-28.3993
+RS,Santo Augusto,-53.7776,-27.8506
+RS,Santo Cristo,-54.6678,-27.8219
+RS,Santo Expedito do Sul,-51.6454,-27.9093
+RS,Santo Ângelo,-54.2668,-28.3004
+RS,Sapiranga,-51.0039,-29.6385
+RS,Sapucaia do Sul,-51.1563,-29.8269
+RS,Sarandi,-52.9216,-27.9435
+RS,Seberi,-53.4018,-27.4829
+RS,Sede Nova,-53.9468,-27.6323
+RS,Segredo,-52.9795,-29.3418
+RS,Selbach,-52.9526,-28.6301
+RS,Senador Salgado Filho,-54.5425,-28.0280
+RS,Sentinela do Sul,-51.5804,-30.6119
+RS,Serafina Corrêa,-51.9331,-28.7110
+RS,Sertão,-52.2568,-27.9836
+RS,Sertão Santana,-51.6034,-30.4613
+RS,Sete de Setembro,-54.4630,-28.1325
+RS,Severiano de Almeida,-52.1144,-27.4333
+RS,Silveira Martins,-53.5888,-29.6416
+RS,Sinimbu,-52.5197,-29.5381
+RS,Sobradinho,-53.0266,-29.4168
+RS,Soledade,-52.5105,-28.8304
+RS,São Borja,-56.0054,-28.6611
+RS,São Domingos do Sul,-51.8888,-28.5296
+RS,São Francisco de Assis,-55.1303,-29.5507
+RS,São Francisco de Paula,-50.5814,-29.4472
+RS,São Gabriel,-54.3192,-30.3391
+RS,São Jerônimo,-51.7234,-29.9591
+RS,São Jorge,-51.7043,-28.5000
+RS,São José das Missões,-53.1185,-27.7786
+RS,São José do Herval,-52.2910,-29.0466
+RS,São José do Hortêncio,-51.2482,-29.5249
+RS,São José do Inhacorá,-54.1297,-27.7261
+RS,São José do Norte,-52.0389,-32.0070
+RS,São José do Ouro,-51.5903,-27.7735
+RS,São José do Sul,-51.4842,-29.5377
+RS,São José dos Ausentes,-50.0629,-28.7496
+RS,São João da Urtiga,-51.8274,-27.8203
+RS,São João do Polêsine,-53.4445,-29.6159
+RS,São Leopoldo,-51.1493,-29.7618
+RS,São Lourenço do Sul,-51.9795,-31.3673
+RS,São Luiz Gonzaga,-54.9607,-28.4084
+RS,São Marcos,-51.0659,-28.9701
+RS,São Martinho,-53.9623,-27.7077
+RS,São Martinho da Serra,-53.8544,-29.5352
+RS,São Miguel das Missões,-54.5505,-28.5471
+RS,São Nicolau,-55.2658,-28.1855
+RS,São Paulo das Missões,-54.9376,-28.0225
+RS,São Pedro da Serra,-51.5125,-29.4196
+RS,São Pedro das Missões,-53.2461,-27.7738
+RS,São Pedro do Butiá,-54.8977,-28.1241
+RS,São Pedro do Sul,-54.1748,-29.6224
+RS,São Sebastião do Caí,-51.3758,-29.5894
+RS,São Sepé,-53.5677,-30.1677
+RS,São Valentim,-52.5262,-27.5553
+RS,São Valentim do Sul,-51.7643,-29.0496
+RS,São Valério do Sul,-53.9344,-27.7864
+RS,São Vendelino,-51.3784,-29.3679
+RS,São Vicente do Sul,-54.6785,-29.6923
+RS,Sério,-52.2669,-29.3876
+RS,Tabaí,-51.7167,-29.6853
+RS,Tapejara,-52.0110,-28.0671
+RS,Tapera,-52.8735,-28.6334
+RS,Tapes,-51.3949,-30.6720
+RS,Taquara,-50.7811,-29.6461
+RS,Taquari,-51.8649,-29.8004
+RS,Taquaruçu do Sul,-53.4696,-27.3998
+RS,Tavares,-51.0908,-31.2894
+RS,Tenente Portela,-53.7562,-27.3713
+RS,Terra de Areia,-50.0665,-29.5871
+RS,Teutônia,-51.8164,-29.4824
+RS,Tio Hugo,-52.5944,-28.5670
+RS,Tiradentes do Sul,-54.0883,-27.3938
+RS,Toropi,-54.2277,-29.4780
+RS,Torres,-49.7256,-29.3398
+RS,Tramandaí,-50.1315,-29.9860
+RS,Travesseiro,-52.0561,-29.2973
+RS,Trindade do Sul,-52.8998,-27.5214
+RS,Triunfo,-51.7194,-29.9455
+RS,Três Arroios,-52.1518,-27.5008
+RS,Três Cachoeiras,-49.9199,-29.4550
+RS,Três Coroas,-50.7798,-29.5153
+RS,Três Forquilhas,-50.0634,-29.5375
+RS,Três Palmeiras,-52.8413,-27.6164
+RS,Três Passos,-53.9288,-27.4573
+RS,Três de Maio,-54.2350,-27.7783
+RS,Tucunduva,-54.4423,-27.6597
+RS,Tunas,-52.9595,-29.1016
+RS,Tupanci do Sul,-51.5373,-27.9238
+RS,Tupanciretã,-53.8365,-29.0849
+RS,Tupandi,-51.4191,-29.4818
+RS,Tuparendi,-54.4789,-27.7599
+RS,Turuçu,-52.1776,-31.4214
+RS,Ubiretama,-54.6810,-28.0461
+RS,Unistalda,-55.1500,-29.0462
+RS,União da Serra,-52.0150,-28.7546
+RS,Uruguaiana,-57.0881,-29.7564
+RS,Vacaria,-50.9379,-28.5023
+RS,Vale Real,-51.2462,-29.3960
+RS,Vale Verde,-52.1840,-29.7841
+RS,Vale do Sol,-52.6867,-29.6042
+RS,Vanini,-51.8464,-28.4753
+RS,Venâncio Aires,-52.1920,-29.6057
+RS,Vera Cruz,-52.5016,-29.7151
+RS,Veranópolis,-51.5492,-28.9388
+RS,Vespasiano Corrêa,-51.8602,-29.0692
+RS,Viadutos,-52.0201,-27.5674
+RS,Viamão,-51.0258,-30.0822
+RS,Vicente Dutra,-53.4048,-27.1659
+RS,Victor Graeff,-52.7462,-28.5591
+RS,Vila Flores,-51.5536,-28.8602
+RS,Vila Lângaro,-52.1429,-28.1089
+RS,Vila Maria,-52.1520,-28.5341
+RS,Vila Nova do Sul,-53.8812,-30.3448
+RS,Vista Alegre,-53.4928,-27.3694
+RS,Vista Alegre do Prata,-51.7850,-28.8070
+RS,Vista Gaúcha,-53.7024,-27.2903
+RS,Vitória das Missões,-54.5022,-28.3462
+RS,Westfália,-51.7705,-29.4321
+RS,Xangri-lá,-50.0446,-29.8013
+RS,Água Santa,-52.0346,-28.1764
+RS,Áurea,-52.0528,-27.6985
+SC,Abdon Batista,-51.0222,-27.6113
+SC,Abelardo Luz,-52.3271,-26.5663
+SC,Agrolândia,-49.8297,-27.4114
+SC,Agronômica,-49.7177,-27.2697
+SC,Alfredo Wagner,-49.3344,-27.7011
+SC,Alto Bela Vista,-51.9069,-27.4318
+SC,Anchieta,-53.3319,-26.5351
+SC,Angelina,-48.9827,-27.5841
+SC,Anita Garibaldi,-51.1300,-27.6869
+SC,Anitápolis,-49.1283,-27.9027
+SC,Antônio Carlos,-48.7678,-27.5176
+SC,Apiúna,-49.3860,-27.0329
+SC,Arabutã,-52.1433,-27.1591
+SC,Araquari,-48.7227,-26.3703
+SC,Araranguá,-49.4854,-28.9352
+SC,Armazém,-49.0165,-28.2626
+SC,Arroio Trinta,-51.3352,-26.9310
+SC,Arvoredo,-52.4575,-27.0745
+SC,Ascurra,-49.3766,-26.9565
+SC,Atalanta,-49.7817,-27.4205
+SC,Aurora,-49.6377,-27.3160
+SC,Balneário Arroio do Silva,-49.4132,-28.9875
+SC,Balneário Barra do Sul,-48.6068,-26.4597
+SC,Balneário Camboriú,-48.6343,-26.9908
+SC,Balneário Gaivota,-49.5793,-29.1569
+SC,Balneário Piçarras,-48.6714,-26.7653
+SC,Balneário Rincão,-49.2310,-28.8310
+SC,Bandeirante,-53.6393,-26.7678
+SC,Barra Bonita,-53.4399,-26.6531
+SC,Barra Velha,-48.6846,-26.6332
+SC,Bela Vista do Toldo,-50.4652,-26.2738
+SC,Belmonte,-53.5761,-26.8425
+SC,Benedito Novo,-49.3646,-26.7817
+SC,Biguaçu,-48.6548,-27.4956
+SC,Blumenau,-49.0693,-26.9144
+SC,Bocaina do Sul,-49.9444,-27.7442
+SC,Bom Jardim da Serra,-49.6257,-28.3371
+SC,Bom Jesus,-52.3951,-26.7370
+SC,Bom Jesus do Oeste,-53.0964,-26.6930
+SC,Bom Retiro,-49.4902,-27.7967
+SC,Bombinhas,-48.5011,-27.1522
+SC,Botuverá,-49.0745,-27.2001
+SC,Braço do Norte,-49.1657,-28.2763
+SC,Braço do Trombudo,-49.8832,-27.3584
+SC,Brunópolis,-50.8369,-27.3129
+SC,Brusque,-48.9203,-27.0935
+SC,Caibi,-53.2494,-27.0750
+SC,Calmon,-51.1011,-26.6029
+SC,Camboriú,-48.6519,-27.0226
+SC,Campo Alegre,-49.2671,-26.1899
+SC,Campo Belo do Sul,-50.7595,-27.8996
+SC,Campo Erê,-53.0872,-26.3994
+SC,Campos Novos,-51.2266,-27.4015
+SC,Canelinha,-48.7671,-27.2664
+SC,Canoinhas,-50.3909,-26.1775
+SC,Capinzal,-51.6128,-27.3427
+SC,Capivari de Baixo,-48.9553,-28.4477
+SC,Capão Alto,-50.5110,-27.9368
+SC,Catanduvas,-51.6614,-27.0698
+SC,Caxambu do Sul,-52.8790,-27.1617
+SC,Caçador,-51.0129,-26.7748
+SC,Celso Ramos,-51.3363,-27.6348
+SC,Cerro Negro,-50.8748,-27.7964
+SC,Chapadão do Lageado,-49.5461,-27.5854
+SC,Chapecó,-52.6139,-27.1043
+SC,Cocal do Sul,-49.3255,-28.6014
+SC,Concórdia,-52.0230,-27.2314
+SC,Cordilheira Alta,-52.6033,-26.9851
+SC,Coronel Freitas,-52.7037,-26.9096
+SC,Coronel Martins,-52.6680,-26.5133
+SC,Correia Pinto,-50.3603,-27.5924
+SC,Corupá,-49.2436,-26.4259
+SC,Criciúma,-49.3693,-28.6778
+SC,Cunha Porã,-53.1709,-26.8928
+SC,Cunhataí,-53.0944,-26.9713
+SC,Curitibanos,-50.5815,-27.2834
+SC,Descanso,-53.4999,-26.8263
+SC,Dionísio Cerqueira,-53.6401,-26.2532
+SC,Dona Emma,-49.7242,-26.9857
+SC,Doutor Pedrinho,-49.4855,-26.7143
+SC,Entre Rios,-52.5627,-26.7241
+SC,Ermo,-49.6429,-28.9861
+SC,Erval Velho,-51.4422,-27.2754
+SC,Faxinal dos Guedes,-52.2610,-26.8531
+SC,Flor do Sertão,-53.3486,-26.7781
+SC,Florianópolis,-48.5497,-27.5975
+SC,Formosa do Sul,-52.7933,-26.6475
+SC,Forquilhinha,-49.4727,-28.7480
+SC,Fraiburgo,-50.9184,-27.0236
+SC,Frei Rogério,-50.8063,-27.1734
+SC,Galvão,-52.6913,-26.4551
+SC,Garopaba,-48.6135,-28.0237
+SC,Garuva,-48.8557,-26.0290
+SC,Gaspar,-48.9564,-26.9292
+SC,Governador Celso Ramos,-48.5585,-27.3165
+SC,Gravatal,-49.0361,-28.3301
+SC,Grão-Pará,-49.2131,-28.1874
+SC,Guabiruba,-48.9781,-27.0864
+SC,Guaraciaba,-53.5216,-26.6000
+SC,Guaramirim,-48.9947,-26.4725
+SC,Guarujá do Sul,-53.5288,-26.3855
+SC,Guatambú,-52.7878,-27.1332
+SC,Herval d'Oeste,-51.4969,-27.1721
+SC,Ibiam,-51.2381,-27.1791
+SC,Ibicaré,-51.3678,-27.0940
+SC,Ibirama,-49.5160,-27.0579
+SC,Ilhota,-48.8280,-26.9010
+SC,Imaruí,-48.8147,-28.3438
+SC,Imbituba,-48.6644,-28.2414
+SC,Imbuia,-49.4232,-27.4920
+SC,Indaial,-49.2332,-26.8942
+SC,Iomerê,-51.2416,-27.0054
+SC,Ipira,-51.7751,-27.4049
+SC,Iporã do Oeste,-53.5353,-26.9894
+SC,Ipuaçu,-52.4566,-26.6348
+SC,Ipumirim,-52.1342,-27.0757
+SC,Iraceminha,-53.2739,-26.8239
+SC,Irani,-51.9016,-27.0234
+SC,Irati,-52.8939,-26.6567
+SC,Irineópolis,-50.8009,-26.2400
+SC,Itaiópolis,-49.9064,-26.3393
+SC,Itajaí,-48.6555,-26.9048
+SC,Itapema,-48.6164,-27.0977
+SC,Itapiranga,-53.7127,-27.1746
+SC,Itapoá,-48.6055,-26.0819
+SC,Ituporanga,-49.6022,-27.4155
+SC,Itá,-52.3406,-27.2750
+SC,Içara,-49.2995,-28.7141
+SC,Jaborá,-51.7344,-27.1747
+SC,Jacinto Machado,-49.7626,-28.9992
+SC,Jaguaruna,-49.0246,-28.6160
+SC,Jaraguá do Sul,-49.0825,-26.4836
+SC,Jardinópolis,-52.8604,-26.7214
+SC,Joaçaba,-51.5047,-27.1740
+SC,Joinville,-48.8410,-26.3012
+SC,José Boiteux,-49.6277,-26.9598
+SC,Jupiá,-52.7265,-26.3996
+SC,Lacerdópolis,-51.5567,-27.2608
+SC,Lages,-50.3258,-27.8169
+SC,Laguna,-48.7814,-28.4836
+SC,Lajeado Grande,-52.5671,-26.8590
+SC,Laurentino,-49.7333,-27.2181
+SC,Lauro Müller,-49.3969,-28.3954
+SC,Lebon Régis,-50.6961,-26.9339
+SC,Leoberto Leal,-49.2875,-27.5075
+SC,Lindóia do Sul,-52.0846,-27.0524
+SC,Lontras,-49.5429,-27.1699
+SC,Luiz Alves,-48.9338,-26.7214
+SC,Luzerna,-51.4682,-27.1330
+SC,Macieira,-51.3758,-26.8562
+SC,Mafra,-49.8064,-26.1230
+SC,Major Gercino,-48.9529,-27.4176
+SC,Major Vieira,-50.3280,-26.3653
+SC,Maracajá,-49.4539,-28.8467
+SC,Maravilha,-53.1743,-26.7604
+SC,Marema,-52.6255,-26.8029
+SC,Massaranduba,-49.0089,-26.6170
+SC,Matos Costa,-51.1501,-26.4747
+SC,Meleiro,-49.6356,-28.8306
+SC,Mirim Doce,-50.0683,-27.2013
+SC,Modelo,-53.0529,-26.7753
+SC,Mondaí,-53.3995,-27.1023
+SC,Monte Carlo,-50.9793,-27.2217
+SC,Monte Castelo,-50.2326,-26.4600
+SC,Morro Grande,-49.7213,-28.8028
+SC,Morro da Fumaça,-49.2098,-28.6520
+SC,Navegantes,-48.6549,-26.9005
+SC,Nova Erechim,-52.9069,-26.9035
+SC,Nova Itaberaba,-52.8135,-26.9411
+SC,Nova Trento,-48.9303,-27.2863
+SC,Nova Veneza,-49.4975,-28.6372
+SC,Novo Horizonte,-52.8340,-26.4457
+SC,Orleans,-49.2904,-28.3593
+SC,Otacílio Costa,-50.1135,-27.5050
+SC,Ouro,-51.6168,-27.3421
+SC,Ouro Verde,-52.3116,-26.6947
+SC,Paial,-52.4994,-27.2568
+SC,Painel,-50.1032,-27.9205
+SC,Palhoça,-48.6676,-27.6457
+SC,Palma Sola,-53.2775,-26.3514
+SC,Palmeira,-50.1599,-27.5843
+SC,Palmitos,-53.1597,-27.0716
+SC,Papanduva,-50.1444,-26.4075
+SC,Paraíso,-53.6739,-26.6151
+SC,Passo de Torres,-49.7218,-29.3251
+SC,Passos Maia,-52.0600,-26.7796
+SC,Paulo Lopes,-48.6816,-27.9652
+SC,Pedras Grandes,-49.1840,-28.4363
+SC,Penha,-48.6469,-26.7711
+SC,Peritiba,-51.9053,-27.3734
+SC,Pescaria Brava,-48.8664,-28.3844
+SC,Petrolândia,-49.6993,-27.5329
+SC,Pinhalzinho,-52.9866,-26.8511
+SC,Pinheiro Preto,-51.2300,-27.0448
+SC,Piratuba,-51.7770,-27.4197
+SC,Planalto Alegre,-52.8659,-27.0719
+SC,Pomerode,-49.1754,-26.7416
+SC,Ponte Alta,-50.3807,-27.4828
+SC,Ponte Alta do Norte,-50.4673,-27.1628
+SC,Ponte Serrada,-52.0155,-26.8705
+SC,Porto Belo,-48.5421,-27.1547
+SC,Porto União,-51.0805,-26.2332
+SC,Pouso Redondo,-49.9345,-27.2584
+SC,Praia Grande,-49.9507,-29.1975
+SC,Presidente Castello Branco,-51.8100,-27.2222
+SC,Presidente Getúlio,-49.6232,-27.0468
+SC,Presidente Nereu,-49.3904,-27.2776
+SC,Princesa,-53.5999,-26.4446
+SC,Quilombo,-52.7183,-26.7266
+SC,Rancho Queimado,-49.0125,-27.6728
+SC,Rio Fortuna,-49.1043,-28.1322
+SC,Rio Negrinho,-49.5185,-26.2517
+SC,Rio Rufino,-49.7832,-27.8643
+SC,Rio das Antas,-51.0757,-26.8995
+SC,Rio do Campo,-50.1432,-26.9493
+SC,Rio do Oeste,-49.8080,-27.1894
+SC,Rio do Sul,-49.6432,-27.2153
+SC,Rio dos Cedros,-49.2719,-26.7410
+SC,Riqueza,-53.3232,-27.0684
+SC,Rodeio,-49.3687,-26.9240
+SC,Romelândia,-53.3176,-26.6794
+SC,Salete,-50.0023,-26.9758
+SC,Saltinho,-53.0585,-26.6057
+SC,Salto Veloso,-51.4075,-26.9053
+SC,Sangão,-49.1287,-28.6385
+SC,Santa Cecília,-50.4249,-26.9622
+SC,Santa Helena,-53.6178,-26.9396
+SC,Santa Rosa de Lima,-49.1259,-28.0395
+SC,Santa Rosa do Sul,-49.7203,-29.1355
+SC,Santa Terezinha,-50.0065,-26.7792
+SC,Santa Terezinha do Progresso,-53.1998,-26.6198
+SC,Santiago do Sul,-52.6759,-26.6332
+SC,Santo Amaro da Imperatriz,-48.7783,-27.6889
+SC,Saudades,-53.0026,-26.9275
+SC,Schroeder,-49.0758,-26.4118
+SC,Seara,-52.3108,-27.1501
+SC,Serra Alta,-53.0416,-26.7298
+SC,Siderópolis,-49.4251,-28.5985
+SC,Sombrio,-49.6332,-29.1145
+SC,Sul Brasil,-52.9689,-26.7406
+SC,São Bento do Sul,-49.3810,-26.2482
+SC,São Bernardino,-52.9667,-26.4728
+SC,São Bonifácio,-48.9303,-27.9009
+SC,São Carlos,-53.0050,-27.0813
+SC,São Cristóvão do Sul,-50.4410,-27.2674
+SC,São Domingos,-52.5309,-26.5604
+SC,São Francisco do Sul,-48.6386,-26.2434
+SC,São Joaquim,-49.9324,-28.2945
+SC,São José,-48.6278,-27.6159
+SC,São José do Cedro,-53.4983,-26.4546
+SC,São José do Cerrito,-50.5791,-27.6624
+SC,São João Batista,-48.8490,-27.2761
+SC,São João do Itaperiú,-48.7677,-26.6185
+SC,São João do Oeste,-53.5941,-27.0993
+SC,São João do Sul,-49.8104,-29.2241
+SC,São Lourenço do Oeste,-52.8484,-26.3557
+SC,São Ludgero,-49.1766,-28.3264
+SC,São Martinho,-48.9792,-28.1650
+SC,São Miguel da Boa Vista,-53.2522,-26.6912
+SC,São Miguel do Oeste,-53.5184,-26.7266
+SC,São Pedro de Alcântara,-48.8043,-27.5674
+SC,Taió,-50.0001,-27.1174
+SC,Tangará,-51.2459,-27.1040
+SC,Tigrinhos,-53.1522,-26.6885
+SC,Tijucas,-48.6319,-27.2428
+SC,Timbé do Sul,-49.8469,-28.8326
+SC,Timbó,-49.2779,-26.8219
+SC,Timbó Grande,-50.6738,-26.6186
+SC,Treviso,-49.4576,-28.5149
+SC,Treze Tílias,-51.4073,-26.9995
+SC,Treze de Maio,-49.1480,-28.5591
+SC,Trombudo Central,-49.7920,-27.3011
+SC,Três Barras,-50.3187,-26.1078
+SC,Tubarão,-49.0064,-28.4838
+SC,Tunápolis,-53.6396,-26.9709
+SC,Turvo,-49.6781,-28.9276
+SC,União do Oeste,-52.8550,-26.7625
+SC,Urubici,-49.5924,-28.0156
+SC,Urupema,-49.8745,-27.9534
+SC,Urussanga,-49.3208,-28.5203
+SC,Vargem,-50.9762,-27.4914
+SC,Vargem Bonita,-51.7407,-27.0045
+SC,Vargeão,-52.1551,-26.8613
+SC,Vidal Ramos,-49.3633,-27.3926
+SC,Videira,-51.1544,-27.0058
+SC,Vitor Meireles,-49.8332,-26.8815
+SC,Witmarsum,-49.7965,-26.9272
+SC,Xanxerê,-52.4049,-26.8766
+SC,Xavantina,-52.3422,-27.0692
+SC,Xaxim,-52.5334,-26.9614
+SC,Zortéa,-51.5541,-27.4538
+SC,Água Doce,-51.5494,-26.9979
+SC,Águas Frias,-52.8595,-26.8819
+SC,Águas Mornas,-48.8171,-27.6997
+SC,Águas de Chapecó,-52.9879,-27.0742
+SE,Amparo do São Francisco,-36.9269,-10.1301
+SE,Aquidabã,-37.0217,-10.2874
+SE,Aracaju,-37.0690,-10.9444
+SE,Arauá,-37.6198,-11.2630
+SE,Areia Branca,-37.3145,-10.7590
+SE,Barra dos Coqueiros,-37.0390,-10.9074
+SE,Boquim,-37.6263,-11.1478
+SE,Brejo Grande,-36.4665,-10.4287
+SE,Campo do Brito,-37.4941,-10.7496
+SE,Canhoba,-36.9711,-10.1374
+SE,Canindé de São Francisco,-37.7901,-9.6605
+SE,Capela,-37.0552,-10.5048
+SE,Carira,-37.7012,-10.3603
+SE,Carmópolis,-36.9849,-10.6485
+SE,Cedro de São João,-36.8814,-10.2507
+SE,Cristinápolis,-37.7558,-11.4753
+SE,Cumbe,-37.1829,-10.3547
+SE,Divina Pastora,-37.1485,-10.6783
+SE,Estância,-37.4378,-11.2682
+SE,Feira Nova,-37.3107,-10.2645
+SE,Frei Paulo,-37.5353,-10.5502
+SE,Gararu,-37.0821,-9.9675
+SE,General Maynard,-36.9847,-10.6882
+SE,Graccho Cardoso,-37.1971,-10.2282
+SE,Ilha das Flores,-36.5372,-10.4349
+SE,Indiaroba,-37.5082,-11.5250
+SE,Itabaiana,-37.4271,-10.6856
+SE,Itabaianinha,-37.7866,-11.2758
+SE,Itabi,-37.1015,-10.1262
+SE,Itaporanga d'Ajuda,-37.3048,-10.9960
+SE,Japaratuba,-36.9411,-10.5935
+SE,Japoatã,-36.8006,-10.3472
+SE,Lagarto,-37.6714,-10.9142
+SE,Laranjeiras,-37.1660,-10.8041
+SE,Macambira,-37.5399,-10.6670
+SE,Malhada dos Bois,-36.9194,-10.3435
+SE,Malhador,-37.3057,-10.6575
+SE,Maruim,-37.0821,-10.7380
+SE,Moita Bonita,-37.3424,-10.5797
+SE,Monte Alegre de Sergipe,-37.5620,-10.0281
+SE,Muribeca,-36.9567,-10.4227
+SE,Neópolis,-36.5774,-10.3163
+SE,Nossa Senhora Aparecida,-37.4540,-10.3969
+SE,Nossa Senhora da Glória,-37.4200,-10.2193
+SE,Nossa Senhora das Dores,-37.1933,-10.4927
+SE,Nossa Senhora de Lourdes,-37.0573,-10.0783
+SE,Nossa Senhora do Socorro,-37.1282,-10.8479
+SE,Pacatuba,-36.6470,-10.4505
+SE,Pedra Mole,-37.6870,-10.6170
+SE,Pedrinhas,-37.6760,-11.1929
+SE,Pinhão,-37.7237,-10.5683
+SE,Pirambu,-36.8589,-10.7407
+SE,Porto da Folha,-37.2795,-9.9151
+SE,Poço Redondo,-37.6827,-9.8082
+SE,Poço Verde,-38.1766,-10.7110
+SE,Propriá,-36.8328,-10.2097
+SE,Riachuelo,-37.1889,-10.7315
+SE,Riachão do Dantas,-37.7266,-11.0706
+SE,Ribeirópolis,-37.4367,-10.5405
+SE,Rosário do Catete,-37.0321,-10.6963
+SE,Salgado,-37.4784,-11.0283
+SE,Santa Luzia do Itanhy,-37.4485,-11.3518
+SE,Santa Rosa de Lima,-37.1928,-10.6477
+SE,Santana do São Francisco,-36.6179,-10.2980
+SE,Santo Amaro das Brotas,-37.0550,-10.7894
+SE,Simão Dias,-37.8090,-10.7391
+SE,Siriri,-37.1145,-10.6044
+SE,São Cristóvão,-37.2052,-11.0142
+SE,São Domingos,-37.5669,-10.7904
+SE,São Francisco,-36.8850,-10.3497
+SE,São Miguel do Aleixo,-37.3823,-10.3892
+SE,Telha,-36.8843,-10.2097
+SE,Tobias Barreto,-38.0032,-11.1881
+SE,Tomar do Geru,-37.8410,-11.3748
+SE,Umbaúba,-37.6567,-11.3824
+SP,Adamantina,-51.0733,-21.6878
+SP,Adolfo,-49.6428,-21.2356
+SP,Aguaí,-46.9790,-22.0592
+SP,Agudos,-48.9896,-22.4728
+SP,Alambari,-47.8994,-23.5516
+SP,Alfredo Marcondes,-51.4147,-21.9541
+SP,Altair,-49.0594,-20.5243
+SP,Altinópolis,-47.3731,-21.0269
+SP,Alto Alegre,-50.1652,-21.5822
+SP,Alumínio,-47.2531,-23.5310
+SP,Alvinlândia,-49.7634,-22.4455
+SP,Americana,-47.3321,-22.7445
+SP,Amparo,-46.7745,-22.7099
+SP,Américo Brasiliense,-48.1030,-21.7289
+SP,Américo de Campos,-49.7319,-20.2992
+SP,Analândia,-47.6639,-22.1257
+SP,Andradina,-51.3807,-20.8970
+SP,Angatuba,-48.4175,-23.4890
+SP,Anhembi,-48.1272,-22.7902
+SP,Anhumas,-51.3860,-22.2960
+SP,Aparecida,-45.2285,-22.8489
+SP,Aparecida d'Oeste,-50.8809,-20.4502
+SP,Apiaí,-48.8464,-24.5121
+SP,Aramina,-47.7854,-20.0895
+SP,Arandu,-49.0539,-23.1339
+SP,Arapeí,-44.4507,-22.6740
+SP,Araraquara,-48.1753,-21.7930
+SP,Araras,-47.3859,-22.3582
+SP,Araçariguama,-47.0623,-23.4391
+SP,Araçatuba,-50.4371,-21.2163
+SP,Araçoiaba da Serra,-47.6146,-23.5055
+SP,Arco-Íris,-50.4649,-21.7735
+SP,Arealva,-48.9117,-22.0291
+SP,Areias,-44.6969,-22.5810
+SP,Areiópolis,-48.6627,-22.6693
+SP,Ariranha,-48.7859,-21.1876
+SP,Artur Nogueira,-47.1730,-22.5734
+SP,Arujá,-46.3230,-23.3958
+SP,Aspásia,-50.7266,-20.1592
+SP,Assis,-50.4111,-22.6611
+SP,Atibaia,-46.5483,-23.1160
+SP,Auriflama,-50.5543,-20.6878
+SP,Avanhandava,-49.9501,-21.4605
+SP,Avaré,-48.9255,-23.0989
+SP,Avaí,-49.3328,-22.1562
+SP,Bady Bassitt,-49.4467,-20.9198
+SP,Balbinos,-49.3566,-21.9017
+SP,Bananal,-44.3192,-22.6800
+SP,Barbosa,-49.9503,-21.2678
+SP,Bariri,-48.7391,-22.0764
+SP,Barra Bonita,-48.5617,-22.4942
+SP,Barra do Chapéu,-49.0263,-24.4714
+SP,Barra do Turvo,-48.5053,-24.7582
+SP,Barretos,-48.5694,-20.5710
+SP,Barrinha,-48.1645,-21.1946
+SP,Barueri,-46.8740,-23.5119
+SP,Barão de Antonina,-49.5617,-23.6299
+SP,Bastos,-50.7323,-21.9211
+SP,Batatais,-47.5853,-20.8894
+SP,Bauru,-49.0702,-22.3310
+SP,Bebedouro,-48.4826,-20.9494
+SP,Bento de Abreu,-50.8122,-21.2719
+SP,Bernardino de Campos,-49.4748,-23.0129
+SP,Bertioga,-46.1418,-23.8467
+SP,Bilac,-50.4733,-21.4066
+SP,Birigui,-50.3401,-21.2918
+SP,Biritiba Mirim,-46.0396,-23.5731
+SP,Boa Esperança do Sul,-48.3910,-21.9924
+SP,Bocaina,-48.5191,-22.1390
+SP,Bofete,-48.2582,-23.1029
+SP,Boituva,-47.6763,-23.2840
+SP,Bom Jesus dos Perdões,-46.4651,-23.1362
+SP,Bom Sucesso de Itararé,-49.1477,-24.3194
+SP,Boracéia,-48.7792,-22.1950
+SP,Borborema,-49.0744,-21.6212
+SP,Borebi,-48.9722,-22.5698
+SP,Borá,-50.5441,-22.2696
+SP,Botucatu,-48.4442,-22.8852
+SP,Bragança Paulista,-46.5341,-22.9661
+SP,Braúna,-50.3164,-21.5013
+SP,Brejo Alegre,-50.1859,-21.1645
+SP,Brodowski,-47.6588,-20.9890
+SP,Brotas,-48.1265,-22.2882
+SP,Buri,-48.5950,-23.7978
+SP,Buritama,-50.1446,-21.0681
+SP,Buritizal,-47.7081,-20.1913
+SP,Bálsamo,-49.5828,-20.7328
+SP,Cabreúva,-47.1332,-23.3074
+SP,Cabrália Paulista,-49.3368,-22.4588
+SP,Cachoeira Paulista,-45.0076,-22.6644
+SP,Caconde,-46.6451,-21.5290
+SP,Cafelândia,-49.6051,-21.8041
+SP,Caiabu,-51.2355,-22.0137
+SP,Caieiras,-46.7496,-23.3658
+SP,Caiuá,-51.9873,-21.8308
+SP,Cajamar,-46.8725,-23.3647
+SP,Cajati,-48.1146,-24.7252
+SP,Cajobi,-48.8102,-20.8808
+SP,Cajuru,-47.3042,-21.2776
+SP,Campina do Monte Alegre,-48.4770,-23.5916
+SP,Campinas,-47.0573,-22.9011
+SP,Campo Limpo Paulista,-46.7839,-23.2050
+SP,Campos Novos Paulista,-50.0002,-22.6029
+SP,Campos do Jordão,-45.5949,-22.7418
+SP,Cananéia,-47.9299,-25.0104
+SP,Canas,-45.0530,-22.7022
+SP,Canitar,-49.7842,-23.0079
+SP,Capela do Alto,-47.7342,-23.4688
+SP,Capivari,-47.5043,-22.9988
+SP,Capão Bonito,-48.3478,-24.0037
+SP,Caraguatatuba,-45.4098,-23.6193
+SP,Carapicuíba,-46.8404,-23.5180
+SP,Cardoso,-49.9151,-20.0796
+SP,Casa Branca,-47.0866,-21.7740
+SP,Castilho,-51.4878,-20.8716
+SP,Catanduva,-48.9714,-21.1316
+SP,Catiguá,-49.0625,-21.0575
+SP,Caçapava,-45.7078,-23.0971
+SP,Cedral,-49.2700,-20.9020
+SP,Cerqueira César,-49.1650,-23.0346
+SP,Cerquilho,-47.7443,-23.1613
+SP,Cesário Lange,-47.9530,-23.2273
+SP,Charqueada,-47.7771,-22.5113
+SP,Chavantes,-49.7081,-23.0405
+SP,Clementina,-50.4492,-21.5589
+SP,Colina,-48.5417,-20.7150
+SP,Colômbia,-48.6887,-20.1778
+SP,Conchal,-47.1725,-22.3322
+SP,Conchas,-48.0092,-23.0135
+SP,Cordeirópolis,-47.4655,-22.4809
+SP,Coroados,-50.2839,-21.3560
+SP,Coronel Macedo,-49.3137,-23.6313
+SP,Corumbataí,-47.6264,-22.2206
+SP,Cosmorama,-49.7764,-20.4784
+SP,Cosmópolis,-47.1962,-22.6453
+SP,Cotia,-46.9153,-23.6060
+SP,Cravinhos,-47.7331,-21.3377
+SP,Cristais Paulista,-47.4212,-20.4062
+SP,Cruzeiro,-44.9584,-22.5758
+SP,Cruzália,-50.7923,-22.7411
+SP,Cubatão,-46.4228,-23.8836
+SP,Cunha,-44.9593,-23.0760
+SP,Cássia dos Coqueiros,-47.1700,-21.2824
+SP,Cândido Mota,-50.3895,-22.7446
+SP,Cândido Rodrigues,-48.6310,-21.3257
+SP,Descalvado,-47.6200,-21.9037
+SP,Diadema,-46.6114,-23.6864
+SP,Dirce Reis,-50.6066,-20.4663
+SP,Divinolândia,-46.7398,-21.6617
+SP,Dobrada,-48.3947,-21.5164
+SP,Dois Córregos,-48.3842,-22.3687
+SP,Dolcinópolis,-50.5127,-20.1232
+SP,Dourado,-48.3166,-22.1151
+SP,Dracena,-51.5340,-21.4856
+SP,Duartina,-49.4014,-22.4152
+SP,Dumont,-47.9742,-21.2387
+SP,Echaporã,-50.2023,-22.4298
+SP,Eldorado,-48.1097,-24.5217
+SP,Elias Fausto,-47.3731,-23.0428
+SP,Elisiário,-49.1105,-21.1666
+SP,Embaúba,-48.8359,-20.9811
+SP,Embu das Artes,-46.8531,-23.6484
+SP,Embu-Guaçu,-46.8145,-23.8274
+SP,Emilianópolis,-51.4829,-21.8329
+SP,Engenheiro Coelho,-47.2208,-22.4892
+SP,Espírito Santo do Pinhal,-46.7470,-22.1931
+SP,Espírito Santo do Turvo,-49.4274,-22.6937
+SP,Estiva Gerbi,-46.9525,-22.2746
+SP,Estrela d'Oeste,-50.3962,-20.2863
+SP,Estrela do Norte,-51.6606,-22.4871
+SP,Euclides da Cunha Paulista,-52.5943,-22.5618
+SP,Fartura,-49.5110,-23.3902
+SP,Fernando Prestes,-48.6862,-21.2648
+SP,Fernandópolis,-50.2488,-20.2825
+SP,Fernão,-49.5187,-22.3594
+SP,Ferraz de Vasconcelos,-46.3667,-23.5435
+SP,Flora Rica,-51.3803,-21.6750
+SP,Floreal,-50.1457,-20.6771
+SP,Florínea,-50.7298,-22.9002
+SP,Flórida Paulista,-51.1729,-21.6142
+SP,Franca,-47.4011,-20.5383
+SP,Francisco Morato,-46.7457,-23.2820
+SP,Franco da Rocha,-46.7260,-23.3319
+SP,Gabriel Monteiro,-50.5566,-21.5309
+SP,Garça,-49.6533,-22.2118
+SP,Gastão Vidigal,-50.1882,-20.7992
+SP,Gavião Peixoto,-48.4951,-21.8392
+SP,General Salgado,-50.3608,-20.6487
+SP,Getulina,-49.9310,-21.7992
+SP,Glicério,-50.2092,-21.3836
+SP,Guaimbê,-49.8980,-21.9109
+SP,Guaiçara,-49.7981,-21.6234
+SP,Guapiara,-48.5344,-24.1843
+SP,Guapiaçu,-49.2202,-20.7953
+SP,Guaraci,-48.9441,-20.4996
+SP,Guarani d'Oeste,-50.3398,-20.0748
+SP,Guarantã,-49.5904,-21.8973
+SP,Guararapes,-50.6440,-21.2543
+SP,Guararema,-46.0356,-23.4143
+SP,Guaratinguetá,-45.1924,-22.8171
+SP,Guaraçaí,-51.2090,-21.0335
+SP,Guareí,-48.1845,-23.3731
+SP,Guariba,-48.2274,-21.3607
+SP,Guarujá,-46.2573,-23.9934
+SP,Guarulhos,-46.5312,-23.4702
+SP,Guará,-47.8248,-20.4285
+SP,Guatapará,-48.0393,-21.4956
+SP,Guaíra,-48.3107,-20.3188
+SP,Guzolândia,-50.6626,-20.6509
+SP,Gália,-49.5534,-22.2910
+SP,Herculândia,-50.3860,-22.0045
+SP,Holambra,-47.0597,-22.6261
+SP,Hortolândia,-47.2181,-22.8699
+SP,Iacanga,-49.0159,-21.8903
+SP,Iacri,-50.6917,-21.8571
+SP,Iaras,-49.1631,-22.8723
+SP,Ibaté,-48.0014,-21.9528
+SP,Ibirarema,-50.0731,-22.8178
+SP,Ibirá,-49.2413,-21.0806
+SP,Ibitinga,-48.8245,-21.7581
+SP,Ibiúna,-47.2179,-23.6510
+SP,Icém,-49.1979,-20.3412
+SP,Iepê,-51.0773,-22.6617
+SP,Igarapava,-47.7476,-20.0386
+SP,Igaratá,-46.1544,-23.2068
+SP,Igaraçu do Tietê,-48.5574,-22.5089
+SP,Iguape,-47.5565,-24.7086
+SP,Ilha Comprida,-47.5318,-24.7376
+SP,Ilha Solteira,-51.3440,-20.4264
+SP,Ilhabela,-45.3655,-23.8144
+SP,Indaiatuba,-47.2296,-23.0928
+SP,Indiana,-51.2538,-22.1773
+SP,Indiaporã,-50.2906,-19.9803
+SP,Inúbia Paulista,-50.9584,-21.7681
+SP,Ipaussu,-49.6271,-23.0530
+SP,Iperó,-47.6941,-23.3521
+SP,Ipeúna,-47.7202,-22.4363
+SP,Ipiguá,-49.3888,-20.6564
+SP,Iporanga,-48.5941,-24.5837
+SP,Ipuã,-48.0096,-20.4441
+SP,Iracemápolis,-47.5176,-22.5801
+SP,Irapuru,-51.3520,-21.5661
+SP,Irapuã,-49.4092,-21.2793
+SP,Itaberá,-49.1384,-23.8627
+SP,Itajobi,-49.0585,-21.3164
+SP,Itaju,-48.8050,-21.9847
+SP,Itanhaém,-46.7891,-24.1856
+SP,Itaoca,-48.8419,-24.6394
+SP,Itapecerica da Serra,-46.8496,-23.7176
+SP,Itapetininga,-48.0477,-23.5872
+SP,Itapeva,-48.8764,-23.9870
+SP,Itapevi,-46.9345,-23.5486
+SP,Itapira,-46.8220,-22.4393
+SP,Itapirapuã Paulista,-49.1722,-24.5716
+SP,Itaporanga,-49.4831,-23.7045
+SP,Itapura,-51.5100,-20.6468
+SP,Itapuí,-48.7196,-22.2346
+SP,Itaquaquecetuba,-46.3521,-23.4855
+SP,Itararé,-49.3393,-24.1155
+SP,Itariri,-47.1743,-24.2910
+SP,Itatiba,-46.8389,-23.0059
+SP,Itatinga,-48.6150,-23.1032
+SP,Itaí,-49.0907,-23.4175
+SP,Itirapina,-47.8202,-22.2542
+SP,Itirapuã,-47.2190,-20.6403
+SP,Itobi,-46.9746,-21.7315
+SP,Itu,-47.2870,-23.2698
+SP,Itupeva,-47.0582,-23.1534
+SP,Ituverava,-47.7820,-20.3396
+SP,Itápolis,-48.8096,-21.5970
+SP,Jaborandi,-48.4136,-20.6888
+SP,Jaboticabal,-48.3107,-21.2546
+SP,Jacareí,-45.9749,-23.3056
+SP,Jaci,-49.5705,-20.8844
+SP,Jacupiranga,-48.0027,-24.6987
+SP,Jaguariúna,-46.9848,-22.7051
+SP,Jales,-50.5476,-20.2681
+SP,Jambeiro,-45.6904,-23.2550
+SP,Jandira,-46.9019,-23.5315
+SP,Jardinópolis,-47.7643,-21.0183
+SP,Jarinu,-46.7285,-23.1019
+SP,Jaú,-48.5589,-22.2971
+SP,Jeriquara,-47.5892,-20.3118
+SP,Joanópolis,-46.2721,-22.9310
+SP,José Bonifácio,-49.6886,-21.0531
+SP,João Ramalho,-50.7677,-22.2513
+SP,Jumirim,-47.7844,-23.0862
+SP,Jundiaí,-46.8843,-23.1891
+SP,Junqueirópolis,-51.4397,-21.5122
+SP,Juquitiba,-47.0686,-23.9324
+SP,Juquiá,-47.6321,-24.3259
+SP,Júlio Mesquita,-49.7893,-22.0116
+SP,Lagoinha,-45.1896,-23.0904
+SP,Laranjal Paulista,-47.8379,-23.0521
+SP,Lavrinhas,-44.9060,-22.5679
+SP,Lavínia,-51.0403,-21.1686
+SP,Leme,-47.3887,-22.1855
+SP,Lençóis Paulista,-48.8025,-22.6035
+SP,Limeira,-47.4095,-22.5736
+SP,Lindóia,-46.6447,-22.5256
+SP,Lins,-49.7418,-21.6721
+SP,Lorena,-45.1158,-22.7384
+SP,Lourdes,-50.2264,-20.9674
+SP,Louveira,-46.9503,-23.0886
+SP,Lucianópolis,-49.5227,-22.4311
+SP,Lucélia,-51.0195,-21.7227
+SP,Luiziânia,-50.3268,-21.6766
+SP,Lupércio,-49.8173,-22.4155
+SP,Lutécia,-50.3918,-22.3393
+SP,Luís Antônio,-47.7036,-21.5513
+SP,Macatuba,-48.7108,-22.5007
+SP,Macaubal,-49.9649,-20.8072
+SP,Macedônia,-50.1946,-20.1457
+SP,Magda,-50.2266,-20.6443
+SP,Mairinque,-47.1836,-23.5472
+SP,Mairiporã,-46.5878,-23.3200
+SP,Manduri,-49.3227,-23.0038
+SP,Marabá Paulista,-51.9652,-22.1104
+SP,Maracaí,-50.6668,-22.6140
+SP,Marapoama,-49.1299,-21.2593
+SP,Marinópolis,-50.8236,-20.4409
+SP,Mariápolis,-51.1816,-21.7984
+SP,Martinópolis,-51.1714,-22.1492
+SP,Marília,-49.9479,-22.2199
+SP,Matão,-48.3609,-21.6004
+SP,Mauá,-46.4623,-23.6699
+SP,Mendonça,-49.5811,-21.1835
+SP,Meridiano,-50.1773,-20.3562
+SP,Mesópolis,-50.6190,-19.9663
+SP,Miguelópolis,-48.0269,-20.1819
+SP,Mineiros do Tietê,-48.4509,-22.4114
+SP,Mira Estrela,-50.1376,-19.9795
+SP,Miracatu,-47.4590,-24.2840
+SP,Mirandópolis,-51.1025,-21.1336
+SP,Mirante do Paranapanema,-51.9076,-22.2912
+SP,Mirassol,-49.5121,-20.8169
+SP,Mirassolândia,-49.4644,-20.6170
+SP,Mococa,-47.0042,-21.4689
+SP,Mogi Guaçu,-46.9444,-22.3687
+SP,Mogi Mirim,-46.9574,-22.4318
+SP,Mogi das Cruzes,-46.1854,-23.5192
+SP,Mombuca,-47.5663,-22.9293
+SP,Mongaguá,-46.6182,-24.0948
+SP,Monte Alegre do Sul,-46.6786,-22.6885
+SP,Monte Alto,-48.4962,-21.2612
+SP,Monte Aprazível,-49.7145,-20.7728
+SP,Monte Azul Paulista,-48.6413,-20.9076
+SP,Monte Castelo,-51.5686,-21.3014
+SP,Monte Mor,-47.3141,-22.9467
+SP,Monteiro Lobato,-45.8389,-22.9559
+SP,Monções,-50.0922,-20.8508
+SP,Morro Agudo,-48.0584,-20.7329
+SP,Morungaba,-46.7928,-22.8757
+SP,Motuca,-48.1501,-21.5129
+SP,Murutinga do Sul,-51.2780,-20.9935
+SP,Nantes,-51.2380,-22.6189
+SP,Narandiba,-51.5251,-22.4073
+SP,Natividade da Serra,-45.4466,-23.3792
+SP,Nazaré Paulista,-46.3982,-23.1822
+SP,Neves Paulista,-49.6302,-20.8461
+SP,Nhandeara,-50.0416,-20.6949
+SP,Nipoã,-49.7782,-20.9137
+SP,Nova Aliança,-49.4970,-21.0156
+SP,Nova Campina,-48.9046,-24.1213
+SP,Nova Canaã Paulista,-50.9489,-20.3871
+SP,Nova Castilho,-50.3421,-20.7632
+SP,Nova Europa,-48.5606,-21.7786
+SP,Nova Granada,-49.3176,-20.5326
+SP,Nova Guataporanga,-51.6446,-21.3336
+SP,Nova Independência,-51.4902,-21.1049
+SP,Nova Luzitânia,-50.2632,-20.8565
+SP,Nova Odessa,-47.2984,-22.7803
+SP,Novais,-48.9188,-20.9933
+SP,Novo Horizonte,-49.2220,-21.4695
+SP,Nuporanga,-47.7514,-20.7327
+SP,Ocauçu,-49.9231,-22.4392
+SP,Olímpia,-48.9143,-20.7376
+SP,Onda Verde,-49.2962,-20.6101
+SP,Oriente,-50.0913,-22.1538
+SP,Orindiúva,-49.3521,-20.1815
+SP,Orlândia,-47.8848,-20.7196
+SP,Osasco,-46.7821,-23.5388
+SP,Oscar Bressane,-50.2828,-22.3186
+SP,Osvaldo Cruz,-50.8765,-21.7951
+SP,Ourinhos,-49.8659,-22.9811
+SP,Ouro Verde,-51.7017,-21.4881
+SP,Ouroeste,-50.3729,-20.0011
+SP,Pacaembu,-51.2634,-21.5668
+SP,Palestina,-49.4343,-20.3916
+SP,Palmares Paulista,-48.8007,-21.0835
+SP,Palmeira d'Oeste,-50.7624,-20.4166
+SP,Palmital,-50.2208,-22.7862
+SP,Panorama,-51.8573,-21.3612
+SP,Paraguaçu Paulista,-50.5810,-22.4213
+SP,Paraibuna,-45.6634,-23.3873
+SP,Paranapanema,-48.7223,-23.3881
+SP,Paranapuã,-50.5857,-20.1036
+SP,Parapuã,-50.7913,-21.7831
+SP,Paraíso,-48.7748,-21.0173
+SP,Pardinho,-48.3740,-23.0815
+SP,Pariquera-Açu,-47.8815,-24.7136
+SP,Parisi,-50.0124,-20.3051
+SP,Patrocínio Paulista,-47.2804,-20.6434
+SP,Paulicéia,-51.8334,-21.3140
+SP,Paulistânia,-49.3990,-22.5743
+SP,Paulo de Faria,-49.3998,-20.0312
+SP,Paulínia,-47.1545,-22.7618
+SP,Pederneiras,-48.7763,-22.3533
+SP,Pedra Bela,-46.4432,-22.7937
+SP,Pedranópolis,-50.1099,-20.2498
+SP,Pedregulho,-47.4803,-20.2536
+SP,Pedreira,-46.9018,-22.7422
+SP,Pedrinhas Paulista,-50.7912,-22.8148
+SP,Pedro de Toledo,-47.2316,-24.2750
+SP,Penápolis,-50.0766,-21.4194
+SP,Pereira Barreto,-51.1082,-20.6417
+SP,Pereiras,-47.9767,-23.0769
+SP,Peruíbe,-47.0025,-24.3207
+SP,Piacatu,-50.5995,-21.5933
+SP,Piedade,-47.4123,-23.7141
+SP,Pilar do Sul,-47.7167,-23.8126
+SP,Pindamonhangaba,-45.4628,-22.9377
+SP,Pindorama,-48.9050,-21.1865
+SP,Pinhalzinho,-46.5918,-22.7814
+SP,Piquerobi,-51.7305,-21.8895
+SP,Piquete,-45.1808,-22.6123
+SP,Piracaia,-46.3558,-23.0553
+SP,Piracicaba,-47.6646,-22.7288
+SP,Piraju,-49.3836,-23.1938
+SP,Pirajuí,-49.4585,-21.9945
+SP,Pirangi,-48.6585,-21.0917
+SP,Pirapora do Bom Jesus,-47.0023,-23.3968
+SP,Pirapozinho,-51.4992,-22.2753
+SP,Pirassununga,-47.4236,-21.9952
+SP,Piratininga,-49.1344,-22.4104
+SP,Pitangueiras,-48.2199,-21.0104
+SP,Planalto,-49.9274,-21.0336
+SP,Platina,-50.2055,-22.6332
+SP,Poloni,-49.8161,-20.7848
+SP,Pompéia,-50.1771,-22.1106
+SP,Pongaí,-49.3574,-21.7342
+SP,Pontal,-48.0368,-21.0244
+SP,Pontalinda,-50.5237,-20.4408
+SP,Pontes Gestal,-49.7018,-20.1845
+SP,Populina,-50.5390,-19.9431
+SP,Porangaba,-48.1258,-23.1759
+SP,Porto Feliz,-47.5236,-23.2134
+SP,Porto Ferreira,-47.4797,-21.8529
+SP,Potim,-45.2523,-22.8436
+SP,Potirendaba,-49.3787,-21.0433
+SP,Poá,-46.3418,-23.5255
+SP,Pracinha,-51.0873,-21.8532
+SP,Pradópolis,-48.0667,-21.3574
+SP,Praia Grande,-46.4939,-24.0307
+SP,Pratânia,-48.6664,-22.8090
+SP,Presidente Alves,-49.4384,-22.1001
+SP,Presidente Bernardes,-51.5533,-22.0078
+SP,Presidente Epitácio,-52.1100,-21.7578
+SP,Presidente Prudente,-51.3882,-22.1220
+SP,Presidente Venceslau,-51.8444,-21.8752
+SP,Promissão,-49.8591,-21.5371
+SP,Quadra,-48.0559,-23.3011
+SP,Quatá,-50.6958,-22.2507
+SP,Queiroz,-50.2406,-21.8000
+SP,Queluz,-44.7734,-22.5392
+SP,Quintana,-50.3052,-22.0708
+SP,Rafard,-47.5310,-23.0141
+SP,Rancharia,-50.8941,-22.2284
+SP,Redenção da Serra,-45.5335,-23.2825
+SP,Regente Feijó,-51.3122,-22.2241
+SP,Reginópolis,-49.2271,-21.8889
+SP,Registro,-47.8453,-24.4956
+SP,Restinga,-47.4839,-20.6029
+SP,Ribeira,-49.0080,-24.6587
+SP,Ribeirão Bonito,-48.1753,-22.0694
+SP,Ribeirão Branco,-48.7664,-24.2214
+SP,Ribeirão Corrente,-47.5893,-20.4584
+SP,Ribeirão Grande,-48.3657,-24.0969
+SP,Ribeirão Pires,-46.4134,-23.7086
+SP,Ribeirão Preto,-47.8065,-21.1767
+SP,Ribeirão do Sul,-49.9330,-22.7844
+SP,Ribeirão dos Índios,-51.6042,-21.8383
+SP,Rifaina,-47.4229,-20.0813
+SP,Rincão,-48.0688,-21.5899
+SP,Rinópolis,-50.7223,-21.7258
+SP,Rio Claro,-47.5596,-22.4113
+SP,Rio Grande da Serra,-46.3931,-23.7444
+SP,Rio das Pedras,-47.6081,-22.8437
+SP,Riolândia,-49.6816,-19.9817
+SP,Riversul,-49.4357,-23.8284
+SP,Rosana,-53.0586,-22.5800
+SP,Roseira,-45.3066,-22.8981
+SP,Rubinéia,-50.9995,-20.1714
+SP,Rubiácea,-50.7280,-21.3009
+SP,Sabino,-49.5789,-21.4592
+SP,Sagres,-50.9575,-21.8835
+SP,Sales,-49.4986,-21.3411
+SP,Sales Oliveira,-47.8386,-20.7703
+SP,Salesópolis,-45.8466,-23.5309
+SP,Salmourão,-50.8607,-21.6254
+SP,Saltinho,-47.6759,-22.8463
+SP,Salto,-47.2960,-23.2055
+SP,Salto Grande,-49.9851,-22.8918
+SP,Salto de Pirapora,-47.5809,-23.6605
+SP,Sandovalina,-51.7652,-22.4560
+SP,Santa Adélia,-48.8064,-21.2453
+SP,Santa Albertina,-50.7297,-20.0331
+SP,Santa Branca,-45.8833,-23.3972
+SP,Santa Bárbara d'Oeste,-47.4274,-22.7546
+SP,Santa Clara d'Oeste,-50.9273,-20.0931
+SP,Santa Cruz da Conceição,-47.4538,-22.1378
+SP,Santa Cruz da Esperança,-47.4304,-21.2923
+SP,Santa Cruz das Palmeiras,-47.2491,-21.8266
+SP,Santa Cruz do Rio Pardo,-49.6272,-22.9056
+SP,Santa Ernestina,-48.3897,-21.4637
+SP,Santa Fé do Sul,-50.9253,-20.2119
+SP,Santa Gertrudes,-47.5248,-22.4556
+SP,Santa Isabel,-46.2290,-23.3203
+SP,Santa Lúcia,-48.0840,-21.6850
+SP,Santa Maria da Serra,-48.1528,-22.5694
+SP,Santa Mercedes,-51.7513,-21.3521
+SP,Santa Rita d'Oeste,-50.8301,-20.1444
+SP,Santa Rita do Passa Quatro,-47.4786,-21.7124
+SP,Santa Rosa de Viterbo,-47.3621,-21.4795
+SP,Santa Salete,-50.6875,-20.2464
+SP,Santana da Ponte Pensa,-50.7992,-20.2541
+SP,Santana de Parnaíba,-46.9141,-23.4459
+SP,Santo Anastácio,-51.6542,-21.9733
+SP,Santo André,-46.5330,-23.6573
+SP,Santo Antônio da Alegria,-47.1524,-21.0912
+SP,Santo Antônio de Posse,-46.9165,-22.6003
+SP,Santo Antônio do Aracanguá,-50.4960,-20.9363
+SP,Santo Antônio do Jardim,-46.6835,-22.1140
+SP,Santo Antônio do Pinhal,-45.6620,-22.8255
+SP,Santo Expedito,-51.3929,-21.8504
+SP,Santos,-46.3281,-23.9336
+SP,Santópolis do Aguapeí,-50.5008,-21.6381
+SP,Sarapuí,-47.8279,-23.6429
+SP,Sarutaiá,-49.4792,-23.2752
+SP,Sebastianópolis do Sul,-49.9217,-20.6559
+SP,Serra Azul,-47.5679,-21.3118
+SP,Serra Negra,-46.7000,-22.6107
+SP,Serrana,-47.6036,-21.2037
+SP,Sertãozinho,-47.9928,-21.1370
+SP,Sete Barras,-47.9259,-24.3914
+SP,Severínia,-48.8043,-20.8099
+SP,Silveiras,-44.8527,-22.6659
+SP,Socorro,-46.5300,-22.5785
+SP,Sorocaba,-47.4239,-23.4784
+SP,Sud Mennucci,-50.9241,-20.6908
+SP,Sumaré,-47.2701,-22.8189
+SP,Suzano,-46.3098,-23.5466
+SP,Suzanápolis,-51.0253,-20.5022
+SP,São Bento do Sapucaí,-45.7309,-22.6896
+SP,São Bernardo do Campo,-46.5518,-23.6958
+SP,São Caetano do Sul,-46.5747,-23.6330
+SP,São Carlos,-47.8920,-22.0167
+SP,São Francisco,-50.6972,-20.3598
+SP,São Joaquim da Barra,-47.8662,-20.5879
+SP,São José da Bela Vista,-47.6396,-20.5946
+SP,São José do Barreiro,-44.5773,-22.6455
+SP,São José do Rio Pardo,-46.8917,-21.5996
+SP,São José do Rio Preto,-49.3784,-20.8140
+SP,São José dos Campos,-45.8786,-23.1849
+SP,São João da Boa Vista,-46.7991,-21.9694
+SP,São João das Duas Pontes,-50.3783,-20.3896
+SP,São João de Iracema,-50.3526,-20.5135
+SP,São João do Pau d'Alho,-51.6653,-21.2700
+SP,São Lourenço da Serra,-46.9441,-23.8536
+SP,São Luiz do Paraitinga,-45.3113,-23.2220
+SP,São Manuel,-48.5712,-22.7341
+SP,São Miguel Arcanjo,-47.9934,-23.8787
+SP,São Paulo,-46.5790,-23.5548
+SP,São Pedro,-47.9138,-22.5515
+SP,São Pedro do Turvo,-49.7382,-22.7496
+SP,São Roque,-47.1292,-23.5420
+SP,São Sebastião,-45.4015,-23.8049
+SP,São Sebastião da Grama,-46.8211,-21.7109
+SP,São Simão,-47.5547,-21.4774
+SP,São Vicente,-46.3830,-23.9667
+SP,Tabapuã,-49.0286,-20.9621
+SP,Tabatinga,-48.6868,-21.7339
+SP,Taboão da Serra,-46.7635,-23.6045
+SP,Taciba,-51.2847,-22.3905
+SP,Taguaí,-49.4107,-23.4523
+SP,Taiaçu,-48.5139,-21.1456
+SP,Taiúva,-48.4522,-21.1264
+SP,Tambaú,-47.2748,-21.7054
+SP,Tanabi,-49.6468,-20.6247
+SP,Tapiratiba,-46.7494,-21.4678
+SP,Tapiraí,-47.5046,-23.9657
+SP,Taquaral,-48.4108,-21.0725
+SP,Taquaritinga,-48.5047,-21.4065
+SP,Taquarituba,-49.2392,-23.5340
+SP,Taquarivaí,-48.7017,-23.9266
+SP,Tarabai,-51.5610,-22.3036
+SP,Tarumã,-50.5779,-22.7488
+SP,Tatuí,-47.8405,-23.3415
+SP,Taubaté,-45.5655,-23.0312
+SP,Tejupá,-49.3767,-23.3434
+SP,Teodoro Sampaio,-52.1733,-22.5310
+SP,Terra Roxa,-48.3314,-20.7870
+SP,Tietê,-47.7156,-23.0988
+SP,Timburi,-49.6069,-23.2059
+SP,Torre de Pedra,-48.1943,-23.2468
+SP,Torrinha,-48.1662,-22.4301
+SP,Trabiju,-48.3365,-22.0407
+SP,Tremembé,-45.5452,-22.9621
+SP,Três Fronteiras,-50.8908,-20.2399
+SP,Tuiuti,-46.6950,-22.8143
+SP,Tupi Paulista,-51.5760,-21.3862
+SP,Tupã,-50.5128,-21.9346
+SP,Turiúba,-50.1079,-20.9502
+SP,Turmalina,-50.4764,-20.0521
+SP,Ubarana,-49.7192,-21.1659
+SP,Ubatuba,-45.0782,-23.4330
+SP,Ubirajara,-49.6633,-22.5275
+SP,Uchoa,-49.1764,-20.9610
+SP,União Paulista,-49.8965,-20.8869
+SP,Uru,-49.2815,-21.7840
+SP,Urupês,-49.2912,-21.2019
+SP,Urânia,-50.6448,-20.2436
+SP,Valentim Gentil,-50.0869,-20.4225
+SP,Valinhos,-46.9938,-22.9713
+SP,Valparaíso,-50.8692,-21.2221
+SP,Vargem,-46.4145,-22.8897
+SP,Vargem Grande Paulista,-47.0267,-23.6038
+SP,Vargem Grande do Sul,-46.8908,-21.8290
+SP,Vera Cruz,-49.8196,-22.2193
+SP,Vinhedo,-46.9746,-23.0305
+SP,Viradouro,-48.2960,-20.8728
+SP,Vista Alegre do Alto,-48.6287,-21.1716
+SP,Vitória Brasil,-50.4850,-20.1973
+SP,Votorantim,-47.4469,-23.5407
+SP,Votuporanga,-49.9767,-20.4190
+SP,Várzea Paulista,-46.8322,-23.2112
+SP,Zacarias,-50.0515,-21.0529
+SP,Águas da Prata,-46.7165,-21.9356
+SP,Águas de Lindóia,-46.6321,-22.4716
+SP,Águas de Santa Bárbara,-49.2393,-22.8808
+SP,Águas de São Pedro,-47.8771,-22.5987
+SP,Álvares Florence,-49.9106,-20.3211
+SP,Álvares Machado,-51.4715,-22.0769
+SP,Álvaro de Carvalho,-49.7205,-22.0785
+SP,Óleo,-49.3419,-22.9425
+TO,Abreulândia,-49.1542,-9.6241
+TO,Aguiarnópolis,-47.4792,-6.5568
+TO,Aliança do Tocantins,-48.9396,-11.3055
+TO,Almas,-47.1671,-11.5697
+TO,Alvorada,-49.1254,-12.4801
+TO,Ananás,-48.0702,-6.3741
+TO,Angico,-47.8668,-6.3872
+TO,Aparecida do Rio Negro,-47.9755,-9.9531
+TO,Aragominas,-48.5257,-7.1666
+TO,Araguacema,-49.5570,-8.8063
+TO,Araguanã,-48.6406,-6.5725
+TO,Araguatins,-48.1231,-5.6493
+TO,Araguaçu,-49.8277,-12.9318
+TO,Araguaína,-48.2099,-7.1898
+TO,Arapoema,-49.0644,-7.6578
+TO,Arraias,-46.9436,-12.9297
+TO,Augustinópolis,-47.8837,-5.4686
+TO,Aurora do Tocantins,-46.4089,-12.7145
+TO,Axixá do Tocantins,-47.7714,-5.6173
+TO,Babaçulândia,-47.7595,-7.2028
+TO,Bandeirantes do Tocantins,-48.5767,-7.7623
+TO,Barra do Ouro,-47.6747,-7.7128
+TO,Barrolândia,-48.7240,-9.8347
+TO,Bernardo Sayão,-48.8927,-7.8790
+TO,Bom Jesus do Tocantins,-48.1638,-8.9656
+TO,Brasilândia do Tocantins,-48.4828,-8.3895
+TO,Brejinho de Nazaré,-48.5648,-11.0134
+TO,Buriti do Tocantins,-48.2263,-5.3165
+TO,Cachoeirinha,-47.9175,-6.1149
+TO,Campos Lindos,-46.8054,-7.9683
+TO,Cariri do Tocantins,-49.1614,-11.8898
+TO,Carmolândia,-48.3962,-7.0355
+TO,Carrasco Bonito,-48.0363,-5.3212
+TO,Caseara,-49.9601,-9.2737
+TO,Centenário,-47.3349,-8.9573
+TO,Chapada da Natividade,-47.7521,-11.6169
+TO,Chapada de Areia,-49.1788,-10.1423
+TO,Colinas do Tocantins,-48.4835,-8.0558
+TO,Colméia,-48.7613,-8.7297
+TO,Combinado,-46.5488,-12.8179
+TO,Conceição do Tocantins,-47.2970,-12.2189
+TO,Couto Magalhães,-49.1789,-8.3601
+TO,Cristalândia,-49.1919,-10.6021
+TO,Crixás do Tocantins,-48.9190,-11.1049
+TO,Darcinópolis,-47.7539,-6.7088
+TO,Dianópolis,-46.8204,-11.6260
+TO,Divinópolis do Tocantins,-49.2114,-9.8001
+TO,Dois Irmãos do Tocantins,-49.0655,-9.2547
+TO,Dueré,-49.2691,-11.3430
+TO,Esperantina,-48.5390,-5.3653
+TO,Figueirópolis,-49.1701,-12.1418
+TO,Filadélfia,-47.4893,-7.3370
+TO,Formoso do Araguaia,-49.5294,-11.8014
+TO,Fátima,-48.9038,-10.7645
+TO,Goianorte,-48.9332,-8.7777
+TO,Goiatins,-47.3149,-7.7089
+TO,Guaraí,-48.5110,-8.8366
+TO,Gurupi,-49.0632,-11.7271
+TO,Ipueiras,-48.4444,-11.2402
+TO,Itacajá,-47.7697,-8.3931
+TO,Itaguatins,-47.4806,-5.7713
+TO,Itapiratins,-48.1012,-8.3894
+TO,Itaporã do Tocantins,-48.6900,-8.5728
+TO,Jaú do Tocantins,-48.5942,-12.6517
+TO,Juarina,-49.0993,-8.1189
+TO,Lagoa da Confusão,-49.6212,-10.7897
+TO,Lagoa do Tocantins,-47.5624,-10.2964
+TO,Lajeado,-48.3569,-9.7529
+TO,Lavandeira,-46.5072,-12.7904
+TO,Lizarda,-46.6752,-9.5960
+TO,Luzinópolis,-47.8581,-6.1903
+TO,Marianópolis do Tocantins,-49.6562,-9.7992
+TO,Mateiros,-46.4182,-10.5460
+TO,Maurilândia do Tocantins,-47.5089,-5.9526
+TO,Miracema do Tocantins,-48.3946,-9.5744
+TO,Miranorte,-48.5898,-9.5234
+TO,Monte Santo do Tocantins,-48.9914,-10.0095
+TO,Monte do Carmo,-48.1102,-10.7636
+TO,Muricilândia,-48.6053,-7.1496
+TO,Natividade,-47.7245,-11.7101
+TO,Nazaré,-47.6623,-6.3745
+TO,Nova Olinda,-48.4220,-7.6337
+TO,Nova Rosalândia,-48.9116,-10.5683
+TO,Novo Acordo,-47.6756,-9.9638
+TO,Novo Alegre,-46.5742,-12.9152
+TO,Novo Jardim,-46.6286,-11.8229
+TO,Oliveira de Fátima,-48.9119,-10.7092
+TO,Palmas,-48.3337,-10.1845
+TO,Palmeirante,-47.9253,-7.8580
+TO,Palmeiras do Tocantins,-47.5466,-6.6102
+TO,Palmeirópolis,-48.4095,-13.0422
+TO,Paranã,-47.8821,-12.6147
+TO,Paraíso do Tocantins,-48.8811,-10.1767
+TO,Pau D'Arco,-49.3713,-7.5402
+TO,Pedro Afonso,-48.1700,-8.9723
+TO,Peixe,-48.5394,-12.0328
+TO,Pequizeiro,-48.9337,-8.5935
+TO,Pindorama do Tocantins,-47.5776,-11.1382
+TO,Piraquê,-48.2948,-6.7656
+TO,Pium,-49.1797,-10.4432
+TO,Ponte Alta do Bom Jesus,-46.4791,-12.0920
+TO,Ponte Alta do Tocantins,-47.5388,-10.7465
+TO,Porto Alegre do Tocantins,-47.0484,-11.6098
+TO,Porto Nacional,-48.4119,-10.7078
+TO,Praia Norte,-47.8107,-5.3954
+TO,Presidente Kennedy,-48.5068,-8.5297
+TO,Pugmil,-48.8959,-10.4273
+TO,Recursolândia,-47.2423,-8.7360
+TO,Riachinho,-48.1392,-6.4431
+TO,Rio Sono,-47.9010,-9.3448
+TO,Rio da Conceição,-46.8847,-11.4005
+TO,Rio dos Bois,-48.5351,-9.3446
+TO,Sampaio,-47.8781,-5.3524
+TO,Sandolândia,-49.9292,-12.5408
+TO,Santa Fé do Araguaia,-48.6908,-7.1489
+TO,Santa Maria do Tocantins,-47.7480,-8.7756
+TO,Santa Rita do Tocantins,-48.9081,-10.8629
+TO,Santa Rosa do Tocantins,-48.1177,-11.4450
+TO,Santa Tereza do Tocantins,-47.8100,-10.2816
+TO,Santa Terezinha do Tocantins,-47.6721,-6.4355
+TO,Silvanópolis,-48.1706,-11.1537
+TO,Sucupira,-48.9121,-11.9884
+TO,São Bento do Tocantins,-47.9241,-6.0264
+TO,São Félix do Tocantins,-46.6660,-10.1609
+TO,São Miguel do Tocantins,-47.5773,-5.5530
+TO,São Salvador do Tocantins,-48.2385,-12.7496
+TO,São Sebastião do Tocantins,-48.2010,-5.2583
+TO,São Valério,-48.2333,-11.9683
+TO,Sítio Novo do Tocantins,-47.6403,-5.6028
+TO,Tabocão,-48.5202,-9.0576
+TO,Taguatinga,-46.4377,-12.4043
+TO,Taipas do Tocantins,-46.9932,-12.1908
+TO,Talismã,-49.0923,-12.7980
+TO,Tocantinópolis,-47.4216,-6.3291
+TO,Tocantínia,-48.3765,-9.5679
+TO,Tupirama,-48.1909,-8.9755
+TO,Tupiratins,-48.1301,-8.3993
+TO,Wanderlândia,-47.9650,-6.8486
+TO,Xambioá,-48.5303,-6.4113

@@ -1,4 +1,5 @@
 [
+  {"id": "2026-12-11-prospeccao-mapa-pinos", "data": "2026-12-11", "titulo": "Busca de empresas com um mapa mais claro", "itens": ["Veja os pinos das empresas na região da busca, abra a ficha pelo mapa e confira quais empresas aparecem só na lista.", "Os filtros e os avisos de busca ficaram mais fáceis de usar no computador e no celular."]},
   {"id": "2026-12-11-prospeccao", "data": "2026-12-11", "titulo": "Encontre empresas para prospectar", "itens": ["Filtre empresas por região e segmento, veja as que têm localização no mapa e monte sua lista. Abra oportunidades no CRM ou continue em Conversas após registrar a permissão de contato.", "A IA ajuda a filtrar, avaliar empresas e preparar rascunhos para você revisar."]},
   {"id": "2026-12-11-seguranca-matriz", "data": "2026-12-11", "titulo": "Mais proteção para entrar e agir no SaaS",
    "itens": ["Ative a verificação em duas etapas em Meu perfil. A matriz confirma a identidade antes de operações sensíveis e pode consultar a auditoria no SaaS."]},
