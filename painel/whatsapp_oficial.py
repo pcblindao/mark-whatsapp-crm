@@ -6,12 +6,14 @@ Estrutura para configurar números da API oficial ao lado dos números conectado
   - ativar o recebimento (assina o app na conta WhatsApp Business) e mostrar o endereço do webhook;
   - receber o webhook da Meta (assinatura conferida) e guardar as mensagens e os status que chegam.
 
-Este módulo NUNCA envia mensagem a cliente. Token e chave secreta ficam criptografados (Fernet) e nunca
+As respostas manuais saem pela Cloud API. Token e chave secreta ficam criptografados (Fernet) e nunca
 voltam para o navegador; o navegador só vê os 4 últimos caracteres.
 
 Rotas:
   GET  /api/canais/oficial                 -> números oficiais, endereço do webhook e últimos eventos (gestor)
   POST /api/canais/oficial {acao, ...}     -> salvar | testar | assinar | excluir | novo_codigo (gestor)
+  GET  /api/conversas-oficiais[/mensagens|/modelos|/midia]
+  POST /api/conversas-oficiais/enviar
   GET  /webhook/whatsapp/<id>              -> verificação da Meta (hub.challenge), público
   POST /webhook/whatsapp/<id>              -> eventos da Meta (assinatura X-Hub-Signature-256), público
 """
@@ -26,17 +28,26 @@ import threading
 import time
 from contextlib import closing, contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlencode, urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 API = "/api/canais/oficial"
+CONVERSAS = "/api/conversas-oficiais"
 GANCHO = "/webhook/whatsapp/"
 ID = re.compile(r"[0-9a-f]{32}")
 NUM_META = re.compile(r"[0-9]{5,25}")
 MAX_CORPO_GANCHO = 512 * 1024
-MAX_EVENTOS = 2000          # por número; os mais antigos saem
 MAX_NUMEROS = 20
+JANELA = 24 * 60 * 60
+TELEFONE = re.compile(r"[0-9]{5,20}")
+VARIAVEL = re.compile(r"\{\{\s*([0-9]+|[a-z][a-z0-9_]*)\s*\}\}")
+MIDIAS = {
+    "image": (5, {"image/jpeg", "image/png"}),
+    "audio": (16, {"audio/aac", "audio/amr", "audio/mpeg", "audio/mp4", "audio/ogg", "audio/opus"}),
+    "document": (100, {"application/octet-stream"}),
+}
 TIPOS = {"text": "texto", "image": "imagem", "audio": "áudio", "video": "vídeo", "document": "documento",
          "sticker": "figurinha", "location": "localização", "contacts": "contato", "button": "botão",
          "interactive": "resposta de botão/lista", "reaction": "reação", "order": "pedido", "system": "aviso do sistema",
@@ -48,6 +59,19 @@ class ErroMeta(Exception):
     pass
 
 
+class JanelaEncerrada(ValueError):
+    pass
+
+
+class SemRedirecionamento(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+# Os pedidos com credenciais nunca seguem um redirecionamento.
+urlopen = build_opener(SemRedirecionamento()).open
+
+
 def graph_url(caminho, **params):
     versao = os.environ.get("MARK_META_GRAPH_VERSION", "v27.0")
     return f"https://graph.facebook.com/{versao}/{caminho}" + ("?" + urlencode(params) if params else "")
@@ -55,19 +79,29 @@ def graph_url(caminho, **params):
 
 def _explicar(corpo, codigo):
     try:
-        e = (json.loads(corpo or b"{}").get("error") or {})
-    except ValueError:
-        e = {}
-    c, msg = e.get("code"), re.sub(r"\s+", " ", str(e.get("message") or "")).strip()[:200]
+        e = json.loads(corpo or b"{}").get("error") or {}
+        c = int(e.get("code") or 0)
+    except (ValueError, TypeError, AttributeError):
+        c = 0
     if c == 190 or codigo == 401:
         return "A Meta recusou o token (inválido ou vencido). Gere um token permanente de usuário do sistema e salve de novo."
     if c in (10, 200) or 200 <= (c or 0) <= 299 or codigo == 403:
         return "O token não tem permissão. Ele precisa de whatsapp_business_management e whatsapp_business_messaging."
+    if c == 131047:
+        return "O prazo para responder com texto terminou. Envie um modelo aprovado."
+    if c == 131026:
+        return "A Meta não conseguiu entregar a mensagem. Confira se o contato ainda usa este WhatsApp."
+    if c == 132001:
+        return "A Meta não encontrou este modelo no idioma escolhido. Atualize a lista de modelos."
+    if c in (132000, 132012):
+        return "A Meta recusou os campos do modelo. Confira os valores e o idioma."
+    if c in (132015, 132016):
+        return "A Meta pausou ou desativou este modelo. Escolha outro modelo aprovado."
     if c == 100:
-        return "A Meta não achou esse ID. Confira o ID do número e o ID da conta WhatsApp Business." + (f" Detalhe: {msg}" if msg else "")
+        return "A Meta não aceitou os dados do pedido. Confira os campos e a configuração do número."
     if c in (4, 80007, 130429) or codigo == 429:
         return "A Meta pediu uma pausa (limite de uso). Tente de novo em alguns minutos."
-    return f"A Meta recusou o pedido ({codigo})." + (f" Detalhe: {msg}" if msg else "")
+    return f"A Meta recusou o pedido ({c or codigo}). Confira a conexão ou tente novamente."
 
 
 def pedir_meta(url, token, metodo="GET", corpo=None, timeout=20):
@@ -86,6 +120,8 @@ def pedir_meta(url, token, metodo="GET", corpo=None, timeout=20):
             det = b""
         raise ErroMeta(_explicar(det, e.code)) from None
     except (URLError, TimeoutError, OSError, ValueError):
+        if metodo == "POST" and url.endswith("/messages"):
+            raise ErroMeta("A Meta não confirmou o envio. Confira com o contato antes de reenviar.") from None
         raise ErroMeta("A Meta não respondeu. Tente novamente.") from None
     try:
         return json.loads(bruto or b"{}")
@@ -109,7 +145,7 @@ def _mascara(v):
 def _resumo_mensagem(m):
     tipo = str(m.get("type") or "")
     if tipo == "text":
-        return str((m.get("text") or {}).get("body") or "")[:1000]
+        return str((m.get("text") or {}).get("body") or "")[:4096]
     if tipo in ("image", "video", "document", "audio", "sticker"):
         leg = str((m.get(tipo) or {}).get("caption") or (m.get(tipo) or {}).get("filename") or "")
         return f"[{TIPOS[tipo]}]" + (" " + leg[:300] if leg else "")
@@ -122,6 +158,41 @@ def _resumo_mensagem(m):
     if tipo == "reaction":
         return "[reação] " + str((m.get("reaction") or {}).get("emoji") or "")[:20]
     return f"[{TIPOS.get(tipo, tipo or 'mensagem')}]"
+
+
+def _modelo_aprovado(m):
+    partes, textos = [], {}
+    suportado = True
+    for c in m.get("components") or []:
+        tipo = str(c.get("type") or "").lower()
+        if tipo in ("header", "body", "footer"):
+            texto = str(c.get("text") or "")
+            textos[tipo] = texto
+            chaves = list(dict.fromkeys(VARIAVEL.findall(texto)))
+            if tipo == "header" and c.get("format") != "TEXT":
+                suportado = False
+            if tipo == "footer" and chaves:
+                suportado = False
+            if chaves:
+                if all(k.isdigit() for k in chaves):
+                    chaves.sort(key=int)
+                partes.append({"tipo": tipo, "chaves": chaves})
+        elif tipo == "buttons":
+            for i, b in enumerate(c.get("buttons") or []):
+                formato = b.get("type")
+                if formato == "URL":
+                    chaves = VARIAVEL.findall(str(b.get("url") or ""))
+                    if chaves == ["1"]:
+                        partes.append({"tipo": "button", "indice": i, "chaves": chaves, "rotulo": b.get("text") or ""})
+                    elif chaves:
+                        suportado = False
+                elif formato not in ("QUICK_REPLY", "PHONE_NUMBER"):
+                    suportado = False
+        else:
+            suportado = False
+    return {"nome": m["name"], "idioma": m["language"], "texto": "\n".join(filter(None, textos.values())),
+            "textos": textos,
+            "partes": partes, "disponivel": suportado and m.get("category") != "AUTHENTICATION"}
 
 
 class Oficial:
@@ -145,7 +216,20 @@ class Oficial:
               recebido INTEGER NOT NULL, UNIQUE(numero_id, wamid, tipo, situacao));
             CREATE INDEX IF NOT EXISTS ev_num ON eventos(numero_id, id);
             CREATE TABLE IF NOT EXISTS anuncios(numero_id TEXT NOT NULL, telefone TEXT NOT NULL, ctwa_clid TEXT NOT NULL,
-              quando INTEGER NOT NULL, PRIMARY KEY(numero_id, telefone));""")
+              quando INTEGER NOT NULL, PRIMARY KEY(numero_id, telefone));
+            CREATE TABLE IF NOT EXISTS avisos_waba(id TEXT PRIMARY KEY, waba_id TEXT NOT NULL UNIQUE,
+              verificacao TEXT NOT NULL, segredo BLOB NOT NULL, endereco TEXT NOT NULL DEFAULT '');""")
+            c.execute("BEGIN IMMEDIATE")
+            colunas_num = {r["name"] for r in c.execute("PRAGMA table_info(numeros)")}
+            if "gancho_numero" not in colunas_num:
+                c.execute("ALTER TABLE numeros ADD COLUMN gancho_numero TEXT NOT NULL DEFAULT ''")
+            colunas = {r["name"] for r in c.execute("PRAGMA table_info(eventos)")}
+            for coluna in ("phone_id", "midia", "midia_id", "arquivo"):
+                if coluna not in colunas:
+                    c.execute(f"ALTER TABLE eventos ADD COLUMN {coluna} TEXT NOT NULL DEFAULT ''")
+            if "phone_id" not in colunas:
+                c.execute("UPDATE eventos SET phone_id=COALESCE((SELECT phone_id FROM numeros WHERE id=numero_id),'')")
+            c.execute("CREATE INDEX IF NOT EXISTS ev_conversa ON eventos(numero_id, phone_id, de, tipo, quando)")
 
     @contextmanager
     def db(self):
@@ -205,13 +289,82 @@ class Oficial:
             out = []
             for r in linhas:
                 ev = [dict(e) for e in c.execute(
-                    "SELECT tipo, de, nome, texto, situacao, quando FROM eventos WHERE numero_id=? ORDER BY id DESC LIMIT ?",
-                    (r["id"], com_eventos))]
-                n = c.execute("SELECT count(*) FROM eventos WHERE numero_id=? AND tipo='mensagem'", (r["id"],)).fetchone()[0]
+                    "SELECT tipo, de, nome, texto, situacao, quando FROM eventos "
+                    "WHERE numero_id=? AND phone_id=? AND tipo IN ('mensagem','status') ORDER BY id DESC LIMIT ?",
+                    (r["id"], r["phone_id"], com_eventos))]
+                n = c.execute("SELECT count(*) FROM eventos WHERE numero_id=? AND phone_id=? AND tipo='mensagem'",
+                              (r["id"], r["phone_id"])).fetchone()[0]
                 o = self._publico(r, ev)
+                gancho = c.execute("SELECT endereco FROM avisos_waba WHERE waba_id=?", (r["waba_id"],)).fetchone()
+                o["gancho_conta"] = gancho["endereco"] if gancho else ""
+                o["gancho_numero"] = r["gancho_numero"]
                 o["mensagens"] = int(n)
                 out.append(o)
         return out
+
+    def numeros_conversas(self):
+        with self.db() as c:
+            return [dict(r) for r in c.execute("SELECT id, nome FROM numeros ORDER BY criado, id")]
+
+    def conversas(self, permitidas):
+        if permitidas is not None and not permitidas:
+            return []
+        args = tuple(permitidas or ())
+        filtro = (" AND n.id IN (" + ",".join("?" for _ in args) + ")") if args else ""
+        with self.db() as c:
+            rows = c.execute("""
+                WITH ultimas AS (
+                    SELECT e.*, n.nome AS canal, n.info,
+                           row_number() OVER (PARTITION BY e.numero_id, e.de ORDER BY e.quando DESC, e.id DESC) AS ordem
+                      FROM eventos e JOIN numeros n ON n.id=e.numero_id AND n.phone_id=e.phone_id
+                     WHERE e.de != '' AND e.tipo IN ('mensagem','envio') """ + filtro + """
+                )
+                SELECT u.*, (SELECT nome FROM eventos
+                    WHERE numero_id=u.numero_id AND phone_id=u.phone_id AND de=u.de AND tipo='mensagem' AND nome!=''
+                    ORDER BY quando DESC, id DESC LIMIT 1) AS contato
+                  FROM ultimas u WHERE ordem=1 ORDER BY quando DESC, id DESC
+                """, args)
+            return [{"numero_id": r["numero_id"], "canal": r["canal"],
+                     "numero": json.loads(r["info"]).get("numero") or "",
+                     "telefone": r["de"], "nome": r["contato"] or "+" + r["de"],
+                     "previa": r["texto"] or r["arquivo"] or TIPOS.get(r["midia"], "Mensagem"),
+                     "quando": r["quando"]} for r in rows if TELEFONE.fullmatch(r["de"])]
+
+    @staticmethod
+    def _janela(c, r, telefone):
+        if not TELEFONE.fullmatch(str(telefone or "")):
+            raise FileNotFoundError("Conversa não encontrada.")
+        ultimo = c.execute(
+            "SELECT max(quando) FROM eventos WHERE numero_id=? AND phone_id=? AND de=? AND tipo='mensagem' "
+            "AND situacao NOT IN ('reação', 'aviso do sistema')", (r["id"], r["phone_id"], telefone)).fetchone()[0]
+        if ultimo is None:
+            existe = c.execute("SELECT 1 FROM eventos WHERE numero_id=? AND phone_id=? AND de=? AND tipo='mensagem'",
+                               (r["id"], r["phone_id"], telefone)).fetchone()
+            if not existe:
+                raise FileNotFoundError("Conversa não encontrada.")
+        return ultimo + JANELA if ultimo is not None else 0
+
+    def mensagens(self, id_, telefone, limite=100, antes=None):
+        r = self._linha(id_)
+        with self.db() as c:
+            janela = self._janela(c, r, telefone)
+            pagina = ""
+            args = [id_, r["phone_id"], telefone]
+            if antes is not None:
+                pagina = """ AND (m.quando, m.id) < (SELECT quando, id FROM eventos
+                    WHERE id=? AND numero_id=m.numero_id AND phone_id=m.phone_id AND de=m.de)"""
+                args.append(antes)
+            rows = c.execute("""
+                SELECT m.id, m.texto, m.quando, m.tipo='envio' AS eu, m.midia, m.arquivo,
+                       COALESCE((SELECT s.situacao FROM eventos s WHERE m.tipo='envio' AND s.numero_id=m.numero_id
+                         AND s.phone_id=m.phone_id AND s.de=m.de AND s.wamid=m.wamid AND s.tipo='status'
+                         AND s.situacao IN ('lida','entregue','falhou','enviada')
+                         ORDER BY CASE s.situacao WHEN 'lida' THEN 4 WHEN 'entregue' THEN 3 WHEN 'falhou' THEN 2 ELSE 1 END DESC,
+                                  s.quando DESC, s.id DESC LIMIT 1), CASE WHEN m.tipo='envio' THEN m.situacao ELSE '' END) AS status
+                  FROM eventos m WHERE m.numero_id=? AND m.phone_id=? AND m.de=? AND m.tipo IN ('mensagem','envio')
+                """ + pagina + " ORDER BY m.quando DESC, m.id DESC LIMIT ?", (*args, limite + 1)).fetchall()
+        return {"mensagens": [dict(x) for x in reversed(rows[:limite])], "mais": len(rows) > limite,
+                "prazo": janela, "agora": int(time.time())}
 
     # ---- cadastro
     def salvar(self, dados):
@@ -244,9 +397,11 @@ class Oficial:
             if outro:
                 raise ValueError("Este ID de número já está cadastrado aqui.")
             if antigo:
-                mudou = phone != antigo["phone_id"] or waba != antigo["waba_id"] or token != cred0.get("token")
+                outro_numero = phone != antigo["phone_id"] or waba != antigo["waba_id"]
+                mudou = outro_numero or token != cred0.get("token") or segredo != cred0.get("app_secret")
                 c.execute("UPDATE numeros SET nome=?, phone_id=?, waba_id=?, credenciais=?, publico=?"
-                          + (", status='nova', erro='', info='{}', testado=0" if mudou else "") + " WHERE id=?",
+                          + (", status='nova', erro='', info='{}', testado=0" if mudou else "")
+                          + (", gancho_numero='', verificado=0, ultimo_evento=0" if outro_numero else "") + " WHERE id=?",
                           (nome, phone, waba, bloco, json.dumps(publico), id_))
             else:
                 if c.execute("SELECT count(*) FROM numeros").fetchone()[0] >= MAX_NUMEROS:
@@ -322,18 +477,174 @@ class Oficial:
                 c.execute("UPDATE numeros SET status=?, erro=?, testado=? WHERE id=?", (status, erro, int(time.time()), id_))
         return status, erro
 
-    def assinar(self, id_):
-        """Liga o recebimento: assina o app (dono do token) na conta WhatsApp Business."""
+    def assinar(self, id_, origem, escopo="conta"):
+        """Define um endereço alternativo para a conta ou para um número."""
         r, cred = self.credenciais(id_)
         if not r["waba_id"]:
             raise ValueError("Preencha o ID da conta WhatsApp Business para ligar o recebimento.")
-        d = self.pedir(graph_url(r["waba_id"] + "/subscribed_apps"), cred["token"], metodo="POST")
-        if d.get("success") is False:
-            raise ErroMeta("A Meta não confirmou o recebimento. Tente de novo.")
+        if not re.fullmatch(r"https://[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+(?::[0-9]{1,5})?", origem):
+            raise ValueError("Abra o painel pelo endereço público HTTPS para ligar o recebimento.")
+        if escopo not in ("conta", "numero"):
+            raise ValueError("Escolha onde ligar o recebimento.")
+        rota = r["waba_id"] + "/subscribed_apps"
+        if escopo == "conta":
+            with self.db() as c:
+                c.execute("BEGIN IMMEDIATE")
+                aviso = c.execute("SELECT * FROM avisos_waba WHERE waba_id=?", (r["waba_id"],)).fetchone()
+                if aviso:
+                    try:
+                        coincide = hmac.compare_digest(self.cripto().decrypt(aviso["segredo"]), cred["app_secret"].encode())
+                    except Exception:
+                        coincide = False
+                    if not coincide:
+                        raise ValueError("Esta conta já tem um endereço configurado para outro app. Use o recebimento por número.")
+                    gancho_id, verificacao = aviso["id"], aviso["verificacao"]
+                else:
+                    gancho_id, verificacao = secrets.token_hex(16), secrets.token_urlsafe(24)
+                    c.execute("INSERT INTO avisos_waba(id,waba_id,verificacao,segredo) VALUES(?,?,?,?)",
+                              (gancho_id, r["waba_id"], verificacao, self.cripto().encrypt(cred["app_secret"].encode())))
+        else:
+            gancho_id, verificacao = r["id"], r["verificacao"]
+        endereco = origem + GANCHO + gancho_id
+        if len(endereco) > 200:
+            raise ValueError("O endereço do painel ultrapassa o tamanho aceito pela Meta.")
+        dados = {"override_callback_uri": endereco, "verify_token": verificacao}
+        caminho = rota if escopo == "conta" else r["phone_id"]
+        corpo = dados if escopo == "conta" else {"webhook_configuration": dados}
+        d = self.pedir(graph_url(caminho), cred["token"], metodo="POST", corpo=corpo)
+        if d.get("success") is not True:
+            raise ErroMeta("A Meta não confirmou o endereço de recebimento.")
         with self.db() as c:
-            info = json.loads(c.execute("SELECT info FROM numeros WHERE id=?", (id_,)).fetchone()[0] or "{}")
-            info["recebimento"] = True
-            c.execute("UPDATE numeros SET info=? WHERE id=?", (json.dumps(info, ensure_ascii=False), id_))
+            if escopo == "conta":
+                c.execute("UPDATE avisos_waba SET endereco=? WHERE id=?", (endereco, gancho_id))
+            else:
+                c.execute("UPDATE numeros SET gancho_numero=? WHERE id=? AND phone_id=? AND waba_id=?",
+                          (endereco, id_, r["phone_id"], r["waba_id"]))
+        return endereco
+
+    def modelos(self, id_, nome="", idioma=""):
+        r, cred = self.credenciais(id_)
+        if not r["waba_id"]:
+            raise ValueError("Informe o ID da conta WhatsApp Business em Configurações para consultar os modelos.")
+        params = {"fields": "name,language,status,category,components", "status": "APPROVED", "limit": 100}
+        if nome:
+            params.update(name=nome, language=idioma)
+        itens, vistos = [], set()
+        while True:
+            d = self.pedir(graph_url(r["waba_id"] + "/message_templates", **params), cred["token"])
+            for m in d.get("data") or []:
+                if m.get("status") == "APPROVED" and m.get("name") and m.get("language"):
+                    modelo = _modelo_aprovado(m)
+                    if not nome or (modelo["nome"], modelo["idioma"]) == (nome, idioma):
+                        itens.append(modelo)
+            pag = d.get("paging") or {}
+            cursor = (pag.get("cursors") or {}).get("after")
+            if not pag.get("next") or not cursor or cursor in vistos:
+                break
+            vistos.add(cursor)
+            params["after"] = cursor
+        return sorted(itens, key=lambda m: (m["nome"], m["idioma"]))
+
+    def enviar(self, id_, telefone, dados, simular=False):
+        """Valida o destinatário, envia pela Meta e registra a mensagem pelo identificador recebido."""
+        r, cred = self.credenciais(id_)
+        with self.db() as c:
+            prazo = self._janela(c, r, telefone)
+        tipo = dados.get("tipo")
+        corpo = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": telefone, "type": tipo}
+        if tipo == "text":
+            if time.time() >= prazo:
+                raise JanelaEncerrada("O prazo de 24 horas terminou. Envie um modelo aprovado.")
+            texto = str(dados.get("texto") or "").strip()
+            if not texto or len(texto) > 4096:
+                raise ValueError("Escreva uma mensagem de até 4.096 caracteres.")
+            corpo["text"] = {"body": texto}
+        elif tipo == "template":
+            nome, idioma = str(dados.get("nome") or ""), str(dados.get("idioma") or "")
+            if not re.fullmatch(r"[a-z0-9_]{1,512}", nome) or not re.fullmatch(r"[a-z]{2,3}(?:_[A-Z]{2})?", idioma):
+                raise ValueError("Escolha um modelo e um idioma.")
+            modelos = self.modelos(id_, nome, idioma)
+            if not modelos or not modelos[0]["disponivel"]:
+                raise ValueError("Este modelo não está disponível para envio. Escolha outro modelo aprovado.")
+            modelo = modelos[0]
+            valores = dados.get("valores")
+            if not isinstance(valores, list) or len(valores) != sum(len(p["chaves"]) for p in modelo["partes"]):
+                raise ValueError("Preencha todos os campos do modelo.")
+            componentes, textos = [], dict(modelo["textos"])
+            entradas = iter(valores)
+            for p in modelo["partes"]:
+                comp = {"type": p["tipo"], "parameters": []}
+                if p["tipo"] == "button":
+                    comp.update(sub_type="url", index=str(p["indice"]))
+                substituicoes = {}
+                for chave in p["chaves"]:
+                    valor = next(entradas)
+                    if not isinstance(valor, str) or not valor.strip() or len(valor) > 1024 or re.search(r"[\x00-\x1f]", valor):
+                        raise ValueError("Preencha cada campo do modelo com até 1.024 caracteres em uma linha.")
+                    param = {"type": "text", "text": valor.strip()}
+                    if not chave.isdigit():
+                        param["parameter_name"] = chave
+                    comp["parameters"].append(param)
+                    substituicoes[chave] = param["text"]
+                if p["tipo"] in textos:
+                    textos[p["tipo"]] = VARIAVEL.sub(lambda m: substituicoes[m[1]], textos[p["tipo"]])
+                componentes.append(comp)
+            corpo["template"] = {"name": nome, "language": {"code": idioma}}
+            if componentes:
+                corpo["template"]["components"] = componentes
+            texto = "\n".join(filter(None, textos.values())) or "[Modelo] " + nome + " (" + idioma + ")"
+        else:
+            raise ValueError("Escolha texto ou modelo para enviar.")
+        if simular:
+            return {"dry_run": True}
+        d = self.pedir(graph_url(r["phone_id"] + "/messages"), cred["token"], metodo="POST", corpo=corpo)
+        mensagens = d.get("messages") or []
+        wamid = str(mensagens[0].get("id") or "") if mensagens else ""
+        if not wamid:
+            raise ErroMeta("A Meta não confirmou o envio. Confira com o contato antes de reenviar.")
+        status = "em análise" if mensagens[0].get("message_status") == "held_for_quality_assessment" else "enviada"
+        agora = int(time.time())
+        with self.db() as c:
+            c.execute("INSERT OR IGNORE INTO eventos(numero_id, phone_id, tipo, de, texto, wamid, situacao, quando, recebido) "
+                      "SELECT id, phone_id, 'envio', ?, ?, ?, ?, ?, ? FROM numeros WHERE id=? AND phone_id=?",
+                      (telefone, texto, wamid, status, agora, agora, id_, r["phone_id"]))
+        return {}
+
+    @contextmanager
+    def midia(self, id_, telefone, mensagem):
+        r, cred = self.credenciais(id_)
+        with self.db() as c:
+            m = c.execute("SELECT midia, midia_id, arquivo FROM eventos WHERE numero_id=? AND phone_id=? "
+                          "AND de=? AND id=? AND tipo='mensagem'", (id_, r["phone_id"], telefone, mensagem)).fetchone()
+        if not m or m["midia"] not in MIDIAS or not m["midia_id"]:
+            raise FileNotFoundError("Mídia não encontrada.")
+        token = cred["token"]
+        meta = self.pedir(graph_url(m["midia_id"], phone_number_id=r["phone_id"]), token)
+        url = str(meta.get("url") or "")
+        u = urlparse(url)
+        if u.scheme != "https" or u.netloc not in {"lookaside.fbsbx.com", "lookaside.facebook.com", "graph.facebook.com"}:
+            raise ErroMeta("A Meta não forneceu um endereço de mídia válido.")
+        mb, tipos = MIDIAS[m["midia"]]
+        limite = mb * 1024 * 1024
+        with TemporaryDirectory(prefix="mark-midia-") as pasta:
+            caminho = Path(pasta) / "midia"
+            try:
+                req = Request(url, headers={"Authorization": "Bearer " + token})
+                with urlopen(req, timeout=20) as download, caminho.open("wb") as f:
+                    tipo = download.headers.get_content_type()
+                    if m["midia"] != "document" and tipo not in tipos:
+                        raise ErroMeta("Este formato de mídia não está disponível para reprodução.")
+                    if m["midia"] == "document":
+                        tipo = "application/octet-stream"
+                    total = 0
+                    for bloco in iter(lambda: download.read(256 * 1024), b""):
+                        total += len(bloco)
+                        if total > limite:
+                            raise ErroMeta("O arquivo ultrapassa o tamanho aceito para este tipo de mídia.")
+                        f.write(bloco)
+            except (HTTPError, URLError, TimeoutError, OSError, ValueError):
+                raise ErroMeta("Não foi possível baixar a mídia da Meta. Ela pode ter expirado.") from None
+            yield caminho, m["midia"], m["arquivo"], tipo
 
     # ---- webhook
     def verificar(self, id_, params):
@@ -341,7 +652,10 @@ class Oficial:
         try:
             r = self._linha(id_)
         except FileNotFoundError:
-            return 404, "não encontrado"
+            with self.db() as c:
+                r = c.execute("SELECT verificacao FROM avisos_waba WHERE id=?", (id_,)).fetchone()
+            if not r:
+                return 404, "não encontrado"
         modo = (params.get("hub.mode") or [""])[0]
         tok = (params.get("hub.verify_token") or [""])[0]
         desafio = (params.get("hub.challenge") or [""])[0]
@@ -354,12 +668,25 @@ class Oficial:
 
     def receber(self, id_, corpo, assinatura, agora=None):
         """POST da Meta. Confere a assinatura com a chave secreta do app e guarda mensagens e status."""
+        from cryptography.fernet import InvalidToken
+
         agora = int(agora or time.time())
+        aviso = None
         try:
             r, cred = self.credenciais(id_)
-        except (FileNotFoundError, ErroMeta):
+            segredo = cred["app_secret"].encode()
+        except FileNotFoundError:
+            with self.db() as c:
+                aviso = c.execute("SELECT * FROM avisos_waba WHERE id=?", (id_,)).fetchone()
+            if not aviso:
+                return 404, "não encontrado"
+            try:
+                segredo = self.cripto().decrypt(aviso["segredo"])
+            except InvalidToken:
+                return 404, "não encontrado"
+        except ErroMeta:
             return 404, "não encontrado"
-        esperado = "sha256=" + hmac.new(cred["app_secret"].encode(), corpo, hashlib.sha256).hexdigest()
+        esperado = "sha256=" + hmac.new(segredo, corpo, hashlib.sha256).hexdigest()
         if not assinatura or not hmac.compare_digest(esperado.encode(), str(assinatura).strip().encode()):
             return 401, "assinatura inválida"
         try:
@@ -368,14 +695,35 @@ class Oficial:
             return 400, "envie JSON"
         if not isinstance(d, dict):
             return 400, "envie um objeto JSON"
+        if not aviso:
+            return self._registrar_eventos(r, d, agora)
+        with self.db() as c:
+            destinos = c.execute("SELECT id FROM numeros WHERE waba_id=?", (aviso["waba_id"],)).fetchall()
+        for destino in destinos:
+            try:
+                r, cred = self.credenciais(destino["id"])
+            except (FileNotFoundError, ErroMeta):
+                continue
+            if r["waba_id"] == aviso["waba_id"] and hmac.compare_digest(segredo, cred["app_secret"].encode()):
+                self._registrar_eventos(r, d, agora, waba=aviso["waba_id"])
+        return 200, "ok"
+
+    def _registrar_eventos(self, r, d, agora, waba=""):
+        id_ = r["id"]
         linhas, anuncios = [], {}
+        def data_evento(item):
+            ts = str(item.get("timestamp") or "")
+            return min(agora, int(ts)) if re.fullmatch(r"[0-9]{1,12}", ts) else agora
+
         for ent in d.get("entry") or []:
+            if not isinstance(ent, dict) or (waba and str(ent.get("id") or "") != waba):
+                continue
             for ch in (ent or {}).get("changes") or []:
                 v = (ch or {}).get("value") or {}
                 if (ch or {}).get("field") != "messages" or not isinstance(v, dict):
                     continue
                 pid = str((v.get("metadata") or {}).get("phone_number_id") or "")
-                if pid and pid != r["phone_id"]:
+                if (waba or pid) and pid != r["phone_id"]:
                     continue    # aviso de outro número da mesma conta: não é deste cadastro
                 nomes = {str(x.get("wa_id")): str((x.get("profile") or {}).get("name") or "")[:80]
                          for x in v.get("contacts") or [] if isinstance(x, dict)}
@@ -383,32 +731,51 @@ class Oficial:
                     if not isinstance(m, dict):
                         continue
                     de = re.sub(r"\D", "", str(m.get("from") or ""))[:20]
+                    wamid = str(m.get("id") or "")[:200]
+                    if not TELEFONE.fullmatch(de) or not wamid:
+                        continue
                     ref = m.get("referral") if isinstance(m.get("referral"), dict) else {}
                     clid = str(ref.get("ctwa_clid") or "").strip()
                     if de and re.fullmatch(r"[A-Za-z0-9_\-.=+/]{8,512}", clid):
                         anuncios[de] = clid   # veio de anúncio de clique para o WhatsApp
-                    linhas.append(("mensagem", de, nomes.get(de, ""), _resumo_mensagem(m), str(m.get("id") or "")[:200],
-                                   TIPOS.get(str(m.get("type") or ""), str(m.get("type") or "")[:30]),
-                                   int(m.get("timestamp") or agora) if str(m.get("timestamp") or "").isdigit() else agora))
+                    tipo = str(m.get("type") or "")
+                    anexo = m.get(tipo) if tipo in MIDIAS else None
+                    mid = str(anexo.get("id") or "") if isinstance(anexo, dict) else ""
+                    arquivo = _resumo_mensagem(m)
+                    nome_arq = ""
+                    if NUM_META.fullmatch(mid):
+                        arquivo = str(anexo.get("caption") or "")[:4096]
+                        nome_arq = re.sub(r"[/\\\x00-\x1f\x7f]", "_", str(anexo.get("filename") or ""))[:180]
+                    else:
+                        mid = ""
+                    linhas.append(("mensagem", de, nomes.get(de, ""), arquivo, wamid, TIPOS.get(tipo, tipo[:30]),
+                                   data_evento(m), tipo if mid else "", mid, nome_arq))
                 for s in v.get("statuses") or []:
                     if not isinstance(s, dict):
                         continue
-                    erros = "; ".join(str(e.get("title") or e.get("message") or "")[:120] for e in s.get("errors") or []
-                                      if isinstance(e, dict))
+                    erros = " ".join(_explicar(json.dumps({"error": e}), 400) for e in (s.get("errors") or [])[:3]
+                                     if isinstance(e, dict))
                     linhas.append(("status", re.sub(r"\D", "", str(s.get("recipient_id") or ""))[:20], "", erros,
                                    str(s.get("id") or "")[:200], STATUS.get(str(s.get("status") or ""), str(s.get("status") or "")[:20]),
-                                   int(s.get("timestamp") or agora) if str(s.get("timestamp") or "").isdigit() else agora))
+                                   data_evento(s), "", "", ""))
         with self.db() as c:
-            for tipo, de, nome, texto, wamid, sit, quando in linhas[:500]:
-                c.execute("INSERT OR IGNORE INTO eventos(numero_id, tipo, de, nome, texto, wamid, situacao, quando, recebido) "
-                          "VALUES(?,?,?,?,?,?,?,?,?)", (id_, tipo, de, nome, texto, wamid, sit, quando, agora))
+            c.execute("BEGIN IMMEDIATE")
+            if not c.execute("SELECT 1 FROM numeros WHERE id=? AND phone_id=? AND waba_id=?",
+                             (id_, r["phone_id"], r["waba_id"])).fetchone():
+                return 404, "não encontrado"
+            for tipo, de, nome, texto, wamid, sit, quando, midia, mid, arquivo in linhas[:500]:
+                c.execute("INSERT INTO eventos(numero_id, phone_id, tipo, de, nome, texto, wamid, situacao, quando, "
+                          "recebido, midia, midia_id, arquivo) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                          "ON CONFLICT(numero_id, wamid, tipo, situacao) DO UPDATE SET texto=excluded.texto, "
+                          "midia=excluded.midia, midia_id=excluded.midia_id, arquivo=excluded.arquivo "
+                          "WHERE eventos.midia_id='' AND excluded.midia_id!='' AND eventos.phone_id=excluded.phone_id",
+                          (id_, r["phone_id"], tipo, de, nome, texto, wamid, sit, quando, agora, midia, mid, arquivo))
             for de, clid in list(anuncios.items())[:200]:
                 c.execute("INSERT INTO anuncios(numero_id, telefone, ctwa_clid, quando) VALUES(?,?,?,?) ON CONFLICT"
                           "(numero_id, telefone) DO UPDATE SET ctwa_clid=excluded.ctwa_clid, quando=excluded.quando",
                           (id_, de, clid, agora))
-            c.execute("UPDATE numeros SET ultimo_evento=? WHERE id=?", (agora, id_))
-            c.execute("DELETE FROM eventos WHERE numero_id=? AND id <= (SELECT id FROM eventos WHERE numero_id=? "
-                      "ORDER BY id DESC LIMIT 1 OFFSET ?)", (id_, id_, MAX_EVENTOS))
+            if linhas:
+                c.execute("UPDATE numeros SET ultimo_evento=? WHERE id=?", (agora, id_))
         return 200, "ok"
 
 
@@ -433,6 +800,8 @@ def instalar(Handler, g):
     def falha(req, e):
         if isinstance(e, FileNotFoundError):
             cod = 404
+        elif isinstance(e, JanelaEncerrada):
+            cod = 409
         elif isinstance(e, ErroMeta):
             cod = 502
         elif isinstance(e, ValueError):
@@ -441,6 +810,53 @@ def instalar(Handler, g):
             g["registrar"]("oficial_erro", repetir=60, erro=type(e).__name__)
             return req.json({"success": False, "erro": "Erro interno nesta tela. Tente novamente."}, 500, extra=nc)
         return req.json({"success": False, "erro": str(e)}, cod, extra=nc)
+
+    def corpo_json(req, limite):
+        req.close_connection = True
+        tam = int(req.headers.get("Content-Length") or 0)
+        if not 0 < tam <= limite:
+            raise ValueError("Pedido vazio ou grande demais.")
+        try:
+            d = json.loads(req.rfile.read(tam))
+        except ValueError:
+            raise ValueError("Pedido inválido.") from None
+        if not isinstance(d, dict):
+            raise ValueError("Pedido inválido.")
+        return d
+
+    def origem_publica(req):
+        return g["_wofi_origem_publica"](req)
+
+    def tratar_conversas(req, u, post):
+        if not req.portaria(post) or not g["_pa_autorizado"](req):
+            return
+        quem = getattr(req, "_ac_quem", None)
+        permitidas = g["_cn_permitidas"](quem)
+        rota = u.path.rstrip("/")
+        q = parse_qs(u.query)
+        id_ = (q.get("numero") or [""])[0]
+        telefone = (q.get("telefone") or [""])[0]
+        try:
+            if not post and rota == CONVERSAS:
+                return req.json({"conversas": base.conversas(permitidas)}, extra=nc)
+            if permitidas is not None and id_ not in permitidas:
+                return req.json({"success": False, "erro": "Você não tem acesso a este número de WhatsApp."}, 403, extra=nc)
+            if not post and rota == CONVERSAS + "/mensagens":
+                antes = int(q["antes"][0]) if "antes" in q else None
+                pode_enviar = not quem or g["_acessos_mod"].nivel(quem, "conversas") >= 2
+                return req.json({**base.mensagens(id_, telefone, antes=antes), "pode_enviar": pode_enviar}, extra=nc)
+            if not post and rota == CONVERSAS + "/modelos":
+                return req.json({"modelos": base.modelos(id_)}, extra=nc)
+            if not post and rota == CONVERSAS + "/midia":
+                mensagem = int((q.get("mensagem") or ["0"])[0])
+                with base.midia(id_, telefone, mensagem) as (caminho, midia, arquivo, tipo):
+                    return req.servir_arquivo(caminho, midia, arquivo or "Documento", privado=True, tipo_seguro=tipo)
+            if post and rota == CONVERSAS + "/enviar":
+                retorno = base.enviar(id_, telefone, corpo_json(req, 32768), simular=g.get("DRYRUN", False))
+                return req.json({"success": True, **retorno}, extra=nc)
+            raise FileNotFoundError("Rota inexistente.")
+        except Exception as e:
+            return falha(req, e)
 
     def gancho(req, post):
         req.close_connection = True
@@ -465,35 +881,36 @@ def instalar(Handler, g):
         return req.enviar(cod, txt, "text/plain; charset=utf-8")
 
     def do_GET(self):
-        p = urlparse(self.path).path
+        u = urlparse(self.path)
+        p = u.path
         if p.startswith(GANCHO):
             return gancho(self, False)
+        if p == CONVERSAS or p.startswith(CONVERSAS + "/"):
+            return tratar_conversas(self, u, False)
         if p.rstrip("/") != API:
             return get0(self)
         if not entrar(self, False):
             return
         try:
             return self.json({"success": True, "numeros": base.lista(), "gancho": GANCHO,
-                              "versao": os.environ.get("MARK_META_GRAPH_VERSION", "v27.0")}, extra=nc)
+                              "origem": origem_publica(self), "versao": os.environ.get("MARK_META_GRAPH_VERSION", "v27.0")}, extra=nc)
         except Exception as e:
             return falha(self, e)
 
     def do_POST(self):
-        p = urlparse(self.path).path
+        u = urlparse(self.path)
+        p = u.path
         if p.startswith(GANCHO):
             return gancho(self, True)
+        if p == CONVERSAS or p.startswith(CONVERSAS + "/"):
+            self.close_connection = True
+            return tratar_conversas(self, u, True)
         if p.rstrip("/") != API:
             return post0(self)
         if not entrar(self, True):
             return
-        self.close_connection = True
         try:
-            tam = int(self.headers.get("Content-Length") or 0)
-            if not 0 < tam <= 16_000:
-                raise ValueError("Pedido vazio ou grande demais.")
-            d = json.loads(self.rfile.read(tam))
-            if not isinstance(d, dict):
-                raise ValueError("Pedido inválido.")
+            d = corpo_json(self, 16_000)
             acao = d.get("acao")
             reg = lambda ev, **k: g["registrar"]("oficial_" + ev, **k)
             if acao == "salvar":
@@ -506,9 +923,12 @@ def instalar(Handler, g):
                 reg("testar", status=status)
                 return self.json({"success": True, "status": status, "erro": erro}, extra=nc)
             if acao == "assinar":
-                base.assinar(d.get("id"))
+                escopo = d.get("escopo", "conta")
+                if escopo == "conta" and d.get("confirma_conta") is not True:
+                    raise ValueError("Confirme a alteração do recebimento da conta inteira.")
+                endereco = base.assinar(d.get("id"), origem_publica(self), escopo)
                 reg("assinar")
-                return self.json({"success": True}, extra=nc)
+                return self.json({"success": True, "endereco": endereco}, extra=nc)
             if acao == "novo_codigo":
                 base.novo_codigo(d.get("id"))
                 reg("novo_codigo")

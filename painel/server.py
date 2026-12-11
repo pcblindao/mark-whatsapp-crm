@@ -5949,7 +5949,8 @@ class Handler(BaseHTTPRequestHandler):
                            and self.via_proxy and bool(conta_saas)
                            and self.headers.get("X-Forwarded-Proto") == "https")
         self._saas_support_tenant = conta_saas if suporte_central else ""
-        if post and caminho not in ("/api/login", saas_matriz.ROTA, saas_suporte.ROTA_NOVO) and not caminho.startswith("/api/gestao/") and self.headers.get("X-WhatsApp-Account-ID") not in ACCOUNT_IDS:
+        if post and caminho.rstrip("/") not in ("/api/login", saas_matriz.ROTA, saas_suporte.ROTA_NOVO,
+                "/api/conversas-oficiais/enviar") and not caminho.startswith("/api/gestao/") and self.headers.get("X-WhatsApp-Account-ID") not in ACCOUNT_IDS:
             self.close_connection = True
             return self.enviar(409, json.dumps({"success": False, "erro": "Conta WhatsApp da aba n?o confere. Atualize o painel."}),
                                "application/json; charset=utf-8")
@@ -6351,8 +6352,8 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             atualizar_download_documento(chave, estado="erro", erro="Transferência interrompida.")
 
-    def servir_arquivo(self, path, mt, fn, documento=None, tamanho=None):
-        tipo = tipo_midia(path, mt)
+    def servir_arquivo(self, path, mt, fn, documento=None, tamanho=None, *, privado=False, tipo_seguro=None):
+        tipo = tipo_seguro or tipo_midia(path, mt)
         tam = os.path.getsize(path) if tamanho is None else tamanho
         ini, fim, code = 0, tam - 1, 200
         rng = "" if documento else self.headers.get("Range", "")
@@ -6377,7 +6378,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(fim - ini + 1 if tam else 0))
         self.send_header("Accept-Ranges", "none" if documento else "bytes")
-        self.send_header("Cache-Control", "no-store" if documento else "private, max-age=86400")
+        self.send_header("Cache-Control", "no-store, private" if privado else
+                         "no-store" if documento else "private, max-age=86400")
         if documento:
             self.send_header("X-Accel-Buffering", "no")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -16017,7 +16019,20 @@ _mkoa_mod = _crm_import.module_from_spec(_mkoa_spec)
 _mkoa_spec.loader.exec_module(_mkoa_mod)
 _mkoa_mod.instalar(Handler, globals())
 
-# [whatsapp-oficial 10/12] Canais > WhatsApp > API oficial (Meta): cadastro, teste, recebimento (webhook)
+# O endereço do webhook se refere à entrada pública, não ao Host interno do proxy.
+def _wofi_origem_publica(req):
+    if not req.https:
+        return ""
+    central = "crm.markcloud.com.br"
+    host = (req.headers.get("Host") or "").lower()
+    via_central = req.via_proxy and (req.headers.get("X-Forwarded-Host") or "").lower() == central
+    if via_central or host == central:
+        slug, _, local = req._sessao_matriz()
+        return "https://" + central if saas_matriz.autoriza_pagina(slug, True, local) else ""
+    return "https://" + host if host in PROXY_HOSTS else ""
+
+
+# WhatsApp oficial: cadastro, conversas, envio e recebimento de avisos.
 _wofi_spec = _crm_import.spec_from_file_location("mark_whatsapp_oficial", os.path.join(AQUI, "whatsapp_oficial.py"))
 _wofi_mod = _crm_import.module_from_spec(_wofi_spec)
 _wofi_spec.loader.exec_module(_wofi_mod)

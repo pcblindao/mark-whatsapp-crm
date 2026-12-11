@@ -279,6 +279,43 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 #notif-bts button:hover{background:var(--sel)}
 #notif-ativar{font-size:12px!important;background:var(--verde)!important;color:#fff!important;padding:3px 8px!important;border-radius:12px!important}
 #conv{background:var(--fundo-conv);position:relative}
+#conv.oficial-aberta > :not(#oficial-conteudo){display:none!important}
+#oficial-conteudo{display:flex;flex:1;flex-direction:column;min-height:0;min-width:0}
+#oficial-conteudo[hidden],#oficial-conteudo [hidden]{display:none!important}
+#oficial-conteudo .cab{flex:none;padding:8px 12px;gap:10px}
+#oficial-conteudo .cab .bt{flex:none}
+#oficial-conteudo .cab h2{margin:0;overflow-wrap:anywhere}
+.oficial-marca{display:inline-block;padding:2px 7px;border-radius:12px;background:var(--sel);color:var(--verde);font-size:11px;white-space:nowrap}
+.oficial-identidade{min-width:0}
+#oficial-canal{color:var(--sub);font-size:12px;overflow-wrap:anywhere}
+#oficial-msgs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px max(12px,6%);background-image:radial-gradient(var(--papel) 1.2px,transparent 1.3px);background-size:22px 22px}
+#oficial-msgs .b{overflow-wrap:anywhere}
+#oficial-msgs .b :is(img,audio){display:block;max-width:100%}
+#oficial-msgs .b img{max-height:220px;object-fit:contain;border-radius:6px}
+#oficial-msgs .b audio{width:240px;height:44px}
+#oficial-msgs .b a{color:var(--verde);display:inline-block;padding:5px 0;overflow-wrap:anywhere}
+#oficial-msgs .b span[data-falha]{color:var(--alerta, var(--texto));font-weight:700}
+#oficial-msgs .meta{display:flex;justify-content:flex-end;gap:8px;white-space:normal}
+#oficial-historico{flex:none;padding:5px;text-align:center;background:var(--painel)}
+#oficial-rodape{flex:none;max-height:58%;overflow:auto;border-top:1px solid var(--borda);background:var(--painel);padding:10px 12px}
+#oficial-rodape p{margin:0;font-size:13px;line-height:1.4;color:var(--sub)}
+#oficial-rodape form{margin-top:8px}
+.oficial-acao{display:flex;align-items:end;flex-wrap:wrap;gap:8px}
+.oficial-acao textarea{flex:1 1 170px;resize:vertical}
+#oficial-rodape :is(input,select,textarea){min-width:0;max-width:100%;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--texto);font:inherit;padding:8px 10px}
+#oficial-rodape .pill{min-height:44px}
+#oficial-rodape .pill.prim{background:var(--verde);border-color:var(--verde);color:#fff}
+#oficial-rodape .pill.prim:hover:not(:disabled){filter:brightness(1.08)}
+#oficial-rodape .pill:disabled{opacity:.55;cursor:default}
+#oficial-modelo-form select,#oficial-campos input{display:block;width:100%;margin-top:4px}
+#oficial-modelo-form label{display:block;font-size:13px;color:var(--sub)}
+.oficial-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:8px;margin:8px 0}
+@media(max-width:420px){#oficial-modelo-form>.oficial-campos:first-child{grid-template-columns:1fr}}
+#oficial-previa{padding:8px 10px;background:var(--sel);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+#oficial-status:not(:empty){padding-top:6px}
+#oficial-status[data-erro]{color:var(--texto);font-weight:600}
+body:has(#app.oficial-aberta) #aviso-ponte{display:none!important}
+body:has(#app.oficial-aberta) #app{height:100dvh}
 #msgs{flex:1;overflow-y:auto;padding:12px 6%}
 .vazio{margin:auto;color:var(--sub);text-align:center;padding:40px}
 .dia{text-align:center;margin:10px 0;clear:both}
@@ -1655,9 +1692,38 @@ window.__waTrocaTela = function(nome){
     </div></div></div>
     <div id="res-msgs" hidden></div>
     <div id="lista"><div class="lista-esq"><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div><div class="sk"><i></i><span><b></b><s></s></span></div></div></div>
+    <div class="status" id="oficial-lista-status" role="status" hidden></div>
     <div class="status" id="status">Carregando…</div>
   </section>
   <section class="col" id="conv">
+    <div id="oficial-conteudo" hidden>
+      <header class="cab">
+        <button id="oficial-voltar" type="button" class="bt" aria-label="Voltar à lista de conversas">←</button>
+        <div class="oficial-identidade"><h2 id="oficial-titulo" tabindex="-1"></h2>
+          <div><span class="oficial-marca">API oficial</span> <span id="oficial-canal"></span></div></div>
+      </header>
+      <div id="oficial-historico" hidden><button id="oficial-anteriores" type="button" class="pill">Mensagens anteriores</button></div>
+      <div id="oficial-msgs" aria-label="Histórico de mensagens"></div>
+      <div id="oficial-rodape">
+        <p id="oficial-prazo" aria-live="off"></p>
+        <form id="oficial-texto-form" class="oficial-acao" hidden>
+          <textarea id="oficial-texto" rows="2" maxlength="4096" placeholder="Digite uma mensagem" aria-label="Mensagem" required></textarea>
+          <button type="submit" class="pill prim" id="oficial-enviar">Enviar</button>
+        </form>
+        <button type="button" id="oficial-modelos" class="pill prim" hidden>Escolher modelo</button>
+        <form id="oficial-modelo-form" hidden>
+          <div class="oficial-campos">
+            <label>Modelo <select id="oficial-modelo" required></select></label>
+            <label>Idioma <select id="oficial-idioma" required></select></label>
+          </div>
+          <p id="oficial-previa" hidden></p>
+          <div id="oficial-campos" class="oficial-campos"></div>
+          <div class="oficial-acao"><button type="submit" class="pill prim" id="oficial-enviar-modelo" disabled>Enviar modelo</button>
+            <button type="button" class="pill" id="oficial-cancelar-modelo">Cancelar</button></div>
+        </form>
+        <p id="oficial-status" role="status"></p>
+      </div>
+    </div>
     <div class="cab"><button id="voltar" class="bt" style="display:none" title="Voltar">←</button><div class="av" id="av-cab" hidden></div><h2 id="titulo">Início</h2><small id="sub"></small><span id="sub-ficha" hidden></span>
       <button id="bt-mudo" class="bt" hidden title="Silenciar esta conversa (sem som nem aviso)">🔔</button><button id="bt-agendadas" class="pill" hidden type="button" title="Agendar mensagem para esta conversa" aria-label="Agendar mensagem"></button><button id="bt-lida" class="pill" hidden title="Envia confirmação de leitura das mensagens desta conversa">✓<span> Marcar como lida</span></button></div>
     <div id="fila-barra" hidden aria-live="polite"></div>
@@ -2031,10 +2097,278 @@ function observarFotosDaLista(observador){
 }
 function observarAvatares(){ observarFotosDaLista(obsAv); }
 
+const OficialConv = {lista:[], ativa:null, buscando:false, assinatura:"", envios:new Set()};
+const oficialRota = "/api/conversas-oficiais";
+const oficialChave = c => "oficial:" + c.numero_id + ":" + c.telefone;
+const oficialHora = c => new Date(c.quando * 1000).toISOString();
+const oficialUrl = (rota, c, extra = {}) => oficialRota + rota + "?" +
+  new URLSearchParams({numero:c.numero_id, telefone:c.telefone, ...extra});
+
+async function oficialConsultar(url){
+  const r = await fetch(url, {cache:"no-store", signal:AbortSignal.timeout(25000)});
+  if(exigeLogin(r)) throw new Error("Entre novamente para continuar.");
+  const d = await r.json().catch(() => ({}));
+  if(!r.ok){ const erro = new Error(d.erro || "Não foi possível consultar a API oficial."); erro.status = r.status; throw erro; }
+  return d;
+}
+async function oficialLista(){
+  if(OficialConv.buscando) return;
+  OficialConv.buscando = true;
+  try {
+    const d = await oficialConsultar(oficialRota);
+    const lista = d.conversas || [], assinatura = JSON.stringify(lista);
+    if(assinatura !== OficialConv.assinatura){
+      OficialConv.assinatura = assinatura;
+      OficialConv.lista = lista;
+      renderLista();
+    }
+    $("#oficial-lista-status").hidden = true;
+  } catch(e){
+    if(e.status === 403 && OficialConv.lista.length){
+      OficialConv.lista = []; OficialConv.assinatura = ""; oficialFechar(); renderLista();
+    }
+    const aviso = $("#oficial-lista-status");
+    aviso.hidden = !OficialConv.lista.length || e.status === 403;
+    setTxt(aviso, "A lista da API oficial está temporariamente desatualizada.");
+  } finally { OficialConv.buscando = false; }
+}
+function oficialLinha(c){
+  return `<div class="chat" data-oficial="${esc(oficialChave(c))}">
+    <div class="av">${esc(iniciais(c.nome))}</div>
+    <div class="info"><div class="linha"><span class="nome"><span class="nm">${esc(c.nome)}</span>
+      <span class="oficial-marca">API oficial</span></span><span class="hora">${esc(horaLista(oficialHora(c)))}</span></div>
+      <div class="linha2"><div class="prev" title="${esc(c.canal + (c.numero ? " · " + c.numero : ""))}">
+      <b>${esc(c.canal + (c.numero ? " · " + c.numero : ""))}</b> · ${esc(c.previa)}</div></div></div></div>`;
+}
+function oficialStatus(texto = "", erro = false){
+  const status = $("#oficial-status");
+  status.toggleAttribute("data-erro", erro);
+  setTxt(status, texto);
+}
+function oficialPrazo(){
+  const a = OficialConv.ativa;
+  if(!a) return;
+  const restante = Math.max(0, Math.ceil((a.prazo - Date.now()) / 1000));
+  const minutos = Math.ceil(restante / 60);
+  const tempo = restante < 60 ? "menos de 1 min" : minutos >= 60 ?
+    Math.floor(minutos / 60) + " h " + (minutos % 60) + " min" : minutos + " min";
+  setTxt($("#oficial-prazo"), !a.pronta ? "" : !a.pode ? "Você pode ler esta conversa." :
+    restante ? "Você ainda pode responder com texto por " + tempo + "." : "O prazo de 24 horas terminou. Use um modelo aprovado.");
+  $("#oficial-texto-form").hidden = !a.pode || !restante || a.escolhendo;
+  $("#oficial-modelos").hidden = !a.pode || !!restante || a.escolhendo;
+  $("#oficial-modelo-form").hidden = !a.pode || !a.escolhendo;
+  const enviando = OficialConv.envios.has(a.chave);
+  $("#oficial-enviar").disabled = enviando || !$("#oficial-texto").value.trim();
+  $("#oficial-enviar-modelo").disabled = enviando || !a.modelo?.disponivel;
+}
+function oficialMensagem(c, m){
+  const url = esc(oficialUrl("/midia", c, {mensagem:m.id}));
+  const anexo = m.midia === "image" ? `<img src="${url}" alt="Imagem recebida" loading="lazy">` :
+    m.midia === "audio" ? `<audio src="${url}" controls preload="none" aria-label="Áudio recebido"></audio>` :
+    m.midia === "document" ? `<a href="${url}" download>${esc(m.arquivo || "Baixar documento")}</a>` : "";
+  const d = new Date(m.quando * 1000);
+  const estado = m.status ? m.status[0].toUpperCase() + m.status.slice(1) : "";
+  const hora = d.toLocaleDateString("pt-BR", {day:"2-digit", month:"2-digit"}) + " " + hm(d);
+  return `<div class="wrap${m.eu ? " eu" : ""}"><div class="b${m.eu ? " eu" : ""}">${anexo}${m.texto ?
+    `<div class="txt">${esc(m.texto)}</div>` : ""}<div class="meta"><span>${esc(hora)}</span>${m.status ?
+    `<span${m.status === "falhou" ? " data-falha" : ""}>${esc(estado)}</span>` : ""}</div></div></div>`;
+}
+async function oficialHistorico(anteriores = false){
+  const a = OficialConv.ativa;
+  if(!a || a.lendo) return;
+  a.lendo = true;
+  $("#oficial-anteriores").disabled = true;
+  const box = $("#oficial-msgs");
+  try {
+    const d = await oficialConsultar(oficialUrl("/mensagens", a.contato, anteriores ? {antes:a.ordem[0]} : {}));
+    if(OficialConv.ativa !== a) return;
+    const topo = box.scrollTop, altura = box.scrollHeight;
+    const fim = !a.pronta || altura - topo - box.clientHeight < 40;
+    a.pode = d.pode_enviar;
+    a.prazo = Date.now() + (d.prazo - d.agora) * 1000;
+    if(!a.pronta) box.replaceChildren();
+    a.pronta = true;
+    let novos = false;
+    for(const m of d.mensagens){
+      const h = oficialMensagem(a.contato, m), atual = a.nos.get(m.id);
+      if(atual?.html === h) continue;
+      const el = fragmento(h).firstElementChild;
+      if(atual) atual.el.replaceWith(el);
+      else novos = true;
+      a.nos.set(m.id, {el,html:h,m});
+    }
+    if(novos){
+      a.ordem = [...a.nos.keys()].sort((x,y) => a.nos.get(x).m.quando - a.nos.get(y).m.quando || x - y);
+      // Inserção por ordem, preservando os elementos de mídia que já existem.
+      let ref = null;
+      for(const id of a.ordem.slice().reverse()){
+        const el = a.nos.get(id).el;
+        if(el.parentElement !== box || el.nextElementSibling !== ref) box.insertBefore(el, ref);
+        ref = el;
+      }
+    }
+    if(anteriores || !a.temMaisDefinido){ a.mais = d.mais; a.temMaisDefinido = true; }
+    $("#oficial-historico").hidden = !a.mais;
+    if(anteriores) box.scrollTop = topo + box.scrollHeight - altura;
+    else if(fim) box.scrollTop = box.scrollHeight;
+    if(a.falhaLeitura){ oficialStatus(); a.falhaLeitura = false; }
+    oficialPrazo();
+  } catch(e){
+    if(OficialConv.ativa === a){
+      if(e.status === 403 || e.status === 404){ oficialFechar(); toast(e.message, "erro"); oficialLista(); }
+      else { a.falhaLeitura = true; oficialStatus(e.message, true); }
+    }
+  } finally {
+    a.lendo = false;
+    if(OficialConv.ativa === a) $("#oficial-anteriores").disabled = false;
+  }
+}
+function oficialAbrir(c){
+  if(!c || OficialConv.ativa?.chave === oficialChave(c)) return;
+  if(st.jid) fecharConversa();
+  OficialConv.ativa = {contato:c, chave:oficialChave(c), prazo:0, ordem:[], nos:new Map()};
+  $("#oficial-titulo").textContent = c.nome;
+  $("#oficial-canal").textContent = c.canal + (c.numero ? " · " + c.numero : "");
+  $("#oficial-texto").value = "";
+  $("#oficial-texto").readOnly = false;
+  $("#oficial-modelo").disabled = $("#oficial-idioma").disabled = false;
+  $("#oficial-cancelar-modelo").disabled = false;
+  $("#oficial-msgs").innerHTML = '<p class="vazio">Carregando mensagens…</p>';
+  $("#oficial-historico").hidden = true;
+  $("#oficial-conteudo").hidden = false;
+  $("#conv").classList.add("oficial-aberta");
+  $("#app").classList.add("oficial-aberta", "aberta");
+  oficialStatus(); oficialPrazo(); renderLista(); oficialHistorico();
+  $("#oficial-titulo").focus({preventScroll:true});
+}
+function oficialFechar(focar = false){
+  const chave = OficialConv.ativa?.chave;
+  if(!chave) return;
+  OficialConv.ativa = null;
+  $("#oficial-conteudo").hidden = true;
+  $("#oficial-msgs").replaceChildren();
+  $("#conv").classList.remove("oficial-aberta");
+  $("#app").classList.remove("oficial-aberta", "aberta");
+  renderLista();
+  if(focar) $("#lista").querySelector(`[data-oficial="${CSS.escape(chave)}"]`)?.focus();
+}
+async function oficialEnviar(dados){
+  const a = OficialConv.ativa;
+  if(!a?.pode || OficialConv.envios.has(a.chave)) return;
+  OficialConv.envios.add(a.chave);
+  $("#oficial-cancelar-modelo").disabled = true;
+  $("#oficial-modelo").disabled = $("#oficial-idioma").disabled = true;
+  $("#oficial-texto").readOnly = true;
+  for(const input of $("#oficial-campos").querySelectorAll("input")) input.readOnly = true;
+  oficialPrazo(); oficialStatus("Enviando…");
+  try {
+    const d = await post(oficialUrl("/enviar", a.contato), dados);
+    if(OficialConv.ativa === a){
+      if(!d.dry_run){ $("#oficial-texto").value = ""; a.escolhendo = false; }
+      oficialStatus(d.dry_run ? "Envio simulado." : "Mensagem aceita. Acompanhe a entrega no histórico.");
+    }
+    await oficialLista();
+  } catch(e){
+    if(OficialConv.ativa === a){
+      if(e.status === 409) a.prazo = 0;
+      oficialStatus(e.message, true);
+    }
+  } finally {
+    OficialConv.envios.delete(a.chave);
+    if(OficialConv.ativa === a){
+      $("#oficial-cancelar-modelo").disabled = false;
+      $("#oficial-modelo").disabled = $("#oficial-idioma").disabled = false;
+      $("#oficial-texto").readOnly = false;
+      for(const input of $("#oficial-campos").querySelectorAll("input")) input.readOnly = false;
+      oficialPrazo(); oficialHistorico();
+    } else if(OficialConv.ativa?.chave === a.chave){ oficialPrazo(); oficialHistorico(); }
+  }
+}
+function oficialCampos(){
+  const a = OficialConv.ativa;
+  if(!a) return;
+  a.modelo = a.modelos.find(m => m.nome === $("#oficial-modelo").value && m.idioma === $("#oficial-idioma").value);
+  const m = a.modelo;
+  const previa = $("#oficial-previa");
+  previa.hidden = !m;
+  previa.textContent = !m ? "" : m.disponivel ? m.texto :
+    "Este modelo tem recursos que ainda não podem ser preenchidos aqui. Escolha outro modelo.";
+  $("#oficial-campos").innerHTML = (m?.disponivel ? m.partes : []).flatMap(p => p.chaves.map(k => {
+    const rotulo = p.tipo === "header" ? "Cabeçalho" : p.tipo === "button" ? "Link de " + p.rotulo : "Mensagem";
+    return `<label>${esc(rotulo + " · " + k)}<input type="text" maxlength="1024" required></label>`;
+  })).join("");
+  oficialPrazo();
+}
+function oficialIdiomas(){
+  const nome = $("#oficial-modelo").value, a = OficialConv.ativa;
+  const idiomas = a.modelos.filter(m => m.nome === nome).map(m => {
+    const codigo = m.idioma.replace("_","-");
+    let rotulo = m.idioma;
+    try { rotulo = new Intl.DisplayNames(["pt-BR"], {type:"language"}).of(codigo); } catch(e){}
+    return new Option(rotulo, m.idioma);
+  });
+  $("#oficial-idioma").replaceChildren(...idiomas);
+  if(idiomas.some(o => o.value === "pt_BR")) $("#oficial-idioma").value = "pt_BR";
+  oficialCampos();
+}
+async function oficialModelos(){
+  const a = OficialConv.ativa, botao = $("#oficial-modelos");
+  if(!a?.pode || a.buscandoModelos) return;
+  a.buscandoModelos = true;
+  botao.disabled = true;
+  oficialStatus("Buscando modelos aprovados…");
+  try {
+    const d = await oficialConsultar(oficialUrl("/modelos", a.contato));
+    if(OficialConv.ativa !== a) return;
+    a.modelos = d.modelos || [];
+    if(!a.modelos.length){ oficialStatus("Esta conta ainda não tem modelos aprovados."); return; }
+    const nomes = [...new Set(a.modelos.map(m => m.nome))];
+    $("#oficial-modelo").replaceChildren(...nomes.map(n => new Option(n.replaceAll("_"," "), n)));
+    a.escolhendo = true;
+    oficialIdiomas(); oficialPrazo(); oficialStatus(); $("#oficial-modelo").focus();
+  } catch(e){
+    if(OficialConv.ativa === a) oficialStatus(e.message, true);
+  } finally {
+    a.buscandoModelos = false;
+    botao.disabled = false;
+  }
+}
+$("#oficial-voltar").onclick = () => oficialFechar(true);
+$("#oficial-conteudo").addEventListener("keydown", e => {
+  if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); oficialFechar(true); }
+});
+$("#oficial-msgs").addEventListener("error", e => {
+  if(!e.target.matches("img,audio")) return;
+  const aviso = document.createElement("small");
+  aviso.textContent = "Não foi possível carregar esta mídia.";
+  e.target.replaceWith(aviso);
+}, true);
+$("#oficial-anteriores").onclick = () => oficialHistorico(true);
+$("#oficial-modelos").onclick = oficialModelos;
+$("#oficial-modelo").onchange = oficialIdiomas;
+$("#oficial-idioma").onchange = oficialCampos;
+$("#oficial-cancelar-modelo").onclick = () => {
+  OficialConv.ativa.escolhendo = false; oficialStatus(); oficialPrazo();
+  ($("#oficial-modelos").hidden ? $("#oficial-texto") : $("#oficial-modelos")).focus();
+};
+$("#oficial-texto").oninput = oficialPrazo;
+$("#oficial-texto-form").onsubmit = e => { e.preventDefault(); oficialEnviar({tipo:"text", texto:$("#oficial-texto").value}); };
+$("#oficial-modelo-form").onsubmit = e => {
+  e.preventDefault();
+  const m = OficialConv.ativa?.modelo;
+  if(m?.disponivel) oficialEnviar({tipo:"template", nome:m.nome, idioma:m.idioma,
+    valores:[...$("#oficial-campos").querySelectorAll("input")].map(i => i.value)});
+};
+setInterval(() => {
+  if(document.hidden) return;
+  oficialLista(); oficialHistorico();
+}, 5000);
+setInterval(oficialPrazo, 1000);
+
 function renderLista(){
   if(st.filtro === "pendentes") return renderPendentesLista();
   // antes da 1a resposta do servidor a lista fica no esqueleto: "Nenhuma conversa" ali seria mentira
-  if(st.chatsTxt === undefined && !st.chats.length) return;
+  if(st.chatsTxt === undefined && !st.chats.length && !OficialConv.lista.length) return;
   const b = st.busca.toLowerCase();
   const arquivadas = st.filtro === "arquivadas";
   const vis0 = st.chats.filter(c => !!c.arquivado === arquivadas
@@ -2044,8 +2378,15 @@ function renderLista(){
     ? vis0.filter(estaEsperando).sort((a, b) => b.espera - a.espera)
     : st.etiq.startsWith("__fs:") ? vis0.filter(c => c.ficha && c.ficha.status === st.etiq.slice(5)) /* [ficha] */
     : vis0.filter(c => (c.etiquetas || []).includes(st.etiq));
+  const oficiais = !st.etiq && ["todas","individual"].includes(st.filtro) ?
+    OficialConv.lista.filter(c => !b || [c.nome,c.telefone,c.canal,c.numero,c.previa,"API oficial"].some(v => normTxt(v).includes(normTxt(b)))) : [];
   const vis = arquivadas || st.etiq === "__espera" ? vis1 : ordenarVisiveis(vis1);
-  $("#cont").textContent = vis.length + " de " + st.chats.length;
+  if(oficiais.length){
+    vis.push(...oficiais);
+    const hora = c => c.numero_id ? c.quando * 1000 : +(parseTs(c.hora) || 0);
+    vis.sort((a,b) => (a.fixado || 99) - (b.fixado || 99) || hora(b) - hora(a));
+  }
+  $("#cont").textContent = vis.length + " de " + (st.chats.length + OficialConv.lista.length);
   const lista = $("#lista");
   // diff por linha: só recria as conversas que mudaram e só reordena se a ordem mudou
   if(st.listaModo !== "chats"){ lista.innerHTML = ""; linhasLista.clear(); delete lista.dataset.vazio; st.listaModo = "chats"; }
@@ -2056,9 +2397,13 @@ function renderLista(){
   delete lista.dataset.vazio;
   const vazio = lista.querySelector(".vazio"); if(vazio) vazio.remove();
   const nos = [], vistos = new Set(); let novos = false;
-  for(const c of vis){ const h = htmlLinha(c); let r = linhasLista.get(c.jid);
-    if(!r || r.html !== h){ r = {html: h, el: fragmento(h).firstElementChild}; linhasLista.set(c.jid, r); novos = true; }
-    r.el.classList.toggle("sel", c.jid === st.jid); nos.push(r.el); vistos.add(c.jid); }
+  for(const c of vis){
+    const chave = c.numero_id ? oficialChave(c) : c.jid, h = c.numero_id ? oficialLinha(c) : htmlLinha(c);
+    let r = linhasLista.get(chave);
+    if(!r || r.html !== h){ r = {html: h, el: fragmento(h).firstElementChild}; linhasLista.set(chave, r); novos = true; }
+    r.el.classList.toggle("sel", chave === (OficialConv.ativa?.chave || st.jid));
+    nos.push(r.el); vistos.add(chave);
+  }
   for(const k of [...linhasLista.keys()]) if(!vistos.has(k)) linhasLista.delete(k);
   const atuais = lista.children; let igual = atuais.length === nos.length;
   for(let i = 0; igual && i < nos.length; i++) if(atuais[i] !== nos[i]) igual = false;
@@ -2114,6 +2459,11 @@ function pintarAbaCanais(){ const aba = $("#aba-canais"); if(!aba) return;
   if(aba.hidden !== !mostrar){ aba.hidden = !mostrar; setTimeout(fadeAbas, 0); }
 }
 async function carregarChats(){
+  oficialLista();
+  if(Array.isArray(window.__WA_ACCOUNT_IDS) && !window.__WA_ACCOUNT_IDS.length){
+    st.chatsTxt = "[]"; renderLista(); setTxt($("#status"), "");
+    return;
+  }
   carregarPendentes();
   try { const r = await fetch("/api/chats", {cache:"no-store"}); if(exigeLogin(r)) throw new Error("login"); if(!r.ok) throw new Error(r.status);
     const txt = await r.text(), igual = txt === st.chatsTxt; st.chatsTxt = txt;
@@ -2138,6 +2488,7 @@ async function marcarLida(jid){
 }
 $("#lista").addEventListener("click", e => { if(e.target.closest("#vz-favs")){ $("#bt-favs").click(); return; }
   const el = e.target.closest(".chat"); if(!el) return;
+  if(el.dataset.oficial){ oficialAbrir(OficialConv.lista.find(c => oficialChave(c) === el.dataset.oficial)); return; }
   if(e.target.closest(".lida")){ e.stopPropagation(); marcarLida(el.dataset.jid); return; }
   const jidAbrir = el.dataset.jid;
   if(st.filtro === "favoritas"){ // aba Favoritas: abre já na favorita mais recente da conversa (se falhar, abre normal)
@@ -3332,6 +3683,7 @@ const agendaTela = {pagina:1, seq:0, dados:[], assinatura:"", timer:null};
 const agendaAberta = () => !$("#agenda").hidden;
 
 function selecionarSecaoPainel(id){
+  if(id !== "aba-conversas") oficialFechar();
   const saas = $("#saas-painel");
   if(saas){
     const aberto = id === "aba-modo-saas";
@@ -4122,6 +4474,7 @@ function fecharConversa(){ if(!st.jid) return; salvarVista(); guardarAnexos(st.j
 
 // ---------- 🏠 início: volta para a visão do dia de qualquer lugar ----------
 function irInicio(){ if(st.jid) fecharConversa(); else renderResumo();
+  oficialFechar();
   selecionarSecaoPainel("aba-inicio");
   if(window.innerWidth <= 700){ $("#app").classList.add("aberta"); $("#voltar").style.display = "inline-flex"; $("#titulo").textContent = "Início"; }
   $("#msgs").scrollTop = 0; }
@@ -4788,6 +5141,7 @@ $("#lista").addEventListener("mouseover", e => { const el = e.target.closest(".c
   preTimer = setTimeout(() => get("/api/mensagens?jid=" + encodeURIComponent(jid) + "&limite=200").then(c => { if(!cacheConv.has(jid)) guardarCache(jid, c); }).catch(() => {}), 120); });
 function esqueleto(){ return `<div class="esqueleto">${[60, 35, 70, 45, 55, 30].map((w, i) => `<div class="sk${i % 2 ? " eu" : ""}" style="width:${w}%"></div>`).join("")}</div>`; }
 function abrir(jid){
+  oficialFechar();
   if(st.jid !== jid){
     briefingSeq++; briefingUltima = 0; clearTimeout(briefingTimer);
     $("#briefing-conteudo").replaceChildren();
@@ -7100,15 +7454,16 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
   lista.setAttribute("role", "listbox"); lista.setAttribute("aria-label", "Conversas");
   let rovJid = null;
   const itens = () => [...lista.querySelectorAll(":scope > .chat")];
+  const chaveLinha = el => el.dataset.oficial || el.dataset.jid;
   function prepararLinhas(){ const its = itens(); if(!its.length) return;
     const ativo = document.activeElement;
-    let alvo = its.includes(ativo) ? ativo : (rovJid && its.find(el => el.dataset.jid === rovJid)) || its.find(el => el.classList.contains("sel")) || its[0];
+    let alvo = its.includes(ativo) ? ativo : (rovJid && its.find(el => chaveLinha(el) === rovJid)) || its.find(el => el.classList.contains("sel")) || its[0];
     for(const el of its){
       if(el.getAttribute("role") !== "option"){ el.setAttribute("role", "option"); el.querySelectorAll("button").forEach(b => b.tabIndex = -1); }
       const ti = el === alvo ? "0" : "-1"; if(el.getAttribute("tabindex") !== ti) el.setAttribute("tabindex", ti);
       const sel = el.classList.contains("sel") ? "true" : "false"; if(el.getAttribute("aria-selected") !== sel) el.setAttribute("aria-selected", sel); } }
   function focar(el){ if(!el) return; for(const x of itens()) if(x !== el && x.getAttribute("tabindex") === "0") x.setAttribute("tabindex", "-1");
-    el.setAttribute("tabindex", "0"); rovJid = el.dataset.jid || null; el.focus({preventScroll: true}); el.scrollIntoView({block: "nearest"}); }
+    el.setAttribute("tabindex", "0"); rovJid = chaveLinha(el) || null; el.focus({preventScroll: true}); el.scrollIntoView({block: "nearest"}); }
   lista.addEventListener("keydown", e => { const el = e.target; if(!el || !el.matches || !el.matches("#lista > .chat") || e.altKey || e.ctrlKey || e.metaKey) return;
     const its = itens(), i = its.indexOf(el), u = its.length - 1; let n = -1;
     if(e.key === "ArrowDown") n = Math.min(u, i + 1); else if(e.key === "ArrowUp") n = Math.max(0, i - 1);
@@ -7119,9 +7474,9 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
     else return;
     e.preventDefault(); focar(its[n]); });
   lista.addEventListener("focusin", e => { const el = e.target; if(!el.matches || !el.matches("#lista > .chat")) return;
-    rovJid = el.dataset.jid || null; for(const x of itens()) if(x !== el && x.getAttribute("tabindex") === "0") x.setAttribute("tabindex", "-1"); el.setAttribute("tabindex", "0"); });
+    rovJid = chaveLinha(el) || null; for(const x of itens()) if(x !== el && x.getAttribute("tabindex") === "0") x.setAttribute("tabindex", "-1"); el.setAttribute("tabindex", "0"); });
   { const rl = window.renderLista;
-    window.renderLista = function(){ const a = document.activeElement, fj = a && a.matches && a.matches("#lista > .chat") ? a.dataset.jid : null;
+    window.renderLista = function(){ const a = document.activeElement, fj = a && a.matches && a.matches("#lista > .chat") ? chaveLinha(a) : null;
       const r = rl.apply(this, arguments);
       try {
         lista.classList.toggle("modo-espera", st.etiq === "__espera");
@@ -7131,7 +7486,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
           const v = lista.querySelector(":scope > .vazio"); if(v && v.textContent.startsWith("✅")) v.innerHTML = `<span class="vz-ic">${luc("circle-check", 18)}</span>` + esc(v.textContent.replace(EMO, ""));
         }
         prepararLinhas();
-        if(fj && (!document.activeElement || document.activeElement === document.body)){ const el = itens().find(x => x.dataset.jid === fj); if(el) el.focus({preventScroll: true}); }
+        if(fj && (!document.activeElement || document.activeElement === document.body)){ const el = itens().find(x => chaveLinha(x) === fj); if(el) el.focus({preventScroll: true}); }
       } catch(e){ avisar("renderLista", e); }
       return r; }; }
 
@@ -7146,7 +7501,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
     clearTimeout(errTimer); errTimer = setTimeout(() => carregarChats(), ms); }
   embrulharAsync("carregarChats", () => { const stx = ($("#status") || {}).textContent || "";
     const erro = /^Erro ao carregar conversas/.test(stx);
-    if(erro && !st.chats.length){ const m = stx.replace(/^Erro ao carregar conversas:\s*/, "");
+    if(erro && !st.chats.length && !OficialConv.lista.length){ const m = stx.replace(/^Erro ao carregar conversas:\s*/, "");
       erroLista(/^\d{3}$/.test(m) ? "O painel respondeu com erro " + m : /fetch|network/i.test(m) ? "Sem conexão com o painel" : "Erro: " + m); }
     else if(!erro){ errTent = 0; clearTimeout(errTimer); } });
   setTimeout(() => { if(lista.querySelector(".lista-esq") && !st.chats.length) erroLista("Está demorando mais que o normal"); }, 15000);
@@ -15908,6 +16263,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 .cn-qr ol{margin:0;padding-left:20px;flex:1 1 220px;font-size:13px;line-height:1.55}
 .cn-passos{margin:6px 0 0;font-size:13px;line-height:1.55}
 .cn-passos summary{cursor:pointer;color:var(--verde);font-weight:600}
+.cn-passos summary>svg.ic{display:inline-block;vertical-align:-.18em;margin-right:4px}
 .cn-passos ol{margin:8px 0 0;padding-left:20px}
 .cn-barra{height:8px;border-radius:999px;background:var(--sel);overflow:hidden}
 .cn-barra i{display:block;height:100%;background:var(--verde);border-radius:999px;transition:width .4s}
@@ -15926,7 +16282,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 .cn-lin .tag{flex:none;font-size:12px;color:var(--sub);background:var(--sel);border-radius:999px;padding:2px 10px}
 .cn-erro{color:var(--err-txt);font-size:13px}
 /* [whatsapp-oficial 10/12] */
-.of-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 14px}
+.of-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px 14px}
 .of-form label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--sub);min-width:0}
 .of-form label b{color:var(--texto);font-weight:600;font-size:13px}
 .of-form small{font-size:12px;color:var(--sub)}
@@ -15934,11 +16290,18 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 .canais-cfg .of-form input[aria-invalid=true]{border-color:var(--err-txt)}
 .of-form .cn-erro{font-size:12.5px}
 .of-copiar{display:flex;gap:6px;align-items:center;min-width:0}
-.of-copiar input{flex:1 1 auto;font-family:ui-monospace,Consolas,monospace;font-size:12.5px!important}
+.of-copiar input{flex:1 1 auto;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:12.5px!important}
 .of-copiar .cn-btn{flex:none}
 .of-ev{max-height:280px;overflow:auto}
 .of-ev small{overflow-wrap:anywhere}
+.of-ajuda>summary{display:flex;align-items:center;gap:5px;list-style:none}
+.of-ajuda>summary::-webkit-details-marker{display:none}
+.of-ajuda>summary::before{content:"";flex:none;border:4px solid transparent;border-left:6px solid currentColor;border-right:0}
+.of-ajuda[open]>summary::before{transform:rotate(90deg)}
+.of-ajuda>summary>svg.ic{flex:none;margin:0}
+.of-ajuda ol{overflow-wrap:anywhere}
 @media(max-width:700px){
+  .of-ajuda>summary{font-size:12px;min-height:40px}
   .cn-topo{flex-wrap:wrap}.cn-estado{order:3}
   .cn-qr .img{width:100%;max-width:240px;height:auto;aspect-ratio:1}
   .cn-bts button,.cn-btn{min-height:40px}
@@ -16153,7 +16516,6 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     catch(e){ if(corpo.acao === "salvar" && O.form) O.form.erro = e.message; else if(corpo.acao === "excluir" && O.conf) O.conf.erro = e.message; else toast(e.message, "erro"); }
     finally { delete O.ocupado[k]; pintarOficial(true); }
   }
-  const urlGancho = n => location.origin + (O.d ? O.d.gancho : "/webhook/whatsapp/") + n.id;
   function copiarHtml(rot, valor, dica){
     return `<label>${rot}<span class="of-copiar"><input type="text" readonly value="${esc(valor)}" aria-label="${esc(rot)}">${`<button type="button" class="cn-btn" data-of="copiar" data-of-valor="${esc(valor)}">${luc("copy", 15)}Copiar</button>`}</span>${dica ? `<small>${dica}</small>` : ""}</label>`;
   }
@@ -16178,18 +16540,26 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     const i = n.info || {}, [cls, rot] = n.status === "ok" ? ["ok", "Conectado"] : n.status === "erro" ? ["err", "Com erro"] : ["amb", "Não testado"];
     const q = QUAL[i.qualidade];
     const ocup = a => O.ocupado[n.id + ":" + a] ? "disabled" : "";
-    const recebe = n.waba_id ? (i.recebimento ? `<span>${luc("check", 14)} Recebimento ligado</span>` : `<span class="cn-erro">Recebimento desligado</span>`) : `<span>Recebimento: falta o ID da conta</span>`;
+    const configurado = n.gancho_numero || n.gancho_conta;
+    const recebe = configurado ? `<span>${luc("check", 14)} Endereço de recebimento configurado</span>` :
+      n.waba_id ? '<span>Recebimento: configure um endereço</span>' : '<span>Recebimento: falta o ID da conta</span>';
     const meta = `<div class="cn-meta">${q ? `<span>Qualidade: <b class="cn-chip ${q[0]}" style="margin:0">${q[1]}</b></span>` : ""}${i.modelos !== undefined ? `<span>${luc("list-checks", 14)} ${fmtN(i.modelos_aprovados)} de ${fmtN(i.modelos)} modelos aprovados</span>` : ""}${recebe}<span>${luc("clock", 14)} Último aviso da Meta: ${n.ultimo_evento ? esc(quando(n.ultimo_evento)) : "nenhum ainda"}</span><span>${luc("message-square-text", 14)} ${fmtN(n.mensagens)} ${n.mensagens === 1 ? "mensagem recebida" : "mensagens recebidas"}</span></div>`;
-    const verif = n.verificado ? `<span class="cn-nota" style="margin:0">${luc("check", 14)} A Meta confirmou este endereço em ${esc(quando(n.verificado))}.</span>` : `<span class="cn-nota" style="margin:0">Ainda não confirmado. Na Meta: <b>WhatsApp → Configuração → Webhook → Editar</b>, cole os dois campos abaixo, clique em <b>Verificar e salvar</b> e depois assine o campo <b>messages</b>.</span>`;
-    const gancho = `<details class="cn-passos"${n.verificado ? "" : " open"}><summary>${luc("zap", 14)} Webhook (para receber mensagens)</summary><div class="cn-conf" style="margin-top:8px">${verif}
-      <div class="of-form">${copiarHtml("Endereço de retorno (Callback URL)", urlGancho(n))}${copiarHtml("Código de verificação (Verify token)", n.verificacao)}</div>
-      <div class="cn-bts"><button type="button" data-of="novo_codigo" ${ocup("novo_codigo")}>${luc("refresh-cw", 15)}Gerar outro código</button></div></div></details>`;
+    const enderecos = `${n.gancho_numero ? copiarHtml("Endereço deste número", n.gancho_numero) : ""}
+      ${n.gancho_conta ? copiarHtml("Endereço da conta WhatsApp Business (WABA)", n.gancho_conta) : ""}`;
+    const ligar = n.waba_id && O.d?.origem ? `<div class="cn-bts"><button type="button" class="pri" data-of="assinar_numero" ${ocup("assinar")}>${n.gancho_numero ? "Atualizar recebimento deste número" : "Ligar para este número"}</button></div>
+      <details class="cn-passos"><summary>Configurar para a conta inteira</summary>
+        <p>Os avisos deste app para a conta passam a chegar aqui, exceto onde há um endereço específico. Se outro sistema atende pela mesma conta, use a opção por número com um número dedicado a este painel.</p>
+        <div class="cn-bts"><button type="button" data-of="assinar_conta" ${ocup("assinar")}>Aplicar à conta inteira</button></div></details>` :
+      '<span>Preencha o ID da conta e abra o painel pelo endereço público HTTPS para ligar o recebimento.</span>';
+    const gancho = `<details class="cn-passos"${configurado ? "" : " open"}><summary>${luc("zap", 14)} Recebimento de mensagens</summary>
+      <div class="cn-conf" style="margin-top:8px">
+        <span>O app precisa estar inscrito nesta conta e receber o campo de mensagens. O endereço padrão do app fica intacto.</span>
+        <div class="of-form">${enderecos}</div>${ligar}</div></details>`;
     const ev = (n.eventos || []).length ? `<details class="cn-passos"><summary>${luc("history", 14)} Últimos avisos recebidos</summary><div class="of-ev">${n.eventos.map(e => `<div class="cn-lin"><span>${e.tipo === "mensagem" ? `Mensagem de ${esc(e.nome || fone(e.de))}` : `Status: ${esc(e.situacao)} para ${esc(fone(e.de))}`}<small>${esc(e.tipo === "mensagem" ? e.texto : e.texto || "")}</small></span><span class="tag">${esc(quando(e.quando))}</span></div>`).join("")}</div></details>` : "";
     const c = O.conf && O.conf.id === n.id ? `<div class="cn-conf perigo of-wrap"><b>Remover ${esc(n.nome)} do painel?</b><span>O painel apaga o token, a chave e os avisos guardados deste número e para de receber pelo webhook. <b>Na Meta nada muda:</b> o número continua ativo lá.</span>
       <label>Para confirmar, digite o nome: ${esc(n.nome)}<input type="text" data-of-campo="confirmacao" value="${esc(O.conf.txt)}" autocomplete="off"></label>${O.conf.erro ? `<div class="cn-erro" role="alert">${esc(O.conf.erro)}</div>` : ""}
       <div class="cn-bts"><button type="button" class="perigo" data-of="excluir_ok" ${O.conf.txt.trim().toLowerCase() === n.nome.trim().toLowerCase() && !O.ocupado[n.id + ":excluir"] ? "" : "disabled"}>${luc("trash-2", 15)}Remover</button><button type="button" data-of="conf_nao">${luc("x", 15)}Cancelar</button></div></div>` : "";
     let b = `<button type="button" class="${n.status === "ok" ? "" : "pri"}" data-of="testar" ${ocup("testar")}>${luc("refresh-cw", 15)}${O.ocupado[n.id + ":testar"] ? "Testando…" : "Testar conexão"}</button>`;
-    if(n.waba_id && !i.recebimento) b += `<button type="button" class="${n.status === "ok" ? "pri" : ""}" data-of="assinar" ${ocup("assinar")}>${luc("zap", 15)}Ligar recebimento</button>`;
     b += `<button type="button" data-of="editar">${luc("pencil", 15)}Editar</button><button type="button" class="perigo" data-of="excluir">${luc("trash-2", 15)}Remover</button>`;
     return `<div class="cn-num" data-of-id="${esc(n.id)}">
       <div class="cn-topo"><span class="cn-av">${luc("badge-check", 22)}</span>
@@ -16203,15 +16573,15 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     if(O.erro) return `<p class="cn-erro" role="alert">${esc(O.erro)}</p><div class="cn-bts"><button type="button" data-of="recarregar">${luc("refresh-cw", 15)}Tentar de novo</button></div>`;
     if(!O.d) return `<p class="cn-nota">Carregando…</p>`;
     const nums = O.d.numeros;
-    return `<p class="cn-nota">Conecte um número pela <b>API oficial da Meta</b> (WhatsApp Business Platform): funciona sem celular e sem QR Code e é o caminho para envios com modelos aprovados. Um número da API oficial não pode estar ao mesmo tempo no aplicativo do WhatsApp. Por enquanto esta área cadastra, testa e recebe os avisos da Meta; as conversas dele ainda não entram na tela Conversas.</p>
+    return `<p class="cn-nota">Conecte um número pela <b>API oficial da Meta</b> sem ler um QR Code. Depois de ligar o recebimento, abra <b>Conversas</b> e procure o selo <b>API oficial</b> para ler mensagens e responder.</p>
       ${nums.map(cartaoOficial).join("")}
       ${O.form && !O.form.id ? formOficial() : `<div class="cn-bts"><button type="button" class="${nums.length ? "" : "pri"}" data-of="novo">${luc("plus", 15)}Conectar número da API oficial</button></div>`}
-      <details class="cn-passos"><summary>${luc("list-checks", 14)} Onde pegar esses dados na Meta</summary><ol>
+      <details class="cn-passos of-ajuda"><summary>${luc("list-checks", 14)}<span>Onde pegar esses dados na Meta</span></summary><ol>
         <li><b>Crie o app.</b> Em developers.facebook.com → Meus apps → Criar app → tipo <b>Empresa</b>, e adicione o produto <b>WhatsApp</b>.</li>
         <li><b>Adicione o número.</b> Em WhatsApp → Configuração da API, adicione e verifique o número. Ali aparecem o <b>ID do número de telefone</b> e o <b>ID da conta do WhatsApp Business</b>.</li>
         <li><b>Gere o token permanente.</b> Em business.facebook.com → Configurações do negócio → Usuários do sistema, crie um usuário administrador, dê acesso ao app e à conta do WhatsApp e gere um token com as permissões <b>whatsapp_business_management</b> e <b>whatsapp_business_messaging</b>.</li>
         <li><b>Copie a chave secreta.</b> No app: Configurações → Básico → <b>Chave secreta do app</b>.</li>
-        <li><b>Salve aqui e ligue o webhook.</b> Clique em Salvar e testar, depois copie o endereço e o código do cartão para a Meta e use <b>Ligar recebimento</b>.</li></ol></details>`;
+        <li><b>Salve aqui e ligue o recebimento.</b> No cartão do número, escolha o número ou a conta inteira. O painel registra um endereço alternativo com a Meta.</li></ol></details>`;
   }
   function pintarOficial(forcar){
     const s = sec("oficial"); if(!s || C.aba !== "whatsapp") return;
@@ -16229,8 +16599,8 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     if(a === "excluir" && n){ O.conf = {id: n.id, txt: ""}; O.form = null; pintarOficial(true); return; }
     if(a === "excluir_ok" && n){ agirOficial({acao: "excluir", id: n.id, confirmacao: O.conf.txt}, n.nome + " saiu do painel"); return; }
     if(a === "testar" && n){ agirOficial({acao: "testar", id: n.id}, "Teste concluído"); return; }
-    if(a === "assinar" && n){ agirOficial({acao: "assinar", id: n.id}, "Recebimento ligado. Falta confirmar o webhook na Meta, se ainda não fez."); return; }
-    if(a === "novo_codigo" && n){ agirOficial({acao: "novo_codigo", id: n.id}, "Código novo gerado. Atualize-o também na Meta."); return; }
+    if(a === "assinar_numero" && n){ agirOficial({acao:"assinar", id:n.id, escopo:"numero"}, "Endereço deste número confirmado pela Meta."); return; }
+    if(a === "assinar_conta" && n){ agirOficial({acao:"assinar", id:n.id, escopo:"conta", confirma_conta:true}, "Endereço da conta confirmado pela Meta."); return; }
     if(a === "salvar" && O.form){
       const f = O.form, c = {}; f.erro = "";
       if(!f.nome.trim()) c.nome = "Dê um nome para reconhecer o número.";
