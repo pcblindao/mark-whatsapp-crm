@@ -8,17 +8,13 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "443:443/udp"
     env_file:
       - /etc/markcloud/edge.conf
     networks:
       - edge
     volumes:
-      - /srv/markcloud/edge/Caddyfile:/etc/caddy/Caddyfile:ro
-      - /srv/markcloud/edge/errors:/etc/caddy/errors:ro
-      - /srv/markcloud/edge/sites:/etc/caddy/sites:ro
-      - /srv/markcloud/edge/produtos:/etc/caddy/produtos:ro
-      - /srv/markcloud/apps:/srv/apps:ro
+      - /srv/markcloud/edge:/etc/caddy:ro
+      - /srv/markcloud/markcrm/site:/srv/apps/markcrm/site:ro
       - caddy_data:/data
       - caddy_config:/config
     logging:
@@ -26,10 +22,20 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:9123/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
 networks:
   edge:
     external: true
     name: edge
 volumes:
   caddy_data:
+    external: true
+    name: ${CADDY_DATA_VOLUME:-caddy_data}
   caddy_config:
+    external: true
+    name: ${CADDY_CONFIG_VOLUME:-caddy_config}

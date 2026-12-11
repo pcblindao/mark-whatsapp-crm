@@ -14,6 +14,7 @@ services:
     environment:
       TZ: ${TZ:-America/Sao_Paulo}
       PAINEL_PROXY: ${CRM_DOMAIN:-}
+      PAINEL_PROXY_ALIAS: ${PROVISIONAL_HOST:-}
       PAINEL_PROXY_CONFIAVEL: ${PAINEL_PROXY_CONFIAVEL:-}
       PAINEL_PORTA: "8780"
       TRANSCRICOES_DB: /data/transcricoes.db
@@ -46,10 +47,11 @@ services:
       PAINEL_ACCOUNT_BACKENDS_JSON: ${PAINEL_ACCOUNT_BACKENDS_JSON:-{}}
       PAINEL_ACCOUNT_NAMES_JSON: ${PAINEL_ACCOUNT_NAMES_JSON:-{}}
     volumes:
-      - /srv/markcloud/apps/markcrm/tenants/${SLUG}/data:/data
+      - ./data:/data
     networks:
       - tenant
     mem_limit: ${MEM_LIMIT:-1g}
+    memswap_limit: ${MEM_LIMIT:-1g}
     cpus: ${CPUS:-0.5}
     pids_limit: 512
     security_opt:

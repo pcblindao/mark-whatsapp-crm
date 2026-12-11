@@ -86,6 +86,8 @@ HOSTS_OK = {f"localhost:{PORT}", f"127.0.0.1:{PORT}", f"[::1]:{PORT}"}
 # [vps] atrás do Nginx Proxy Manager: PAINEL_PROXY=painel.seudominio.com.br. O TLS fica com o proxy; o IP do
 # cliente vem do X-Forwarded-For (só quando a conexão chega de IP privado, isto é, do proxy no Docker).
 PROXY = (os.environ.get("PAINEL_PROXY") or "").strip().lower()
+PROXY_ALIAS = (os.environ.get("PAINEL_PROXY_ALIAS") or "").strip().lower()
+PROXY_HOSTS = {host for host in (PROXY, PROXY_ALIAS) if host}
 import tenant as _tenant  # [saas] nomes do cliente por variável de ambiente (sem elas, os textos de sempre)
 ORIGENS_OK = {"http://" + h for h in HOSTS_OK}
 
@@ -127,7 +129,7 @@ def host_ok(host):
     """Proteção contra DNS rebinding: o Host tem que ser localhost, um IP privado ou o nome deste PC."""
     if host in HOSTS_OK:
         return True
-    if PROXY and host.lower() == PROXY:
+    if host.lower() in PROXY_HOSTS:
         return True
     h, _, porta = host.rpartition(":")
     if porta != str(PORT) or not h:
@@ -9196,7 +9198,7 @@ def _pa_estrito(self):
     if any(self.headers.get(h) for h in PA_CABECALHOS_PROXY):
         return True
     host = (self.headers.get("Host") or "").lower()
-    return bool(PROXY) and host == PROXY
+    return host in PROXY_HOSTS
 
 
 def _pa_portaria(self, post):

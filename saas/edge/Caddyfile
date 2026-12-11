@@ -1,10 +1,21 @@
 {
-	email {$ACME_EMAIL}
+	on_demand_tls {
+		ask http://127.0.0.1:9123/allow
+	}
 }
 
-# O Caddy so aceita um curinga por import: cada produto tem
-# produtos/<produto>.caddy, que importa sites/<produto>/*.caddy.
-# Um subdiretorio por produto: sites/<produto>/*.caddy
-# (ex.: sites/markcrm/_site.caddy e sites/markcrm/<cliente>.caddy).
-# Os arquivos estaticos dos produtos ficam em /srv/apps/<produto>/ (somente leitura).
+http://:9123 {
+	bind 127.0.0.1
+	root * /etc/caddy
+	@permitido {
+		path /allow
+		expression {query.domain}.matches('^[a-z0-9-]+([.][a-z0-9-]+)+$')
+		file /tls-allowed/{query.domain}
+	}
+	respond /health "ok" 200
+	respond @permitido 200
+	respond 403
+}
+
+# Cada import admite um curinga. O arquivo do produto importa a pasta dele.
 import produtos/*.caddy
