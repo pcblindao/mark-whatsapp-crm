@@ -3,24 +3,30 @@ const confirmar = document.getElementById("confirmar");
 const enviar = form.querySelector("button[type=submit]");
 const enviarCodigo = confirmar.querySelector("button[type=submit]");
 const voltar = document.getElementById("voltar");
+const reenviar = document.getElementById("reenviar");
+const trocar = document.getElementById("trocar-email");
+const corrigir = document.getElementById("corrigir-email");
+const novoEmail = document.getElementById("novo-email");
+const tempoReenvio = document.getElementById("tempo-reenvio");
+const avisoConfirmacao = document.getElementById("aviso-confirmacao");
 const outraPergunta = document.getElementById("outra-pergunta");
 const consultar = document.getElementById("consultar");
-const slugInput = form.elements.slug;
-const disponibilidade = document.getElementById("disponibilidade");
 const pergunta = document.getElementById("pergunta");
 const mensagemCadastro = document.getElementById("mensagem-cadastro");
 const mensagemConfirmar = document.getElementById("mensagem-confirmar");
 const mensagemProgresso = document.getElementById("mensagem-progresso");
 const sessao = "markcrm.cadastro.token";
-const slugValido = /^[a-z][a-z0-9-]{1,29}[a-z0-9]$/;
 const tokenValido = /^[A-Za-z0-9_-]{43}$/;
 
 let token = "";
+let chave = "";
 let captcha = "";
 let config;
-let verificador;
 let buscandoPergunta = false;
 let enviando = false;
+let confirmacaoOcupada = false;
+let reenvioLiberado = 0;
+let intervaloReenvio;
 
 async function api(caminho, dados) {
   const opcoes = { signal: AbortSignal.timeout(dados ? 55000 : 8000) };
@@ -32,7 +38,7 @@ async function api(caminho, dados) {
   try {
     const response = await fetch("/api/cadastro/" + caminho, opcoes);
     const body = await response.json();
-    if (!response.ok) throw body;
+    if (!response.ok) throw { ...body, status: response.status };
     return body;
   } catch (error) {
     if (typeof error?.erro === "string") throw error;
@@ -41,9 +47,10 @@ async function api(caminho, dados) {
 }
 
 function mostrar(id) {
-  for (const etapa of ["dados", "confirmacao", "progresso", "sucesso"]) {
+  for (const etapa of ["dados", "confirmacao", "link", "progresso", "sucesso"]) {
     document.getElementById(etapa).hidden = etapa !== id;
   }
+  if (id !== "confirmacao") clearInterval(intervaloReenvio);
   document.getElementById("titulo-" + id)?.focus();
 }
 
@@ -78,7 +85,6 @@ function exibirErro(error, geral) {
 function validar() {
   const mensagens = {
     empresa: "Informe o nome da empresa com pelo menos 2 caracteres.",
-    slug: "Use de 3 a 31 letras minúsculas, números ou hifens. Comece com uma letra e termine com letra ou número.",
     nome: "Informe seu nome com pelo menos 2 caracteres.",
     whatsapp: "Informe o WhatsApp com DDD ou com + e código do país.",
     email: "Informe um e-mail válido.",
@@ -89,7 +95,6 @@ function validar() {
   const campos = form.elements;
   const correto = {
     empresa: campos.empresa.value.trim().length >= 2,
-    slug: slugValido.test(campos.slug.value),
     nome: campos.nome.value.trim().length >= 2,
     whatsapp: /^\+?[0-9 ()-]{10,22}$/.test(campos.whatsapp.value.trim()),
     email: campos.email.validity.valid && campos.email.value.includes("."),
@@ -106,29 +111,6 @@ function validar() {
   return !primeiro;
 }
 
-async function conferirEndereco() {
-  const slug = slugInput.value;
-  disponibilidade.dataset.disponivel = "false";
-  if (!slugValido.test(slug)) return;
-  disponibilidade.textContent = "Verificando endereço…";
-  try {
-    const resposta = await api("disponibilidade?slug=" + encodeURIComponent(slug));
-    if (slugInput.value !== slug) return;
-    disponibilidade.textContent = resposta.disponivel ? "Endereço disponível." : "";
-    disponibilidade.dataset.disponivel = String(resposta.disponivel);
-    erroCampo("slug", resposta.disponivel ? "" : "Esse endereço já está em uso.");
-  } catch (error) {
-    if (slugInput.value !== slug) return;
-    disponibilidade.textContent = error.campo ? "" : "Vamos conferir o endereço ao enviar.";
-    if (error.campo) erroCampo("slug", error.erro);
-  }
-}
-slugInput.addEventListener("input", () => {
-  slugInput.value = slugInput.value.toLowerCase();
-  disponibilidade.textContent = "";
-  clearTimeout(verificador);
-  verificador = setTimeout(conferirEndereco, 350);
-});
 form.addEventListener("input", (event) => {
   if (event.target.name) erroCampo(event.target.name, "");
   mensagemCadastro.textContent = "";
@@ -168,7 +150,7 @@ form.addEventListener("submit", async (event) => {
   if (enviando || !captcha || !validar()) return;
   enviando = true;
   enviar.disabled = true;
-  enviar.textContent = "Enviando código…";
+  enviar.textContent = "Enviando e-mail…";
   mensagemCadastro.textContent = "";
   const dados = Object.fromEntries(new FormData(form));
   dados.aceite = form.elements.aceite.checked;
@@ -180,20 +162,20 @@ form.addEventListener("submit", async (event) => {
     guardarToken(resposta.token);
     form.elements.senha.value = "";
     confirmar.elements.codigo.value = "";
-    mostrar("confirmacao");
+    mostrarConfirmacao({ ...resposta, email: dados.email.trim().toLowerCase() });
   } catch (error) {
     exibirErro(error, mensagemCadastro);
   } finally {
     enviando = false;
-    enviar.textContent = "Enviar código por e-mail";
+    enviar.textContent = "Enviar e-mail de confirmação";
     if (!token) await carregarPergunta();
   }
 });
 
 function completar(situacao) {
   if (situacao.estado === "teste" || situacao.estado === "pago") {
-    const url = new URL(situacao.url);
-    if (url.protocol !== "https:" || !url.hostname.endsWith(".crm.markcloud.com.br")) return false;
+    const url = new URL(situacao.url, location.origin);
+    if (url.origin !== location.origin || url.pathname !== "/entrar/") return false;
     document.getElementById("acessar").href = url;
     const fim = document.getElementById("fim-teste");
     if (situacao.estado === "teste") {
@@ -231,17 +213,95 @@ async function acompanhar() {
   mensagemProgresso.textContent = "Seu e-mail foi confirmado. Estamos preparando seu painel.";
   try {
     for (let i = 0; i < 25; i += 1) {
-      const situacao = await api("status", { token });
+      const situacao = await api("status", chave ? { chave } : { token });
       if (completar(situacao)) return;
       await new Promise((resolver) => setTimeout(resolver, 4000));
     }
     mensagemProgresso.textContent = "A criação do painel está demorando um pouco mais. Confira novamente daqui a instantes.";
   } catch (error) {
+    if (chave && error.status === 410) {
+      exibirEtapaLink("Seu e-mail foi confirmado. Quando o painel estiver pronto, você receberá o endereço de acesso.", "entrar-link");
+      return;
+    }
     mensagemProgresso.textContent = error.erro;
   }
   consultar.hidden = false;
 }
 consultar.addEventListener("click", acompanhar);
+
+function atualizarContagem() {
+  const restante = Math.max(0, Math.ceil((reenvioLiberado - Date.now()) / 1000));
+  reenviar.disabled = confirmacaoOcupada || restante > 0;
+  tempoReenvio.textContent = restante ? "Reenvio disponível em " + restante + " s" : "";
+  if (!restante) clearInterval(intervaloReenvio);
+}
+
+function mostrarConfirmacao(situacao) {
+  document.getElementById("destino-confirmacao").textContent = situacao.email ? "para " + situacao.email : "ao seu e-mail";
+  reenvioLiberado = Date.now() + (situacao.reenvio_em || 0) * 1000;
+  clearInterval(intervaloReenvio);
+  intervaloReenvio = setInterval(atualizarContagem, 250);
+  atualizarContagem();
+  mostrar("confirmacao");
+}
+
+function ocuparConfirmacao(ocupada) {
+  confirmacaoOcupada = ocupada;
+  enviarCodigo.disabled = voltar.disabled = trocar.disabled = ocupada;
+  corrigir.querySelector("button").disabled = ocupada;
+  atualizarContagem();
+}
+
+function mostrarTrocaEmail(visivel) {
+  corrigir.hidden = !visivel;
+  trocar.setAttribute("aria-expanded", String(visivel));
+  if (visivel) novoEmail.focus();
+}
+trocar.addEventListener("click", () => mostrarTrocaEmail(corrigir.hidden));
+
+async function atualizarEmail(rota, mudanca = {}) {
+  if (confirmacaoOcupada || !token) return;
+  mensagemConfirmar.textContent = avisoConfirmacao.textContent = "";
+  erroCampo("codigo", "");
+  erroCampo("novo-email", "");
+  ocuparConfirmacao(true);
+  try {
+    const situacao = await api(rota, { token, ...mudanca });
+    if (situacao.estado === "pendente") {
+      mostrarTrocaEmail(false);
+      confirmar.elements.codigo.value = "";
+      mostrarConfirmacao(situacao);
+      avisoConfirmacao.textContent = "Enviamos um novo e-mail de confirmação.";
+    } else if (!completar(situacao)) acompanhar();
+  } catch (error) {
+    if (error.status === 503 || error.status === 429) {
+      try {
+        const situacao = await api("status", { token });
+        if (situacao.estado !== "pendente") {
+          if (!completar(situacao)) acompanhar();
+          return;
+        }
+        mostrarConfirmacao(situacao);
+      } catch {
+        // A mensagem do envio continua visível para uma nova tentativa.
+      }
+    }
+    if (error.campo === "email") error.campo = "novo-email";
+    exibirErro(error, mensagemConfirmar);
+  } finally {
+    ocuparConfirmacao(false);
+  }
+}
+reenviar.addEventListener("click", () => atualizarEmail("reenviar"));
+corrigir.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!novoEmail.validity.valid || !novoEmail.value.includes(".")) {
+    exibirErro({ campo: "novo-email", erro: "Informe um e-mail válido." }, mensagemConfirmar);
+    return;
+  }
+  atualizarEmail("trocar-email", { email: novoEmail.value });
+});
+novoEmail.addEventListener("input", () => erroCampo("novo-email", ""));
 
 confirmar.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -252,7 +312,7 @@ confirmar.addEventListener("submit", async (event) => {
   }
   erroCampo("codigo", "");
   mensagemConfirmar.textContent = "";
-  enviarCodigo.disabled = voltar.disabled = true;
+  ocuparConfirmacao(true);
   enviarCodigo.textContent = "Confirmando…";
   try {
     const situacao = await api("confirmar", { token, codigo: confirmar.elements.codigo.value });
@@ -261,16 +321,17 @@ confirmar.addEventListener("submit", async (event) => {
   } catch (error) {
     exibirErro(error, mensagemConfirmar);
   } finally {
-    enviarCodigo.disabled = voltar.disabled = false;
+    ocuparConfirmacao(false);
     enviarCodigo.textContent = "Confirmar e criar painel";
   }
 });
 
 voltar.addEventListener("click", async () => {
-  enviarCodigo.disabled = voltar.disabled = true;
+  ocuparConfirmacao(true);
   try {
     await api("cancelar", { token });
     guardarToken("");
+    mostrarTrocaEmail(false);
     mostrar("dados");
     carregarPergunta();
   } catch (error) {
@@ -279,7 +340,7 @@ voltar.addEventListener("click", async () => {
       if (situacao.estado === "pendente") mensagemConfirmar.textContent = error.erro;
       else if (!completar(situacao)) acompanhar();
     } catch (statusError) {
-      if (statusError.erro.startsWith("Cadastro não encontrado")) {
+      if (statusError.status === 404) {
         guardarToken("");
         mostrar("dados");
         carregarPergunta();
@@ -288,11 +349,43 @@ voltar.addEventListener("click", async () => {
       }
     }
   } finally {
-    enviarCodigo.disabled = voltar.disabled = false;
+    ocuparConfirmacao(false);
   }
 });
 
+function exibirEtapaLink(mensagem, acao) {
+  mostrar("link");
+  document.getElementById("mensagem-link").textContent = mensagem;
+  for (const id of ["tentar-link", "voltar-link", "entrar-link"]) {
+    document.getElementById(id).hidden = id !== acao;
+  }
+}
+
+async function confirmarPeloLink() {
+  exibirEtapaLink("Confirmando seu cadastro…");
+  try {
+    const situacao = await api("confirmar-link", { chave });
+    if (!completar(situacao)) acompanhar();
+  } catch (error) {
+    if (error.status === 410) {
+      chave = "";
+      exibirEtapaLink(error.erro, "voltar-link");
+    } else {
+      exibirEtapaLink(error.erro, "tentar-link");
+    }
+  }
+}
+document.getElementById("tentar-link").addEventListener("click", confirmarPeloLink);
+
 async function retomar() {
+  const fragmento = new URLSearchParams(location.hash.slice(1));
+  if (fragmento.has("confirmar")) {
+    chave = fragmento.get("confirmar");
+    history.replaceState(history.state, "", location.pathname + location.search);
+    if (tokenValido.test(chave)) await confirmarPeloLink();
+    else exibirEtapaLink("O link está incompleto. Volte ao cadastro para solicitar um novo e-mail.", "voltar-link");
+    return;
+  }
   try {
     config = await api("config");
     if (config.simulacao || config.cadastro_abre_em_breve) {
@@ -303,17 +396,22 @@ async function retomar() {
       for (const campo of form.elements) campo.disabled = true;
       return;
     }
-    const salvo = sessionStorage.getItem(sessao) || "";
+    let salvo;
+    try {
+      salvo = sessionStorage.getItem(sessao) || "";
+    } catch {
+      salvo = "";
+    }
     if (tokenValido.test(salvo)) {
       guardarToken(salvo);
       const situacao = await api("status", { token });
       if (completar(situacao)) return;
-      if (situacao.estado === "pendente") mostrar("confirmacao");
+      if (situacao.estado === "pendente") mostrarConfirmacao(situacao);
       else acompanhar();
       return;
     }
   } catch (error) {
-    if (token && !error.erro?.startsWith("Cadastro não encontrado")) {
+    if (token && error.status !== 404) {
       mostrar("confirmacao");
       mensagemConfirmar.textContent = error.erro || "Não foi possível consultar o cadastro. Tente novamente.";
       return;

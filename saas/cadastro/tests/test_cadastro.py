@@ -12,9 +12,10 @@ from dataclasses import replace
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 from cobranca_cliente import Cobranca
-from configuracao import Config
+from configuracao import Config, Mailer
 from main import Handler
 from regras import ErroCadastro
 from servico import Cadastro, DIA, HORA, MINUTO
@@ -26,10 +27,10 @@ class SMTPFalso:
         self.mensagens = []
         self.falha = False
 
-    def enviar(self, destino, assunto, corpo):
+    def enviar(self, destino, assunto, corpo, html=None):
         if self.falha:
             raise OSError()
-        self.mensagens.append((destino, assunto, corpo))
+        self.mensagens.append((destino, assunto, corpo, html))
 
 
 class CLI:
@@ -123,6 +124,8 @@ class CadastroTest(unittest.TestCase):
             with self.assertRaises(ErroCadastro):
                 self.app.disponivel(invalido, self.ip)
         self.agora += 15 * MINUTO
+        self.assertFalse(self.app.disponivel(self.dados["slug"], self.ip)["disponivel"])
+        self.agora += DIA - 15 * MINUTO
         self.assertTrue(self.app.disponivel(self.dados["slug"], self.ip)["disponivel"])
 
     def test_captcha_vinculado_ao_ip_consumido_e_expira(self):
@@ -177,6 +180,127 @@ class CadastroTest(unittest.TestCase):
         with self.assertRaises(ErroCadastro):
             self.app.confirmar(outro, self.ip)
 
+    def chave_email(self):
+        corpo = self.smtp.mensagens[-1][2]
+        return re.search(r"/cadastro/#confirmar=([A-Za-z0-9_-]{43})", corpo).group(1)
+
+    def test_slug_automatico_ignora_entrada_e_evita_colisoes(self):
+        (self.app.config.tenants / "loja-ficticia").mkdir()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            tarefas = [pool.submit(self.iniciar, slug="admin", empresa="Loja Fictícia",
+                                    email=f"conta{i}@example.invalid", whatsapp=f"1190000000{i}") for i in range(2)]
+            pessoas = [tarefa.result() for tarefa in tarefas]
+        self.assertTrue(all("slug" not in pessoa for pessoa in pessoas))
+        with self.app.conexao() as conn:
+            slugs = [row[0] for row in conn.execute("SELECT slug FROM cadastros ORDER BY slug")]
+        self.assertEqual(slugs, ["loja-ficticia-2", "loja-ficticia-3"])
+
+    def test_link_confirma_sem_codigo_nem_sessao_e_fila_envia_boas_vindas(self):
+        dados = self.iniciar()
+        corpo, html = self.smtp.mensagens[-1][2:]
+        self.assertIn(dados["codigo"], corpo)
+        self.assertIn(dados["codigo"], html)
+        self.assertIn("Confirmar minha conta", html)
+        chave = self.chave_email()
+        self.assertNotIn(dados["token"], corpo)
+        with self.app.conexao() as conn:
+            guardada = conn.execute("SELECT confirmacao_link_hash FROM cadastros").fetchone()[0]
+        self.assertNotEqual(guardada, chave)
+        self.assertEqual(self.app.progresso({"chave": chave}, self.ip), {"estado": "pendente"})
+        self.assertFalse(processar_fila(self.app))
+        self.assertEqual(self.app.confirmar_link({"chave": chave}, "outro-ip"), {"estado": "criando"})
+        self.assertEqual(self.app.confirmar_link({"chave": chave}, "outro-ip")["estado"], "criando")
+        self.assertTrue(processar_fila(self.app))
+        self.assertFalse(processar_fila(self.app))
+        boas_vindas = self.smtp.mensagens[-1]
+        for texto in boas_vindas[2:]:
+            self.assertIn("https://crm.markcloud.com.br/entrar/", texto)
+            self.assertIn("horário de Brasília", texto)
+            self.assertIn("https://wa.me/5511970530923", texto)
+        self.assertEqual(self.app.progresso({"chave": chave}, "outro-ip")["estado"], "teste")
+        self.assertEqual(len(self.cli.comandos), 1)
+        self.agora += 15 * MINUTO
+        with self.assertRaises(ErroCadastro) as erro:
+            self.app.confirmar_link({"chave": chave}, self.ip)
+        self.assertEqual(erro.exception.status, 410)
+
+    def test_reenvio_troca_email_e_revoga_link_e_codigo_anteriores(self):
+        dados = self.iniciar()
+        antiga = self.chave_email()
+        with self.assertRaises(ErroCadastro) as erro:
+            self.app.reenviar(dados, self.ip)
+        self.assertEqual(erro.exception.status, 429)
+        self.assertEqual(self.app.progresso(dados, self.ip)["reenvio_em"], 60)
+        self.agora += 16 * MINUTO
+        self.assertEqual(self.app.reenviar(dados, self.ip)["reenvio_em"], 60)
+        with self.assertRaisesRegex(ErroCadastro, "não confere"):
+            self.app.confirmar(dados, self.ip)
+        reenviada = self.chave_email()
+        novo_email = "corrigido@example.invalid"
+        self.assertEqual(self.app.trocar_email(dados | {"email": novo_email}, self.ip)["email"], novo_email)
+        self.assertEqual(self.smtp.mensagens[-1][0], novo_email)
+        for chave in (antiga, reenviada):
+            with self.assertRaises(ErroCadastro) as erro:
+                self.app.confirmar_link({"chave": chave}, self.ip)
+            self.assertEqual(erro.exception.status, 410)
+        self.assertEqual(self.app.confirmar_link({"chave": self.chave_email()}, self.ip)["estado"], "criando")
+        with self.app.conexao() as conn:
+            self.assertEqual(conn.execute("SELECT count(*) FROM cadastros").fetchone()[0], 1)
+
+    def test_erro_reenvio_recuperavel_e_limite_por_email(self):
+        dados = self.iniciar()
+        primeira_chave = self.chave_email()
+        self.agora += MINUTO
+        self.smtp.falha = True
+        with self.assertRaises(ErroCadastro) as erro:
+            self.app.reenviar(dados, self.ip)
+        self.assertEqual(erro.exception.status, 503)
+        self.agora += MINUTO
+        self.smtp.falha = False
+        self.app.reenviar(dados, self.ip)
+        with self.assertRaises(ErroCadastro):
+            self.app.confirmar_link({"chave": primeira_chave}, self.ip)
+        self.agora += MINUTO
+        with self.assertRaises(ErroCadastro) as erro:
+            self.app.reenviar(dados, self.ip)
+        self.assertEqual(erro.exception.status, 429)
+        self.assertEqual(self.app.confirmar_link({"chave": self.chave_email()}, self.ip)["estado"], "criando")
+
+    def test_boas_vindas_tenta_de_novo_sem_recriar_painel(self):
+        dados = self.iniciar()
+        self.app.confirmar(dados, self.ip)
+        self.smtp.falha = True
+        with self.assertLogs(level="ERROR"):
+            self.assertTrue(processar_fila(self.app))
+        self.assertEqual(self.app.progresso(dados, self.ip)["estado"], "teste")
+        self.assertFalse(processar_fila(self.app))
+        self.agora += MINUTO
+        self.smtp.falha = False
+        self.assertTrue(processar_fila(self.app))
+        self.assertFalse(processar_fila(self.app))
+        self.assertEqual(len(self.cli.comandos), 1)
+        self.assertEqual(len(self.smtp.mensagens), 2)
+
+    def test_smtp_configurado_habilita_cadastro_e_envia_mime(self):
+        caminho = self.app.config.smtp
+        self.app.mailer = Mailer(caminho)
+        self.assertTrue(self.app.configuracao_publica()["cadastro_abre_em_breve"])
+        caminho.write_text("SMTP_HOST=smtp.example.invalid\nSMTP_USER=teste\n", encoding="utf-8")
+        self.assertTrue(self.app.configuracao_publica()["cadastro_abre_em_breve"])
+        caminho.write_text("SMTP_HOST=smtp.example.invalid\nSMTP_PORT=587\n", encoding="utf-8")
+        with patch("configuracao.smtplib.SMTP") as fake:
+            self.assertNotIn("cadastro_abre_em_breve", self.app.configuracao_publica())
+            self.app.iniciar(self.dados | self.captcha(), self.ip)
+            conexao = fake.return_value
+            conexao.starttls.assert_called_once()
+            mime = conexao.send_message.call_args.args[0]
+            self.assertIn("no-reply@markcloud.com.br", mime["From"])
+            self.assertEqual(mime["To"], "cadastro@example.invalid")
+            self.assertIn("Confirmar minha conta", mime.get_body(preferencelist=("plain",)).get_content())
+            self.assertIn("Confirmar minha conta", mime.get_body(preferencelist=("html",)).get_content())
+        self.app.config = replace(self.app.config, simulacao_token="x" * 64)
+        self.assertTrue(self.app.configuracao_publica()["simulacao"])
+
     def test_falha_smtp_libera_reserva(self):
         self.smtp.falha = True
         with self.assertRaises(ErroCadastro) as erro:
@@ -218,18 +342,18 @@ class CadastroTest(unittest.TestCase):
         row = buscar(self.app, self.dados["slug"])
         self.assertIsNone(row["senha_hash"])
         self.assertEqual(row["trial_expira_em"], self.agora + DIA)
-        self.assertTrue(self.app.progresso(dados, self.ip)["url"].endswith("/login"))
+        self.assertEqual(self.app.progresso(dados, self.ip)["url"], "https://crm.markcloud.com.br/entrar/")
 
     def test_aviso_limite_exato_bloqueio_e_exclusao_sem_dados(self):
         self.criar()
         slug = self.dados["slug"]
         self.agora += DIA - 2 * HORA - 1
         self.assertEqual(atualizar_prazos(self.app), 0)
-        self.assertEqual(len(self.smtp.mensagens), 1)
+        self.assertEqual(len(self.smtp.mensagens), 2)
         self.agora += 1
         self.assertEqual(atualizar_prazos(self.app), 0)
         self.assertEqual(atualizar_prazos(self.app), 0)
-        self.assertEqual(len(self.smtp.mensagens), 2)
+        self.assertEqual(len(self.smtp.mensagens), 3)
         self.assertIn("/planos/?conta=" + slug, self.smtp.mensagens[-1][2])
         self.agora += 2 * HORA - 1
         self.assertEqual(self.app.acesso(slug), 204)
@@ -237,16 +361,18 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(self.app.acesso(slug), 303)
         self.assertEqual(atualizar_prazos(self.app), 0)
         self.assertEqual(self.cli.comandos[-1][0], ("suspender", slug, "--motivo", "teste-expirado"))
-        self.assertEqual(len(self.smtp.mensagens), 3)
+        self.assertEqual(len(self.smtp.mensagens), 4)
+        self.assertIn("Assinar o plano Essencial", self.smtp.mensagens[-1][3])
         prazo = self.agora + 7 * DIA
         self.assertEqual(buscar(self.app, slug)["exclusao_prevista_em"], prazo)
         self.assertIn("serão excluídos a partir de", self.smtp.mensagens[-1][2])
         self.agora = prazo - DIA - 1
         self.assertEqual(atualizar_prazos(self.app), 0)
-        self.assertEqual(len(self.smtp.mensagens), 3)
+        self.assertEqual(len(self.smtp.mensagens), 4)
         self.agora += 1
         self.assertEqual(atualizar_prazos(self.app), 0)
         self.assertIn("Aviso final", self.smtp.mensagens[-1][1])
+        self.assertIn("Assinar o plano Essencial", self.smtp.mensagens[-1][3])
         self.agora = prazo - 1
         self.assertEqual(atualizar_prazos(self.app), 0)
         self.assertEqual(self.asaas.exclusoes_consultadas, [])
@@ -275,7 +401,7 @@ class CadastroTest(unittest.TestCase):
         self.cli.falha = "suspender"
         with self.assertLogs(level="ERROR"):
             self.assertEqual(atualizar_prazos(self.app), 1)
-        self.assertEqual(len(self.smtp.mensagens), 1)
+        self.assertEqual(len(self.smtp.mensagens), 2)
         self.cli.falha = ""
         self.smtp.falha = True
         with self.assertLogs(level="ERROR"):
@@ -283,7 +409,7 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(buscar(self.app, self.dados["slug"])["estado"], "bloqueado")
         self.smtp.falha = False
         self.assertEqual(atualizar_prazos(self.app), 0)
-        self.assertEqual(len(self.smtp.mensagens), 2)
+        self.assertEqual(len(self.smtp.mensagens), 3)
         self.assertEqual(len(self.cli.comandos), 3)
 
     def test_checkout_protegido_prepara_registro_e_chama_asaas(self):
@@ -310,7 +436,7 @@ class CadastroTest(unittest.TestCase):
     def test_checkout_link_enviado_ao_dono_e_tem_prazo(self):
         self.criar()
         self.app.enviar_link_checkout({"slug": self.dados["slug"]}, self.ip)
-        destino, _, mensagem = self.smtp.mensagens[-1]
+        destino, _, mensagem, _ = self.smtp.mensagens[-1]
         self.assertEqual(destino, self.dados["email"])
         token = re.search(r"#chave=([A-Za-z0-9_-]{43})", mensagem).group(1)
         self.assertEqual(self.app.checkout(self.pedido(token), self.ip)["estado"], "preparando")
@@ -426,12 +552,16 @@ class CadastroTest(unittest.TestCase):
         cadastro = dict(buscar(self.app, self.dados["slug"]))
         cadastro.pop("exclusao_prevista_em")
         cadastro.pop("aviso_exclusao_em")
+        for coluna in ("confirmacao_link_hash", "reenvio_liberado_em", "boas_vindas_pendente"):
+            cadastro.pop(coluna)
         cadastro["marcado_exclusao_em"] = bloqueio + 15 * DIA
 
         pasta = self.app.config.dados / "legado"
         pasta.mkdir()
         schema = Path(__file__).resolve().parents[1].joinpath("schema.sql").read_text(encoding="utf-8")
         schema = schema.replace("    exclusao_prevista_em INTEGER,\n    aviso_exclusao_em INTEGER,", "    marcado_exclusao_em INTEGER,")
+        for coluna in ("confirmacao_link_hash", "reenvio_liberado_em", "boas_vindas_pendente"):
+            schema = re.sub(fr"^    {coluna} .*\n", "", schema, flags=re.MULTILINE)
         with closing(sqlite3.connect(pasta / "cadastro.sqlite3")) as conn:
             conexao = ",".join("?" for _ in cadastro)
             conn.executescript(schema)

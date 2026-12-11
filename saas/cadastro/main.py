@@ -92,7 +92,7 @@ class Handler(BaseHTTPRequestHandler):
             if token and path.startswith(API + "/") and (self.command, path) != ("GET", API + "/config"):
                 recebido = (self.headers.get("X-MarkCloud-Homologacao") or "").encode()
                 if not hmac.compare_digest(recebido, token.encode()):
-                    raise ErroCadastro(403, "Cadastro em simulação. A abertura ao público será anunciada.")
+                    raise ErroCadastro(403, "O cadastro abre em breve.")
             action()
         except ErroCadastro as error:
             result = {"erro": error.mensagem}
@@ -134,6 +134,9 @@ class Handler(BaseHTTPRequestHandler):
         rotas = {
             f"{API}/iniciar": (201, cadastro.iniciar),
             f"{API}/confirmar": (200, cadastro.confirmar),
+            f"{API}/confirmar-link": (200, cadastro.confirmar_link),
+            f"{API}/reenviar": (200, cadastro.reenviar),
+            f"{API}/trocar-email": (200, cadastro.trocar_email),
             f"{API}/cancelar": (200, cadastro.cancelar),
             f"{API}/status": (200, cadastro.progresso),
             f"{API}/link-assinatura": (200, cadastro.enviar_link_checkout),

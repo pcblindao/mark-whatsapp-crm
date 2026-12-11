@@ -36,7 +36,7 @@ O site confirma o e-mail, a fila cria o cliente e o prazo começa quando o paine
 
 - Aponte o botão de teste do site principal para /cadastro/. Publique site/cadastro/, site/planos/ e os arquivos novos cadastro* em site/assets/.
 - Publique saas/legal/termos.md e saas/legal/privacidade.md em site/legal/. Os Termos atuais precisam descrever o teste completo, o bloqueio, o prazo padrão de sete dias sem pagamento, os avisos e a exclusão dos dados. O item 10 ainda tem um prazo em aberto. Alinhe também o aviso de privacidade e o DPA com o tratamento dos backups e dos identificadores de prevenção de abuso. Mantenha as versões em cadastro.conf alinhadas com os arquivos publicados.
-- O endereço público das páginas e do suporte usa crm.markcloud.com.br. Para homologação em outro domínio, ajuste o sufixo exibido, a origem dos recursos da tela de erro e a validação do endereço de acesso no JavaScript.
+- O formulário gera o identificador interno pelo nome da empresa e acrescenta um número quando necessário. A entrada é sempre em `/entrar/` na origem configurada. Publique o cadastro e seus arquivos estáticos junto com a API e a entrada central.
 
 ## Como ligar no host após integrar os ganchos
 
@@ -46,7 +46,7 @@ Execute `sudo bash saas/host/bootstrap-vps.sh` se a montagem do socket ainda nã
 
 Para registrar uma quitação fictícia, um operador usa a rota privada `POST /interno/confirmar-simulacao` com o token local do webhook e o slug da assinatura simulada. No host, execute `markctl reativar <slug> --origem cobranca` e rode o serviço `markcloud-cadastro-verificar.service` para sincronizar o cadastro. A simulação permite provar a exclusão sem Asaas externo, revalidando o estado da assinatura na base local.
 
-Quando o SMTP estiver aprovado e configurado, mantenha `/etc/markcloud/smtp.conf` como `0600` e entregue a configuração à API com um ajuste da unidade systemd `LoadCredential=smtp.conf:/etc/markcloud/smtp.conf`. Publique os documentos aprovados e alinhe suas versões antes de retirar o modo de simulação do cadastro. A cobrança real exige configuração e validação próprias. A exclusão de um teste em cobrança real permanece bloqueada até existir confirmação segura do provedor.
+Quando o SMTP estiver aprovado e configurado, mantenha `/etc/markcloud/smtp.conf` como `0600` e entregue a configuração à API com um ajuste da unidade systemd `LoadCredential=smtp.conf:/etc/markcloud/smtp.conf`. Reinicie a API após alterar essa credencial. Com `CADASTRO_SIMULACAO=0`, o formulário abre automaticamente quando a configuração SMTP está legível, completa e usa `no-reply@markcloud.com.br`. Confirme a entrega na homologação antes de abrir cadastro público. O modo explícito `CADASTRO_SIMULACAO=1` continua reservado à operação com cobrança e correio fictícios. A cobrança real exige configuração e validação próprias. A exclusão de um teste em cobrança real permanece bloqueada até existir confirmação segura do provedor.
 
 ### Configuração para operação real
 
@@ -85,7 +85,9 @@ Quando o SMTP estiver aprovado e configurado, mantenha `/etc/markcloud/smtp.conf
 
    Após excluir o painel, o verificador apaga o cadastro pessoal do SQLite. Permanecem três identificadores protegidos por chave, para impedir repetição do teste por e-mail ou WhatsApp e reutilização do domínio da conta. A cobrança e os backups seguem a política de retenção que o produto publicar.
 
-O CAPTCHA é uma soma de uso único vinculada ao IP e válida por cinco minutos. A confirmação oferece cinco tentativas em 15 minutos. IPs e e-mails têm limites separados. O número de WhatsApp é usado para deduplicar sem enviar SMS. Uma falha entre o aceite SMTP e a gravação do aviso pode provocar um segundo envio.
+O CAPTCHA é uma soma de uso único vinculada ao IP e válida por cinco minutos. O e-mail de confirmação inclui um código de seis dígitos com cinco tentativas e um link com chave de alta entropia. Ambos vencem em 15 minutos. O link usa um fragmento que a página remove antes de confirmar por POST. O reenvio espera 60 segundos e trocar e-mail ou reenviar substitui o código e o link anteriores. IPs, e-mails e cadastros têm limites separados. Cadastros sem confirmação são liberados após 24 horas. O WhatsApp informado serve à deduplicação.
+
+A fila envia boas-vindas depois de o painel estar pronto, com o prazo de 24 horas, o login central e o WhatsApp do suporte. Erros transitórios de SMTP reenfileiram o envio sem criar o painel outra vez. Os avisos de bloqueio e de exclusão saem pelo verificador com o link da assinatura. Esses e-mails são enviados em texto e HTML. Uma falha entre o aceite SMTP e a gravação do aviso pode provocar um segundo envio.
 
 ## Verificação local
 

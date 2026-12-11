@@ -10,6 +10,8 @@ from email.utils import formataddr
 from pathlib import Path
 from urllib.parse import urlsplit
 
+REMETENTE_CADASTRO = "no-reply@markcloud.com.br"
+
 
 def ler_conf(path):
     config = {}
@@ -81,8 +83,9 @@ class Config:
         )):
             raise ValueError("Confira a configuração da simulação local.")
         smtp = Path("/etc/markcloud/smtp.conf")
-        if os.environ.get("CREDENTIALS_DIRECTORY"):
-            smtp = Path(os.environ["CREDENTIALS_DIRECTORY"]) / "smtp.conf"
+        credenciais = os.environ.get("CREDENTIALS_DIRECTORY")
+        if credenciais and (copia := Path(credenciais) / "smtp.conf").is_file():
+            smtp = copia
         return cls(
             key, domain, Path("/var/lib/markcloud-cadastro"),
             Path("/srv/markcloud/edge/cadastro-run/cadastro.sock"),
@@ -98,26 +101,36 @@ class CorreioSimulado:
     def __init__(self, pasta):
         self.pasta = pasta
 
-    def enviar(self, destino, assunto, corpo):
+    def enviar(self, destino, assunto, corpo, html=None):
         if not destino.endswith(".invalid"):
             raise ValueError("Destinatário de simulação inválido.")
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.pasta,
-                                         suffix=".eml", delete=False) as arquivo:
-            arquivo.write(f"Para: {destino}\nAssunto: {assunto}\n\n{corpo}")
+        with tempfile.NamedTemporaryFile(dir=self.pasta, suffix=".eml", delete=False) as arquivo:
+            arquivo.write(mensagem(destino, assunto, corpo, html).as_bytes())
 
 
 class Mailer:
     def __init__(self, path):
         self.path = path
 
-    def enviar(self, destino, assunto, corpo):
+    def parametros(self):
         c = ler_conf(self.path)
         port = int(c.get("SMTP_PORT") or 587)
-        msg = EmailMessage()
-        msg["From"] = formataddr((c.get("SMTP_FROM_NAME") or "MarkCloud", c["SMTP_FROM"]))
-        msg["To"] = destino
-        msg["Subject"] = assunto
-        msg.set_content(corpo)
+        if (not re.fullmatch(r"[a-zA-Z0-9.-]+", c.get("SMTP_HOST", ""))
+                or not 1 <= port <= 65535 or (c.get("SMTP_USER") and not c.get("SMTP_PASSWORD"))
+                or c.get("SMTP_FROM", REMETENTE_CADASTRO).lower() != REMETENTE_CADASTRO):
+            raise ValueError("Configuração SMTP do cadastro incompleta.")
+        return c, port
+
+    def configurado(self):
+        try:
+            self.parametros()
+            return True
+        except (OSError, ValueError):
+            return False
+
+    def enviar(self, destino, assunto, corpo, html=None):
+        c, port = self.parametros()
+        msg = mensagem(destino, assunto, corpo, html, c.get("SMTP_FROM_NAME") or "MarkCloud")
         tls = ssl.create_default_context()
         if port == 465:
             client = smtplib.SMTP_SSL(c["SMTP_HOST"], port, timeout=12, context=tls)
@@ -129,6 +142,17 @@ class Mailer:
             if c.get("SMTP_USER"):
                 client.login(c["SMTP_USER"], c["SMTP_PASSWORD"])
             client.send_message(msg)
+
+
+def mensagem(destino, assunto, corpo, html=None, remetente="MarkCloud"):
+    msg = EmailMessage()
+    msg["From"] = formataddr((remetente, REMETENTE_CADASTRO))
+    msg["To"] = destino
+    msg["Subject"] = assunto
+    msg.set_content(corpo)
+    if html:
+        msg.add_alternative(html, subtype="html")
+    return msg
 
 
 class Markctl:
