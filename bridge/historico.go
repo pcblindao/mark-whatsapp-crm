@@ -48,8 +48,8 @@ func configurarHistoricoCompleto() {
 		hc = &waCompanionReg.DeviceProps_HistorySyncConfig{}
 		store.DeviceProps.HistorySyncConfig = hc
 	}
-	hc.FullSyncDaysLimit = proto.Uint32(envU32("HIST_FULL_DAYS", 3650))   // até ~10 anos
-	hc.FullSyncSizeMbLimit = proto.Uint32(envU32("HIST_FULL_MB", 20480))  // 20 GB (só texto/metadados vêm no sync)
+	hc.FullSyncDaysLimit = proto.Uint32(envU32("HIST_FULL_DAYS", 3650))  // até ~10 anos
+	hc.FullSyncSizeMbLimit = proto.Uint32(envU32("HIST_FULL_MB", 20480)) // 20 GB (só texto/metadados vêm no sync)
 	hc.StorageQuotaMb = proto.Uint32(envU32("HIST_QUOTA_MB", 20480))
 	hc.RecentSyncDaysLimit = proto.Uint32(envU32("HIST_RECENT_DAYS", 3650))
 	hc.ThumbnailSyncDaysLimit = proto.Uint32(envU32("HIST_THUMB_DAYS", 3650))
@@ -228,22 +228,6 @@ func handleHistorySync(client *whatsmeow.Client, messageStore *MessageStore, his
 			if wmi == nil {
 				continue
 			}
-			var content string
-			var mediaType, filename, url string
-			var mediaKey, fileSHA256, fileEncSHA256 []byte
-			var fileLength uint64
-			if wmi.Message != nil {
-				m := unwrapStored(wmi.Message)
-				content = extractTextContent(m)
-				mediaType, filename, url, mediaKey, fileSHA256, fileEncSHA256, fileLength = extractMediaInfo(m)
-			}
-			if content == "" && mediaType == "" {
-				// chamadas viram linhas de chamada (chamadas.go); stubs vazios são ignorados
-				if storeHistoryCall(client, messageStore, jid, chatJID, wmi) {
-					syncedCount++
-				}
-				continue
-			}
 			ts := wmi.GetMessageTimestamp()
 			msgID := wmi.GetKey().GetID()
 			if ts == 0 || msgID == "" {
@@ -273,6 +257,32 @@ func handleHistorySync(client *whatsmeow.Client, messageStore *MessageStore, his
 			default:
 				sender = jid.User
 			}
+			info := types.MessageInfo{
+				MessageSource: types.MessageSource{Chat: jid, Sender: types.JID{User: sender}, IsFromMe: isFromMe},
+				ID:            msgID, Timestamp: timestamp,
+			}
+			evt := events.Message{Message: wmi.GetMessage()}
+			unwrapPanelMessage(&evt)
+			m := evt.Message
+			p := presentationFor(m)
+			content := messageText(m, p)
+			mediaType, filename, url, mediaKey, fileSHA256, fileEncSHA256, fileLength := messageMedia(info, m, p, logger)
+			if strings.TrimSpace(content) == "" && mediaType == "" {
+				// Chamadas já têm resumo. Entradas especiais sem conteúdo ficam fora da lista.
+				if storeHistoryCall(client, messageStore, jid, chatJID, wmi) {
+					syncedCount++
+					continue
+				}
+				if m == nil || m.GetReactionMessage() != nil || wmi.GetMessageStubType() != 0 {
+					continue
+				}
+				name, shape, control := inspectUnknownMessage(m)
+				if !control {
+					storeUnsupportedMessage(messageStore, info, name, shape, logger)
+					syncedCount++
+				}
+				continue
+			}
 
 			if err := messageStore.StoreMessage(msgID, chatJID, sender, content, timestamp, isFromMe,
 				mediaType, filename, url, mediaKey, fileSHA256, fileEncSHA256, fileLength); err != nil {
@@ -281,9 +291,13 @@ func handleHistorySync(client *whatsmeow.Client, messageStore *MessageStore, his
 			}
 			syncedCount++
 			storeHistoryExtras(client, messageStore, chatJID, msgID, isFromMe, wmi)
+			storeMessageVisibility(messageStore, info, evt.IsViewOnce, evt.IsEphemeral)
 			if oldest.IsZero() || timestamp.Before(oldest) {
 				oldest = timestamp
 			}
+		}
+		if syncType == "ON_DEMAND" && len(messages) > 0 {
+			touchChat(messageStore, chatJID)
 		}
 	}
 

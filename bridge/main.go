@@ -136,7 +136,7 @@ func (store *MessageStore) StoreMessage(id, chatJID, sender, content string, tim
 			content=CASE WHEN COALESCE(messages.edited,0)=1 THEN messages.content ELSE excluded.content END,
 			timestamp=excluded.timestamp, is_from_me=excluded.is_from_me, media_type=excluded.media_type, filename=excluded.filename,
 			url=excluded.url, media_key=excluded.media_key, file_sha256=excluded.file_sha256, file_enc_sha256=excluded.file_enc_sha256,
-			file_length=excluded.file_length`,
+			file_length=excluded.file_length, extra=NULLIF(messages.extra, '{"aviso_formato":true}')`,
 		id, chatJID, sender, content, timestamp, isFromMe, mediaType, filename, url, mediaKey, fileSHA256, fileEncSHA256, fileLength,
 	)
 	return err
@@ -192,6 +192,10 @@ func (store *MessageStore) GetChats() (map[string]time.Time, error) {
 
 // Extract text content from a message
 func extractTextContent(msg *waProto.Message) string {
+	return messageText(msg, presentationFor(msg))
+}
+
+func messageText(msg *waProto.Message, presentation messagePresentation) string {
 	if msg == nil {
 		return ""
 	}
@@ -209,6 +213,8 @@ func extractTextContent(msg *waProto.Message) string {
 		return msg.GetImageMessage().GetCaption()
 	case msg.GetVideoMessage() != nil:
 		return msg.GetVideoMessage().GetCaption()
+	case msg.GetPtvMessage() != nil:
+		return msg.GetPtvMessage().GetCaption()
 	case msg.GetDocumentMessage() != nil:
 		return msg.GetDocumentMessage().GetCaption()
 	case msg.GetLocationMessage() != nil:
@@ -226,10 +232,12 @@ func extractTextContent(msg *waProto.Message) string {
 		return fmt.Sprintf("👤 %d contatos", len(msg.GetContactsArrayMessage().GetContacts()))
 	case msg.GetPollCreationMessage() != nil:
 		return "📊 " + msg.GetPollCreationMessage().GetName()
+	case msg.GetPollCreationMessageV2() != nil:
+		return "📊 " + msg.GetPollCreationMessageV2().GetName()
 	case msg.GetPollCreationMessageV3() != nil:
 		return "📊 " + msg.GetPollCreationMessageV3().GetName()
 	}
-	return ""
+	return presentation.text
 }
 
 // SendMessageResponse represents the response for the send message API
@@ -703,27 +711,34 @@ func messageStoreFor(client *whatsmeow.Client) *MessageStore {
 }
 
 // Extract media info from a message
-func extractMediaInfo(msg *waProto.Message) (mediaType string, filename string, url string, mediaKey []byte, fileSHA256 []byte, fileEncSHA256 []byte, fileLength uint64) {
+func extractMediaInfo(msg *waProto.Message, presentation messagePresentation) (mediaType string, filename string, url string, mediaKey []byte, fileSHA256 []byte, fileEncSHA256 []byte, fileLength uint64) {
 	if msg == nil {
 		return "", "", "", nil, nil, nil, 0
+	}
+	if presentation.media != nil {
+		msg = presentation.media
 	}
 
 	// Check for image message
 	if img := msg.GetImageMessage(); img != nil {
 		return "image", "image_" + time.Now().Format("20060102_150405") + ".jpg",
-			img.GetURL(), img.GetMediaKey(), img.GetFileSHA256(), img.GetFileEncSHA256(), img.GetFileLength()
+			mediaLocation(img.GetURL(), img.GetDirectPath()), img.GetMediaKey(), img.GetFileSHA256(), img.GetFileEncSHA256(), img.GetFileLength()
 	}
 
 	// Check for video message
-	if vid := msg.GetVideoMessage(); vid != nil {
+	vid := msg.GetVideoMessage()
+	if vid == nil {
+		vid = msg.GetPtvMessage()
+	}
+	if vid != nil {
 		return "video", "video_" + time.Now().Format("20060102_150405") + ".mp4",
-			vid.GetURL(), vid.GetMediaKey(), vid.GetFileSHA256(), vid.GetFileEncSHA256(), vid.GetFileLength()
+			mediaLocation(vid.GetURL(), vid.GetDirectPath()), vid.GetMediaKey(), vid.GetFileSHA256(), vid.GetFileEncSHA256(), vid.GetFileLength()
 	}
 
 	// Check for audio message
 	if aud := msg.GetAudioMessage(); aud != nil {
 		return "audio", "audio_" + time.Now().Format("20060102_150405") + ".ogg",
-			aud.GetURL(), aud.GetMediaKey(), aud.GetFileSHA256(), aud.GetFileEncSHA256(), aud.GetFileLength()
+			mediaLocation(aud.GetURL(), aud.GetDirectPath()), aud.GetMediaKey(), aud.GetFileSHA256(), aud.GetFileEncSHA256(), aud.GetFileLength()
 	}
 
 	// Check for document message
@@ -733,13 +748,13 @@ func extractMediaInfo(msg *waProto.Message) (mediaType string, filename string, 
 			filename = "document_" + time.Now().Format("20060102_150405")
 		}
 		return "document", filename,
-			doc.GetURL(), doc.GetMediaKey(), doc.GetFileSHA256(), doc.GetFileEncSHA256(), doc.GetFileLength()
+			mediaLocation(doc.GetURL(), doc.GetDirectPath()), doc.GetMediaKey(), doc.GetFileSHA256(), doc.GetFileEncSHA256(), doc.GetFileLength()
 	}
 
 	// Check for sticker message
 	if st := msg.GetStickerMessage(); st != nil {
 		return "sticker", "sticker_" + time.Now().Format("20060102_150405") + ".webp",
-			st.GetURL(), st.GetMediaKey(), st.GetFileSHA256(), st.GetFileEncSHA256(), st.GetFileLength()
+			mediaLocation(st.GetURL(), st.GetDirectPath()), st.GetMediaKey(), st.GetFileSHA256(), st.GetFileEncSHA256(), st.GetFileLength()
 	}
 
 	return "", "", "", nil, nil, nil, 0
@@ -747,6 +762,7 @@ func extractMediaInfo(msg *waProto.Message) (mediaType string, filename string, 
 
 // Handle regular incoming messages with media support
 func handleMessage(client *whatsmeow.Client, messageStore *MessageStore, msg *events.Message, logger waLog.Logger) {
+	unwrapPanelMessage(msg)
 	// Save message to database
 	chatJID := msg.Info.Chat.String()
 	sender := msg.Info.Sender.User
@@ -756,35 +772,36 @@ func handleMessage(client *whatsmeow.Client, messageStore *MessageStore, msg *ev
 		return
 	}
 
-	// Extract text content
-	content := extractTextContent(msg.Message)
+	p := presentationFor(msg.Message)
+	content := messageText(msg.Message, p)
+	mediaType, filename, url, mediaKey, fileSHA256, fileEncSHA256, fileLength := messageMedia(msg.Info, msg.Message, p, logger)
 
-	// Extract media info
-	mediaType, filename, url, mediaKey, fileSHA256, fileEncSHA256, fileLength := extractMediaInfo(msg.Message)
-
-	// Skip if there's no content and no media (sender-key distribution, protocol messages...).
-	// Checked before the chat lookup/update: those cost DB time for events that store nothing.
-	if content == "" && mediaType == "" {
+	unsupported := strings.TrimSpace(content) == "" && mediaType == ""
+	var format string
+	var shape unknownMessageShape
+	if unsupported {
 		if storeCallLogMessage(client, messageStore, msg) { // call summary (chamadas.go)
 			return
 		}
-		if msg.Info.IsFromMe {
-			diagUnhandled(msg)
+		var control bool
+		format, shape, control = inspectUnknownMessage(msg.Message)
+		if control {
+			return
 		}
-		return
 	}
 
 	// Get appropriate chat name (pass nil for conversation since we don't have one for regular messages)
 	name := GetChatName(client, messageStore, msg.Info.Chat, chatJID, nil, sender, logger)
 
-	// Update chat in database with the message timestamp (keeps last message time updated)
-	err := messageStore.StoreChat(chatJID, name, msg.Info.Timestamp)
-	if err != nil {
-		logger.Warnf("Failed to store chat: %v", err)
+	// Mensagens recuperadas podem ser mais antigas que a última mensagem do chat.
+	storeChatHistory(messageStore, chatJID, name, msg.Info.Timestamp)
+	if unsupported {
+		storeUnsupportedMessage(messageStore, msg.Info, format, shape, logger)
+		return
 	}
 
 	// Store message in database
-	err = messageStore.StoreMessage(
+	err := messageStore.StoreMessage(
 		msg.Info.ID,
 		chatJID,
 		sender,
@@ -804,13 +821,12 @@ func handleMessage(client *whatsmeow.Client, messageStore *MessageStore, msg *ev
 		logger.Warnf("Failed to store message: %v", err)
 	} else {
 		messageStore.StoreMeta(msg.Info.ID, chatJID, extractMeta(msg.Message))
-		// view-once / disappearing messages: keep the flag for the panel (the wrapper is removed on unwrap)
-		if msg.IsViewOnce || msg.IsEphemeral {
-			_, _ = messageStore.db.Exec(`UPDATE messages SET extra = json_set(COALESCE(extra, '{}'), '$.unica', json(?), '$.temporaria', json(?))
-				WHERE id = ? AND chat_jid = ?`, fmt.Sprint(msg.IsViewOnce), fmt.Sprint(msg.IsEphemeral), msg.Info.ID, chatJID)
-		}
+		storeMessageVisibility(messageStore, msg.Info, msg.IsViewOnce, msg.IsEphemeral)
 		if msg.Info.IsFromMe {
 			_, _ = messageStore.db.Exec("UPDATE messages SET status = 2 WHERE id = ? AND chat_jid = ? AND COALESCE(status,0) < 2", msg.Info.ID, chatJID)
+		}
+		if msg.UnavailableRequestID != "" || msg.RetryCount > 0 {
+			touchChat(messageStore, chatJID)
 		}
 		// Log message reception
 		timestamp := msg.Info.Timestamp.Format("2006-01-02 15:04:05")
@@ -820,7 +836,10 @@ func handleMessage(client *whatsmeow.Client, messageStore *MessageStore, msg *ev
 		}
 
 		// Log based on message type
-		if mediaType != "" {
+		if p.text != "" || p.media != nil || len(p.thumbnail) != 0 {
+			// Detalhes de catálogo, descrições e campos comerciais ficam no histórico da conversa.
+			fmt.Printf("[%s] %s %s: mensagem %s registrada\n", timestamp, direction, sender, msg.Info.ID)
+		} else if mediaType != "" {
 			fmt.Printf("[%s] %s %s: [%s: %s] %s\n", timestamp, direction, sender, mediaType, filename, content)
 		} else if content != "" {
 			fmt.Printf("[%s] %s %s: %s\n", timestamp, direction, sender, content)
@@ -984,7 +1003,7 @@ func downloadMedia(client *whatsmeow.Client, messageStore *MessageStore, message
 	}
 
 	// If we don't have all the media info we need, we can't download
-	if url == "" || len(mediaKey) == 0 || len(fileSHA256) == 0 || len(fileEncSHA256) == 0 || fileLength == 0 {
+	if !completeMedia(url, mediaKey, fileSHA256, fileEncSHA256, fileLength) {
 		return false, "", "", "", fmt.Errorf("incomplete media information for download")
 	}
 
@@ -995,8 +1014,11 @@ func downloadMedia(client *whatsmeow.Client, messageStore *MessageStore, message
 	defer liberar()
 	fmt.Printf("Attempting to download media for message %s in chat %s...\n", messageID, chatJID)
 
-	// Extract direct path from URL
-	directPath := extractDirectPathFromURL(url)
+	// Recebimentos novos podem guardar o caminho assinado diretamente na coluna url.
+	directPath := url
+	if !strings.HasPrefix(url, "/") {
+		directPath = extractDirectPathFromURL(url)
+	}
 
 	// Create a downloader that implements DownloadableMessage
 	var waMediaType whatsmeow.MediaType
@@ -1182,26 +1204,29 @@ func requestMediaRetry(client *whatsmeow.Client, info *types.MessageInfo, mediaK
 }
 
 // ---- On-demand history for one chat (phone must be online) ----
-func requestOlderHistory(client *whatsmeow.Client, store *MessageStore, chatJID string, count int) error {
+func historyAnchor(store *MessageStore, chatJID, beforeID string) (*types.MessageInfo, error) {
 	chat, err := types.ParseJID(chatJID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var id string
 	var fromMe bool
 	var ts time.Time
-	err = store.db.QueryRow(`SELECT id, is_from_me, timestamp FROM messages
-		WHERE chat_jid = ? ORDER BY timestamp ASC LIMIT 1`, chatJID).Scan(&id, &fromMe, &ts)
-	if err != nil {
-		return fmt.Errorf("no anchor message stored for %s: %w", chatJID, err)
+	if beforeID == "" {
+		err = store.db.QueryRow(`SELECT id, is_from_me, timestamp FROM messages
+			WHERE chat_jid = ? ORDER BY timestamp ASC LIMIT 1`, chatJID).Scan(&id, &fromMe, &ts)
+	} else {
+		err = store.db.QueryRow(`SELECT id, is_from_me, timestamp FROM messages
+			WHERE chat_jid = ? AND id = ?`, chatJID, beforeID).Scan(&id, &fromMe, &ts)
 	}
-	info := &types.MessageInfo{
+	if err != nil {
+		return nil, fmt.Errorf("mensagem de referência não encontrada nessa conversa: %w", err)
+	}
+	return &types.MessageInfo{
 		MessageSource: types.MessageSource{Chat: chat, IsFromMe: fromMe, IsGroup: chat.Server == types.GroupServer},
 		ID:            id,
 		Timestamp:     ts,
-	}
-	_, err = client.SendPeerMessage(context.Background(), client.BuildHistorySyncRequest(info, count))
-	return err
+	}, nil
 }
 
 // Start a REST API server to expose the WhatsApp client functionality
@@ -1394,8 +1419,9 @@ func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, ln ne
 			return
 		}
 		var req struct {
-			ChatJID string `json:"chat_jid"`
-			Count   int    `json:"count"`
+			ChatJID  string `json:"chat_jid"`
+			Count    int    `json:"count"`
+			BeforeID string `json:"before_id"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.ChatJID == "" {
 			http.Error(w, "chat_jid is required", http.StatusBadRequest)
@@ -1405,7 +1431,13 @@ func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, ln ne
 			req.Count = 50
 		}
 		w.Header().Set("Content-Type", "application/json")
-		if err := requestOlderHistory(client, messageStore, req.ChatJID, req.Count); err != nil {
+		info, err := historyAnchor(messageStore, req.ChatJID, req.BeforeID)
+		if err == nil {
+			ctx, cancel := context.WithTimeout(r.Context(), 25*time.Second)
+			defer cancel()
+			_, err = client.SendPeerMessage(ctx, client.BuildHistorySyncRequest(info, req.Count))
+		}
+		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
 			json.NewEncoder(w).Encode(map[string]interface{}{"success": false, "message": err.Error()})
 			return
@@ -1416,8 +1448,8 @@ func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, ln ne
 	// Panel extensions (reactions, edit, revoke, forward, presence, avatars, contact/group info)
 	registerExtensions(client, messageStore, queue)
 	registerDeviceDiag(client)
-	registerOnWhatsApp(client)               // números clicáveis do painel (numeros.go)
-	registerHistorico()                      // progresso da sincronização de histórico (historico.go)
+	registerOnWhatsApp(client) // números clicáveis do painel (numeros.go)
+	registerHistorico()        // progresso da sincronização de histórico (historico.go)
 	registrarConvites(http.DefaultServeMux, client)
 	registerPareamento(client, messageStore) // pareamento QR sob demanda e retomar sessão (pareamento.go)
 
@@ -1479,6 +1511,7 @@ func main() {
 	// Create client instance
 	configurarHistoricoCompleto() // pede histórico máximo no próximo pareamento (historico.go)
 	client := whatsmeow.NewClient(deviceStore, logger)
+	client.AutomaticMessageRerequestFromPhone = os.Getenv("BRIDGE_RECUPERAR_INDISPONIVEIS") == "1"
 	if client == nil {
 		logger.Errorf("Failed to create WhatsApp client")
 		return
@@ -1520,6 +1553,8 @@ func main() {
 			// Process regular messages
 			workQueue.lastActivity.Store(time.Now().Unix())
 			workQueue.enqueue(func() { handleMessage(client, messageStore, v, logger) })
+		case *events.UndecryptableMessage:
+			workQueue.enqueue(func() { handleUnavailableMessage(client, messageStore, v, logger) })
 
 		case *events.HistorySync:
 			// Process history sync events (whatsmeow already runs these on their own goroutine)

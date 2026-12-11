@@ -35,12 +35,15 @@ Criado por **Marcos Roberto**. Distribuição gratuita. A VPS, o domínio e os s
 ### WhatsApp
 
 - Conversas, grupos, contatos, arquivos, figurinhas e agenda de contatos.
+- Nos números conectados por QR, Conversas mostra produtos de catálogo, fotos e vídeos de álbuns e o texto de listas, botões, modelos e eventos. Quando o formato ainda não é reconhecido, o painel deixa um aviso para abrir no celular.
 - Etiquetas (manuais e por regras), favoritas, respostas rápidas e busca.
 - Mensagens agendadas, rascunhos para aprovação e fila de downloads de documentos.
 - Programação de mensagens em grupos, sequências de retorno e acompanhamento de orçamento. São envios automáticos: só funcionam quando você cria e liga.
 - Indicadores de tempo de resposta, clientes esperando retorno e relatório do dia.
 - **API oficial da Meta** (WhatsApp Business Platform), em *Configurações > Canais > WhatsApp*. Cadastre o número, teste a conexão e configure o endereço de recebimento por número ou conta. Em *Conversas*, leia mensagens, abra mídias e responda com texto ou modelo aprovado. Token e chave secreta ficam criptografados no servidor.
 - **Marketing > Conexões com login**: botões *Entrar com Facebook / Google / LinkedIn* (OAuth 2.0) no lugar de colar token. O gestor cadastra o app de cada plataforma (ID e chave secreta, criptografados e mostrados só mascarados); o painel guarda o token de longa duração (Meta) ou o refresh token (Google). Endereço de retorno: `https://SEU-DOMINIO/marketing/oauth/retorno`. Google Ads exige token de desenvolvedor aprovado e tela de consentimento publicada; Meta exige Análise do app (`ads_read`); LinkedIn exige o produto Advertising API aprovado. Colar token manualmente continua disponível em *Avançado*.
+
+Para manutenção de um número por QR, `BRIDGE_RECUPERAR_INDISPONIVEIS=1` habilita o pedido de uma cópia ao celular principal nos casos de indisponibilidade ou falha de leitura identificados pelo WhatsApp. A resposta depende do celular e do WhatsApp. Para cobrir uma lacuna recente, a rota interna `POST /api/history` da ponte aceita `before_id` com o ID de uma mensagem já gravada no mesmo chat, logo depois da lacuna. Ela pede até 50 mensagens anteriores a essa referência. O celular precisa estar conectado e ainda ter acesso ao histórico e à mídia.
 
 ### CRM
 

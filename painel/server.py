@@ -3786,6 +3786,11 @@ def _eh_doc_pagamento(mt, fn):
     return mt == "image" or (mt == "document" and str(fn or "").lower().endswith(".pdf"))
 
 
+def _condicao_mensagem_recebida(db):
+    # Avisos da ponte aparecem no chat, mas não são texto recebido do cliente.
+    return "and coalesce(extra, '') <> '{\"aviso_formato\":true}'" if colunas_novas(db) else ""
+
+
 def _auto_varrer():
     """Uma passada: lê só as mensagens RECEBIDAS depois do cursor e aplica as regras. Devolve quantas viu."""
     est = estado_ler_cache()
@@ -3804,8 +3809,9 @@ def _auto_varrer():
                     estado_gravar(e)
                 _auto_mem["gravado"] = time.time()
                 return 0
-            rows = db.execute("""select id, chat_jid, content, media_type, filename, timestamp from messages
+            rows = db.execute(f"""select id, chat_jid, content, media_type, filename, timestamp from messages
                                  where is_from_me = 0 and timestamp >= ? and coalesce(revoked, 0) = 0
+                                 {_condicao_mensagem_recebida(db)}
                                  order by timestamp limit 500""", (cursor,)).fetchall()
             vistos = set(_auto_mem["ids"])
             rows = [r for r in rows if r[0] not in vistos]
@@ -14279,8 +14285,9 @@ def _fx_varrer_msgs(por):
             st.update(msg_cursor=cursor, msg_ids=[])
             _fx_sujo["st"] = True
             return 0
-        rows = db.execute("""select id, chat_jid, content, media_type, filename, timestamp from messages
+        rows = db.execute(f"""select id, chat_jid, content, media_type, filename, timestamp from messages
                              where is_from_me = 0 and timestamp >= ? and coalesce(revoked, 0) = 0
+                             {_condicao_mensagem_recebida(db)}
                              order by timestamp limit 300""", (cursor,)).fetchall()
         vistos = set(st.get("msg_ids") or [])
         rows = [r for r in rows if r[0] not in vistos]

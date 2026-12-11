@@ -118,12 +118,3 @@ func handleSecretEncrypted(client *whatsmeow.Client, store *MessageStore, evt *e
 		fmt.Printf("[%s] message %s edited: %s\n", evt.Info.Timestamp.Format("2006-01-02 15:04:05"), target, txt)
 	}
 }
-
-// diagUnhandled logs our own messages that carry no text/media (unknown formats are no longer dropped silently).
-func diagUnhandled(evt *events.Message) {
-	j := protoJSON(evt.RawMessage)
-	if len(j) > 800 {
-		j = j[:800] + "..."
-	}
-	fmt.Printf("[edit-diag] unhandled own message %s chat=%s: %s\n", evt.Info.ID, evt.Info.Chat, j)
-}

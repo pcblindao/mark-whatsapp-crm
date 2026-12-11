@@ -18,6 +18,7 @@ import (
 
 	"go.mau.fi/whatsmeow"
 	waProto "go.mau.fi/whatsmeow/binary/proto"
+	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 	"google.golang.org/protobuf/proto"
@@ -63,6 +64,22 @@ func contextInfoOf(m *waProto.Message) *waProto.ContextInfo {
 		return m.ImageMessage.GetContextInfo()
 	case m.VideoMessage != nil:
 		return m.VideoMessage.GetContextInfo()
+	case m.PtvMessage != nil:
+		return m.PtvMessage.GetContextInfo()
+	case m.ProductMessage != nil:
+		return m.ProductMessage.GetContextInfo()
+	case m.TemplateMessage != nil:
+		return m.TemplateMessage.GetContextInfo()
+	case m.InteractiveMessage != nil:
+		return m.InteractiveMessage.GetContextInfo()
+	case m.ButtonsMessage != nil:
+		return m.ButtonsMessage.GetContextInfo()
+	case m.ListMessage != nil:
+		return m.ListMessage.GetContextInfo()
+	case m.AlbumMessage != nil:
+		return m.AlbumMessage.GetContextInfo()
+	case m.EventMessage != nil:
+		return m.EventMessage.GetContextInfo()
 	case m.AudioMessage != nil:
 		return m.AudioMessage.GetContextInfo()
 	case m.DocumentMessage != nil:
@@ -225,7 +242,7 @@ func handleSpecialMessage(client *whatsmeow.Client, store *MessageStore, evt *ev
 		fmt.Printf("[%s] reaction %q by %s on %s\n", evt.Info.Timestamp.Format("2006-01-02 15:04:05"), r.GetText(), sender, target)
 		return true
 	}
-	if m.GetSecretEncryptedMessage() != nil {
+	if m.GetSecretEncryptedMessage().GetSecretEncType() == waE2E.SecretEncryptedMessage_MESSAGE_EDIT {
 		handleSecretEncrypted(client, store, evt)
 		return true
 	}
@@ -880,25 +897,11 @@ func registerExtensions(client *whatsmeow.Client, store *MessageStore, queue *ev
 	}()
 }
 
-// unwrapStored removes ephemeral/view-once/document-with-caption wrappers from a history message.
+// O histórico e os eventos ao vivo aceitam os mesmos invólucros.
 func unwrapStored(m *waProto.Message) *waProto.Message {
-	for i := 0; i < 4 && m != nil; i++ {
-		switch {
-		case m.GetEphemeralMessage().GetMessage() != nil:
-			m = m.GetEphemeralMessage().GetMessage()
-		case m.GetViewOnceMessage().GetMessage() != nil:
-			m = m.GetViewOnceMessage().GetMessage()
-		case m.GetViewOnceMessageV2().GetMessage() != nil:
-			m = m.GetViewOnceMessageV2().GetMessage()
-		case m.GetDocumentWithCaptionMessage().GetMessage() != nil:
-			m = m.GetDocumentWithCaptionMessage().GetMessage()
-		case m.GetEditedMessage().GetMessage() != nil:
-			m = m.GetEditedMessage().GetMessage()
-		default:
-			return m
-		}
-	}
-	return m
+	evt := events.Message{Message: m}
+	unwrapPanelMessage(&evt)
+	return evt.Message
 }
 
 // storeHistoryExtras saves quote/mention/location data, delivery status and reactions that come with history sync.
