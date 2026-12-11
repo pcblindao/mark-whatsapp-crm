@@ -48,8 +48,8 @@
 #saas-painel .saas-tabela{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
 #saas-painel .saas-tabela th,#saas-painel .saas-tabela td{padding:10px 14px;border-top:1px solid var(--borda);overflow-wrap:anywhere}
 #saas-painel .saas-tabela thead th{background:var(--sel);color:var(--sub);font-size:12px;font-weight:650}
-#saas-painel .saas-tabela thead th:first-child{width:29%}
-#saas-painel .saas-tabela thead th:nth-child(3){width:22%}
+#saas-painel .saas-tabela thead th:first-child{width:22%}
+#saas-painel .saas-tabela thead th:nth-child(3){width:17%}
 #saas-painel .saas-tabela :is(td,th):last-child{width:76px;text-align:right}
 #saas-painel .saas-tabela td:last-child button{min-width:36px;font-size:20px;line-height:1}
 #saas-painel #saas-opcoes{display:grid;gap:8px}
@@ -106,9 +106,23 @@
   #saas-painel .saas-tabela tbody th button{min-height:36px}
   #saas-painel .saas-tabela .saas-rotulo-mobile{display:block}
   #saas-painel .saas-tabela tbody tr>td:nth-child(2){justify-self:end;align-self:center;text-align:right}
-  #saas-painel .saas-tabela tbody td:last-child{grid-column:1/-1;justify-self:end}
+  #saas-painel .saas-tabela tbody td:last-child{grid-column:2;justify-self:end;align-self:center}
   #saas-painel .saas-tabela tbody td:nth-child(3){grid-column:1/-1}
 }
+#saas-painel .saas-tabs{overflow-x:auto}
+#saas-planos-area,#saas-detalhe-comercial{display:grid;gap:12px}
+#saas-detalhe-comercial{margin-block:12px;justify-items:start}
+#saas-catalogo-planos details,.plano-linha{border-top:1px solid var(--borda);padding-block:10px}
+#saas-catalogo-planos summary{cursor:pointer;font-weight:650;padding-block:6px}
+#saas-catalogo-planos table{width:100%;border-collapse:collapse}
+#saas-catalogo-planos td{padding:8px 0;border-bottom:1px solid var(--borda)}
+#saas-catalogo-planos td:last-child{text-align:right;white-space:nowrap;padding-left:12px}
+#saas-catalogo-planos small{display:block}
+#saas-editor-comercial{max-height:85vh;overflow:auto}
+#saas-form-comercial fieldset{display:grid;gap:4px;border:1px solid var(--borda);border-radius:8px}
+#saas-form-comercial fieldset label{display:flex;align-items:center;gap:8px}
+#saas-form-comercial input[type=checkbox]{width:18px;min-height:18px;accent-color:var(--verde)}
+#saas-editor-comercial .acoes{margin-top:12px}
 </style>
 <section id="saas-painel" aria-labelledby="saas-titulo" hidden>
   <header class="cab">
@@ -120,6 +134,7 @@
   </header>
   <div class="saas-tabs" role="tablist" aria-label="Áreas do SaaS">
     <button id="saas-tab-clientes" type="button" role="tab" aria-selected="true" aria-controls="saas-clientes-area">Clientes</button>
+    <button id="saas-tab-planos" type="button" role="tab" aria-selected="false" aria-controls="saas-planos-area" tabindex="-1">Planos</button>
     <button id="saas-tab-suporte" type="button" role="tab" aria-selected="false" aria-controls="saas-suporte-area" tabindex="-1">Suporte</button>
     <button id="saas-tab-servidor" type="button" role="tab" aria-selected="false" aria-controls="saas-servidor-area" tabindex="-1">Servidor</button>
   </div>
@@ -154,7 +169,7 @@
             <th scope="col" role="columnheader">Empresa</th><th scope="col" role="columnheader">Situação</th>
             <th scope="col" role="columnheader">Vencimento</th>
             <th scope="col" role="columnheader">WhatsApps <small>Conectados / contratados</small></th>
-            <th scope="col" role="columnheader">Uso de disco <small>Usado / limite</small></th>
+            <th scope="col" role="columnheader">Plano</th><th scope="col" role="columnheader">Uso de disco <small>Usado / limite</small></th>
             <th scope="col" role="columnheader">Ações</th>
           </tr></thead><tbody id="saas-linhas" role="rowgroup"></tbody>
         </table>
@@ -164,6 +179,7 @@
     <button id="saas-voltar-clientes" class="botao saas-discreto" type="button">‹ Voltar para clientes</button>
     <div class="linha saas-detalhe-topo"><div><h2 id="saas-titulo-detalhe" tabindex="-1"></h2><p id="saas-identidade" class="muted"></p></div><div id="saas-acoes-cliente" class="acoes"></div></div>
     <p id="saas-retorno-detalhe" role="status" hidden></p>
+    <section id="saas-detalhe-comercial"></section><p id="saas-estado-vinculo" role="status"></p>
     <div id="saas-uso-cliente"></div>
     <div class="gestao-conta">
       <h3>Dados da conta</h3>
@@ -174,6 +190,11 @@
       <p id="saas-manutencao-conta" class="muted"></p>
     </div>
   </section>
+  </section>
+  <section id="saas-planos-area" role="tabpanel" aria-labelledby="saas-tab-planos" tabindex="0" hidden>
+    <div class="painel interior"><div class="linha"><h2>Planos comerciais</h2><button type="button" class="botao prim" id="saas-criar-plano" disabled>Criar plano</button></div>
+      <p id="saas-estado-planos" role="status"></p><div id="saas-lista-planos"></div></div>
+    <div class="painel interior"><h2>Catálogo de funções</h2><p class="muted">Preços mensais em reais. Abra um módulo para consultar ou editar.</p><div id="saas-catalogo-planos"></div></div>
   </section>
   <section id="saas-suporte-area" class="painel" role="tabpanel" aria-labelledby="saas-tab-suporte" tabindex="0" hidden>
     <div class="interior">
@@ -216,6 +237,11 @@
     <p id="saas-origem-prazo"></p><p id="saas-erro-editar" role="alert" hidden></p>
     <div class="acoes"><button class="botao" type="button" id="saas-fechar-editar">Voltar</button><button class="botao prim">Salvar</button></div>
   </form>
+</dialog>
+<dialog id="saas-editor-comercial" aria-labelledby="saas-titulo-editor">
+  <h2 id="saas-titulo-editor"></h2>
+  <form id="saas-form-comercial"></form><p id="saas-erro-editor" role="status"></p>
+  <div class="acoes"><button class="botao" id="saas-cancelar-comercial" type="button">Cancelar</button><button class="botao prim" id="saas-salvar-comercial" type="submit" form="saas-form-comercial">Salvar</button></div>
 </dialog>
 <dialog id="saas-alterar-dialogo" aria-labelledby="saas-titulo-alterar">
   <h2 id="saas-titulo-alterar">Alterar plano e adicionais</h2>
@@ -360,7 +386,9 @@
       whatsapps.append(elemento('small', 'WhatsApps', 'saas-rotulo-mobile'));
       const disco = elemento('td', par(c.disco_usado_bytes,c.disco_limite_bytes,bytes));
       disco.append(elemento('small', 'Disco usado / limite', 'saas-rotulo-mobile'));
-      for (const celula of [status, vencimento, whatsapps, disco]) {
+      const plano = elemento("td", comercial()?.vinculos[c.slug]?.nome || (comercial() ? "Sem plano" : "Indisponível"));
+      plano.append(elemento("small","Plano","saas-rotulo-mobile"));
+      for (const celula of [status, vencimento, whatsapps, plano, disco]) {
         celula.setAttribute('role', 'cell');
         tr.append(celula);
       }
@@ -452,6 +480,7 @@
         botao.disabled = !habilitado; lista.append(botao);
       };
       adicionar('Editar', ativo || suspenso, () => abrirEdicao(c,ficha));
+      adicionar('Plano comercial', Boolean(comercial()), () => mostrarDetalhe(c.slug, true));
       adicionar('Alterar plano e limites',ficha.pode_alterar_plano,() => abrirAlteracao(ficha));
       if (suspenso) adicionar('Reativar', !['cancelado','inadimplente','a_excluir','teste_encerrado'].includes(c.situacao),
                               () => operar({acao:'reativar',slug:c.slug}));
@@ -464,6 +493,164 @@
     }
   }
 
+  const comercial = () => banco.dados?.comercial;
+  const reais = centavos => dinheiro.format(centavos / 100);
+  function campoPlano(rotulo, valor, tipo='text') {
+    const label = elemento('label', rotulo);
+    const input = elemento('input');
+    input.type = tipo;
+    input.value = valor ?? '';
+    if (tipo === 'number') {
+      input.min = '0';
+      input.max = '999999.99';
+      input.step = '0.01';
+    }
+    label.append(input);
+    return {label, input};
+  }
+  function formularioPlano(destino, titulo, montar) {
+    const dialogo = $('editor-comercial'), form = $('form-comercial');
+    form.replaceChildren();
+    $('titulo-editor').textContent = titulo;
+    $('erro-editor').textContent = '';
+    const coletar = montar(form);
+    const salvar = $('salvar-comercial');
+    form.onsubmit = async evento => {
+      evento.preventDefault();
+      if (salvar.disabled) return;
+      salvar.disabled = true;
+      $('cancelar-comercial').disabled = true;
+      $('erro-editor').textContent = 'Salvando…';
+      try {
+        const resposta = await fetch(api + '?vista=planos', {method:'POST',
+          headers:{'Content-Type':'application/json','X-Painel':'1'},
+          body:JSON.stringify({...coletar(), revisao:revisao})});
+        const resultado = await resposta.json();
+        if (!resposta.ok) throw new Error(resultado.erro || 'Falha ao salvar.');
+        banco.dados.comercial = resultado;
+        dialogo.close();
+        listar();
+        mostrarPlanos();
+        if (banco.cliente) detalheComercial(banco.dados.clientes.find(c => c.slug === banco.cliente));
+        texto(destino, 'Alterações salvas.');
+        const ativos = banco.dados.clientes.filter(c => c.situacao === 'ativo');
+        const totais = ativos.map(c => resultado.vinculos[c.slug]?.mensal ?? c.mensal_centavos);
+        banco.dados.resumo ??= {};
+        banco.dados.resumo.receita_centavos = totais.every(v => v != null) ? totais.reduce((a,b)=>a+b,0) : null;
+        resumo(banco.dados);
+      } catch (erro) {
+        texto('erro-editor', erro.message || 'Falha ao salvar. Tente novamente.');
+      } finally {
+        salvar.disabled = false;
+        $('cancelar-comercial').disabled = false;
+      }
+    };
+    const revisao = comercial().revisao;
+    dialogo.oncancel = e => { if (salvar.disabled) e.preventDefault(); };
+    $('cancelar-comercial').onclick = () => dialogo.close();
+    dialogo.showModal();
+  }
+  const emCentavos = input => Math.round(Number(input.value) * 100);
+  function editarPrecos(titulo, itens) {
+    formularioPlano('estado-planos', titulo, form => {
+      const campos = itens.map(item => {
+        const campo = campoPlano(item.nome + ' (R$/' + (item.unidade || 'mês') + ')',
+          (comercial().precos[item.id] || 0) / 100, 'number');
+        campo.input.required = true;
+        form.append(campo.label);
+        return [item.id, campo.input];
+      });
+      return () => ({acao:'precos', precos:Object.fromEntries(campos.map(([k,input]) => [k,emCentavos(input)]))});
+    });
+  }
+  function editarPlano(id=null) {
+    const dados = comercial(), plano = dados.planos[id];
+    formularioPlano('estado-planos', plano ? 'Editar plano' : 'Criar plano', form => {
+      const nome = campoPlano('Nome do plano', plano?.nome);
+      nome.input.required = true;
+      nome.input.maxLength = 80;
+      const fixo = campoPlano('Preço fixo mensal (R$)', plano?.fixo != null ? plano.fixo/100 : '', 'number');
+      fixo.input.placeholder = 'Somar funções incluídas';
+      form.append(nome.label, fixo.label);
+      const grupo = elemento('fieldset');
+      grupo.append(elemento('legend','Módulos incluídos'));
+      const campos = dados.catalogo.modulos.map(m => {
+        const label = elemento('label',m.nome), input = elemento('input');
+        input.type = 'checkbox';
+        input.checked = plano?.modulos.includes(m.id) || false;
+        label.prepend(input);
+        grupo.append(label);
+        return [m.id,input];
+      });
+      form.append(grupo);
+      return () => ({acao:'plano',id,nome:nome.input.value,fixo:fixo.input.value === '' ? null : emCentavos(fixo.input),
+        modulos:campos.filter(([,input])=>input.checked).map(([k])=>k)});
+    });
+  }
+  function editarVinculo(c) {
+    const dados = comercial(), atual = dados.vinculos[c.slug];
+    formularioPlano('estado-vinculo','Plano de ' + nome(c), form => {
+      const label = elemento('label','Plano comercial'), select = elemento('select');
+      select.add(new Option('Sem plano',''));
+      for (const [id,p] of Object.entries(dados.planos)) select.add(new Option(p.nome,id));
+      select.value = atual?.plano || '';
+      label.append(select);
+      form.append(label);
+      const campos = dados.catalogo.extras.map(e => {
+        const campo = campoPlano(e.nome + ' (' + e.unidade + ')',atual?.extras[e.id] || 0,'number');
+        campo.input.step = '1';
+        campo.input.max = '99999';
+        campo.input.required = true;
+        form.append(campo.label);
+        return [e.id,campo.input];
+      });
+      return () => ({acao:'vinculo',slug:c.slug,criado_em:c.criado_em,plano:select.value || null,
+        extras:Object.fromEntries(campos.map(([k,input])=>[k,Number(input.value)]))});
+    });
+  }
+  function detalheComercial(c) {
+    const box = $('detalhe-comercial'), dados = comercial(), v = dados?.vinculos[c.slug];
+    box.replaceChildren(elemento('h3','Plano comercial'));
+    if (!dados) { box.append(elemento('p','Plano indisponível. Use Atualizar para consultar.')); return; }
+    if (v) {
+      box.append(elemento('strong', v.nome + ' · ' + reais(v.mensal) + '/mês'));
+      const plano = dados.planos[v.plano];
+      box.append(elemento('p', dados.catalogo.modulos.filter(m=>plano.modulos.includes(m.id)).map(m=>m.nome).join(', ')));
+      const extras = dados.catalogo.extras.filter(e=>v.extras[e.id]);
+      box.append(elemento('small', extras.length ? extras.map(e=>e.nome + ': ' + v.extras[e.id] + ' × ' + reais(dados.precos[e.id] || 0)).join(' · ') : 'Sem adicionais.'));
+    } else box.append(elemento('p','Sem plano'));
+    if (Object.keys(dados.planos).length) box.append(novoBotao('Escolher plano',()=>editarVinculo(c)));
+    else box.append(elemento('small','Crie o primeiro plano na aba Planos.'));
+  }
+  function mostrarPlanos() {
+    const dados = comercial(), lista = $('lista-planos'), catalogo = $('catalogo-planos');
+    lista.replaceChildren();
+    catalogo.replaceChildren();
+    $('criar-plano').disabled = !dados;
+    texto('estado-planos', dados ? '' : banco.dados?.erro_planos || (banco.carregando ? 'Carregando planos…' : 'Planos indisponíveis. Use Atualizar para tentar novamente.'));
+    if (!dados) return;
+    $('criar-plano').onclick = () => editarPlano();
+    for (const [id,p] of Object.entries(dados.planos)) {
+      const linha = elemento('div',undefined,'linha plano-linha'), desc = elemento('div');
+      desc.append(elemento('strong',p.nome),elemento('p',reais(p.mensal) + '/mês · ' + p.clientes + (p.clientes === 1 ? ' cliente' : ' clientes')));
+      linha.append(desc,novoBotao('Editar',()=>editarPlano(id)));
+      lista.append(linha);
+    }
+    if (!lista.childElementCount) lista.append(elemento('p','Nenhum plano criado.'));
+    const grupos = [...dados.catalogo.modulos, {nome:'Adicionais por quantidade',funcoes:dados.catalogo.extras}];
+    for (const m of grupos) {
+      const grupo = elemento('details'), tabela = elemento('table');
+      grupo.append(elemento('summary',m.nome),novoBotao('Editar preços',()=>editarPrecos(m.nome,m.funcoes)));
+      tabela.setAttribute('aria-label',m.nome);
+      for (const f of m.funcoes) {
+        const linha = tabela.insertRow(), celula = linha.insertCell();
+        celula.append(elemento('strong',f.nome),elemento('small',f.descricao || 'Preço mensal por ' + f.unidade));
+        linha.insertCell().textContent = reais(dados.precos[f.id] || 0);
+      }
+      grupo.append(tabela);
+      catalogo.append(grupo);
+    }
+  }
   function abrirAlteracao(dados) {
     alvo = dados.slug;
     const form = $('alterar-form');
@@ -527,6 +714,8 @@
       return;
     }
     if (banco.dados.operacoes && banco.ficha?.slug !== slug) carregarFicha(slug);
+    texto('estado-vinculo','');
+    detalheComercial(c);
     texto('titulo-detalhe', nome(c));
     texto('identidade', [c.slug, c.plano, situacao(c)].filter(Boolean).join(' ? '));
     const ficha = banco.ficha?.dados;
@@ -578,7 +767,7 @@
       texto('estado','Não foi possível carregar os clientes. Use Atualizar para tentar novamente.');
       texto('atualizacao','');
       return false;
-    } finally { banco.carregando = false; sincronizarAcoes(); }
+    } finally { banco.carregando = false; sincronizarAcoes(); if (areaAtual === 'planos') mostrarPlanos(); }
   }
 
   async function operar(dados) {
@@ -713,6 +902,7 @@
     if (areaAtual === 'suporte' && !suporteCarregado) carregarSuporte();
     if (areaAtual === 'servidor') mostrarServidor();
     if (areaAtual !== 'suporte' && !banco.dados) carregar();
+    if (areaAtual === 'planos') mostrarPlanos();
   }
   for (const [i, aba] of abas.entries()) {
     aba.onclick = () => abrirArea(aba);
