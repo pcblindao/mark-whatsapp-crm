@@ -40,6 +40,7 @@ class Cadastro:
                 ("exclusao_prevista_em", "INTEGER"), ("aviso_exclusao_em", "INTEGER"),
                 ("confirmacao_link_hash", "TEXT"), ("reenvio_liberado_em", "INTEGER"),
                 ("boas_vindas_pendente", "INTEGER NOT NULL DEFAULT 0"),
+                ("whatsapp_contato", "TEXT"),
             ):
                 if coluna not in colunas:
                     conn.execute(f"ALTER TABLE cadastros ADD COLUMN {coluna} {tipo}")
@@ -222,11 +223,11 @@ class Cadastro:
             slug = self.slug_da_empresa(conn, empresa)
             conn.execute(
                 """INSERT INTO cadastros (
-                    token_hash, slug, email, whatsapp_hash, empresa, nome, senha_hash, codigo_hash,
+                    token_hash, slug, email, whatsapp_hash, whatsapp_contato, empresa, nome, senha_hash, codigo_hash,
                     codigo_expira_em, criado_em, aceite_em, termos_versao, privacidade_versao,
                     confirmacao_link_hash, reenvio_liberado_em
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (token_hash, slug, email, phone_hash, empresa, nome, senha_hash, codigo_hash,
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (token_hash, slug, email, phone_hash, whatsapp, empresa, nome, senha_hash, codigo_hash,
                  agora + VIDA_CODIGO, agora, agora, self.config.termos_versao, self.config.privacidade_versao,
                  chave_hash, agora + INTERVALO_REENVIO),
             )

@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS cadastros (
     slug TEXT NOT NULL UNIQUE,
     email TEXT NOT NULL UNIQUE,
     whatsapp_hash TEXT NOT NULL UNIQUE,
+    whatsapp_contato TEXT,
     empresa TEXT NOT NULL,
     nome TEXT NOT NULL,
     senha_hash TEXT,

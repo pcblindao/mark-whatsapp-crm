@@ -137,11 +137,31 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 .pill:hover{background:var(--sel)}
 
 .agenda-nav #aba-modo-saas[hidden]{display:none}
-#modo-saas{width:min(580px,calc(100% - 28px));max-height:80dvh;box-sizing:border-box;background:var(--painel);color:var(--texto);border:1px solid var(--borda);border-radius:16px;padding:18px}
+#modo-saas{width:min(950px,calc(100% - 28px));max-height:88dvh;box-sizing:border-box;background:var(--painel);color:var(--texto);border:1px solid var(--borda);border-radius:16px;padding:clamp(14px,3vw,24px)}
 #modo-saas::backdrop{background:#0b141a9e}
 #modo-saas header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 #modo-saas h2{margin:0;font-size:20px}
-#saas-busca{width:100%;box-sizing:border-box;border:1px solid var(--borda);border-radius:10px;background:var(--sel);color:var(--texto);font:inherit;padding:10px 12px}
+#modo-saas input,#modo-saas select{width:100%;box-sizing:border-box;border:1px solid var(--borda);border-radius:10px;background:var(--sel);color:var(--texto);font:inherit;padding:8px 10px}
+#saas-filtros{display:grid;grid-template-columns:minmax(0,2fr) minmax(130px,1fr);gap:10px;margin-bottom:10px}
+#saas-resumo,#saas-dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:0 0 16px}
+#saas-resumo div,#saas-dados div{border:1px solid var(--borda);border-radius:10px;padding:9px 10px;min-width:0;overflow-wrap:anywhere}
+#saas-resumo dt,#saas-dados dt{color:var(--sub);font-size:12px}
+#saas-resumo dd,#saas-dados dd{margin:2px 0 0}
+#saas-resumo dd{font-weight:700;font-size:1.15rem}
+#saas-corpo{display:grid;gap:18px}
+#saas-corpo:has(#saas-detalhe:not([hidden])){grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr)}
+#saas-detalhe{border:1px solid var(--borda);border-radius:12px;padding:13px;min-width:0}
+#saas-detalhe h3,#saas-detalhe h4{margin:0 0 8px}
+#saas-historico{padding-left:20px;margin:8px 0}
+#saas-historico li{padding:4px 0}
+#saas-lista button[data-selecionado=true]{background:var(--verde);color:#fff}
+#saas-detalhe a{color:var(--link)}
+#saas-alterar form,#saas-excluir form{display:grid;gap:8px;margin-top:8px}
+#saas-detalhe details{margin-top:10px}
+#saas-detalhe summary{cursor:pointer;color:var(--link)}
+#saas-cobranca-nota{color:var(--sub);margin:10px 0}
+#saas-novo form .saas-pares,.saas-pares{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+@media (max-width:680px){#saas-corpo:has(#saas-detalhe:not([hidden])){grid-template-columns:1fr}#saas-detalhe{grid-row:1}}
 #saas-lista{list-style:none;padding:0;margin:0}
 #saas-lista li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--borda)}
 #saas-lista li>span{display:grid;min-width:0;overflow-wrap:anywhere}
@@ -1508,7 +1528,7 @@ window.__waTrocaTela = function(nome){
     <button type="button" class="pill" id="aba-pergunte-ia" title="Pergunte à IA"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg><span>Pergunte à IA</span></button>
     <button type="button" class="pill" id="aba-configuracoes" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg><span>Configurações</span></button>
     <button type="button" class="pill" id="aba-modo-saas" aria-haspopup="dialog" aria-controls="modo-saas" hidden>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Modo SaaS</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><path d="M12 8v5M5 16v-3h14v3"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/></svg><span>SaaS</span>
     </button>
     <div class="versao-painel" aria-label="Versão da plataforma"><b>Versão __MARK_RELEASE__</b><span>Atualizada em</span><time datetime="__MARK_RELEASE_ISO__">__MARK_RELEASE_DATE__</time></div>
   </nav>
@@ -17179,35 +17199,108 @@ aplicarMenuAuto();
 </script>
 
 <dialog id="modo-saas" aria-labelledby="saas-titulo">
-  <header><h2 id="saas-titulo">Clientes da instalação</h2><form method="dialog"><button class="pill">Fechar</button></form></header>
+  <header><h2 id="saas-titulo">Clientes do SaaS</h2><form method="dialog"><button class="pill">Fechar</button></form></header>
+  <dl id="saas-resumo" aria-label="Resumo dos clientes">
+    <div><dt>Ativos</dt><dd id="saas-ativos">—</dd></div>
+    <div><dt>Em teste</dt><dd id="saas-testes">—</dd></div>
+    <div><dt>Bloqueados</dt><dd id="saas-bloqueados">—</dd></div>
+    <div><dt>Receita mensal estimada</dt><dd id="saas-receita">—</dd></div>
+  </dl>
   <details id="saas-novo" hidden>
     <summary>Criar cliente</summary>
     <form id="saas-form" autocomplete="off">
       <label>Empresa<input name="empresa" required minlength="2" maxlength="100"></label>
       <label>Código da conta<input name="slug" required minlength="3" maxlength="31" pattern="[a-z][a-z0-9\-]{1,29}[a-z0-9]" autocapitalize="none" spellcheck="false"></label>
       <label>E-mail de acesso<input name="email" type="email" required maxlength="254"></label>
+      <div class="saas-pares">
+        <label>Total de WhatsApps<input name="numeros" type="number" value="1" min="1" max="999" required></label>
+        <label>Armazenamento extra (blocos de 10 GB)<input name="armazenamento_extra" type="number" value="0" min="0" max="999" required></label>
+      </div>
       <button class="pill" type="submit">Criar conta Essencial</button>
     </form>
   </details>
-  <input id="saas-busca" type="search" aria-label="Buscar cliente" placeholder="Buscar por nome ou código" autofocus>
+  <div id="saas-filtros">
+    <input id="saas-busca" type="search" aria-label="Buscar cliente" placeholder="Buscar por nome ou código" autofocus>
+    <select id="saas-filtro" aria-label="Filtrar por situação">
+      <option value="">Todas as situações</option>
+      <option value="ativo">Ativos</option>
+      <option value="teste">Em teste</option>
+      <option value="bloqueado">Bloqueados</option>
+      <option value="a_excluir">A excluir</option>
+    </select>
+  </div>
   <p id="saas-retorno" role="status"></p>
-  <p id="saas-status" role="status"></p>
-  <ul id="saas-lista"></ul>
+  <div id="saas-corpo">
+    <section aria-label="Lista de clientes">
+      <p id="saas-status" role="status"></p>
+      <ul id="saas-lista"></ul>
+    </section>
+    <section id="saas-detalhe" aria-labelledby="saas-cliente-nome" hidden>
+      <header><h3 id="saas-cliente-nome" tabindex="-1"></h3><button id="saas-fechar-detalhe" class="pill">Fechar detalhe</button></header>
+      <p id="saas-detalhe-status" role="status"></p>
+      <dl id="saas-dados"></dl>
+      <h4 id="saas-titulo-historico" hidden>Histórico</h4>
+      <ul id="saas-historico" aria-labelledby="saas-titulo-historico"></ul>
+      <div id="saas-acoes-detalhe" class="saas-acoes"></div>
+      <p id="saas-cobranca-nota"></p>
+      <details id="saas-alterar" hidden>
+        <summary>Alterar plano e adicionais</summary>
+        <form>
+          <label>Plano<select name="plano"><option value="essencial">Essencial</option></select></label>
+          <div class="saas-pares">
+            <label>Total de WhatsApps<input name="numeros" type="number" min="1" max="999" required></label>
+            <label>Armazenamento extra (blocos de 10 GB)<input name="armazenamento_extra" type="number" min="0" max="999" required></label>
+          </div>
+          <button class="pill" type="submit">Salvar plano e adicionais</button>
+        </form>
+      </details>
+      <details id="saas-excluir" hidden>
+        <summary>Excluir conta</summary>
+        <form>
+          <label id="saas-pedir-confirmacao">Código da conta</label>
+          <input id="saas-confirmacao-excluir" aria-labelledby="saas-pedir-confirmacao" name="confirmar" required maxlength="31" autocomplete="off">
+          <button class="pill" type="submit">Confirmar exclusão</button>
+        </form>
+      </details>
+    </section>
+  </div>
 </dialog>
 <script>
 (() => {
   const botao = document.getElementById('aba-modo-saas');
   const dialogo = document.getElementById('modo-saas');
   const busca = document.getElementById('saas-busca');
+  const filtro = document.getElementById('saas-filtro');
   const estado = document.getElementById('saas-status');
   const lista = document.getElementById('saas-lista');
   const novo = document.getElementById('saas-novo');
   const form = document.getElementById('saas-form');
   const retorno = document.getElementById('saas-retorno');
+  const detalhe = document.getElementById('saas-detalhe');
+  const nomeDetalhe = document.getElementById('saas-cliente-nome');
+  const statusDetalhe = document.getElementById('saas-detalhe-status');
+  const ficha = document.getElementById('saas-dados');
+  const historico = document.getElementById('saas-historico');
+  const tituloHistorico = document.getElementById('saas-titulo-historico');
+  const acoesDetalhe = document.getElementById('saas-acoes-detalhe');
+  const notaCobranca = document.getElementById('saas-cobranca-nota');
+  const alterar = document.getElementById('saas-alterar');
+  const excluir = document.getElementById('saas-excluir');
+  const dateFormat = new Intl.DateTimeFormat('pt-BR', {dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo'});
+  const moeda = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
+  const situacoes = {ativo: 'Ativo', teste: 'Em teste', bloqueado: 'Bloqueado', a_excluir: 'A excluir'};
   let clientes = [];
   let operacoes = false;
   let entradaUnica = false;
   let ocupada = false;
+  let selecionado = '';
+  const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
+  function data(valor) {
+    if (!valor) return '';
+    const instante = new Date(typeof valor === 'number' ? valor * 1000 : valor);
+    return Number.isNaN(instante.getTime()) ? '' : dateFormat.format(instante);
+  }
+  const dataCurta = valor => valor.split('-').reverse().join('/');
 
   async function carregar() {
     const resposta = await fetch('/api/saas/clientes', {cache: 'no-store'});
@@ -17217,16 +17310,28 @@ aplicarMenuAuto();
     operacoes = dados.operacoes === true;
     entradaUnica = dados.entrada_unica === true;
     novo.hidden = !operacoes;
+    const ativos = clientes.filter(cliente => cliente.situacao === 'ativo');
+    document.getElementById('saas-ativos').textContent = ativos.length;
+    document.getElementById('saas-testes').textContent = clientes.filter(cliente => cliente.situacao === 'teste').length;
+    document.getElementById('saas-bloqueados').textContent =
+      clientes.filter(cliente => ['bloqueado', 'a_excluir'].includes(cliente.situacao)).length;
+    document.getElementById('saas-receita').textContent = ativos.every(cliente => Number.isInteger(cliente.mensal_centavos))
+      ? moeda.format(ativos.reduce((total, cliente) => total + cliente.mensal_centavos, 0) / 100)
+      : 'Indisponível';
     return true;
   }
 
   function renderizar() {
-    const termo = busca.value.trim().toLocaleLowerCase('pt-BR');
-    const encontrados = clientes.filter(cliente =>
-      (cliente.empresa + ' ' + cliente.slug).toLocaleLowerCase('pt-BR').includes(termo));
+    const termo = normalizar(busca.value.trim());
+    const encontrados = clientes.filter(cliente => {
+      if (!normalizar(cliente.empresa + ' ' + cliente.slug).includes(termo)) return false;
+      if (filtro.value === 'bloqueado') return ['bloqueado', 'a_excluir'].includes(cliente.situacao);
+      if (filtro.value === 'a_excluir') return Boolean(cliente.exclusao_prevista) || cliente.situacao === 'a_excluir';
+      return !filtro.value || cliente.situacao === filtro.value;
+    });
     lista.replaceChildren();
     estado.textContent = encontrados.length ? '' :
-      (termo ? 'Nenhum cliente encontrado.' : 'Nenhum cliente cadastrado.');
+      (termo || filtro.value ? 'Nenhum cliente encontrado.' : 'Nenhum cliente cadastrado.');
     for (const cliente of encontrados) {
       const item = document.createElement('li');
       const dados = document.createElement('span');
@@ -17235,77 +17340,201 @@ aplicarMenuAuto();
       const acoes = document.createElement('span');
       acoes.className = 'saas-acoes';
       nome.textContent = cliente.empresa || cliente.slug;
-      situacao.textContent = [cliente.slug, cliente.plano, cliente.estado].filter(Boolean).join(' · ');
+      situacao.textContent = [cliente.slug, tituloPlano(cliente.plano), situacoes[cliente.situacao] || cliente.situacao]
+        .filter(Boolean).join(' · ');
       dados.append(nome, situacao);
-      if (cliente.estado === 'ativo') {
-        const link = document.createElement('a');
-        link.href = cliente.url;
-        if (!entradaUnica) {
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-        }
-        link.textContent = 'Abrir painel';
-        link.setAttribute('aria-label', 'Abrir painel de ' + nome.textContent);
-        acoes.append(link);
-      }
-      if (operacoes && ['ativo', 'suspenso'].includes(cliente.estado)) {
-        const acao = cliente.estado === 'ativo' ? 'suspender' : 'reativar';
-        const controle = document.createElement('button');
-        controle.type = 'button';
-        controle.className = 'pill';
-        controle.disabled = ocupada;
-        controle.textContent = acao === 'suspender' ? 'Suspender' : 'Reativar';
-        controle.setAttribute('aria-label', controle.textContent + ' ' + nome.textContent);
-        controle.addEventListener('click', () => {
-          if (acao === 'suspender' && !confirm('Suspender o acesso de ' + nome.textContent + '?')) return;
-          operar({acao, slug: cliente.slug});
-        });
-        acoes.append(controle);
-      }
+      const verDetalhe = acaoBotao('Detalhes', () => abrirDetalhe(cliente.slug));
+      verDetalhe.dataset.selecionado = String(selecionado === cliente.slug);
+      verDetalhe.setAttribute('aria-label', 'Detalhes de ' + nome.textContent);
+      acoes.append(verDetalhe);
       item.append(dados, acoes);
       lista.append(item);
     }
   }
+
+  function tituloPlano(plano) {
+    return {essencial: 'Essencial', teste: 'Teste Essencial'}[plano] || plano;
+  }
+
+  function acaoBotao(rotulo, executar) {
+    const botaoAcao = document.createElement('button');
+    botaoAcao.type = 'button';
+    botaoAcao.className = 'pill';
+    botaoAcao.disabled = ocupada;
+    botaoAcao.textContent = rotulo;
+    botaoAcao.addEventListener('click', executar);
+    return botaoAcao;
+  }
+
+  function exibirFicha(cliente, dados) {
+    const bytes = dados.espaco_usado;
+    const usado = Number.isFinite(bytes) ? new Intl.NumberFormat('pt-BR', {maximumFractionDigits: 2})
+      .format(bytes / 1e9) + ' GB' : '';
+    const cobranca = dados.cobranca || {};
+    const campos = [
+      ['Contato', dados.contato], ['E-mail', dados.email], ['WhatsApp de contato', dados.whatsapp],
+      ['Plano', tituloPlano(dados.plano || cliente.plano)], ['WhatsApps do plano', dados.numeros],
+      ['Armazenamento usado', usado], ['Criado em', data(dados.criado_em)], ['Fim do teste', data(dados.teste_ate)],
+      ['Cobrança', cobranca.situacao], ['Próximas cobranças', cobranca.vencimentos?.map(dataCurta).join(', ')],
+      ['Exclusão prevista', data(dados.exclusao_prevista)],
+    ];
+    ficha.replaceChildren();
+    for (const [rotulo, valor] of campos) {
+      const item = document.createElement('div');
+      const dt = document.createElement('dt');
+      const dd = document.createElement('dd');
+      dt.textContent = rotulo;
+      dd.textContent = valor === 0 ? '0' : (valor || '—');
+      item.append(dt, dd);
+      ficha.append(item);
+    }
+    historico.replaceChildren();
+    tituloHistorico.hidden = false;
+    for (const evento of dados.eventos?.length ? dados.eventos : [{evento: 'Nenhum evento registrado'}]) {
+      const linha = document.createElement('li');
+      linha.textContent = evento.data ? data(evento.data) + ' · ' + evento.evento : evento.evento;
+      historico.append(linha);
+    }
+    acoesDetalhe.replaceChildren();
+    if (['ativo', 'teste'].includes(cliente.situacao)) {
+      const link = document.createElement('a');
+      link.href = cliente.url;
+      if (!entradaUnica) {
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+      }
+      link.textContent = 'Abrir painel';
+      acoesDetalhe.append(link);
+    }
+    if (operacoes && ['ativo', 'suspenso'].includes(cliente.estado)) {
+      const acao = cliente.estado === 'ativo' ? 'suspender' : 'reativar';
+      const rotulo = acao === 'suspender' ? 'Suspender' : 'Reativar';
+      acoesDetalhe.append(acaoBotao(rotulo, () => {
+        if (acao === 'suspender' && !confirm('Suspender o acesso de ' + nomeDetalhe.textContent + '?')) return;
+        operar({acao, slug: cliente.slug});
+      }));
+    }
+    alterar.hidden = !dados.pode_alterar_plano;
+    excluir.hidden = !dados.pode_excluir;
+    alterar.querySelector('form').elements.numeros.value = dados.numeros ?? 1;
+    alterar.querySelector('form').elements.armazenamento_extra.value = dados.armazenamento_extra ?? 0;
+    excluir.querySelector('form').reset();
+    document.getElementById('saas-pedir-confirmacao').textContent =
+      'Digite ' + cliente.slug + (dados.exclusao_com_cobranca
+        ? ' para iniciar ou confirmar o cancelamento. A conta só é excluída depois da confirmação da cobrança.'
+        : ' para excluir a conta. Uma cópia final fica no servidor.');
+    notaCobranca.textContent = dados.manutencao_mensagem || '';
+  }
+
+  async function pedido(dados) {
+    const resposta = await fetch('/api/saas/clientes', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Painel': '1'},
+      body: JSON.stringify(dados)
+    });
+    const corpo = await resposta.json();
+    if (!resposta.ok) throw new Error(corpo.erro || 'Não foi possível confirmar a operação.');
+    return corpo;
+  }
+
+  function limparDetalhe() {
+    ficha.replaceChildren();
+    historico.replaceChildren();
+    acoesDetalhe.replaceChildren();
+    tituloHistorico.hidden = true;
+    alterar.hidden = excluir.hidden = true;
+    alterar.open = excluir.open = false;
+    notaCobranca.textContent = '';
+  }
+
+  async function abrirDetalhe(slug, focar = true) {
+    const cliente = clientes.find(item => item.slug === slug);
+    if (!cliente) {
+      fecharDetalhe(false);
+      return;
+    }
+    selecionado = slug;
+    detalhe.hidden = false;
+    nomeDetalhe.textContent = cliente.empresa || slug;
+    limparDetalhe();
+    renderizar();
+    if (focar) nomeDetalhe.focus();
+    statusDetalhe.textContent = operacoes ? 'Carregando dados do cliente…' : 'Detalhes indisponíveis nesta instalação.';
+    if (!operacoes) {
+      exibirFicha(cliente, {});
+      return;
+    }
+    try {
+      const dados = await pedido({acao: 'detalhar', slug});
+      if (selecionado !== slug) return;
+      statusDetalhe.textContent = '';
+      exibirFicha(cliente, dados);
+    } catch (erro) {
+      if (selecionado === slug) statusDetalhe.textContent = erro.message || 'Não foi possível carregar o cliente.';
+    }
+  }
+
+  function fecharDetalhe(focar) {
+    selecionado = '';
+    detalhe.hidden = true;
+    limparDetalhe();
+    renderizar();
+    if (focar) busca.focus();
+  }
+  document.getElementById('saas-fechar-detalhe').addEventListener('click', () => fecharDetalhe(true));
 
   async function operar(dados) {
     if (ocupada || !operacoes) return;
     ocupada = true;
     retorno.textContent = 'Operação em andamento…';
     for (const campo of form.elements) campo.disabled = true;
+    for (const controle of detalhe.querySelectorAll('button,input,select')) controle.disabled = true;
     renderizar();
     try {
-      const r = await fetch('/api/saas/clientes', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json', 'X-Painel': '1'},
-        body: JSON.stringify(dados)
-      });
-      const resultado = await r.json();
-      if (!r.ok) {
-        retorno.textContent = resultado.erro || 'Não foi possível confirmar a operação.';
-      } else {
-        retorno.textContent = resultado.mensagem;
-        if (dados.acao === 'criar') {
-          form.reset();
-          novo.open = false;
-        }
+      const resultado = await pedido(dados);
+      retorno.textContent = resultado.mensagem;
+      if (Number.isInteger(resultado.repetir_a_partir_de)) {
+        retorno.textContent += ' Próxima conferência a partir de ' + data(resultado.repetir_a_partir_de) + '.';
       }
-      if (!await carregar()) retorno.textContent += ' Feche o Modo SaaS e abra novamente para atualizar a lista.';
-    } catch {
-      retorno.textContent = 'Não foi possível confirmar a operação. Abra a lista novamente antes de repetir.';
+      if (dados.acao === 'criar') {
+        form.reset();
+        novo.open = false;
+      }
+      if (!await carregar()) retorno.textContent += ' Reabra a lista para atualizar.';
+      else if (selecionado) await abrirDetalhe(selecionado, false);
+    } catch (erro) {
+      retorno.textContent = erro.message || 'Não foi possível confirmar a operação. Atualize a lista antes de repetir.';
     } finally {
       ocupada = false;
       for (const campo of form.elements) campo.disabled = false;
+      for (const controle of detalhe.querySelectorAll('button,input,select')) controle.disabled = false;
       renderizar();
     }
   }
 
   form.addEventListener('submit', evento => {
     evento.preventDefault();
-    operar({acao: 'criar', ...Object.fromEntries(new FormData(form))});
+    operar({acao: 'criar', ...dadosPlano(form)});
+  });
+  function dadosPlano(formulario) {
+    const dados = Object.fromEntries(new FormData(formulario));
+    dados.numeros = Number(dados.numeros);
+    dados.armazenamento_extra = Number(dados.armazenamento_extra);
+    return dados;
+  }
+  alterar.querySelector('form').addEventListener('submit', evento => {
+    evento.preventDefault();
+    operar({acao: 'alterar-plano', slug: selecionado, ...dadosPlano(evento.currentTarget)});
+  });
+  excluir.querySelector('form').addEventListener('submit', evento => {
+    evento.preventDefault();
+    operar({acao: 'excluir', slug: selecionado, confirmar: evento.currentTarget.elements.confirmar.value.trim()});
   });
   busca.addEventListener('input', renderizar);
+  filtro.addEventListener('change', renderizar);
   botao.addEventListener('click', async () => {
     busca.value = '';
+    filtro.value = '';
+    fecharDetalhe(false);
     if (!ocupada) retorno.textContent = '';
     busca.disabled = true;
     lista.replaceChildren();
