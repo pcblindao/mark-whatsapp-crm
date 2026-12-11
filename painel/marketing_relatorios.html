@@ -138,6 +138,14 @@ dialog .rodape { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap
 .duas-col { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px }
 .carregando { color:var(--suave); padding:20px 0 }
 @media (max-width:820px) { .rel-layout { grid-template-columns:minmax(0,1fr) } .rel-hist { order:2 } }
+@media (max-width:430px) {
+  #dlg-conexao { width:calc(100vw - 20px); max-width:none; padding:16px; }
+  #dlg-conexao .rodape { flex-wrap:wrap; }
+  #dlg-conexao .rodape button { flex:1 1 120px; }
+  .oa-cfg ol { padding-left:18px; }
+  .oa-cfg .grupo { flex-wrap:wrap; }
+  .oa-cfg .grupo input { flex:1 1 100%; }
+}
 @media print {
   :root { --fundo:#fff; --painel:#fff; --neutro:#f4f6f5; --sombra:transparent }
   body { background:#fff }
@@ -631,23 +639,25 @@ async function carregarOauth() {
 function oauthHTML(plat, x) {
   const pv = OA.dados?.provedores?.[plat];
   if (!OA.dados) return `<div class="aviso">${esc(OA.erro || 'Carregando…')} O login automático não está disponível agora; use a opção avançada abaixo.</div>`;
-  const rotulo = pv.botao, nome = esc(pv.nome);
+  const rotulo = plat === 'meta' ? 'Continuar com Facebook' : pv.botao, nome = esc(pv.nome);
   const topo = ['oauth', 'ponte'].includes(x?.publico?.origem) ?`<div class="aviso" style="background:var(--ok-fundo,transparent)">Conectada por login${x.publico.expira ? ' · acesso vale até ' + esc(new Date(Number(x.publico.expira) * 1000).toLocaleDateString('pt-BR')) : ''}.</div>` : '';
-  const intro = `<p class="ajuda" style="margin-bottom:10px">Você entra na sua conta do ${nome} e escolhe as contas de anúncio.</p>`;
+  const intro = `<p class="ajuda" style="margin-bottom:10px">Você entra na sua conta do ${nome}. Depois, escolhe a BM, a conta de anúncios e o pixel/conjunto de dados em telas simples.</p>`;
   const st = '<div id="oa-status" class="status" role="status" style="margin-top:6px"></div>';
   if (!OA.dados.pode_conectar) return `${topo}<div class="aviso">Só quem administra Configurações pode conectar.</div>`;
   if (pv.configurado || pv.ponte) {   // app próprio ou login pelo painel central: o botão já entra
     const entrar = `<button type="button" class="primario" id="oa-entrar">${esc(x ? rotulo.replace('Entrar', 'Entrar de novo') : rotulo)}</button>`;
     const app = !OA.dados.pode_configurar ? '' : pv.configurado
-      ? `<details class="discreto" id="oa-app"><summary>Dados do app</summary><div class="oa-cfg">${oaCadastroHTML(plat, pv, false)}</div></details>`
-      : `<details class="discreto" id="oa-app"><summary>Usar app próprio</summary><div class="oa-cfg">${oaCadastroHTML(plat, pv, true)}</div></details>`;
+      ? `<details class="discreto" id="oa-app"><summary>Configuração da plataforma (matriz)</summary><div class="oa-cfg"><p class="ajuda">O app central está configurado. Os clientes não precisam ver ID, chave ou endereço de retorno.</p>${oaCadastroHTML(plat, pv, false)}</div></details>`
+      : `<details class="discreto" id="oa-app"><summary>Configuração da plataforma (somente matriz)</summary><div class="oa-cfg"><p class="ajuda">Cadastre o app MKT PAINEL uma única vez. A chave fica criptografada no servidor e nunca é exibida ou enviada ao cliente.</p>${oaCadastroHTML(plat, pv, true)}</div></details>`;
     return `${topo}${intro}${entrar}${st}${app}`;
   }
   if (!OA.dados.pode_configurar) return `${topo}${intro}<button type="button" class="primario" disabled aria-describedby="oa-expl">${esc(rotulo)}</button>
     <p class="ajuda" id="oa-expl" style="margin-top:6px">Peça ao gestor para ligar o login com ${nome}.</p>`;
-  return `${topo}${intro}<button type="button" class="primario" id="oa-abrir-cfg" aria-expanded="false" aria-controls="oa-cfg">${esc(rotulo)}</button>
+  return `${topo}${intro}<div class="aviso" role="status">Conexão com a Meta em preparação. O administrador da plataforma ainda precisa configurar o app central.</div>
+    <button type="button" class="primario" id="oa-abrir-cfg" aria-expanded="false" aria-controls="oa-cfg">Configurar a plataforma</button>
     <section class="oa-cfg" id="oa-cfg" hidden aria-labelledby="oa-cfg-tit">
-      <h3 id="oa-cfg-tit">Configuração única (feita uma vez)</h3>
+      <h3 id="oa-cfg-tit">Configuração da plataforma (somente matriz)</h3>
+      <p class="ajuda">Esta área é exibida apenas para quem administra a plataforma. O cliente final usa somente “Continuar com Facebook”.</p>
       ${oaCadastroHTML(plat, pv, true)}</section>${st}`;
 }
 // Passos, endereço de retorno e campos do app. primeira=true: botão "Salvar e entrar"; senão: Salvar/Remover.
