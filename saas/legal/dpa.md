@@ -62,7 +62,7 @@ A conexão de WhatsApp por QR Code utiliza biblioteca não oficial. O Cliente de
 
 ## 10. Retorno e eliminação ao término
 
-Durante a vigência, o Cliente pode consultar e exportar dados pelas funções disponíveis no painel. Após término, a Operadora, conforme instrução do Cliente, devolverá ou eliminará os dados pessoais tratados em seu nome no prazo de **[PRAZO A DEFINIR E PUBLICAR]**, ressalvadas retenção obrigatória, exercício regular de direitos e cópias de segurança sujeitas a ciclo limitado de substituição. Dados retidos continuam protegidos e não serão usados para outra finalidade. O prazo efetivo de backup deve ser informado: **[PRAZO DE CICLO DE BACKUP]**.
+Durante a vigência, o Cliente pode consultar e exportar dados pelas funções disponíveis no painel. Para o teste grátis, se não houver pagamento confirmado, os dados da conta e as cópias isoladas associadas são excluídos definitivamente sete dias corridos após o bloqueio, com avisos no bloqueio e 24 horas antes da exclusão, conforme os Termos. Se o aviso final atrasar, a exclusão só ocorre depois de completadas 24 horas do envio. Identificadores protegidos por chave usados para evitar repetição abusiva do teste podem ser mantidos conforme a Política de Privacidade. Para contas pagas encerradas, a Operadora, conforme instrução do Cliente, devolverá ou eliminará os dados pessoais tratados em seu nome no prazo de **[PRAZO A DEFINIR E PUBLICAR]**, ressalvadas retenção obrigatória, exercício regular de direitos e cópias de segurança sujeitas a ciclo limitado de substituição. O prazo e o processo de eliminação de backups e snapshots precisam ser informados: **[PRAZO E PROCESSO DE EXCLUSÃO DOS BACKUPS E SNAPSHOTS]**.
 
 ## 11. Prevalência e lei
 
@@ -70,4 +70,4 @@ Em caso de conflito sobre tratamento de dados pessoais, este Acordo prevalece so
 
 ---
 
-**Pendências antes de assinatura/publicação:** identificar todos os suboperadores e países de tratamento; definir retenção de backups e eliminação; publicar canal válido de privacidade/incidentes; revisar o fluxo real de exportação e exclusão; confirmar os controles de segurança que podem ser descritos como compromisso.
+**Pendências antes de assinatura/publicação:** identificar todos os suboperadores e países de tratamento; definir retenção dos identificadores de prevenção a abuso e o processo de eliminação de backups/snapshots; publicar canal válido de privacidade/incidentes; revisar o fluxo real de exportação e exclusão; confirmar os controles de segurança que podem ser descritos como compromisso.
