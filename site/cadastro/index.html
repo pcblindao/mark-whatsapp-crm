@@ -7,8 +7,8 @@
   <title>Cadastro | Mark CRM</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/tokens.css">
-  <link rel="stylesheet" href="/assets/cadastro.css?v=3">
-  <script src="/assets/cadastro.js?v=3" defer></script>
+  <link rel="stylesheet" href="/assets/cadastro.css?v=4">
+  <script src="/assets/cadastro.js?v=4" defer></script>
 </head>
 <body>
   <main class="pagina">
@@ -128,9 +128,11 @@
         <a class="texto-botao" href="/entrar/" id="entrar-link" hidden>Ir para a tela de entrada</a>
       </div>
       <div id="progresso" hidden>
-        <h1 id="titulo-progresso" tabindex="-1">Preparando seu painel</h1>
+        <h1 id="titulo-progresso" tabindex="-1">Preparando sua conta…</h1>
+        <progress class="progresso-cadastro" id="etapa-preparo" max="3" value="1" aria-label="Etapas de preparação da conta"></progress>
         <p class="introducao" id="mensagem-progresso" role="status">Seu e-mail foi confirmado. Isso pode levar alguns minutos.</p>
         <button class="botao" type="button" id="consultar" hidden>Conferir novamente</button>
+        <a class="texto-botao rodape" id="entrada-progresso" href="/entrar/" hidden>Ir para a tela de entrada</a>
       </div>
       <div id="sucesso" hidden>
         <h1 id="titulo-sucesso" tabindex="-1">Seu teste de 24h começou</h1>

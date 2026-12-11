@@ -175,6 +175,48 @@ class CadastroTest(unittest.TestCase):
         self.agora += 15 * MINUTO
         self.assertIsNone(self.app.entrada_confirmada(credencial, self.ip))
 
+    def test_link_confirmado_no_limite_ainda_permite_preparar_acesso(self):
+        self.iniciar()
+        chave = {"chave": self.chave_email()}
+        self.assertIsNone(self.app.entrada_confirmada(chave, self.ip))
+        self.agora += 15 * MINUTO - 1
+        self.app.confirmar_link(chave, self.ip)
+        self.agora += 2
+        self.app.limpar()
+        self.assertEqual(self.app.progresso(chave, self.ip)["estado"], "criando")
+        with self.assertRaises(ErroCadastro) as espera:
+            self.app.entrada_confirmada(chave, self.ip)
+        self.assertEqual(espera.exception.status, 425)
+        self.assertTrue(processar_fila(self.app))
+        self.assertEqual(self.app.entrada_confirmada(chave, self.ip)["slug"], self.dados["slug"])
+
+    def test_link_de_acesso_por_email_aguarda_confirmacao_e_permite_retry(self):
+        dados = self.iniciar()
+        chave = {"chave": self.chave_email()}
+        self.assertEqual(self.app.enviar_link_acesso(dados, self.ip), {"enviado": False})
+        self.app.confirmar(dados, self.ip)
+        self.smtp.falha = True
+        with self.assertRaises(ErroCadastro) as erro:
+            self.app.enviar_link_acesso(dados, self.ip)
+        self.assertEqual(erro.exception.status, 503)
+        self.smtp.falha = False
+        enviar = self.smtp.enviar
+
+        def enviar_enquanto_consulta(*args, **kwargs):
+            self.assertEqual(self.app.enviar_link_acesso(dados, self.ip), {"enviado": False})
+            enviar(*args, **kwargs)
+
+        with patch.object(self.smtp, "enviar", side_effect=enviar_enquanto_consulta):
+            self.assertEqual(self.app.enviar_link_acesso(dados, self.ip), {"enviado": True})
+        for prova in (dados, chave):
+            self.assertEqual(self.app.enviar_link_acesso(prova, self.ip), {"enviado": True})
+        self.assertEqual(len(self.smtp.mensagens), 2)
+        destino, _, texto, html = self.smtp.mensagens[-1]
+        self.assertEqual(destino, self.dados["email"])
+        for corpo in (texto, html):
+            self.assertIn("https://crm.markcloud.com.br/entrar/", corpo)
+            self.assertNotIn(dados["token"], corpo)
+
 
     def test_ip_e_email_tem_limites_independentes(self):
         for _ in range(10):
@@ -754,6 +796,55 @@ class CadastroTest(unittest.TestCase):
                 con.close()
                 server.shutdown()
                 thread.join(timeout=2)
+
+    def test_http_repassa_apenas_cookie_do_roteador_para_os_dois_tipos_de_prova(self):
+        dados = self.iniciar()
+        chave = {"chave": self.chave_email()}
+        confirmado = self.app.confirmar(dados, self.ip)
+        headers = {"Content-Type": "application/json", "X-Cadastro-IP": "192.0.2.5",
+                   "Origin": self.app.config.origem}
+        codigo = {"token": dados["token"], "entrada": confirmado["entrada"]}
+        cookie = "__Host-markcloud=sessao-ficticia; Path=/; Secure; HttpOnly; SameSite=Lax"
+        (self.app.config.dados / "entrada-cadastro.key").write_text("credencial-ficticia", encoding="utf-8")
+        with (ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server,
+              patch.object(self.app, "smtp_configurado", return_value=True),
+              patch.dict("os.environ", {"CREDENTIALS_DIRECTORY": str(self.app.config.dados)}),
+              patch("main.EntradaHTTP") as cliente):
+            server.cadastro = self.app
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            with closing(HTTPConnection(*server.server_address, timeout=3)) as con:
+                def entrar(prova):
+                    con.request("POST", "/api/cadastro/entrar", json.dumps(prova), headers)
+                    resposta = con.getresponse()
+                    return resposta.status, resposta.getheader("Set-Cookie"), json.loads(resposta.read())
+
+                try:
+                    self.assertEqual(entrar({"token": dados["token"]})[0], 410)
+                    self.assertEqual(entrar(codigo)[0], 425)
+                    cliente.assert_not_called()
+                    self.assertTrue(processar_fila(self.app))
+                    roteador = cliente.return_value
+                    resposta = roteador.getresponse.return_value
+                    resposta.status = 425
+                    resposta.getheader.return_value = ""
+                    self.assertEqual(entrar(codigo)[0], 425)
+                    resposta.status = 200
+                    resposta.getheader.return_value = "outro-cookie=ficticio"
+                    self.assertEqual(entrar(codigo)[:2], (410, None))
+                    resposta.getheader.return_value = cookie
+                    for prova in (codigo, chave):
+                        self.assertEqual(entrar(prova), (200, cookie, {"url": "/app/"}))
+                        metodo, rota, corpo, internos = roteador.request.call_args.args
+                        self.assertEqual((metodo, rota), ("POST", "/interno/entrada-cadastro"))
+                        self.assertEqual(json.loads(corpo), {"slug": self.dados["slug"],
+                                                             "pedido": self.app.digest("token", dados["token"])})
+                        self.assertEqual(internos["X-MarkCloud-Cadastro"], "credencial-ficticia")
+                    resposta.status = 410
+                    self.assertEqual(entrar(chave)[:2], (410, None))
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=2)
 
 
 if __name__ == "__main__":
