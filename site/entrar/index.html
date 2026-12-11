@@ -4,6 +4,7 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><meta name="theme-color" content="#eae6df" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0c1317" media="(prefers-color-scheme:dark)">
 <link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/site-controls.css">
 <style>
 :root{--bg2:var(--painel);--card:var(--painel);--linha:var(--borda);--escuro:#fff;--amb:var(--verde);--max:1180px}
 *{box-sizing:border-box}
@@ -166,6 +167,10 @@ footer small{display:block;max-width:60ch}
  .faixa .wrap{grid-template-columns:1fr 1fr}
  header nav a:not(.btn){display:none}header nav{margin-left:auto}
 }
+@media(max-width:480px){
+ .cx{min-width:0}
+ .cp span{min-width:0;max-width:52%;white-space:normal;overflow-wrap:anywhere;text-align:right;font-size:.67rem}
+}
 @media(max-width:640px){
  body{font-size:16px}section{padding:64px 0}
  .ad1{flex-direction:column;align-items:flex-start;gap:6px}.preco b{font-size:3rem}
@@ -195,6 +200,7 @@ label{font-weight:700;display:block;margin-bottom:8px}
 .cx .btn{width:100%;justify-content:center}
 .cx .ou{text-align:center;margin-top:22px;color:var(--sub);font-size:.95rem}.cx .ou a{color:var(--verde-txt);font-weight:700}
 .cx .vt{text-align:center;margin-top:14px;font-size:.9rem}.cx .vt a{color:var(--sub)}
+.cp span{min-width:0;max-width:52%;white-space:normal;overflow-wrap:anywhere;text-align:right;font-size:.67rem}
 </style></head><body>
 <main class="lg"><div class="cx">
 <a href="/" aria-label="Mark CRM, página inicial"><img src="../assets/logo.svg" alt="Mark CRM by MarkCloud" width="200" height="44"></a>
@@ -206,7 +212,7 @@ label{font-weight:700;display:block;margin-bottom:8px}
  <div class="msg" id="msg" role="alert"></div>
  <button class="btn" type="submit">Entrar <span aria-hidden="true">→</span></button>
 </form>
-<p class="ou">Ainda não é cliente? <!-- TODO: trocar SEUNUMERO pelo WhatsApp comercial --><a href="https://wa.me/SEUNUMERO?text=Oi!%20Quero%20conhecer%20o%20Mark%20CRM" target="_blank" rel="noopener">Fale com a gente</a></p>
+<p class="ou">Ainda não é cliente? <a href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Fale com a gente</a></p>
 <p class="vt"><a href="/">← Voltar ao site</a></p>
 </div></main>
 <script>
@@ -221,4 +227,4 @@ label{font-weight:700;display:block;margin-bottom:8px}
   try{localStorage.setItem(K,v)}catch(e){}
   location.href='https://'+v+'.crm.markcloud.com.br/login';});
 })();
-</script></body></html>
+</script><div class="support-space" aria-hidden="true"></div><script src="../assets/site.js"></script></body></html>
