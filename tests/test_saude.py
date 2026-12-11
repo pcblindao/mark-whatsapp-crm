@@ -84,6 +84,12 @@ class Prontidao(unittest.TestCase):
                 self.assertEqual(req.do_GET(), 503)
             req.path = "/api/vivo"
             self.assertEqual(req.do_GET(), "original")
+        # Pedido local por socket de pilha dupla, sem chave e sem cabeçalho de repasse.
+        local = Pedido()
+        local.client_address = ("::ffff:127.0.0.1", 1000)
+        local.headers = {"Host": "127.0.0.1:8780"}
+        with patch.dict(os.environ, MARK_SAUDE_CHAVE=""), patch.object(painel, "coletar", return_value=amostra()):
+            self.assertEqual(local.do_GET(), 200)
 
     def test_limites(self):
         d = amostra()

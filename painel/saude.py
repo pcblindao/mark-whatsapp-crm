@@ -159,7 +159,8 @@ def instalar(handler, g):
             return anterior(self)
         cab = {"Cache-Control": "no-store"}
         host_local = re.fullmatch(r"(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?", self.headers.get("Host", ""))
-        local = self.client_address[0] in ("127.0.0.1", "::1") and host_local and not any(
+        # Em socket IPv6 com pilha dupla, o IPv4 local chega como ::ffff:127.0.0.1.
+        local = self.client_address[0] in ("127.0.0.1", "::1", "::ffff:127.0.0.1") and host_local and not any(
             h.lower() == "forwarded" or h.lower().startswith("x-forwarded-") or h.lower() == "x-real-ip"
             for h in self.headers)
         chave = os.environ.get("MARK_SAUDE_CHAVE", "")
