@@ -42,6 +42,13 @@ def fake_bridge(method, route, body=None, timeout=8):
         data = {"success":True}
     return 200, json.dumps(data).encode(), "application/json"
 server._pa_ponte = fake_bridge
+def fake_canais(aid, method, route, body=None, timeout=6):
+    if aid == account:
+        status, data, _ = fake_bridge(method, route, body, timeout)
+        return status, data
+    other_number = "15550000002"
+    return 200, json.dumps({"connected": False, "jid": other_number + ":2@s.whatsapp.net"}).encode()
+server._cn_req = fake_canais
 server.jid_conhecido = lambda jid: True
 server.numero_liberado = lambda jid: True
 def fake_stream(self):
@@ -113,7 +120,7 @@ class TestSinglePanelMultiAccountHTTP(unittest.TestCase):
                 time.sleep(0.05)
         self.fail("synthetic panel did not become ready")
 
-    def request(self, path, account=None, payload=None):
+    def request(self, path, account=None, payload=None, *, timeout=3):
         data = None if payload is None else json.dumps(payload).encode()
         headers = {"Host": urlsplit(self.urls[0]).netloc}
         if account:
@@ -123,7 +130,7 @@ class TestSinglePanelMultiAccountHTTP(unittest.TestCase):
         req = urllib.request.Request(self.urls[0] + path, data=data, headers=headers,
                                      method="POST" if data is not None else "GET")
         try:
-            with urllib.request.urlopen(req, timeout=3) as response:
+            with urllib.request.urlopen(req, timeout=timeout) as response:
                 body = response.read()
                 return response.status, json.loads(body or b"{}") if body.startswith((b"{", b"[")) else body
         except urllib.error.HTTPError as exc:
@@ -160,6 +167,35 @@ class TestSinglePanelMultiAccountHTTP(unittest.TestCase):
                                 "canal_teste": "messenger"})
         self.assertEqual(code, 400)
         self.assertFalse(any(log["kind"] == "send" for i in range(2) for log in self.logs(i)))
+
+    def test_agente_pode_mudar_para_numero_conectado_mesmo_em_outro_painel(self):
+        rota = "/api/agentes"
+        code, lista = self.request(rota + "/numeros", self.ids[1], timeout=15)
+        self.assertEqual(code, 200, lista)
+        self.assertEqual([(n["id"], n["numero"], n["conectado"]) for n in lista["numeros"]],
+                         [(self.ids[0], self.numbers[0], True), (self.ids[1], self.numbers[1], False)])
+        cfg = dict(nome="Agente de teste", objetivo="Responder dúvidas", modo="revisao",
+                   provedor="openai", modelo="modelo-sintetico", numero_whatsapp=self.numbers[0])
+        code, falha = self.request(rota, self.ids[1], dict(acao="salvar", config=cfg), timeout=15)
+        self.assertEqual(code, 400, falha)
+        cfg_legado = {k: v for k, v in cfg.items() if k != "numero_whatsapp"}
+        code, resultado = self.request(rota, self.ids[1], dict(acao="salvar", config=cfg_legado), timeout=15)
+        self.assertEqual(code, 200, resultado)
+        item = resultado["agente"]
+        mover = dict(origem=self.ids[1], destino=self.ids[0], id=item["id"], revisao=item["revisao"], config=cfg)
+        code, resultado = self.request(rota + "/mover", self.ids[0], mover, timeout=15)
+        self.assertEqual(code, 200, resultado)
+        self.assertEqual(resultado["agente"]["id"], item["id"])
+        self.assertEqual(resultado["agente"]["numero_whatsapp"], self.numbers[0])
+        self.assertFalse(resultado["agente"]["ativo"])
+        self.assertEqual(self.request(rota, self.ids[1])[1]["agentes"], [])
+        self.assertEqual(self.request(rota, self.ids[0])[1]["agentes"], [resultado["agente"]])
+
+        code, falha = self.request(rota + "/mover", self.ids[0], dict(mover,
+            origem=self.ids[0], destino=self.ids[1], revisao=resultado["agente"]["revisao"],
+            config=dict(cfg, numero_whatsapp=self.numbers[1])), timeout=15)
+        self.assertEqual(code, 400, falha)
+        self.assertEqual(self.request(rota, self.ids[0])[1]["agentes"], [resultado["agente"]])
 
     def test_single_spa_context_switch_and_account_isolation(self):
         code, config = self.request("/api/contas")

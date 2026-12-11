@@ -1,4 +1,6 @@
 [
+  {"id": "2026-12-11-agente-por-numero", "data": "2026-12-11", "titulo": "Escolha o WhatsApp de cada agente",
+   "itens": ["No perfil do agente, escolha em qual número de WhatsApp ele vai atender. Com um único número conectado, o painel mostra o telefone."]},
   {"id": "2026-12-11-canais-whatsapp", "data": "2026-12-11", "titulo": "Canais do WhatsApp aparecem com nome e ícone",
    "itens": ["Canais, Status e listas de transmissão não aparecem mais como número de telefone, ganham ícone próprio e ficam juntos no filtro Canais."]},
   {"id": "2026-12-11-menu-cabe-na-tela", "data": "2026-12-11", "titulo": "Menu lateral cabe em qualquer altura de tela",

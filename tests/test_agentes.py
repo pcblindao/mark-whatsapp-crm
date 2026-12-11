@@ -29,6 +29,8 @@ class AtendimentoTest(unittest.TestCase):
         self.modelo = dict(provedor='openai', modelo='modelo-sintetico')
         self.config = dict(self.modelo, nome='Atendimento', objetivo='Responder dúvidas', base='Entrega em 3 dias.',
                            modo='revisao')
+        self.numero = '5511000000081'
+        self.conexao = dict(numero=self.numero, conectado=True, desde=self.now - 60)
         self.g = {
             'MSG_DB': self.msg_db, 'CAD_TZ': self.zona, 'ro': sqlite3.connect,
             'jids_da_conversa': lambda j: [j], 'tipo_chat': lambda j: 'grupo' if j.endswith('@g.us') else 'individual',
@@ -38,6 +40,7 @@ class AtendimentoTest(unittest.TestCase):
             '_tem_palavra': lambda text, terms: any(re.search(r'(?<!\w)' + re.escape(t) + r'(?!\w)', text) for t in terms),
             'ia_chamar': self.ia, 'ia_chamar_modelo': self.provedor,
             'rascunhos_salvar': self.rascunhos.append, 'enviar_mensagem': self.enviar,
+            'CONTA_ID': 'conta2', '_cn_identidade': lambda _: self.conexao,
         }
 
     def provedor(self, prov, mod, chamada, *, sistema):
@@ -62,11 +65,15 @@ class AtendimentoTest(unittest.TestCase):
                        (id_, jid or self.jid, texto, media, quando, int(enviado)))
 
     def criar(self, **cfg):
-        return self.loja.salvar(agentes.validar(dict(self.config, **cfg), [self.modelo]), '', 0)
+        return self.loja.salvar(agentes.validar(dict(self.config, **cfg), [self.modelo]), '', 0,
+                                conexao=self.numero_conectado)
+
+    def numero_conectado(self):
+        return agentes.numero_conectado(self.conexao)
 
     def ativar(self, item):
         with patch.object(agentes.time, 'time', return_value=self.now - 40):
-            return self.loja.ativar(item['id'], item['revisao'], True, [self.modelo])
+            return self.loja.ativar(item['id'], item['revisao'], True, [self.modelo], conexao=self.numero_conectado)
 
     def tick(self):
         with patch.object(agentes.time, 'time', return_value=self.now):
@@ -94,6 +101,89 @@ class AtendimentoTest(unittest.TestCase):
         historico = {item['jid']: item['agente'] for item in self.loja.atividade()['historico']}
         self.assertEqual(historico, {self.jid: especifico['id'], '5511000000002@s.whatsapp.net': padrao['id']})
         self.assertEqual(len(self.rascunhos), 2)
+
+    def test_numero_do_agente_e_o_da_conexao_nao_o_do_contato(self):
+        escolhido = self.ativar(self.criar(numero_whatsapp=self.numero, modo='automatico'))
+        self.assertEqual(self.loja.listar()[0]['numero_whatsapp'], self.numero)
+        self.msg('errado', 'Qual é o prazo?', self.now - 10)
+        self.conexao['numero'] = '5511000000082'
+        self.tick()
+        self.assertFalse(self.prompts or self.respostas)
+        self.conexao.update(numero=self.numero, desde=self.now - 9)
+        self.tick()
+        self.assertFalse(self.prompts or self.respostas)
+        self.msg('certo', 'Qual é o prazo?', self.now - 6)
+        self.tick()
+        self.assertEqual([r['responder'] for r in self.respostas], ['certo'])
+        self.assertEqual(self.loja.atividade()['historico'][0]['agente'], escolhido['id'])
+
+    def test_numero_desconectado_ou_trocado_durante_geracao_nao_responde(self):
+        for novo_estado in (dict(conectado=False), dict(numero='5511000000082')):
+            with self.subTest(estado=novo_estado):
+                self.conexao.update(numero=self.numero, conectado=True)
+                if not self.loja.listar():
+                    self.ativar(self.criar(numero_whatsapp=self.numero))
+                self.conexao['conectado'] = False
+                self.now += 10
+                self.msg(str(self.now), 'Qual é o prazo?', self.now - 6)
+                self.tick()
+                self.assertFalse(self.rascunhos)
+                self.conexao['conectado'] = True
+
+                def mudou(*args):
+                    self.conexao.update(novo_estado)
+                    return self.ia(*args)
+
+                self.g['ia_chamar'] = mudou
+                self.tick()
+                self.assertFalse(self.rascunhos or self.respostas)
+        self.assertEqual(len(self.prompts), 2)
+
+    def test_legado_sem_numero_continua_respondendo_no_painel_de_origem(self):
+        legado = agentes.validar(self.config, [self.modelo])
+        legado.pop('canais')
+        item = self.loja.salvar(legado, '', 0)
+        self.ativar(item)
+        self.g.pop('_cn_identidade')
+        self.msg('legado', 'Qual é o prazo?', self.now - 6)
+        self.tick()
+        self.assertNotIn('numero_whatsapp', self.loja.listar()[0])
+        self.assertEqual([r['chave'] for r in self.rascunhos], ['agente:legado'])
+
+    def test_valida_vinculo_no_salvamento_e_na_ativacao_preservando_edicao_offline(self):
+        for invalido in ('conta2', '5511', '5511000000099'):
+            with self.subTest(numero=invalido), self.assertRaises(ValueError):
+                self.criar(numero_whatsapp=invalido)
+        item = self.criar(numero_whatsapp=self.numero)
+        self.conexao['conectado'] = False
+        salvo = self.loja.salvar(agentes.validar(self.config, [self.modelo]), item['id'], item['revisao'])
+        self.assertEqual(salvo['numero_whatsapp'], self.numero)
+        with self.assertRaisesRegex(ValueError, 'Reconecte'):
+            self.ativar(salvo)
+        social = self.criar(canal='instagram', numero_whatsapp=self.numero)
+        self.assertNotIn('numero_whatsapp', social)
+
+    def test_muda_de_conta_em_uma_transacao_e_preserva_identidade(self):
+        destino = agentes.Agentes(self.loja.caminho.with_name('destino.db'))
+        item = self.ativar(self.criar(numero_whatsapp=self.numero))
+        config = agentes.validar(dict(self.config, numero_whatsapp='5511000000082'), [self.modelo])
+        with self.assertRaises(agentes.Conflito):
+            self.loja.mover(destino.caminho, config, item['id'], item['revisao'])
+        self.assertEqual(destino.listar(), [])
+        pausado = self.loja.ativar(item['id'], item['revisao'], False, [])
+        destino.salvar(self.config, '', 0)
+        with closing(destino.db()) as db, db:
+            db.execute('UPDATE agentes SET id=?', (item['id'],))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.loja.mover(destino.caminho, config, item['id'], pausado['revisao'])
+        self.assertEqual(self.loja.listar(), [pausado])
+        with closing(destino.db()) as db, db:
+            db.execute('DELETE FROM agentes')
+        movido = self.loja.mover(destino.caminho, config, item['id'], pausado['revisao'])
+        self.assertEqual(self.loja.listar(), [])
+        self.assertEqual(destino.listar(), [movido])
+        self.assertEqual((movido['id'], movido['revisao'], movido['numero_whatsapp'], movido['ativo']),
+                         (item['id'], pausado['revisao'] + 1, '5511000000082', False))
 
     def test_migracao_remove_indice_antigo_e_preserva_agentes(self):
         agente = self.ativar(self.criar())
