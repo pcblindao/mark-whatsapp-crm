@@ -79,7 +79,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 .area { flex:1; display:grid; grid-template-columns:minmax(0,1fr) clamp(280px,24vw,360px); grid-template-rows:minmax(0,1fr); gap:12px; min-height:390px }
 .painel { display:grid; min-width:0; min-height:0 }
 .resultados,.mapa-card { padding:0; min-height:0; display:flex; flex-direction:column }
-.resultados header,.mapa-cab { min-height:44px; padding:6px 12px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:4px 8px; flex-wrap:wrap }
+.resultados header,.mapa-cab { flex:none; min-height:44px; padding:6px 12px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:4px 8px; flex-wrap:wrap }
 .mapa-cab>div:first-child { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 8px }
 .resultados header small { display:block }
 .lista-moldura { position:relative; min-height:0; display:grid }
@@ -97,7 +97,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 .resultado small { font-weight:400 }
 .resultado-meta { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; margin-top:2px }
 .selo-situacao { background:var(--pino); color:var(--pino-texto); font-weight:650 }
-.paginacao { padding:12px 16px; border-top:1px solid var(--line); justify-content:space-between }
+.paginacao { flex:none; padding:12px 16px; border-top:1px solid var(--line); justify-content:space-between }
 .estado { display:grid; justify-items:start; gap:8px; padding:16px; color:var(--sub) }
 .estado h3 { color:var(--text) }
 .estado button { margin-top:4px }
@@ -125,7 +125,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 .mapa-contexto { position:absolute; z-index:1; inset:auto 12px 32px; width:fit-content; max-width:calc(100% - 24px); padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--sub); font-size:12px; pointer-events:none }
 .mapa-area.sem-regiao .mapa-contexto { inset:50% auto auto 50%; width:max-content; transform:translate(-50%,-50%); text-align:center }
 #mapa-falha { height:100%; padding:16px; display:grid; place-items:center; color:var(--sub); text-align:center }
-.mapa-rodape { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 16px; border-top:1px solid var(--line); padding:6px 12px }
+.mapa-rodape { flex:none; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 16px; border-top:1px solid var(--line); padding:6px 12px }
 .mapa-resumo { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 8px }
 .mapa-resumo strong { color:var(--text) }
 #satelite-creditos,#satelite-aviso:not(:empty) { flex-basis:100% }
