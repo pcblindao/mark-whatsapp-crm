@@ -16163,6 +16163,11 @@ try:
 except Exception as _e:
     print("[log-atividades] desativado:", type(_e).__name__, _e, flush=True)
 # ---------- fim [log-atividades 10/12] ----------
+# Antes do gateway multiconta: nenhum repasse local deve autorizar uma consulta externa.
+_saude_spec = _crm_import.spec_from_file_location("mark_saude", os.path.join(AQUI, "saude.py"))
+_saude_mod = _crm_import.module_from_spec(_saude_spec)
+_saude_spec.loader.exec_module(_saude_mod)
+_saude_mod.instalar(Handler, globals())
 
 # O CRM recebe a lista de responsáveis. Na conversa, a rota também considera o perfil logado.
 def _com_usuarios(funcao):

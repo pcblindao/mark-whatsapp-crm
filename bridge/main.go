@@ -1200,7 +1200,7 @@ func requestOlderHistory(client *whatsmeow.Client, store *MessageStore, chatJID 
 }
 
 // Start a REST API server to expose the WhatsApp client functionality
-func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, ln net.Listener) {
+func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, ln net.Listener, queue *eventQueue) {
 	// Each panel profile owns this bridge process and all its legacy routes (/api/pair/*,
 	// /api/send, media and extensions). Isolation is provided by distinct process, port and stores.
 	// Handler for sending messages
@@ -1403,7 +1403,7 @@ func startRESTServer(client *whatsmeow.Client, messageStore *MessageStore, ln ne
 	})
 
 	// Panel extensions (reactions, edit, revoke, forward, presence, avatars, contact/group info)
-	registerExtensions(client, messageStore)
+	registerExtensions(client, messageStore, queue)
 	registerDeviceDiag(client)
 	registerOnWhatsApp(client)               // números clicáveis do painel (numeros.go)
 	registerHistorico()                      // progresso da sincronização de histórico (historico.go)
@@ -1507,6 +1507,7 @@ func main() {
 		switch v := evt.(type) {
 		case *events.Message:
 			// Process regular messages
+			workQueue.lastActivity.Store(time.Now().Unix())
 			workQueue.enqueue(func() { handleMessage(client, messageStore, v, logger) })
 
 		case *events.HistorySync:
@@ -1517,6 +1518,7 @@ func main() {
 			handleMediaRetry(v)
 
 		case *events.Receipt:
+			workQueue.lastActivity.Store(time.Now().Unix())
 			workQueue.enqueue(func() { handleReceipt(client, messageStore, v) })
 
 		case *events.DeleteForMe:
@@ -1562,7 +1564,7 @@ func main() {
 	go superviseConnection(client, logger)
 
 	// Start REST API server
-	startRESTServer(client, messageStore, apiListener)
+	startRESTServer(client, messageStore, apiListener, workQueue)
 	if !paired {
 		go iniciarPareamento(false)
 	}

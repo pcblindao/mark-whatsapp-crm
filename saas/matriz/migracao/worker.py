@@ -37,6 +37,8 @@ def executar(nome):
             BRIDGE_PORT="8080" if nome == "ponte" else "8081",
             BRIDGE_ACCOUNT_ID="principal" if nome == "ponte" else "conta2",
         )
+    if nome in ("painel", "painel-conta2") and "MARK_SAUDE_CHAVE" in os.environ:
+        ambiente["MARK_SAUDE_CHAVE"] = os.environ["MARK_SAUDE_CHAVE"]
     if nome == "painel":
         for chave in ("MARK_SAAS_MATRIZ_CATALOGO", "MARK_SAAS_MATRIZ_LOCAL"):
             if chave in os.environ:

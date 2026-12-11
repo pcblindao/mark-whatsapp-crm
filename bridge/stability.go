@@ -14,6 +14,7 @@ import (
 	"os"
 	"runtime/debug"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"go.mau.fi/whatsmeow"
@@ -26,17 +27,26 @@ import (
 // eventQueue runs persistence work for events one at a time, in arrival order (edits/receipts must be applied
 // after the message they refer to). When full, enqueue blocks, which is the same back-pressure as before.
 type eventQueue struct {
-	ch   chan func()
-	done chan struct{}
-	once sync.Once
+	ch           chan queuedEvent
+	oldest       atomic.Int64
+	lastActivity atomic.Int64
+	done         chan struct{}
+	once         sync.Once
+}
+
+type queuedEvent struct {
+	at  int64
+	run func()
 }
 
 func newEventQueue(size int) *eventQueue {
-	q := &eventQueue{ch: make(chan func(), size), done: make(chan struct{})}
+	q := &eventQueue{ch: make(chan queuedEvent, size), done: make(chan struct{})}
 	go func() {
 		defer close(q.done)
-		for fn := range q.ch {
-			runSafely("event worker", fn)
+		for event := range q.ch {
+			q.oldest.Store(event.at)
+			runSafely("event worker", event.run)
+			q.oldest.Store(0)
 		}
 	}()
 	return q
@@ -49,7 +59,7 @@ func (q *eventQueue) enqueue(fn func()) {
 			runSafely("event (inline)", fn)
 		}
 	}()
-	q.ch <- fn
+	q.ch <- queuedEvent{time.Now().Unix(), fn}
 }
 
 // drain stops accepting work and waits (up to timeout) for queued work to finish.

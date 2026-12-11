@@ -21,6 +21,7 @@ install -d -m 750 -o root -g markcloud-entrada /var/lib/markcloud-entrada-grants
 install -d -m 750 -o markcloud-entrada -g markcloud-entrada "$EDGE/entrada-run" /var/lib/markcloud-entrada
 install -m 644 "$SAAS"/entrada/*.py /opt/markcloud/entrada/
 install -m 755 "$SAAS/bin/markctl" /usr/local/bin/markctl
+install -D -m 644 "$SAAS/host/saude.py" /usr/local/lib/markcrm/saude.py
 install -m 644 "$SAAS"/entrada/markcloud-entrada* /etc/systemd/system/
 if [ -f /etc/systemd/system/markcloud-cadastro.service ]; then
   install -d -m 755 /etc/systemd/system/markcloud-entrada.service.d /etc/systemd/system/markcloud-cadastro.service.d
