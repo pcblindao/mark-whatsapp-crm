@@ -83,11 +83,15 @@ class Controle:
     def gravar(self, slug, nativa, tipo="sessao", concessao=None):
         nonce = secrets.token_urlsafe(32)
         idade = ESCOLHA if tipo == "escolha" else SESSAO
-        expira = int(time.time()) + idade
+        agora = int(time.time())
+        expira = agora + idade
         with self.transacao() as sql:
-            if concessao and not sql.execute("INSERT OR IGNORE INTO concessoes VALUES (?, ?)",
-                                             (concessao["pedido"], concessao["expira"])).rowcount:
-                return None
+            if concessao:
+                if concessao["expira"] <= agora:
+                    return None
+                if not sql.execute("INSERT OR IGNORE INTO concessoes VALUES (?, ?)",
+                                   (concessao["pedido"], concessao["expira"])).rowcount:
+                    return None
             sql.execute("INSERT INTO sessoes VALUES (?, ?, ?, ?, ?)", (nonce, slug, nativa, tipo, expira))
         conteudo = f"{tipo}.{slug}.{nonce}.{expira}"
         return f"{conteudo}.{self.assinar(conteudo)}"
@@ -137,6 +141,19 @@ def painel(conta, path, ip, dados, nativa=None):
         if resposta.status == 200 and (valor := cookie.get("painel_sessao")) and IDENTIFICADOR.fullmatch(valor.value):
             return valor.value
         return None
+
+
+def painel_pronto(conta, nativa):
+    headers = {
+        "Host": conta["host"], "X-Forwarded-For": "192.0.2.1",
+        "X-Forwarded-Proto": "https", "Cookie": f"painel_sessao={nativa}",
+    }
+    try:
+        with closing(http.client.HTTPConnection(str(IPv4Address(conta["ip"])), 8780, timeout=3)) as conexao:
+            conexao.request("GET", "/api/sessao", headers=headers)
+            return conexao.getresponse().status == 200
+    except (OSError, http.client.HTTPException):
+        return False
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -276,6 +293,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.responder(410)
         if concessao["expira"] <= time.time() or not hmac.compare_digest(concessao["pedido"], pedido):
             return self.responder(410)
+        if not painel_pronto(conta, concessao["nativa"]):
+            return self.responder(425)
         token = controle.gravar(slug, concessao["nativa"], concessao=concessao)
         if not token:
             return self.responder(410)
