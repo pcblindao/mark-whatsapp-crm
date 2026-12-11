@@ -38,7 +38,10 @@ class Cadastro:
     def __init__(self, config, *, mailer=None, markctl=None, cobranca=None, clock=time.time):
         self.config = config
         if mailer is None:
-            mailer = CorreioSimulado(config.dados / "correio") if config.simulacao_token else Mailer(config.smtp)
+            if config.simulacao_token:
+                mailer = CorreioSimulado(config.dados / "correio")
+            else:
+                mailer = Mailer(config.smtp, destinatario=config.homologacao_email, ate=config.homologacao_expira_em)
         self.mailer = mailer
         self.markctl = markctl if markctl is not None else Markctl(config.markctl, bool(config.trava_cobranca))
         self.cobranca = cobranca if cobranca is not None else Cobranca(config)
@@ -176,6 +179,8 @@ class Cadastro:
     def validar_destino(self, email):
         if self.config.simulacao_token and not email.endswith(".invalid"):
             raise ErroCadastro(400, "Use apenas e-mail fictício com final .invalid.", "email")
+        if self.config.homologacao_email and email != self.config.homologacao_email:
+            raise ErroCadastro(400, "Use o e-mail autorizado para este teste.", "email")
 
     def contato_livre(self, conn, campo, valor, excluir_id=0):
         coluna = "email" if campo == "email" else "whatsapp_hash"

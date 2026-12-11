@@ -4,11 +4,14 @@ import smtplib
 import ssl
 import subprocess
 import tempfile
+import time
 from dataclasses import dataclass
 from email.message import EmailMessage
 from email.utils import formataddr
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from regras import EMAIL
 
 REMETENTE_CADASTRO = "no-reply@markcloud.com.br"
 
@@ -42,6 +45,9 @@ class Config:
     prazo_exclusao_dias: int = 7
     simulacao_token: str = ""
     max_testes: int = 1
+    homologacao_hash: str = ""
+    homologacao_expira_em: int = 0
+    homologacao_email: str = ""
 
     @property
     def origem(self):
@@ -82,6 +88,15 @@ class Config:
             or cobranca != "http://127.0.0.1:8787"
         )):
             raise ValueError("Confira a configuração da simulação local.")
+        homologacao_hash = c.get("CADASTRO_HOMOLOGACAO_HASH", "")
+        homologacao_email = c.get("CADASTRO_HOMOLOGACAO_EMAIL", "").lower()
+        homologacao_expira_em = int(c.get("CADASTRO_HOMOLOGACAO_EXPIRA_EM", "0"))
+        if homologacao_hash or homologacao_email or homologacao_expira_em:
+            if (simulacao != "0" or cobranca or token or max_testes != 1
+                    or not re.fullmatch(r"[0-9a-f]{64}", homologacao_hash)
+                    or not EMAIL.fullmatch(homologacao_email) or homologacao_email.endswith(".invalid")
+                    or not 0 < homologacao_expira_em <= time.time() + 3600):
+                raise ValueError("Confira a configuração do cadastro privado.")
         smtp = Path("/etc/markcloud/smtp.conf")
         credenciais = os.environ.get("CREDENTIALS_DIRECTORY")
         if credenciais and (copia := Path(credenciais) / "smtp.conf").is_file():
@@ -94,6 +109,9 @@ class Config:
             prazo_exclusao_dias=prazo,
             simulacao_token=acesso_simulacao if simulacao == "1" else "",
             max_testes=max_testes,
+            homologacao_hash=homologacao_hash,
+            homologacao_expira_em=homologacao_expira_em,
+            homologacao_email=homologacao_email,
         )
 
 
@@ -109,8 +127,10 @@ class CorreioSimulado:
 
 
 class Mailer:
-    def __init__(self, path):
+    def __init__(self, path, *, destinatario="", ate=0):
         self.path = path
+        self.destinatario = destinatario
+        self.ate = ate
 
     def parametros(self):
         c = ler_conf(self.path)
@@ -129,6 +149,8 @@ class Mailer:
             return False
 
     def enviar(self, destino, assunto, corpo, html=None):
+        if self.destinatario and (destino != self.destinatario or time.time() >= self.ate):
+            raise ValueError("Envio fora da homologação privada.")
         c, port = self.parametros()
         msg = mensagem(destino, assunto, corpo, html, c.get("SMTP_FROM_NAME") or "MarkCloud")
         tls = ssl.create_default_context()

@@ -538,6 +538,15 @@ async function retomar() {
   tentarConfig.hidden = true;
   mensagemCadastro.textContent = "";
   const fragmento = new URLSearchParams(location.hash.slice(1));
+  if (fragmento.has("homologacao")) {
+    history.replaceState(history.state, "", location.pathname + location.search);
+    try {
+      await api("homologacao", { token: fragmento.get("homologacao") });
+    } catch (error) {
+      mensagemCadastro.textContent = error.erro;
+      return;
+    }
+  }
   if (fragmento.has("confirmar")) {
     const recebido = fragmento.get("confirmar");
     history.replaceState(history.state, "", location.pathname + location.search);
