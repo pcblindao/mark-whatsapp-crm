@@ -164,6 +164,21 @@ class TestMatriz(unittest.TestCase):
         self.assertNotIn("mensagem-ficticia", json.dumps(serie))
         self.assertEqual(sonda.atividade([self.raiz / "sem-banco"], hoje), (None, None))
 
+    def test_backup_de_publicacao_nao_substitui_diario_e_limite_de_vagas(self):
+        with patch.dict(sys.modules, {"publicar": publicador}):
+            coleta = carregar("coleta_servidor", "saas/matriz/metricas.py")
+        with patch.object(coleta, "APP", self.raiz):
+            pasta = self.raiz / "backups" / "exemplo" / "deploy"
+            pasta.mkdir(parents=True)
+            (pasta / "exemplo-20261211.tar.zst").touch()
+            copia = coleta.estado_backups(["exemplo"])["clientes"]["exemplo"]
+            self.assertIsNone(copia["ultimo_em"])
+            self.assertGreater(copia["publicacao_em"], 0)
+        with patch.object(Path, "read_text", return_value="MAX_TENANTS=2"):
+            cap = coleta.capacidade({"um":"ativo", "dois":"ativo"}, {"livre_bytes":3*coleta.GIB},
+                                    coleta.bytes_uso(100,70),20)
+        self.assertEqual((cap["clientes_restantes"],cap["ocupacao_percentual"]), (0,100))
+
     def test_matriz_precisa_ser_conta_existente(self):
         with self.assertRaises(ValueError):
             publicador.catalogo(self.registro, "nao-existe", "crm.example.invalid")
