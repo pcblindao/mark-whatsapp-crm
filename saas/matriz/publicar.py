@@ -9,7 +9,9 @@ import tempfile
 from pathlib import Path
 
 from cobranca_matriz import caminho_banco, ler_cobranca
-from dados_matriz import CADASTROS, COBRANCA_CONF, cadastro_resumo, centavos, cobranca_resumo, estado_cliente, hora_atual
+from dados_matriz import (
+    CADASTROS, COBRANCA_CONF, cadastro_resumo, centavos, cobranca_resumo, data_iso, estado_cliente, hora_atual, inteiro,
+)
 
 APP = Path("/srv/markcloud/markcrm")
 CONFIG = Path("/etc/markcloud/markcrm-matriz.conf")
@@ -52,10 +54,13 @@ def catalogo(registro, matriz, dominio, banco=CADASTROS, banco_cobranca=None):
         publico.update(
             situacao=estado_cliente(linha, cadastro, agora, cobranca.get(linha["slug"])),
             exclusao_prevista=cadastro.get("exclusao_prevista_em"),
+            fim_teste=cadastro.get("trial_expira_em"),
+            criado_em=data_iso(linha.get("criado_em")),
+            whatsapp_contratados=inteiro(linha.get("numeros")),
             mensal_centavos=centavos(linha.get("mensal")),
         )
         clientes.append(publico)
-    return {"matriz": matriz, "dominio": dominio, "clientes": clientes}
+    return {"matriz": matriz, "dominio": dominio, "clientes": clientes, "atualizado_em": agora}
 
 
 def carregar_config(caminho=CONFIG):

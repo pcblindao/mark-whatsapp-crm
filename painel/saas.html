@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SaaS · Mark CRM</title>
+<style>
+:root{--bg:#eae6df;--painel:#fff;--borda:#e1e4e7;--texto:#111b21;--sub:#5a6872;--ok-txt:#047857;--amb-txt:#8a5a00;--err-txt:#c5221f;--verde:#008069;--sel:#f0f2f5;--link:#027eb5}
+@media(prefers-color-scheme:dark){:root:not([data-tema=claro]){color-scheme:dark;--bg:#0c1317;--painel:#111b21;--borda:#222d34;--texto:#e9edef;--sub:#97a7b1;--ok-txt:#25d366;--amb-txt:#ffc24d;--err-txt:#f15c6d;--verde:#00a884;--sel:#2a3942;--link:#53bdeb}}
+:root[data-tema=escuro]{color-scheme:dark;--bg:#0c1317;--painel:#111b21;--borda:#222d34;--texto:#e9edef;--sub:#97a7b1;--ok-txt:#25d366;--amb-txt:#ffc24d;--err-txt:#f15c6d;--verde:#00a884;--sel:#2a3942;--link:#53bdeb}
+:root[data-tema=claro]{color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--sel);color:var(--texto);font:14px/1.45 "Segoe UI",Helvetica,Arial,sans-serif}
+a{color:var(--link)}
+button,input,select{font:inherit;color:inherit}
+button,a,input,select,summary,[tabindex="0"]{outline-offset:3px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex="0"]:focus-visible{outline:2px solid var(--verde)}
+button:disabled{opacity:.55;cursor:default}
+.barra{background:var(--painel);border-bottom:1px solid var(--borda)}
+.barra nav{max-width:1568px;margin:auto;padding:0 32px;min-height:62px;display:flex;align-items:center;gap:10px}
+.marca{font-weight:750;letter-spacing:-.025em;font-size:18px;margin-right:24px}
+.barra a{display:inline-flex;align-items:center;text-decoration:none;color:var(--sub);min-height:40px;border-radius:8px;padding:0 10px}
+.barra a:hover,.barra a[aria-current]{background:var(--sel);color:var(--texto)}
+.barra a[aria-current]{box-shadow:inset 0 -2px var(--verde)}
+main{max-width:1568px;margin:auto;padding:30px 32px 48px}
+header,.linha{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(26px,3vw,36px);letter-spacing:-.035em;line-height:1.12}
+h2{font-size:20px;letter-spacing:-.02em}
+h3{font-size:15px}
+small,.muted{color:var(--sub)}
+.atualizacao{color:var(--sub);margin-top:6px}
+.acoes,.controles{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.botao,.controles input,.controles select,form input,select{min-height:38px;border:1px solid var(--borda);border-radius:8px;background:var(--painel);padding:7px 12px}
+.botao{cursor:pointer;text-decoration:none;color:var(--texto);display:inline-flex;align-items:center;justify-content:center}
+.botao:hover{background:var(--sel)}
+.prim{background:var(--verde);border-color:var(--verde);color:#fff}
+.prim:hover{background:var(--ok-txt)}
+.resumo{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:22px 0}
+.cartao,.painel{background:var(--painel);border:1px solid var(--borda);border-radius:12px}
+.cartao{min-width:0;padding:13px 14px}
+.cartao dt{color:var(--sub);font-size:12px}
+.cartao dd{margin:4px 0 0;font-size:clamp(17px,2vw,25px);font-weight:700;letter-spacing:-.04em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.painel{margin-top:18px;scroll-margin:12px;overflow:hidden}
+.interior{padding:16px}
+.controles{margin-top:12px}
+.controles input{flex:1 1 200px;max-width:480px;min-width:0}
+.rolagem{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:11px 12px;border-top:1px solid var(--borda)}
+thead th{background:var(--sel);color:var(--sub);font-size:12px;font-weight:650}
+tbody th{font-weight:600}
+tbody tr:hover,tbody tr[data-selecionado="true"]{background:var(--sel)}
+tbody th button{border:0;background:none;color:var(--link);padding:0;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-weight:650}
+tbody th small,td small{display:block;margin-top:2px;font-size:11px}
+.marca-situacao{display:inline-block;padding:3px 8px;border:1px solid currentColor;border-radius:16px;font-size:11px;font-weight:650}
+.bom{color:var(--ok-txt)}.alerta{color:var(--amb-txt)}.critico{color:var(--err-txt)}
+#estado,#sem-operacoes,#retorno,#clientes-contagem{margin-top:10px}
+#lista-clientes .rolagem{max-height:520px}
+#lista-clientes thead th{position:sticky;top:0}
+.detalhe-grade{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;margin-top:14px}
+.detalhe-grade h3{margin-bottom:8px}
+.gestao-conta{margin-top:16px}
+.gestao-conta h3{margin:10px 0 8px}
+.historico-conta{margin:8px 0;padding-left:20px}
+.historico-conta li{margin:4px 0}
+.detalhe-metricas,.servidor-metricas{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0}
+.detalhe-metricas .cartao,.servidor-metricas .cartao{background:var(--sel)}
+.detalhe-metricas dd,.servidor-metricas dd{font-size:18px}
+.grafico{display:block;width:100%;height:160px;margin:6px 0;background:var(--sel);border:1px solid var(--borda);border-radius:8px}
+figcaption{display:flex;justify-content:space-between;gap:8px;color:var(--sub);font-size:12px}
+.legenda{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--sub)}
+.legenda b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--cor);margin-right:4px}
+.painel .linha + .servidor-metricas{margin-top:14px}
+.servidor-extra{margin-top:14px}
+.servidor-extra>div{min-width:0}
+.historico-controles{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+dialog{width:min(440px,calc(100vw - 30px));border:1px solid var(--borda);border-radius:12px;background:var(--painel);color:var(--texto);padding:18px}
+dialog::backdrop{background:#0b141a91}
+dialog p{margin:10px 0 14px}
+form label{display:grid;gap:4px;margin:8px 0}
+form input{width:100%}
+@media(max-width:1060px){.resumo{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:690px){main{padding:18px 12px 36px}.barra nav{padding:0 12px;gap:4px;min-height:54px}.marca{margin-right:auto}
+.barra a{padding:0 7px}.resumo{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.detalhe-grade{grid-template-columns:minmax(0,1fr)}.interior{padding:12px}.controles>*{flex:1 1 115px}}
+</style>
+<body>
+<div class="barra"><nav aria-label="Navegação da matriz">
+  <span class="marca">Mark CRM</span>
+  <a href="/">Painel</a>
+  <a href="/saas" aria-current="page">SaaS</a>
+  <a href="#servidor">Servidor</a>
+</nav></div>
+<main>
+  <header>
+    <div><h1>Gestão de clientes</h1><p id="atualizacao" class="atualizacao"></p></div>
+    <div class="acoes"><button id="atualizar" class="botao" type="button">Atualizar</button><button id="novo" class="botao prim" type="button" hidden>Criar cliente</button></div>
+  </header>
+  <dl id="resumo" class="resumo" aria-label="Resumo dos clientes" hidden></dl>
+  <section id="lista-clientes" class="painel" aria-labelledby="titulo-clientes">
+    <div class="interior">
+      <h2 id="titulo-clientes">Clientes</h2>
+      <div id="controles" class="controles" hidden>
+        <input id="busca" type="search" placeholder="Buscar empresa ou código" aria-label="Buscar empresa ou código">
+        <select id="filtro" aria-label="Filtrar por situação"><option value="">Todas as situações</option></select>
+        <select id="ordem" aria-label="Ordenar clientes">
+          <option value="empresa">Empresa A–Z</option><option value="situacao">Situação</option><option value="criado_em">Criação mais recente</option>
+          <option value="prazo">Prazo mais próximo</option><option value="mensagens_30d">Mais mensagens em 30 dias</option>
+          <option value="disco_usado_bytes">Maior uso de disco</option><option value="ultimo_acesso">Último acesso mais recente</option>
+        </select>
+      </div>
+      <p id="clientes-contagem" class="muted" role="status" hidden></p>
+      <p id="estado" class="muted" role="status">Carregando clientes…</p>
+      <p id="sem-operacoes" class="muted" hidden>As operações estão indisponíveis. A consulta aos clientes continua disponível.</p>
+      <p id="retorno" role="status" hidden></p>
+    </div>
+    <div id="tabela" class="rolagem" role="region" aria-label="Tabela de clientes, com rolagem horizontal" tabindex="0" hidden>
+      <table><thead><tr><th scope="col">Empresa</th><th scope="col">Plano</th><th scope="col">Situação</th>
+        <th scope="col">Criado em</th><th scope="col">Fim do teste / cobrança</th><th scope="col">WhatsApps <small>conectados / contratados</small></th>
+        <th scope="col">Usuários</th><th scope="col">Mensagens <small>7 dias / 30 dias</small></th><th scope="col">Contatos</th>
+        <th scope="col">Disco <small>usado / limite</small></th><th scope="col">Último acesso</th></tr></thead><tbody id="linhas"></tbody></table>
+    </div>
+  </section>
+  <section id="detalhe" class="painel interior" aria-labelledby="titulo-detalhe" hidden>
+    <div class="linha"><div><h2 id="titulo-detalhe" tabindex="-1"></h2><p id="identidade" class="muted"></p></div><div id="acoes-cliente" class="acoes"></div></div>
+    <p id="retorno-detalhe" role="status" hidden></p>
+    <div class="detalhe-grade">
+      <div><h3>Uso e conta</h3><dl id="metricas" class="detalhe-metricas"></dl><p id="medicao" class="atualizacao"></p></div>
+      <div><h3>Mensagens por dia</h3><figure id="figura-mensagens">
+        <canvas id="grafico-mensagens" class="grafico" role="img" aria-label="Mensagens dos últimos 30 dias"></canvas>
+        <figcaption><span id="primeira-data"></span><span id="ultima-data"></span></figcaption>
+        </figure><p id="sem-mensagens" class="muted" hidden>Histórico de mensagens indisponível.</p></div>
+    </div>
+    <div class="gestao-conta">
+      <h3>Dados da conta</h3>
+      <p id="estado-ficha" role="status" hidden></p>
+      <dl id="ficha" class="detalhe-metricas"></dl>
+      <h3 id="titulo-historico-conta" hidden>Histórico de eventos</h3>
+      <ul id="historico-conta" class="historico-conta" aria-labelledby="titulo-historico-conta"></ul>
+      <p id="manutencao-conta" class="muted"></p>
+    </div>
+  </section>
+  <section id="servidor" class="painel interior" aria-labelledby="titulo-servidor">
+    <div class="linha"><h2 id="titulo-servidor">Servidor</h2><small id="atualizado-servidor"></small></div>
+    <p id="estado-servidor" class="muted">Carregando métricas da VPS…</p>
+    <div id="conteudo-servidor" hidden>
+      <dl id="recursos" class="servidor-metricas servidor-extra"></dl>
+      <div class="detalhe-grade servidor-extra">
+        <div>
+          <div class="historico-controles"><h3>Histórico</h3><select id="periodo" aria-label="Período do servidor">
+            <option value="24h">Últimas 24 horas</option><option value="7d">Últimos 7 dias</option>
+          </select></div>
+          <figure id="figura-servidor"><canvas id="grafico-servidor" class="grafico" role="img" aria-label="Histórico de CPU, RAM e disco"></canvas>
+          <figcaption><span id="inicio-historico"></span><span id="fim-historico"></span></figcaption>
+          <div class="legenda"><b style="--cor:var(--ok-txt)">CPU</b><b style="--cor:var(--link)">RAM</b><b style="--cor:var(--amb-txt)">Disco</b></div></figure>
+          <p id="sem-historico" class="muted" hidden>Histórico indisponível para este período.</p>
+        </div>
+        <div><h3>Backups</h3><dl id="backups" class="servidor-metricas"></dl></div>
+      </div>
+      <div id="uso-clientes" class="rolagem servidor-extra" role="region" aria-label="Uso de recursos por cliente" tabindex="0" hidden>
+        <table><thead><tr><th scope="col">Cliente</th><th scope="col">CPU</th><th scope="col">RAM</th>
+          <th scope="col">Disco</th><th scope="col">Último backup</th><th scope="col">Cópia externa</th></tr></thead>
+          <tbody id="recursos-clientes"></tbody></table>
+      </div>
+    </div>
+  </section>
+</main>
+<dialog id="novo-dialogo" aria-labelledby="titulo-novo">
+  <h2 id="titulo-novo">Criar cliente</h2>
+  <form id="novo-form" autocomplete="off">
+    <label>Empresa<input name="empresa" required minlength="2" maxlength="100"></label>
+    <label>Código da conta<input name="slug" required minlength="3" maxlength="31" pattern="[a-z][a-z0-9\-]{1,29}[a-z0-9]" autocapitalize="none" spellcheck="false"></label>
+    <label>E-mail de acesso<input name="email" type="email" required maxlength="254"></label>
+    <label>Total de WhatsApps<input name="numeros" type="number" required min="1" max="999" value="1"></label>
+    <label>Armazenamento extra (blocos de 10 GB)<input name="armazenamento_extra" type="number" required min="0" max="999" value="0"></label>
+    <p id="erro-novo" role="alert" hidden></p>
+    <div class="acoes"><button class="botao" type="button" id="fechar-novo">Voltar</button><button class="botao prim" type="submit">Criar conta Essencial</button></div>
+  </form>
+</dialog>
+<dialog id="alterar-dialogo" aria-labelledby="titulo-alterar">
+  <h2 id="titulo-alterar">Alterar plano e adicionais</h2>
+  <form id="alterar-form">
+    <label>Plano<select name="plano"><option value="essencial">Essencial</option></select></label>
+    <label>Total de WhatsApps<input name="numeros" type="number" required min="1" max="999"></label>
+    <label>Armazenamento extra (blocos de 10 GB)<input name="armazenamento_extra" type="number" required min="0" max="999"></label>
+    <p id="erro-alterar" role="alert" hidden></p>
+    <div class="acoes"><button class="botao" type="button" id="fechar-alterar">Voltar</button><button class="botao prim" type="submit">Salvar alterações</button></div>
+  </form>
+</dialog>
+<dialog id="excluir-dialogo" aria-labelledby="titulo-excluir">
+  <h2 id="titulo-excluir">Excluir conta</h2>
+  <form id="excluir-form" autocomplete="off">
+    <p id="efeito-excluir"></p>
+    <label><span id="confirmar-excluir"></span><input name="confirmar" required maxlength="31" spellcheck="false"></label>
+    <p id="erro-excluir" role="alert" hidden></p>
+    <div class="acoes"><button class="botao" type="button" id="fechar-excluir">Voltar</button><button class="botao prim" type="submit">Confirmar exclusão</button></div>
+  </form>
+</dialog>
+<dialog id="confirmacao" aria-labelledby="titulo-confirmacao">
+  <form method="dialog"><h2 id="titulo-confirmacao">Suspender acesso</h2><p id="mensagem-confirmacao"></p>
+    <div class="acoes"><button class="botao" value="voltar" autofocus>Voltar</button><button class="botao prim" value="confirmar">Suspender acesso</button></div></form>
+</dialog>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const texto = (id, valor) => { $(id).textContent = valor; };
+  const elemento = (tag, conteudo, classe) => {
+    const el = document.createElement(tag);
+    if (conteudo !== undefined) el.textContent = conteudo;
+    if (classe) el.className = classe;
+    return el;
+  };
+  const api = '/api/saas/clientes';
+  const indisponivel = '—';
+  const situacoes = {ativo:'Ativo', teste:'Teste de 24h', inadimplente:'Inadimplente', bloqueado:'Bloqueado',
+    a_excluir:'A excluir', cancelado:'Cancelado', suspenso:'Suspenso', teste_encerrado:'Teste encerrado',
+    indisponivel:'Indisponível'};
+  const tons = {ativo:'bom', teste:'bom', inadimplente:'critico', bloqueado:'alerta', suspenso:'alerta',
+    a_excluir:'critico', teste_encerrado:'alerta'};
+  const situacao = c => situacoes[c.situacao] || situacoes.indisponivel;
+  const numeros = new Intl.NumberFormat('pt-BR', {maximumFractionDigits:1});
+  const dinheiro = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'BRL'});
+  const calendario = new Intl.DateTimeFormat('pt-BR', {dateStyle:'short', timeZone:'America/Sao_Paulo'});
+  const relogio = new Intl.DateTimeFormat('pt-BR', {dateStyle:'short', timeStyle:'short', timeZone:'America/Sao_Paulo'});
+  const valido = n => Number.isFinite(n);
+  const n = v => valido(v) ? numeros.format(v) : indisponivel;
+  const pct = v => valido(v) ? n(v) + '%' : indisponivel;
+  const mesmoDia = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const data = (v, horas=false) => {
+    if (!v) return indisponivel;
+    const d = new Date(valido(v) ? v * 1000 : mesmoDia(v) ? v + 'T12:00:00Z' : v);
+    return valido(d.valueOf()) ? (horas && !mesmoDia(v) ? relogio : calendario).format(d) : indisponivel;
+  };
+  const bytes = v => {
+    if (!valido(v)) return indisponivel;
+    let i = 0;
+    for (; v >= 1024 && i < 4; i++) v /= 1024;
+    return n(v) + ' ' + ['B','KiB','MiB','GiB','TiB'][i];
+  };
+  const par = (a, b, formatar=n) => formatar(a) + ' / ' + formatar(b);
+  const nome = c => c.empresa || c.slug;
+  const normalizar = v => v.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const banco = {dados:null, cliente:null, ficha:null, consulta:0, carregando:false, operando:false};
+  const tema = localStorage.getItem('tema') || localStorage.getItem('painel.tema');
+  if (['claro','escuro'].includes(tema)) document.documentElement.dataset.tema = tema;
+
+  function cartoes(id, itens) {
+    $(id).replaceChildren(...itens.map(([rotulo, valor, classe]) => {
+      const cartao = elemento('div', undefined, 'cartao');
+      cartao.append(elemento('dt', rotulo), elemento('dd', valor, classe));
+      return cartao;
+    }));
+  }
+
+  function prazo(c) {
+    return c.fim_teste ? [c.fim_teste, 'Fim do teste'] : [c.proxima_cobranca, c.proxima_cobranca ? 'Próxima cobrança' : ''];
+  }
+
+  function resumo(dados) {
+    const r = dados.resumo || {};
+    const contar = classe => dados.clientes.filter(c => c.situacao === classe).length;
+    cartoes('resumo', [
+      ['Clientes ativos', n(r.ativos ?? contar('ativo'))], ['Em teste de 24h', n(r.testes ?? contar('teste'))],
+      ['Bloqueados', n(['inadimplente','bloqueado','a_excluir','suspenso','teste_encerrado'].reduce((t, s) => t + contar(s), 0))],
+      ['Cancelados', n(r.cancelados ?? contar('cancelado'))],
+      ['Receita mensal estimada', valido(r.receita_centavos) ? dinheiro.format(r.receita_centavos / 100) : indisponivel],
+      ['Espaço total usado', r.discos_medidos ? bytes(r.disco_usado_bytes) : indisponivel],
+    ]);
+    $('resumo').hidden = false;
+  }
+
+  function comparar(a, b, chave) {
+    if (chave === 'empresa') return nome(a).localeCompare(nome(b), 'pt-BR');
+    if (chave === 'situacao') return situacao(a).localeCompare(situacao(b), 'pt-BR') || comparar(a,b,'empresa');
+    const extrair = c => chave === 'prazo' ? (c.fim_teste ? c.fim_teste * 1000 : Date.parse(c.proxima_cobranca)) :
+      chave === 'criado_em' ? Date.parse(c.criado_em) : c[chave];
+    const v = extrair(a), w = extrair(b);
+    if (valido(v) !== valido(w)) return valido(v) ? -1 : 1;
+    return (valido(v) && valido(w) ? (chave === 'prazo' ? v-w : w-v) : 0) || comparar(a,b,'empresa');
+  }
+
+  function listar() {
+    if (!banco.dados) return;
+    const termo = normalizar($('busca').value.trim()), filtro = $('filtro').value;
+    const estados = c => {
+      if (filtro === 'a_excluir') return c.situacao === filtro || Boolean(c.exclusao_prevista);
+      if (filtro === 'bloqueado') return ['bloqueado','a_excluir','suspenso','inadimplente','teste_encerrado'].includes(c.situacao);
+      return !filtro || c.situacao === filtro;
+    };
+    const clientes = banco.dados.clientes.filter(c => estados(c) &&
+      normalizar(nome(c) + ' ' + c.slug).includes(termo));
+    clientes.sort((a,b) => comparar(a,b,$('ordem').value));
+    $('linhas').replaceChildren(...clientes.map(c => {
+      const tr = elemento('tr'); tr.dataset.selecionado = banco.cliente === c.slug;
+      const th = elemento('th'); th.scope = 'row';
+      const abrir = elemento('button', nome(c)); abrir.type = 'button';
+      abrir.setAttribute('aria-controls', 'detalhe');
+      abrir.setAttribute('aria-expanded', String(banco.cliente === c.slug));
+      abrir.addEventListener('click', () => mostrarDetalhe(c.slug, true));
+      th.append(abrir, elemento('small', c.slug)); tr.append(th);
+      tr.append(elemento('td', c.plano || indisponivel));
+      const status = elemento('td'); status.append(elemento('span', situacao(c), 'marca-situacao ' + (tons[c.situacao] || '')));
+      const [quando, rotulo] = prazo(c);
+      const vencimento = elemento('td', data(quando, !!c.fim_teste));
+      if (rotulo) vencimento.append(elemento('small', rotulo));
+      tr.append(status, elemento('td', data(c.criado_em)), vencimento,
+        elemento('td', par(c.whatsapp_conectados,c.whatsapp_contratados)), elemento('td', n(c.usuarios)),
+        elemento('td', par(c.mensagens_7d,c.mensagens_30d)), elemento('td', n(c.contatos)),
+        elemento('td', par(c.disco_usado_bytes,c.disco_limite_bytes,bytes)), elemento('td',data(c.ultimo_acesso,true)));
+      return tr;
+    }));
+    $('tabela').hidden = !clientes.length;
+    $('clientes-contagem').hidden = !clientes.length;
+    texto('clientes-contagem', clientes.length + (clientes.length === 1 ? ' cliente' : ' clientes'));
+    $('estado').hidden = !!clientes.length;
+    texto('estado', banco.dados.clientes.length ? 'Nenhum cliente corresponde aos filtros.' : 'Nenhum cliente cadastrado.');
+  }
+
+  function desenhar(id, series, porcentagem=false) {
+    const canvas = $(id), largura = canvas.clientWidth, altura = canvas.clientHeight;
+    if (!largura || !altura) return;
+    const escala = window.devicePixelRatio || 1;
+    canvas.width = largura * escala; canvas.height = altura * escala;
+    const ctx = canvas.getContext('2d'); ctx.scale(escala, escala);
+    const cores = getComputedStyle(canvas);
+    const maximo = porcentagem ? 100 : Math.max(1, ...series[0][0]);
+    const margem = 30, base = altura - 12, topo = 14, faixa = largura - margem - 10;
+    ctx.font = '11px "Segoe UI", sans-serif';
+    for (let i = 0; i <= 2; i++) {
+      const y = base - i * (base - topo) / 2;
+      ctx.strokeStyle = cores.getPropertyValue('--borda'); ctx.beginPath();ctx.moveTo(margem,y);ctx.lineTo(largura-8,y);ctx.stroke();
+      ctx.fillStyle = cores.getPropertyValue('--sub');
+      ctx.fillText(n(maximo * i / 2), 3, y + 3);
+    }
+    for (const [valores, cor] of series) {
+      ctx.fillStyle = ctx.strokeStyle = cores.getPropertyValue(cor);
+      if (porcentagem) {
+        ctx.beginPath(); ctx.lineWidth = 2;
+        let anterior = false;
+        valores.forEach((valor,i) => {
+          if (!valido(valor)) { anterior = false; return; }
+          const x = margem + faixa * i / Math.max(1,valores.length-1);
+          const y = base - Math.min(maximo,valor) * (base-topo) / maximo;
+          if (anterior) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+          anterior = true;
+          if (valores.length === 1) ctx.fillRect(x,y,3,3);
+        });
+        ctx.stroke();
+      } else {
+        const passo = faixa / valores.length;
+        valores.forEach((valor,i) => {
+          const h = Math.max(1, valor * (base-topo) / maximo);
+          ctx.fillRect(margem + passo*i + 1, base-h, Math.max(1,passo-3), h);
+        });
+      }
+    }
+  }
+
+  async function pedir(dados) {
+    const r = await fetch(api, {method:'POST', headers:{'Content-Type':'application/json','X-Painel':'1'},
+      body:JSON.stringify(dados)});
+    const resposta = await r.json();
+    if (!r.ok) throw new Error(resposta.erro || 'Não foi possível confirmar a operação.');
+    return resposta;
+  }
+
+  async function carregarFicha(slug) {
+    const consulta = ++banco.consulta;
+    banco.ficha = {slug, carregando:true};
+    try {
+      const dados = await pedir({acao:'detalhar',slug});
+      if (consulta !== banco.consulta || banco.cliente !== slug) return;
+      banco.ficha = {slug,dados};
+    } catch (erro) {
+      if (consulta !== banco.consulta || banco.cliente !== slug) return;
+      banco.ficha = {slug,erro:erro.message};
+    }
+    mostrarDetalhe(slug);
+  }
+
+  function novoBotao(rotulo, executar) {
+    const botao = elemento('button',rotulo,'botao');
+    botao.type = 'button'; botao.disabled = banco.operando; botao.onclick = executar;
+    return botao;
+  }
+
+  function abrirAlteracao(dados) {
+    const form = $('alterar-form');
+    form.elements.numeros.value = dados.numeros ?? 1;
+    form.elements.armazenamento_extra.value = dados.armazenamento_extra ?? 0;
+    $('erro-alterar').hidden = true;
+    $('alterar-dialogo').showModal();
+  }
+
+  function abrirExclusao(cliente, ficha) {
+    $('excluir-form').reset();
+    texto('efeito-excluir', ficha.exclusao_com_cobranca
+      ? 'A exclusão começa pelo cancelamento da assinatura e depende da confirmação da cobrança.'
+      : 'A conta é removida do painel e uma cópia final fica no servidor.');
+    texto('confirmar-excluir','Digite ' + cliente.slug + ' para confirmar');
+    $('erro-excluir').hidden = true;
+    $('excluir-dialogo').showModal();
+  }
+
+  function mostrarFicha(cliente, acoes) {
+    const registro = banco.ficha;
+    const ficha = registro?.dados;
+    const carregando = registro?.carregando;
+    const erro = registro?.erro;
+    $('estado-ficha').hidden = !carregando && !erro && !!banco.dados.operacoes;
+    texto('estado-ficha',erro || (carregando ? 'Carregando dados da conta…' : 'Detalhes indisponíveis nesta instalação.'));
+    texto('manutencao-conta', ficha?.manutencao_mensagem || '');
+    $('titulo-historico-conta').hidden = !ficha;
+    const eventos = $('historico-conta');
+    eventos.replaceChildren();
+    if (!ficha) {
+      $('ficha').replaceChildren();
+      return;
+    }
+
+    const cobranca = ficha.cobranca || {};
+    cartoes('ficha', [
+      ['Contato', ficha.contato || indisponivel], ['E-mail', ficha.email || indisponivel],
+      ['WhatsApp de contato', ficha.whatsapp || indisponivel], ['Plano', ficha.plano || cliente.plano || indisponivel],
+      ['WhatsApps do plano', n(ficha.numeros)], ['Armazenamento usado', bytes(ficha.espaco_usado)],
+      ['Criado em', data(ficha.criado_em,true)], ['Fim do teste', data(ficha.teste_ate,true)],
+      ['Cobrança', cobranca.situacao || indisponivel],
+      ['Próximas cobranças', cobranca.vencimentos?.map(dia => data(dia)).join(', ') || indisponivel],
+      ['Exclusão prevista', data(ficha.exclusao_prevista,true)],
+    ]);
+    const historico = ficha.eventos?.length ? ficha.eventos : [{evento:'Nenhum evento registrado'}];
+    eventos.replaceChildren(...historico.map(e => elemento('li',e.data ? data(e.data,true) + ' · ' + e.evento : e.evento)));
+    if (ficha.pode_alterar_plano) acoes.append(novoBotao('Alterar plano',() => abrirAlteracao(ficha)));
+    if (ficha.pode_excluir) acoes.append(novoBotao('Excluir conta',() => abrirExclusao(cliente,ficha)));
+  }
+
+  function mostrarDetalhe(slug, focar=false) {
+    const c = banco.dados.clientes.find(x => x.slug === slug);
+    if (banco.cliente !== slug) $('retorno-detalhe').hidden = true;
+    $('detalhe').hidden = !c; banco.cliente = c?.slug || null;
+    if (!c) { banco.ficha = null; return; }
+    if (banco.dados.operacoes && banco.ficha?.slug !== slug) carregarFicha(slug);
+    const servidor = banco.dados.servidor, recurso = servidor?.clientes?.[slug] || {};
+    texto('titulo-detalhe', nome(c));
+    texto('identidade', [c.slug, c.plano, situacao(c)].filter(Boolean).join(' · '));
+    const [quando, rotulo] = prazo(c);
+    cartoes('metricas', [
+      ['WhatsApps', par(c.whatsapp_conectados,c.whatsapp_contratados)], ['Usuários ativos', n(c.usuarios)],
+      ['Mensagens 7 / 30 dias', par(c.mensagens_7d,c.mensagens_30d)], ['Contatos', n(c.contatos)],
+      ['Disco usado / limite', par(c.disco_usado_bytes,c.disco_limite_bytes,bytes)], ['Último acesso', data(c.ultimo_acesso,true)],
+      [rotulo || 'Próxima cobrança', data(quando,!!c.fim_teste)], ['CPU do contêiner', pct(recurso.cpu_percentual)],
+      ['RAM do contêiner', bytes(recurso.ram_bytes)],
+    ]);
+    texto('medicao', c.sonda_em ? 'Uso medido em ' + data(c.sonda_em,true) : 'Não há medição de atividade disponível.');
+    const serie = c.mensagens_por_dia || [];
+    $('figura-mensagens').hidden = !serie.length; $('sem-mensagens').hidden = !!serie.length;
+    if (serie.length) {
+      texto('primeira-data',data(serie[0].data)); texto('ultima-data',data(serie.at(-1).data));
+      $('grafico-mensagens').setAttribute('aria-label', serie.map(p => data(p.data) + ': ' + n(p.total)).join('; '));
+      desenhar('grafico-mensagens', [[serie.map(p => p.total),'--ok-txt']]);
+    }
+    const acoes = $('acoes-cliente'); acoes.replaceChildren();
+    if (c.estado === 'ativo' && ['ativo','teste'].includes(c.situacao)) {
+      const link = elemento('a','Abrir painel','botao'); link.href = c.url;
+      if (!banco.dados.entrada_unica) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+      acoes.append(link);
+    }
+    if (banco.dados.operacoes && ['ativo','suspenso'].includes(c.estado) && !['cancelado','a_excluir','teste_encerrado'].includes(c.situacao)) {
+      const suspender = c.estado === 'ativo';
+      const bt = elemento('button',suspender ? 'Suspender' : 'Reativar','botao'); bt.type = 'button'; bt.disabled = banco.operando;
+      bt.onclick = () => {
+        if (!suspender) { operar({acao:'reativar',slug}); return; }
+        texto('mensagem-confirmacao', 'Suspender o acesso de ' + nome(c) + '?');
+        const dialogo = $('confirmacao');
+        dialogo.returnValue = '';
+        dialogo.onclose = () => { if (dialogo.returnValue === 'confirmar') operar({acao:'suspender',slug}); };
+        dialogo.showModal();
+      };
+      acoes.append(bt);
+    }
+    mostrarFicha(c,acoes);
+    if (focar) { listar(); $('titulo-detalhe').focus(); $('detalhe').scrollIntoView({block:'start'}); }
+  }
+
+  function historico(servidor) {
+    const pontos = servidor?.historico?.[$('periodo').value] || [];
+    $('figura-servidor').hidden = !pontos.length; $('sem-historico').hidden = !!pontos.length;
+    if (!pontos.length) return;
+    texto('inicio-historico',data(pontos[0].em,true)); texto('fim-historico',data(pontos.at(-1).em,true));
+    const ultimo = pontos.at(-1);
+    $('grafico-servidor').setAttribute('aria-label', 'Última amostra: CPU ' + pct(ultimo.cpu_percentual) +
+      ', RAM ' + pct(ultimo.ram_percentual) + ', disco ' + pct(ultimo.disco_percentual));
+    desenhar('grafico-servidor', [['cpu_percentual','--ok-txt'],['ram_percentual','--link'],['disco_percentual','--amb-txt']]
+      .map(([campo,cor]) => [pontos.map(p => p[campo]),cor]),true);
+  }
+
+  function mostrarServidor(dados) {
+    const s = dados.servidor;
+    $('conteudo-servidor').hidden = !s; $('estado-servidor').hidden = !!s;
+    texto('estado-servidor','Métricas da VPS indisponíveis.');
+    texto('atualizado-servidor',s?.coletado_em ? 'Medição de ' + data(s.coletado_em,true) : '');
+    if (!s) return;
+    const ocupacao = s.capacidade?.ocupacao_percentual;
+    const tom = ocupacao >= 90 ? 'critico' : ocupacao >= 75 ? 'alerta' : valido(ocupacao) ? 'bom' : '';
+    const nivel = tom === 'critico' ? 'Crítica' : tom === 'alerta' ? 'Atenção' : tom === 'bom' ? 'Normal' : '';
+    cartoes('recursos', [
+      ['Uso de CPU', pct(s.cpu_percentual)], ['Carga 1 / 5 / 15 min', (s.carga || []).map(n).join(' / ') || indisponivel],
+      ['RAM usada / total', par(s.ram?.usado_bytes,s.ram?.total_bytes,bytes)],
+      ['Swap usada / total', par(s.swap?.usado_bytes,s.swap?.total_bytes,bytes)],
+      ['Disco usado / livre', par(s.disco?.usado_bytes,s.disco?.livre_bytes,bytes)],
+      ['Rede recebida / enviada', par(s.rede?.recebidos_bytes,s.rede?.enviados_bytes,bytes)],
+      ['Clientes restantes (estimativa)', n(s.capacidade?.clientes_restantes),tom],
+      ['Ocupação da capacidade', nivel ? pct(ocupacao) + ' · ' + nivel : indisponivel,tom],
+    ]);
+    const copia = v => valido(v) && v > 0 ? data(v,true) : 'Sem cópia confirmada';
+    cartoes('backups', [['Último backup local',data(s.backups?.ultimo_em,true)],['Cópia externa',copia(s.backups?.externo_em)]]);
+    $('uso-clientes').hidden = !dados.clientes.length;
+    $('recursos-clientes').replaceChildren(...dados.clientes.map(c => {
+      const recursos = s.clientes?.[c.slug] || {}, backup = s.backups?.clientes?.[c.slug] || {};
+      const tr = elemento('tr'), cliente = elemento('th',nome(c)); cliente.scope = 'row';
+      tr.append(cliente,elemento('td',pct(recursos.cpu_percentual)),elemento('td',bytes(recursos.ram_bytes)),
+        elemento('td',bytes(recursos.disco_bytes ?? c.disco_usado_bytes)),elemento('td',data(backup.ultimo_em,true)),
+        elemento('td',copia(backup.externo_em)));
+      return tr;
+    }));
+    historico(s);
+  }
+
+  async function carregar() {
+    if (banco.carregando) return false;
+    banco.carregando = true; $('atualizar').disabled = true;
+    if (!banco.dados) { $('estado').hidden = false; texto('estado','Carregando clientes…'); }
+    try {
+      const r = await fetch(api,{cache:'no-store'});
+      if (!r.ok) throw new Error();
+      const dados = await r.json();
+      if (!Array.isArray(dados.clientes)) throw new Error();
+      banco.dados = dados;
+      banco.ficha = null; banco.consulta++;
+      $('controles').hidden = false; $('novo').hidden = !dados.operacoes; $('sem-operacoes').hidden = !!dados.operacoes;
+      texto('atualizacao', dados.atualizado_em ? 'Catálogo atualizado em ' + data(dados.atualizado_em,true) : '');
+      resumo(dados); mostrarDetalhe(banco.cliente); listar(); mostrarServidor(dados);
+      if (location.hash === '#servidor') $('servidor').scrollIntoView();
+      return true;
+    } catch {
+      banco.dados = null;
+      for (const id of ['controles','resumo','tabela','detalhe','novo','sem-operacoes','clientes-contagem','conteudo-servidor']) $(id).hidden = true;
+      $('estado').hidden = $('estado-servidor').hidden = false;
+      texto('estado','Não foi possível carregar os clientes. Use Atualizar para tentar novamente.');
+      texto('estado-servidor','Métricas da VPS indisponíveis.');
+      texto('atualizacao',''); texto('atualizado-servidor','');
+      return false;
+    } finally { banco.carregando = false; $('atualizar').disabled = false; }
+  }
+
+  async function operar(dados) {
+    if (banco.operando || !banco.dados?.operacoes) return;
+    banco.operando = true;
+    const tipo = {criar:'novo','alterar-plano':'alterar',excluir:'excluir'}[dados.acao];
+    const form = tipo ? $(tipo + '-form') : null;
+    const aviso = tipo ? 'erro-' + tipo : 'retorno-detalhe';
+    const atualizar = () => { if (banco.dados) mostrarDetalhe(banco.cliente); };
+    const informar = (id,msg) => { $(id).hidden = false; texto(id,msg); };
+    const campos = Array.from(form?.elements || []);
+    const eraDesabilitado = campos.map(campo => campo.disabled);
+    campos.forEach(campo => campo.disabled = true);
+    informar(aviso,'Operação em andamento…'); atualizar();
+    try {
+      const resposta = await pedir(dados);
+      if (tipo) { form.reset(); $(tipo + '-dialogo').close(); }
+      const mensagem = resposta.mensagem || 'Operação concluída.';
+      const adicional = Number.isInteger(resposta.repetir_a_partir_de)
+        ? ' Próxima conferência a partir de ' + data(resposta.repetir_a_partir_de,true) + '.' : '';
+      const carregou = await carregar();
+      const retorno = !dados.slug || !banco.cliente || tipo === 'novo' ? 'retorno' : 'retorno-detalhe';
+      informar(retorno,mensagem + adicional + (carregou ? '' : ' Atualize a página para conferir a lista.'));
+    } catch (erro) { informar(aviso,erro.message || 'Operação sem confirmação. Atualize a lista antes de repetir.'); }
+    finally {
+      banco.operando = false; campos.forEach((campo,i) => campo.disabled = eraDesabilitado[i]); atualizar();
+    }
+  }
+
+  for (const [valor,rotulo] of Object.entries(situacoes)) $('filtro').append(new Option(rotulo,valor));
+  $('busca').oninput = $('filtro').onchange = $('ordem').onchange = listar;
+  $('periodo').onchange = () => historico(banco.dados?.servidor);
+  $('atualizar').onclick = carregar;
+  $('novo').onclick = () => { $('erro-novo').hidden = true; $('novo-dialogo').showModal(); };
+  for (const [tipo,acao] of [['novo','criar'],['alterar','alterar-plano'],['excluir','excluir']]) {
+    $('fechar-' + tipo).onclick = () => $(tipo + '-dialogo').close();
+    $(tipo + '-form').onsubmit = e => {
+      e.preventDefault();
+      const dados = Object.fromEntries(new FormData(e.target));
+      if (tipo !== 'novo') dados.slug = banco.cliente;
+      if (tipo !== 'excluir') {
+        dados.numeros = Number(dados.numeros);
+        dados.armazenamento_extra = Number(dados.armazenamento_extra);
+      }
+      operar({acao,...dados});
+    };
+  }
+  addEventListener('resize', () => { if (banco.dados) { mostrarDetalhe(banco.cliente); historico(banco.dados.servidor); } });
+  carregar();
+})();
+</script>
+</body>
+</html>

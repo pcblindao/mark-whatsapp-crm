@@ -6473,6 +6473,13 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == saas_matriz.ROTA:
                 status, corpo = saas_matriz.resposta(*self._sessao_matriz())
                 return self.json(corpo, status, extra={"Cache-Control": "no-store"})
+            if u.path == "/saas":
+                if not saas_matriz.autoriza_pagina(*self._sessao_matriz()):
+                    return self.enviar(404, "Página inexistente.", "text/plain; charset=utf-8",
+                                       {"Cache-Control": "no-store"})
+                html = Path(AQUI, "saas.html").read_text(encoding="utf-8")
+                return self.enviar(200, html, "text/html; charset=utf-8",
+                                   {"Content-Security-Policy": csp_com_scripts(html), "Cache-Control": "no-store"})
             if u.path == "/gestao":
                 html = Path(os.path.join(AQUI, "gestao_portal.html")).read_text(encoding="utf-8")
                 return self.enviar(200, html, "text/html; charset=utf-8",

@@ -766,6 +766,9 @@ def instalar(Handler, g):
             return False
         if quem is None or quem["tipo"] == "dono":
             return True
+        if caminho in ("/saas", "/api/saas/clientes"):
+            # O catálogo e a página também verificam se a sessão pertence ao dono da matriz.
+            return True
         ip = self.client_address[0]
         pes = quem["pessoa"]
         area, nv = classificar(metodo, caminho)
