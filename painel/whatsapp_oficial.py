@@ -26,7 +26,7 @@ import secrets
 import sqlite3
 import threading
 import time
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.error import HTTPError, URLError
@@ -196,7 +196,8 @@ def _modelo_aprovado(m):
 
 
 class Oficial:
-    def __init__(self, pasta, pedir=pedir_meta):
+    def __init__(self, pasta, pedir=pedir_meta, admitir_numero=nullcontext):
+        self.admitir_numero = admitir_numero
         pasta = Path(pasta)
         self.arquivo = pasta / "whatsapp_oficial.db"
         self.chave = pasta / "whatsapp_oficial.key"
@@ -392,7 +393,7 @@ class Oficial:
         bloco = self.cripto().encrypt(json.dumps({"token": token, "app_secret": segredo}).encode())
         publico = {"token": _mascara(token), "app_secret": _mascara(segredo)}
         agora = int(time.time())
-        with self._trava, self.db() as c:
+        with (nullcontext() if antigo else self.admitir_numero()), self._trava, self.db() as c:
             outro = c.execute("SELECT id FROM numeros WHERE phone_id=? AND id<>?", (phone, id_)).fetchone()
             if outro:
                 raise ValueError("Este ID de número já está cadastrado aqui.")
@@ -780,7 +781,7 @@ class Oficial:
 
 
 def instalar(Handler, g):
-    base = Oficial(g["AQUI"])
+    base = Oficial(g["AQUI"], admitir_numero=lambda: g["_quota_numero"](None))
     g["_whatsapp_oficial"] = base
     get0, post0 = Handler.do_GET, Handler.do_POST
     nc = {"Cache-Control": "no-store, private"}

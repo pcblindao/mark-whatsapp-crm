@@ -581,7 +581,7 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
         listar();
         mostrarPlanos();
         if (banco.cliente) detalheComercial(banco.dados.clientes.find(c => c.slug === banco.cliente));
-        texto(destino, 'Alterações salvas.');
+        texto(destino, resultado.aviso || 'Alterações salvas.');
         const ativos = banco.dados.clientes.filter(c => c.situacao === 'ativo');
         const totais = ativos.map(c => resultado.vinculos[c.slug]?.mensal ?? c.mensal_centavos);
         banco.dados.resumo ??= {};
@@ -651,7 +651,7 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
       const dadosPlano = elemento('section'), precoLimites = elemento('section');
       dadosPlano.append(elemento('h3','Dados do plano'),nome.label);
       precoLimites.append(elemento('h3','Preço e limites'),modo,fixo.label,limites,
-        elemento('small','As quantidades ficam registradas na matriz. O controle de acesso da conta é administrado separadamente.'));
+        elemento('small','Esses limites valem para as contas com este plano. O dono conta como um usuário.'));
       form.append(dadosPlano,precoLimites,elemento('h3','Módulos e funções'));
       $('editor-comercial').querySelector('.acoes').prepend(barra);
       const escolhas = [];

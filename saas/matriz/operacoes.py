@@ -126,6 +126,10 @@ class Operacoes:
         if matriz != config["matriz"]:
             raise ErroCadastro(404, "Rota inexistente.")
         acao = dados.get("acao")
+        if acao == "sincronizar-quotas":
+            from quotas import sincronizar
+            sincronizar(self.app, self.config)
+            return 200, {"mensagem": "Limites distribuídos."}
         if acao not in ("detalhar", "backup", "atualizar", "criar", "editar", "pausar", "bloquear", "suspender", "reativar", "excluir", "alterar-plano"):
             raise ErroCadastro(400, "Escolha uma operação válida.")
         slug = dados.get("slug")

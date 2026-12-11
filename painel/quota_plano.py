@@ -1,0 +1,84 @@
+"""Validação local dos limites entregues pela matriz ao volume da conta."""
+import json
+import os
+import sqlite3
+from contextlib import closing, contextmanager
+from pathlib import Path
+
+ARQUIVO = Path("/data/quota-plano.json")
+
+
+def limite(campo):
+    slugs = (os.getenv("MARK_TENANT_SLUG"), os.getenv("SLUG"))
+    if not any(slugs) or "marcos" in slugs:
+        return None
+    try:
+        doc = json.loads(ARQUIVO.read_bytes())
+        n = doc.get(campo)
+        if n is not None and (type(n) is not int or n < 1):
+            raise ValueError
+        return n
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError, AttributeError):
+        raise ValueError("Não foi possível conferir os limites do plano. Tente novamente.") from None
+
+
+@contextmanager
+def inclusao(campo):
+    n = limite(campo)
+    if n is None:
+        yield None
+        return
+    import fcntl
+    with ARQUIVO.with_name("." + campo + ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield limite(campo)
+
+
+def validar(n, usados, singular, plural):
+    if usados >= n:
+        raise ValueError(f"Seu plano inclui {n} {singular if n == 1 else plural}. Fale com o suporte para ampliar.")
+
+
+def conferir_usuarios(n, acessos, gestao):
+    if n is None:
+        return
+    try:
+        pessoas = json.loads(Path(acessos).read_bytes())["pessoas"]
+    except FileNotFoundError:
+        pessoas = []
+    # Gestão cria espelhos técnicos dos perfis de Acessos. Conte a pessoa uma vez.
+    espelhos = {"ac:" + p["id"] for p in pessoas}
+    # Chaves de integração têm usuários técnicos com senha aleatória.
+    integracoes = Path(os.getenv("PAINEL_INTEGRACOES_DB", Path(acessos).with_name("integracoes.db")))
+    if integracoes.is_file():
+        with closing(sqlite3.connect(integracoes.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            espelhos.update("api_" + chave[:16] for chave, in db.execute(
+                "SELECT id FROM api_keys WHERE owner_uid IS NOT NULL"))
+    usados = 1 + sum(bool(p.get("ativo")) for p in pessoas)
+    if Path(gestao).is_file():
+        with closing(sqlite3.connect(Path(gestao).resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            usados += sum(nome not in espelhos for nome, in db.execute(
+                "SELECT username FROM users WHERE enabled=1 AND username!='__painel__'"))
+    validar(n, usados, "usuário", "usuários")
+
+
+@contextmanager
+def numero(alvo, contas, situacao, oficiais, *, substituir=False):
+    with inclusao("numeros_incluidos") as n:
+        if n is not None:
+            # Um aparelho identificado pode reconectar mesmo depois de uma redução.
+            def estado(aid):
+                status = situacao(aid)
+                if type(status.get("logged_in")) is not bool or type(status.get("active")) is not bool:
+                    raise ValueError("Não foi possível conferir os números conectados. Tente novamente.")
+                return status
+            if alvo is None or substituir or not estado(alvo)["logged_in"]:
+                usados = len(oficiais())
+                for aid in contas:
+                    if aid != alvo:
+                        atual = estado(aid)
+                        usados += int(atual["logged_in"] or atual["active"])
+                validar(n, usados, "número de WhatsApp", "números de WhatsApp")
+        yield

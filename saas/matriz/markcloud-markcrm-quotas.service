@@ -1,0 +1,9 @@
+[Unit]
+Description=Distribui limites comerciais do Mark CRM
+ConditionPathExists=/etc/markcloud/markcrm-matriz.conf
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /usr/local/lib/markcrm/matriz/quotas.py
+UMask=0077
+NoNewPrivileges=true

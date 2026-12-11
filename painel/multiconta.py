@@ -113,6 +113,23 @@ def install(handler_class, context):
         account_id = header_id or query_id or local_id
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", account_id):
             return fail(self, 400, "Identificador de conta inválido.")
+        qr_gerado = method == "GET" and path in ("/api/qr", "/api/pareamento", "/api/pareamento/qr.png")
+        iniciar_remoto = method == "POST" and path == "/api/pareamento/iniciar" and account_id != local_id
+        aplicar = False
+        if (qr_gerado or iniciar_remoto) and (account_id == local_id or account_id in backends):
+            try:
+                aplicar = context["quota_plano"].limite("numeros_incluidos") is not None
+            except ValueError as erro:
+                return fail(self, 409, str(erro))
+        # O QR gerado automaticamente pela ponte também exige vaga ao ser exibido.
+        if qr_gerado and aplicar:
+            if not self.portaria(post=False):
+                return
+            try:
+                with context["_quota_numero"](account_id):
+                    pass
+            except ValueError as erro:
+                return fail(self, 409, str(erro))
         if account_id == local_id:
             return original[method](self)
         backend = backends.get(account_id)
@@ -120,6 +137,8 @@ def install(handler_class, context):
             return fail(self, 404, "Esta conta não está configurada.")
         if not self.portaria(post=(method == "POST")):
             return
+        if iniciar_remoto and aplicar:
+            return context["_pa_do_POST"](self, conta_qr=account_id)
         return proxy(self, backend, account_id)
 
     for method in original:

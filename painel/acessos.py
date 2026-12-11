@@ -7,6 +7,11 @@
 - Registro de quem fez o quê em acessos_auditoria.jsonl.
 Tudo em arquivos do próprio painel: acessos.json (sem senha em texto) e acessos_auditoria.jsonl.
 """
+if __package__:
+    from . import quota_plano
+else:
+    import quota_plano
+from contextlib import nullcontext
 import hashlib
 import hmac
 import json
@@ -410,7 +415,8 @@ def agir(dados, quem, ip, email_dono=""):
         raise ValueError("Pedido inválido.")
     acao = dados.get("acao")
     ator = quem["nome"] if quem["tipo"] == "dono" else quem["pessoa"]["email"]
-    with _lock:
+    inclusao = acao in ("pessoa_criar", "pessoa_ativar")
+    with _lock, (quota_plano.inclusao("usuarios_incluidos") if inclusao else nullcontext()) as limite:
         d = _ler()
         d = json.loads(json.dumps(d))
         if acao == "funcao_criar":
@@ -464,6 +470,7 @@ def agir(dados, quem, ip, email_dono=""):
             _validar_senha(senha, email)
             p = {"id": "p" + secrets.token_hex(5), "nome": nome, "email": email, "funcao": dados["funcao"], "ativo": True,
                  "contas": _limpar_contas(dados.get("contas")), "criado": _agora(), "ultimo_acesso": 0, "epoca": 0}
+            quota_plano.conferir_usuarios(limite, ARQ, os.getenv("GESTAO_DB", os.path.join(AQUI, "gestao.db")))
             _def_senha(p, senha, True)
             d["pessoas"].append(p)
             _gravar(d)
@@ -495,6 +502,8 @@ def agir(dados, quem, ip, email_dono=""):
         if acao in ("pessoa_ativar", "pessoa_desativar"):
             if eu:
                 raise ValueError("Você não pode desativar o próprio acesso.")
+            if acao == "pessoa_ativar" and not p.get("ativo"):
+                quota_plano.conferir_usuarios(limite, ARQ, os.getenv("GESTAO_DB", os.path.join(AQUI, "gestao.db")))
             p["ativo"] = acao == "pessoa_ativar"
             p["epoca"] = int(p.get("epoca", 0)) + 1
             _gravar(d)

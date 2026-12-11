@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PANEL = ROOT / "painel"
 LAUNCHER = r'''\
 import json, os, sys, types
+if os.name == "posix":
+    import fcntl
 for name in ("pty", "fcntl", "termios"):
     sys.modules.setdefault(name, types.ModuleType(name))
 sys.path.insert(0, sys.argv[1])
@@ -27,6 +29,10 @@ os.environ.update({"ACCOUNT_ID": account, "PAINEL_HOST": "127.0.0.1", "PAINEL_PO
                   "PAINEL_ACCOUNT_BACKENDS_JSON": json.dumps(backends),
                   "PAINEL_ACCOUNT_NAMES_JSON": json.dumps({"synthetic-a":"Principal sintética", "synthetic-b":"Segunda conta"})})
 import server
+from pathlib import Path
+server._whatsapp_oficial.pedir = lambda *args, **kwargs: {}
+server.quota_plano.ARQUIVO = Path(log_path).parent / "quota-teste.json"
+os.environ["MARK_TENANT_SLUG"] = "loja-teste"
 def record(kind, route, body=None):
     with open(log_path, "a", encoding="utf-8") as f:
         f.write(json.dumps({"kind":kind,"route":route,"body":body})+"\n")
@@ -43,11 +49,13 @@ def fake_bridge(method, route, body=None, timeout=8):
     return 200, json.dumps(data).encode(), "application/json"
 server._pa_ponte = fake_bridge
 def fake_canais(aid, method, route, body=None, timeout=6):
+    if route == "/api/pair/status":
+        return 200, json.dumps({"logged_in": aid == "synthetic-a", "active": False}).encode()
     if aid == account:
         status, data, _ = fake_bridge(method, route, body, timeout)
         return status, data
     other_number = "15550000002"
-    return 200, json.dumps({"connected": False, "jid": other_number + ":2@s.whatsapp.net"}).encode()
+    return 200, json.dumps({"connected": False, "jid": "" if server.quota_plano.ARQUIVO.exists() else other_number + ":2@s.whatsapp.net"}).encode()
 server._cn_req = fake_canais
 server.jid_conhecido = lambda jid: True
 server.numero_liberado = lambda jid: True
@@ -142,6 +150,24 @@ class TestSinglePanelMultiAccountHTTP(unittest.TestCase):
         if not path.exists():
             return []
         return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+    @unittest.skipUnless(os.name == "posix", "Quota comercial roda no tenant Linux.")
+    def test_rotas_bloqueiam_qr_e_oficial_quando_primeiro_numero_ocupa_vaga(self):
+        (self.log_paths[0].parent / "quota-teste.json").write_text('{"numeros_incluidos":1}')
+        aid = self.ids[1]
+        for path, conta, payload in [
+            ("/api/pareamento/iniciar", aid, {}),
+            ("/api/canais/whatsapp", None, {"acao": "conectar_qr", "conta": aid}),
+            ("/api/canais/whatsapp/qr.png?conta=" + aid, None, None),
+            ("/api/qr", aid, None), ("/api/pareamento", aid, None),
+            ("/api/pareamento/qr.png", aid, None),
+            ("/api/canais/oficial", None, {"acao": "salvar", "nome": "Teste", "phone_id": "123456",
+                                          "token": "t" * 30, "app_secret": "x" * 20})]:
+            with self.subTest(path=path):
+                code, body = self.request(path, conta or self.ids[0], payload)
+                self.assertIn(code, (400, 409), body)
+                self.assertIn("1 número de WhatsApp", body["erro"])
+        self.assertFalse(any(x["route"] == "/api/pair/start" for i in (0, 1) for x in self.logs(i)))
 
     def test_agentes_sao_isolados_por_numero_e_simulacao_nao_envia(self):
         code, page = self.request("/agentes")

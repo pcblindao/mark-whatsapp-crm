@@ -3,6 +3,10 @@
 This module intentionally does not use WhatsApp account storage. All money values
 are integer cents and every posted movement is immutable/audited.
 """
+if __package__:
+    from . import quota_plano
+else:
+    import quota_plano
 import hashlib
 import hmac
 import importlib.util
@@ -167,7 +171,10 @@ def create_user(username, password, grants, replace=False, actor_id=None):
     if not username or username == "__painel__" or len(username) > 80 or len(password) < 12:
         raise ValueError("Informe o usuário e uma senha com pelo menos 12 caracteres.")
     salt = secrets.token_hex(16)
-    with db() as c:
+    with quota_plano.inclusao("usuarios_incluidos") as limite, db() as c:
+        ativo = c.execute("SELECT enabled FROM users WHERE username=?", (username,)).fetchone()
+        if not ativo or not ativo[0]:
+            quota_plano.conferir_usuarios(limite, os.path.join(os.path.dirname(__file__), "acessos.json"), DB)
         c.execute("INSERT INTO users(username,salt,password_hash) VALUES(?,?,?) ON CONFLICT(username) DO UPDATE SET salt=excluded.salt,password_hash=excluded.password_hash,enabled=1", (username, salt, _pw(password, salt)))
         uid = c.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone()[0]
         c.execute("DELETE FROM sessions WHERE user_id=?",(uid,))
@@ -1329,9 +1336,10 @@ def manage_users(user, data):
         if not username or username == "__painel__" or len(username) > 80 or len(password) < 12:
             raise ValueError("Informe o usuário e uma senha com pelo menos 12 caracteres.")
         salt = secrets.token_hex(16)
-        with db() as c:
+        with quota_plano.inclusao("usuarios_incluidos") as limite, db() as c:
             if c.execute("SELECT 1 FROM users WHERE username=?", (username,)).fetchone():
                 raise ValueError("Já existe um usuário com esse nome.")
+            quota_plano.conferir_usuarios(limite, os.path.join(os.path.dirname(__file__), "acessos.json"), DB)
             cur = c.execute("INSERT INTO users(username,salt,password_hash) VALUES(?,?,?)",
                             (username, salt, _pw(password, salt)))
             uid = cur.lastrowid
