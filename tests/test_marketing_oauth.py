@@ -262,13 +262,14 @@ class RotasTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def req(self, metodo, caminho, quem, corpo=None):
+    def req(self, metodo, caminho, quem, corpo=None, slug="matriz"):
         r = mock.Mock()
         r.path = caminho
         dados = json.dumps(corpo).encode() if corpo is not None else b''
         r.headers = {'Content-Length': str(len(dados))}
         r.rfile.read = lambda n: dados
         r.portaria = lambda post: True
+        r._sessao_matriz.return_value = (slug, (quem or {}).get("tipo") == "dono", True)
         r._ac_quem = quem
         resp = {}
         r.json = lambda d, c=200, extra=None: resp.update(d=d, c=c)
@@ -276,13 +277,20 @@ class RotasTest(unittest.TestCase):
         (FakeHandler.do_POST if metodo == 'POST' else FakeHandler.do_GET)(r)
         return resp
 
-    def test_so_gestor_cadastra_app(self):
+    def test_so_dono_da_matriz_configura_app(self):
         corpo = {'acao': 'salvar', 'provedor': 'meta', 'credenciais': {'client_id': 'id-1234567', 'client_secret': SEGREDO}}
         comum = {'tipo': 'pessoa', 'gestor': False, 'nivel': 3, 'pessoa': {'id': 7}}
         self.assertEqual(self.req('POST', oa.API_APP, comum, corpo)['c'], 403)
         self.assertFalse(self.base.apps()['meta']['configurado'])
         gestor = dict(comum, gestor=True)
-        r = self.req('POST', oa.API_APP, gestor, corpo)
+        dono = {'tipo': 'dono'}
+        self.assertEqual(self.req('POST', oa.API_APP, gestor, corpo)['c'], 403)
+        for slug, autorizado in [('cliente', False), ('matriz', True)]:
+            dados = self.req('GET', oa.API, dono, slug=slug)['d']
+            self.assertEqual(dados['pode_configurar'], autorizado)
+            self.assertTrue(dados['pode_conectar'])
+        self.assertEqual(self.req('POST', oa.API_APP, dono, corpo, slug='cliente')['c'], 403)
+        r = self.req('POST', oa.API_APP, dono, corpo)
         self.assertEqual(r['c'], 200)
         self.assertNotIn(SEGREDO, json.dumps(r['d']))
         self.assertEqual(self.req('POST', oa.API_APP, {'tipo': 'dono'}, dict(corpo, acao='remover'))['c'], 200)
