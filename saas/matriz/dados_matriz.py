@@ -13,8 +13,8 @@ CADASTROS = Path("/var/lib/markcloud-cadastro/cadastro.sqlite3")
 COBRANCA_CONF = Path("/etc/markcloud/cobranca.conf")
 TRAVA_COBRANCA = Path("/var/lib/markcloud-cobranca/markctl.lock")
 ACOES = {
-    "novo": "Conta criada", "suspender": "Acesso suspenso", "reativar": "Acesso reativado",
-    "alterar-plano": "Plano atualizado", "excluir": "Conta excluída",
+    "backup": "Cópia de segurança criada", "novo": "Conta criada", "suspender": "Acesso suspenso", "reativar": "Acesso reativado",
+    "atualizar": "Versão atualizada", "alterar-plano": "Plano atualizado", "excluir": "Conta excluída",
 }
 EVENTO = re.compile(r"(?P<data>\S+) (?P<acao>[a-z-]+) (?P<slug>[a-z0-9-]+)(?: (?P<resto>.*))?$")
 
@@ -120,11 +120,23 @@ def eventos(registro, cadastro, log):
                 arquivo.readline()
             for linha in arquivo:
                 evento = EVENTO.fullmatch(linha.decode("utf-8", errors="replace").strip())
+                if evento and evento["acao"] == "backup":
+                    # O markctl escreve "backup diario <slug> -> arquivo".
+                    partes = (evento["resto"] or "").split()
+                    if evento["slug"] not in ("diario", "deploy") or not partes or partes[0] != registro["slug"]:
+                        continue
+                    data = data_iso(evento["data"])
+                    if data:
+                        resultado[(data, ACOES["backup"])] = None
+                    continue
                 if not evento or evento["slug"] != registro["slug"] or evento["acao"] not in ACOES:
                     continue
                 data = data_iso(evento["data"])
                 if data and "FALHOU" not in (evento["resto"] or ""):
-                    resultado[(data, ACOES[evento["acao"]])] = None
+                    rotulo = ACOES[evento["acao"]]
+                    if evento["acao"] == "suspender":
+                        rotulo = {"pausa": "Acesso pausado", "bloqueio": "Conta bloqueada"}.get(evento["resto"], rotulo)
+                    resultado[(data, rotulo)] = None
     except OSError:
         pass
     ordenados = sorted(resultado, key=lambda item: datetime.fromisoformat(item[0]).astimezone(timezone.utc),
@@ -186,7 +198,8 @@ def detalhe(registro, app, banco_cadastro, banco_cobranca, cobranca_instalada):
         "slug": slug,
         "empresa": registro["empresa"],
         "vencimento_manual": registro.get("vencimento_manual"),
-        "contato": cadastro.get("nome"),
+        "contato": registro.get("responsavel") or cadastro.get("nome"),
+        "versao": registro.get("versao"),
         "email": registro.get("email"),
         "whatsapp": cadastro.get("whatsapp_contato"),
         "plano": registro["plano"],

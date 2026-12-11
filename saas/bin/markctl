@@ -1050,6 +1050,11 @@ PY
 }
 
 cmd_atualizar() {
+  if [[ $# -eq 3 && "$3" == --somente-ativo ]]; then
+    validar_slug "$2"
+    [ "$(estado "$2")" = ativo ] || die "a conta precisa estar ativa"
+    set -- "$1" "$2"
+  fi
   [ $# -eq 2 ] || die "uso: atualizar <versao> <slug>|--todos"
   local v="$1" alvo="$2"
   [[ "$v" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "versao invalida"

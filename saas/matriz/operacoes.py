@@ -3,6 +3,7 @@ import csv
 import http.client
 import json
 import os
+import re
 import socket
 import sqlite3
 import subprocess
@@ -28,7 +29,7 @@ LIMITE = 4096
 def executar(*args, trava_herdada=False):
     env = os.environ | {"MARKCTL_TRAVA_COBRANCA_HERDADA": str(int(trava_herdada))}
     subprocess.run([MARKCTL, *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                   stderr=subprocess.DEVNULL, timeout=1800 if args[0] == "excluir" else 150, check=True, env=env)
+                   stderr=subprocess.DEVNULL, timeout=1800 if args[0] in ("excluir", "backup", "atualizar") else 150, check=True, env=env)
 
 
 @lru_cache(maxsize=2)
@@ -55,7 +56,7 @@ def sob_trava(func, *args):
         return func(*args)
 
 
-def editar_registro(registro, slug, empresa, email, vencimento):
+def editar_registro(registro, slug, empresa, email, vencimento, responsavel=None):
     with registro.open(encoding="utf-8", newline="") as origem:
         leitor = csv.DictReader(origem, delimiter="\t", quoting=csv.QUOTE_NONE)
         campos = list(leitor.fieldnames)
@@ -64,6 +65,12 @@ def editar_registro(registro, slug, empresa, email, vencimento):
     if not cliente or cliente["estado"] not in ("ativo", "suspenso"):
         raise ErroCadastro(409, "Atualize a lista antes de editar esta conta.")
     cliente.update(empresa=empresa, email=email)
+    if responsavel is not None:
+        if not isinstance(responsavel, str) or len(responsavel) > 100 or (responsavel and not responsavel.isprintable()):
+            raise ErroCadastro(400, "Confira o nome do responsável.", "responsavel")
+        if "responsavel" not in campos:
+            campos.append("responsavel")
+        cliente["responsavel"] = responsavel.strip()
     if vencimento is not None:
         if "vencimento_manual" not in campos:
             campos.append("vencimento_manual")
@@ -119,7 +126,7 @@ class Operacoes:
         if matriz != config["matriz"]:
             raise ErroCadastro(404, "Rota inexistente.")
         acao = dados.get("acao")
-        if acao not in ("detalhar", "criar", "editar", "pausar", "bloquear", "suspender", "reativar", "excluir", "alterar-plano"):
+        if acao not in ("detalhar", "backup", "atualizar", "criar", "editar", "pausar", "bloquear", "suspender", "reativar", "excluir", "alterar-plano"):
             raise ErroCadastro(400, "Escolha uma operação válida.")
         slug = dados.get("slug")
         if not isinstance(slug, str):
@@ -151,6 +158,22 @@ class Operacoes:
                 raise ErroCadastro(404, "Conta não encontrada.")
             if acao == "detalhar":
                 return 200, self.detalhar(cliente, config, cobranca)
+            if acao in ("backup", "atualizar"):
+                if dados.get("confirmar") != slug:
+                    raise ErroCadastro(400, "Confirme a operação para esta conta.")
+                if cliente["estado"] not in ("ativo", "suspenso"):
+                    raise ErroCadastro(409, "Conta em manutenção.")
+                if acao == "backup":
+                    self.comando("backup", slug)
+                    mensagem = "Cópia local concluída. O horário aparecerá na próxima coleta."
+                else:
+                    versao = self.versao_disponivel()
+                    if (cliente["estado"] != "ativo" or not versao or versao != dados.get("versao")
+                            or versao == cliente.get("versao")):
+                        raise ErroCadastro(409, "Confira a situação e a versão disponível antes de atualizar.")
+                    self.comando("atualizar", versao, slug, "--somente-ativo")
+                    mensagem = "Versão da subconta atualizada."
+                return self.sincronizar(registro, matriz, config, 200, mensagem)
             if acao == "editar":
                 _, empresa, _, email = validar_identidade({**dados, "nome": "Contato da conta"})
                 vencimento = dados.get("vencimento_manual")
@@ -163,7 +186,7 @@ class Operacoes:
                                 raise ValueError
                         except (ValueError, TypeError):
                             raise ErroCadastro(400, "Informe uma data válida.", "vencimento_manual") from None
-                self.trava(editar_registro, registro, slug, empresa, email, vencimento)
+                self.trava(editar_registro, registro, slug, empresa, email, vencimento, dados.get("responsavel"))
                 return self.sincronizar(registro, matriz, config, 200, "Dados do cliente atualizados.")
             if acao in ("excluir", "alterar-plano"):
                 return self.manutencao(cliente, config, dados, registro, cobranca)
@@ -221,6 +244,13 @@ class Operacoes:
             "cancelamento_pendente", "cancelada",
         )
 
+    def versao_disponivel(self):
+        try:
+            versao = (self.app / "releases" / "atual").read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeError):
+            return None
+        return versao if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", versao) else None
+
     def detalhar(self, cliente, config, cobranca):
         dados = detalhe(cliente, self.app, self.banco_cadastro, config["banco_cobranca"],
                         self.cobranca_instalada(config))
@@ -238,6 +268,7 @@ class Operacoes:
         except (ErroCadastro, KeyError, sqlite3.Error, OSError, ValueError):
             manual = False
             dados["manutencao_mensagem"] = "A situação da cobrança precisa ser confirmada para alterar ou excluir a conta."
+        dados["versao_disponivel"] = self.versao_disponivel()
         dados["pode_editar_vencimento"] = manual
         dados["pode_excluir"] = (manual or self.pode_cancelar_assinatura(status)) and cliente["estado"] == "suspenso"
         dados["pode_alterar_plano"] = (config["alterar_plano"]
@@ -255,8 +286,8 @@ class Operacoes:
     def manutencao(self, cliente, config, dados, registro, cobranca):
         slug, acao = cliente["slug"], dados["acao"]
         if acao == "excluir":
-            if dados.get("confirmar") != slug:
-                raise ErroCadastro(400, "Digite o código da conta para confirmar a exclusão.", "confirmar")
+            if not dados.get("confirmar") or dados.get("confirmar") not in (slug, cliente["empresa"]):
+                raise ErroCadastro(400, "Digite o nome ou o código da conta para confirmar a exclusão.", "confirmar")
             if cliente["estado"] != "suspenso":
                 raise ErroCadastro(409, "Suspenda a conta antes de excluir.")
             comando = ("excluir", slug, "--confirmar", slug)
@@ -340,7 +371,7 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(dados, dict):
                 raise ErroCadastro(400, "Confira os dados do pedido.")
             matriz = self.headers.get("X-MarkCRM-Matriz")
-            auditar = dados.get("acao") in ("criar", "editar", "pausar", "bloquear", "reativar",
+            auditar = dados.get("acao") in ("backup", "atualizar", "criar", "editar", "pausar", "bloquear", "reativar",
                                             "suspender", "alterar-plano", "excluir")
             if auditar:
                 self.auditar(matriz, dados, "solicitada")
