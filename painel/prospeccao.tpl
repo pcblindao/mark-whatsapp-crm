@@ -615,11 +615,13 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     const limitarX = valor => Math.max(esquerda,Math.min(direita,valor));
     // Procure um espaço livre acima do pino. Perto da borda, tente abaixo.
     const obstaculos = [...marcadores.values()].map(({bt}) => bt.firstElementChild.getBoundingClientRect());
-    const controles = mapa.getContainer().querySelector('.maplibregl-ctrl-top-left .maplibregl-ctrl');
-    if (controles) obstaculos.push(controles.getBoundingClientRect());
+    const controles = mapa.getContainer().querySelectorAll('.maplibregl-ctrl-group,.maplibregl-ctrl-attrib');
+    for (const controle of controles) obstaculos.push(controle.getBoundingClientRect());
     obstaculos.push($('mapa-estilos').getBoundingClientRect());
     const acima = alvo.top - 8, abaixo = alvo.bottom + 8 + height;
-    for (const base of [acima,abaixo]) {
+    const alternativas = obstaculos.flatMap(r => [r.top - 8,r.bottom + 8 + height])
+      .sort((a,b) => Math.abs(a-acima) - Math.abs(b-acima));
+    for (const base of [acima,abaixo,...alternativas]) {
       if (base - height < area.top + 8 || base > area.bottom - 8) continue;
       const faixa = obstaculos.filter(r => r.top < base + 4 && r.bottom > base - height - 4);
       const colunas = [x,...faixa.flatMap(r => [r.left - width / 2 - 4,r.right + width / 2 + 4])]
