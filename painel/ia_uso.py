@@ -24,7 +24,7 @@ RECURSOS = {
 }
 PROVEDORES = {
     'chatgpt': 'Conta OpenAI', 'claude_conta': 'Conta Claude', 'openai': 'OpenAI (API)',
-    'claude': 'Claude (API)', 'qwen': 'Qwen (Alibaba)', 'whisper': 'Whisper local',
+    'claude': 'Claude (API)', 'qwen': 'Qwen (Alibaba)', 'kimi': 'Kimi (Moonshot AI)', 'whisper': 'Whisper local',
 }
 _recurso = ContextVar('recurso_ia', default='outros')
 _medicao = ContextVar('medicao_ia', default=None)

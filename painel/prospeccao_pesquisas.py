@@ -302,6 +302,7 @@ class Pesquisas:
                 empresas.extend(self.carteira.pesquisa(f)["empresas"][:web.MAX_EMPRESAS])
             else:
                 with catalogo_opcional(self.carteira) as fonte:
+                    conferir_web = (lambda: conferir(True)) if config["provedor"] == "kimi" else conferir
                     ref = Referencias(fonte, normalizar, numero, centros_cidades(), CAMPOS)
                     cadastros = prospeccao_cnpj.Cadastros(self.carteira)
                     termo, feitos, ids, telefones = pergunta, set(), set(), set()
@@ -317,7 +318,7 @@ class Pesquisas:
                         feitos.add(normalizar(termo))
                         progresso("Buscando: " + termo)
                         encontrados, proxima = web.rodada(config, pergunta, termo, [x["nome"] for x in empresas],
-                                                           progresso, conferir, prazo, self.g, max_ferramentas)
+                                                           progresso, conferir_web, prazo, self.g, max_ferramentas)
                         progresso("Conferindo fontes e localizando endereços…")
                         lote = []
                         for resultado in encontrados:

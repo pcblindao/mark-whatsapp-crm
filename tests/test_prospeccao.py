@@ -16,10 +16,15 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from zipfile import ZipFile
 
+import httpx
+import openai
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "painel"))
 
 import acessos
 import crm
+import ia_uso
+import kimi_api
 import prospeccao
 import prospeccao_geo
 import prospeccao_cnpj
@@ -317,6 +322,121 @@ class PesquisaWebTest(unittest.TestCase):
         self.assertEqual(itens[0]["fonte"], self.fonte)
         self.assertEqual(itens[0]["cnpj_web"], "99999999000191")
         self.assertEqual(proxima, "padarias artesanais")
+
+    def kimi_simulado(self, passos):
+        chamadas = []
+        restantes = iter(passos)
+
+        def responder(req):
+            chamadas.append((req.url.path, json.loads(req.content)))
+            resposta = next(restantes)
+            if callable(resposta):
+                resposta = resposta(req)
+            if isinstance(resposta, int):
+                return httpx.Response(resposta, json={"error": {"message": self.config["chave_kimi"]}})
+            return httpx.Response(200, json=resposta)
+
+        self.config = {"provedor": "kimi", "chave_kimi": "credencial-ficticia-do-cliente",
+                       "modelo_kimi": "kimi-k3"}
+        cliente = openai.OpenAI(api_key=self.config["chave_kimi"], base_url="https://mock.example.com/v1",
+                                max_retries=0, http_client=httpx.Client(transport=httpx.MockTransport(responder)))
+        return patch.object(kimi_api, "cliente", return_value=cliente), chamadas
+
+    def kimi_resposta(self, *, conteudo=None, consulta=None, id_chamada="search-1"):
+        mensagem = {"role": "assistant", "content": conteudo, "reasoning_content": "Raciocínio fictício"}
+        if consulta:
+            mensagem["tool_calls"] = [{"id": id_chamada, "type": "function", "function": {
+                "name": "buscar_empresas", "arguments": json.dumps({"consulta": consulta})}}]
+        return {"choices": [{"index": 0, "message": mensagem, "finish_reason": "tool_calls" if consulta else "stop"}],
+                "usage": {"prompt_tokens": 110, "completion_tokens": 40, "total_tokens": 150}}
+
+    def test_kimi_duas_buscas_cliente_sem_catalogo_e_fontes_da_ferramenta(self):
+        bruto = json.dumps({"empresas": [self.empresa, dict(self.empresa, fonte="https://example.org/inventada")]})
+        busca = {"search_results": [{"url": self.fonte, "title": "Demonstração",
+                                    "chunks": [{"text": "Padaria Oficina Fictícia na Rua da Demonstração."}]},
+                                    {"url": "http://127.0.0.1/"}]}
+        api, chamadas = self.kimi_simulado([self.kimi_resposta(consulta="Padarias Santo André"), busca,
+                                            self.kimi_resposta(consulta="Padarias ABC", id_chamada="search-2"),
+                                            {"search_results": []}, self.kimi_resposta(conteudo=bruto)])
+        uso = ia_uso.UsoIA(self.raiz / "uso.db")
+        self.pesquisas = prospeccao_pesquisas.Pesquisas(self.carteira, {
+            "_ia_cfg": lambda: self.config, "_ia_uso_recurso": ia_uso.recurso,
+            "_ia_uso_tentativa": uso.tentativa, "_ia_uso_tokens": ia_uso.tokens,
+        })
+        with api:
+            consulta = self.pesquisas.iniciar("Padarias em Santo André", "Operador do cliente")
+            r = self.esperar(consulta["id"])
+        self.assertEqual((r["estado"], r["provedor"]), ("concluida", "kimi"), r)
+        self.assertEqual([e["fonte"] for e in r["empresas"]], [self.fonte])
+        self.assertIsNotNone(r["empresas"][0]["lat"])
+        self.assertEqual([path for path, _ in chamadas],
+                         ["/v1/chat/completions", "/v1/tools/search_pro", "/v1/chat/completions",
+                          "/v1/tools/search_pro", "/v1/chat/completions"])
+        primeira, segunda, ultima = (chamadas[i][1] for i in (0, 2, 4))
+        self.assertEqual(primeira["model"], "kimi-k3")
+        self.assertEqual(primeira["tool_choice"], "required")
+        self.assertIn("reasoning_content", segunda["messages"][-2])
+        self.assertEqual(segunda["messages"][-1]["tool_call_id"], "search-1")
+        self.assertNotIn("127.0.0.1", segunda["messages"][-1]["content"])
+        self.assertEqual(ultima["messages"][-1]["tool_call_id"], "search-2")
+        self.assertNotIn("tools", ultima)
+        self.assertEqual(ultima["max_completion_tokens"], prospeccao_web.MAX_SAIDA - 80)
+        self.assertIn("Kimi analisando 1 fonte da busca 1…", r["etapas"])
+        linha, = uso.resumo(7)["linhas"]
+        self.assertEqual((linha["chamadas"], linha["entrada"], linha["saida"]), (3, 330, 120))
+        self.assertNotIn(self.config["chave_kimi"], json.dumps(r))
+
+    def test_kimi_erros_publicos_e_respostas_sem_fonte(self):
+        def timeout(req):
+            raise httpx.ReadTimeout(self.config["chave_kimi"], request=req)
+
+        busca = self.kimi_resposta(consulta="Padarias Santo André")
+        texto = self.kimi_resposta(conteudo=json.dumps({"empresas": [self.empresa]}))
+        for passos, status, trecho in (
+            ([401], 400, "inválida"),
+            ([busca, 403], 502, "acesso à busca"),
+            ([busca, 429], 429, "limite de uso"),
+            ([busca, timeout], 504, "demorou demais"),
+            ([texto], 502, "não executou a busca"),
+            ([busca, {"search_results": []}, self.kimi_resposta(conteudo="JSON inválido")], 502, "pesquisa inválida"),
+            ([busca, {"search_results": [{"snippet": self.fonte}]}, texto], None, ""),
+        ):
+            with self.subTest(status=status, trecho=trecho):
+                api, chamadas = self.kimi_simulado(passos)
+                with api:
+                    def rodar():
+                        return prospeccao_web.rodada(self.config, "Padarias", "padarias", [], lambda _: None,
+                                                     lambda: None, time.monotonic() + 10, {}, 2)
+                    if status is None:
+                        self.assertEqual(rodar(), ([], ""))
+                    else:
+                        with self.assertRaises(prospeccao_web.Falha) as erro:
+                            rodar()
+                        self.assertEqual(erro.exception.status, status)
+                        self.assertIn(trecho, str(erro.exception))
+                        self.assertNotIn(self.config["chave_kimi"], str(erro.exception))
+                self.assertEqual(len(chamadas), len(passos))
+
+    def test_kimi_cancelada_enquanto_busca_nao_chama_modelo_de_novo(self):
+        bateu, seguir = threading.Event(), threading.Event()
+
+        def fonte(_):
+            bateu.set()
+            self.assertTrue(seguir.wait(3))
+            return {"search_results": [{"url": self.fonte}]}
+
+        api, chamadas = self.kimi_simulado([self.kimi_resposta(consulta="Padarias"), fonte])
+        with api:
+            consulta = self.pesquisas.iniciar("Padarias", "Operador")
+            try:
+                self.assertTrue(bateu.wait(3))
+                self.pesquisas.alterar(consulta["id"], "pesquisa_cancelar")
+            finally:
+                seguir.set()
+            r = self.esperar(consulta["id"])
+        self.assertEqual(r["estado"], "cancelada")
+        self.assertEqual(r["empresas"], [])
+        self.assertEqual(len(chamadas), 2)
 
     def test_cliente_com_ia_propria_sem_catalogo_salve_reabra_e_isole(self):
         bateu = threading.Event()

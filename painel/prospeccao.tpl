@@ -1110,7 +1110,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     const fim = pesquisando() && p.estado !== 'em_curso';
     if (pesquisaAtual?.id !== p.id) $('pesquisa-pedido').value = p.pedido;
     pesquisaAtual = p; cobertura = p.cobertura || [];
-    const prov = {openai:'OpenAI',claude:'Claude',chatgpt:'Conta OpenAI',claude_conta:'Conta Claude',qwen:'Qwen'};
+    const prov = {openai:'OpenAI',claude:'Claude',chatgpt:'Conta OpenAI',claude_conta:'Conta Claude',qwen:'Qwen',kimi:'Kimi'};
     const quando = new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(new Date(p.inicio*1000));
     $('pesquisa-info').textContent = [p.autor,prov[p.provedor] || 'IA da conta',quando].filter(Boolean).join(' · ');
     $('pesquisa-info').hidden = p.estado === 'em_curso';

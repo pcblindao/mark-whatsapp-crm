@@ -2189,8 +2189,11 @@ def _backup():
 
 
 # ---------- Integrações de IA (Claude / ChatGPT-Codex) com a chave de API do próprio usuário ----------
+import kimi_api
+
 IA_MODELOS = {"claude": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"], "openai": ["gpt-5", "gpt-5-mini"],
-              "qwen": ["qwen3.8-flash", "qwen3.7-plus", "deepseek-v4.1-flash", "qwen3.8-max"]}
+              "qwen": ["qwen3.8-flash", "qwen3.7-plus", "deepseek-v4.1-flash", "qwen3.8-max"],
+              "kimi": list(kimi_api.MODELOS)}
 QWEN_BASE_URL = os.environ.get("PAINEL_QWEN_BASE_URL") or "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"  # Alibaba Model Studio (internacional), compatível com OpenAI
 IA_SISTEMA = _tenant.personalizar("Você ajuda o Marcos, dono de uma agência de marketing digital, a atender clientes pelo WhatsApp. "
               "Responda sempre em português do Brasil, com o tom dele: direto, cordial e informal na medida certa. "
@@ -2212,17 +2215,19 @@ def ia_config_publica():
             "claude": {"chave": _mascara(c.get("chave_claude", "")), "modelo": c.get("modelo_claude", IA_MODELOS["claude"][0])},
             "openai": {"chave": _mascara(c.get("chave_openai", "")), "modelo": c.get("modelo_openai", IA_MODELOS["openai"][0])},
             "qwen": {"chave": _mascara(c.get("chave_qwen", "")), "modelo": c.get("modelo_qwen", IA_MODELOS["qwen"][0])},
+            "kimi": {"chave": _mascara(c.get("chave_kimi", "")), "modelo": c.get("modelo_kimi", IA_MODELOS["kimi"][0])},
             "ativa": bool(c.get("provedor") and c.get("chave_" + c.get("provedor", "x")))}
 
 
 def ia_salvar(dados):
     prov = str(dados.get("provedor") or "")
-    if prov not in ("", "claude", "openai", "qwen"):
+    if prov and prov not in IA_MODELOS:
         raise ErroEnvio("provedor inválido")
     with _editar_config_painel() as cfg:
         ia = cfg.setdefault("ia", {})
-        ia["provedor"] = prov
-        for pv in ("claude", "openai", "qwen"):
+        if not dados.get("manter_provedor"):
+            ia["provedor"] = prov
+        for pv in IA_MODELOS:
             chave = str(dados.get("chave_" + pv) or "").strip()
             if chave == "-":  # remover
                 ia.pop("chave_" + pv, None)
@@ -2325,6 +2330,27 @@ def ia_chamar(instrucao, conteudo, max_tokens=2000):
             raise ErroEnvio("sem conexão com o Qwen (internet?)", 502)
         _ia_uso_tokens(r)
         return (r.choices[0].message.content or "").strip()
+    if prov == "kimi":
+        chave = c.get("chave_kimi")
+        if not chave:
+            raise ErroEnvio("cadastre a chave do Kimi em Integrações")
+        try:
+            with kimi_api.cliente(chave, timeout=90) as cli:
+                r = cli.chat.completions.create(
+                    model=c.get("modelo_kimi") or kimi_api.MODELOS[0],
+                    reasoning_effort="low", max_completion_tokens=max_tokens,
+                    messages=[{"role": "system", "content": _ia_instrucao_sistema()},
+                              {"role": "user", "content": conteudo + "\n\n" + instrucao}],
+                )
+        except ImportError:
+            raise ErroEnvio("biblioteca compatível não instalada. Reinicie o painel.") from None
+        except Exception as exc:
+            raise ErroEnvio(*kimi_api.erro_publico(exc)) from None
+        _ia_uso_tokens(r)
+        texto = (r.choices[0].message.content or "").strip() if r.choices else ""
+        if not texto:
+            raise ErroEnvio("O Kimi não devolveu texto. Tente novamente.", 502)
+        return texto
     raise ErroEnvio("escolha um provedor de IA em Integrações")
 
 
@@ -11654,6 +11680,7 @@ Handler.do_POST = _cc_do_POST
 
 # ---------- [ia-reserva] IA principal e IA reserva: se a principal falhar, a reserva responde ----------
 IA_OPCOES = (("claude_conta", "Conta Claude"), ("chatgpt", "Conta OpenAI (ChatGPT)"), ("qwen", "Qwen (Alibaba)"),
+             ("kimi", "Kimi (Moonshot AI)"),
              ("claude", "Claude (chave de API)"), ("openai", "ChatGPT / Codex (chave de API)"))
 _IA_NOMES = dict(IA_OPCOES)
 _ia_vez = threading.local()   # IA forçada só na thread que está tentando
@@ -11679,7 +11706,7 @@ def ia_conectada(prov):
         return _co_logado()
     if prov == "claude_conta":
         return bool(c.get("claude_oauth"))
-    return prov in ("claude", "openai", "qwen") and bool(c.get("chave_" + prov))
+    return prov in IA_MODELOS and bool(c.get("chave_" + prov))
 
 
 def ia_ordem():
@@ -11739,7 +11766,8 @@ def ia_testar(prov=""):
         raise ErroEnvio("provedor inválido")
     _ia_vez.provedor = prov or None
     try:
-        return _ir_chamar0("Responda apenas: Conexão funcionando ✅", "Teste de conexão do painel.", 200)
+        return _ir_chamar0("Responda apenas: Conexão funcionando ✅", "Teste de conexão do painel.",
+                           500 if prov == "kimi" else 200)
     finally:
         _ia_vez.provedor = None
 
@@ -11770,6 +11798,8 @@ _ir_salvar0 = ia_salvar
 
 
 def ia_salvar(dados):  # noqa: F811
+    if dados.get("provedor") not in ("chatgpt", "claude_conta"):
+        return _ir_salvar0(dados)
     antes = _ir_cfg0().get("provedor", "")
     r = _ir_salvar0(dados)
     if dados.get("manter_provedor") and antes:

@@ -1414,19 +1414,20 @@ svg.ic{display:block;flex:0 0 auto}
 .audbox,.ph.aud{gap:8px}
 
 /* integrações de IA */
+#dlg2:not(.cfg-full) #dlg2-corpo:has(>.ia-cards){max-height:calc(100dvh - 124px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
 .ia-intro{color:var(--sub);margin:0 0 12px;line-height:1.45}
 .ia-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.ia-cards .ia-card.qw-card{grid-column:1/-1}
 .ia-logo.qwen{background:linear-gradient(135deg,#615ced,#8b5cf6);color:#fff}
-.ia-tag{margin-left:auto;align-self:center;font-size:11px;font-weight:600;color:var(--verde);border:1px solid var(--verde);border-radius:10px;padding:1px 8px;white-space:nowrap}
+.ia-logo.kimi{background:#345adc;color:#fff}
 .ia-card{position:relative;display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid var(--borda);border-radius:12px;cursor:pointer;transition:border-color .15s,background .15s}
 .ia-card:hover{background:var(--sel)}.ia-card.on{border-color:var(--verde);background:rgba(0,168,132,.06)}
+.ia-card:focus-within{outline:2px solid var(--link);outline-offset:-2px}
 .ia-card input{position:absolute;opacity:0;pointer-events:none}
 .ia-card span{display:flex;flex-direction:column}.ia-card small{color:var(--sub);font-size:12px}
 .ia-logo{width:38px;height:38px;border-radius:10px;align-items:center;justify-content:center;color:#fff;flex:0 0 auto}
 .ia-logo.claude{background:#d97757}.ia-logo.openai{background:#10a37f}
 .ia-ok{position:absolute;top:6px;right:8px;flex-direction:row!important;align-items:center;gap:3px;font-size:11px;color:var(--verde);font-weight:600}
-.ia-lab{display:flex;justify-content:space-between;font-size:12.5px;color:var(--sub);margin:6px 0 4px}.ia-lab a{color:var(--link)}
+.ia-lab{display:flex;justify-content:space-between;flex-wrap:wrap;column-gap:8px;font-size:12.5px;color:var(--sub);margin:6px 0 4px}.ia-lab a{color:var(--link)}
 #ia-chave,#ia-modelo{width:100%;padding:9px 10px;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--texto);font:inherit;margin-bottom:6px}
 .ia-acoes{display:flex;gap:8px;margin:6px 0}.ia-acoes .pill{display:inline-flex;align-items:center;gap:6px}
 .ia-teste{font-size:13px;min-height:18px;margin:4px 0 8px}.ia-teste.ok{color:var(--verde)}.ia-teste.erro{color:var(--erro)}
@@ -4739,13 +4740,21 @@ document.addEventListener("click", e => { if(!e.target.closest("#emoji-pop") && 
 let iaAtiva = false, iaCfg = null;
 async function carregarIA(){ try { iaCfg = await get("/api/ia"); iaAtiva = !!iaCfg.ativa; } catch(e){ iaAtiva = false; } $("#bt-ia").hidden = !iaAtiva; }
 carregarIA();
-$("#bt-integracoes").onclick = async () => { await carregarIA(); const c = iaCfg || {provedor: "", modelos: {claude: [], openai: [], qwen: []}, claude: {}, openai: {}, qwen: {}};
+$("#bt-integracoes").onclick = async () => { await carregarIA(); const c = iaCfg || {provedor: "", modelos: {}, claude: {}, openai: {}, qwen: {}, kimi: {}};
   const opts = (lista, atual) => lista.map(m => `<option${m === atual ? " selected" : ""}>${esc(m)}</option>`).join("");
+  const chaveLinks = {
+    claude: ["https://console.anthropic.com/settings/keys", "Criar chave"],
+    qwen: ["https://modelstudio.console.alibabacloud.com/", "Criar chave no Model Studio"],
+    kimi: ["https://platform.kimi.ai/console/api-keys", "Criar chave na plataforma Kimi"],
+    openai: ["https://platform.openai.com/api-keys", "Criar chave"]
+  };
   abrirDlg2("Integrações de IA", `
     <p class="ia-intro">Conecte sua conta de IA para <b>sugerir respostas</b> e <b>resumir conversas</b>. A IA só escreve rascunhos: nada é enviado sem você clicar em enviar.</p>
     <div class="ia-cards">
-      <label class="ia-card qw-card${c.provedor === "qwen" ? " on" : ""}"><input type="radio" name="ia-prov" value="qwen"${c.provedor === "qwen" ? " checked" : ""}>
-        <span class="ia-logo qwen">${luc("zap", 20)}</span><span><b>Qwen (Alibaba)</b><small>Modelo chinês por chave de API · paga só o uso, sem assinatura · lê fotos</small></span>${c.qwen && c.qwen.chave ? `<span class="ia-ok">${luc("check", 14)}conectado</span>` : `<span class="ia-tag">mais barato</span>`}</label>
+      <label class="ia-card${c.provedor === "qwen" ? " on" : ""}"><input type="radio" name="ia-prov" value="qwen"${c.provedor === "qwen" ? " checked" : ""}>
+        <span class="ia-logo qwen">${luc("zap", 20)}</span><span><b>Qwen (Alibaba)</b><small>Chave de API · lê fotos</small></span>${c.qwen && c.qwen.chave ? `<span class="ia-ok" title="Conectado" aria-label="Conectado">${luc("check", 14)}</span>` : ""}</label>
+      <label class="ia-card${c.provedor === "kimi" ? " on" : ""}"><input type="radio" name="ia-prov" value="kimi"${c.provedor === "kimi" ? " checked" : ""}>
+        <span class="ia-logo kimi">${luc("sparkles", 20)}</span><span><b>Kimi</b><small>Moonshot AI · pesquisa na web</small></span>${c.kimi?.chave ? `<span class="ia-ok" title="Conectado" aria-label="Conectado">${luc("check", 14)}</span>` : ""}</label>
       <label class="ia-card${c.provedor === "claude" ? " on" : ""}"><input type="radio" name="ia-prov" value="claude"${c.provedor === "claude" ? " checked" : ""}>
         <span class="ia-logo claude">${luc("sparkles", 20)}</span><span><b>Claude</b><small>Anthropic</small></span>${c.claude.chave ? `<span class="ia-ok">${luc("check", 14)}conectado</span>` : ""}</label>
       <label class="ia-card${c.provedor === "openai" ? " on" : ""}"><input type="radio" name="ia-prov" value="openai"${c.provedor === "openai" ? " checked" : ""}>
@@ -4758,10 +4767,12 @@ $("#bt-integracoes").onclick = async () => { await carregarIA(); const c = iaCfg
       const d = {provedor: prov}; if(prov){ d["chave_" + prov] = $("#ia-chave").value.trim(); d["modelo_" + prov] = $("#ia-modelo").value; }
       await post("/api/ia/salvar", d); await carregarIA(); toast(iaAtiva ? "IA conectada — use o ✨ na caixa de mensagem" : "Integração salva", "ok"); });
   const campos = () => { const prov = (document.querySelector('input[name="ia-prov"]:checked') || {}).value; document.querySelectorAll(".ia-card").forEach(el => el.classList.toggle("on", el.querySelector("input").checked));
-    if(!prov){ $("#ia-campos").innerHTML = ""; return; } const pc = c[prov] || {};
-    $("#ia-campos").innerHTML = `<label class="ia-lab">Chave de API ${prov === "claude" ? `<a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer">criar chave</a>` : prov === "qwen" ? `<a href="https://modelstudio.console.alibabacloud.com/" target="_blank" rel="noopener noreferrer">criar chave no Model Studio</a>` : `<a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">criar chave</a>`}</label>
+    if(!chaveLinks[prov]){ $("#ia-campos").innerHTML = ""; return; } const pc = c[prov] || {};
+    const [chaveUrl, chaveTexto] = chaveLinks[prov];
+    $("#ia-campos").innerHTML = `<label class="ia-lab" for="ia-chave">Chave de API <a href="${chaveUrl}" target="_blank" rel="noopener noreferrer">${chaveTexto}</a></label>
       <input type="password" id="ia-chave" autocomplete="off" placeholder="${pc.chave ? esc(pc.chave) + " (deixe vazio para manter)" : (prov === "claude" ? "sk-ant-..." : "sk-...")}">${prov === "qwen" ? `<p class="ia-nota">Use uma chave do Model Studio <b>internacional</b>. Recomendado: <b>qwen3.8-flash</b> (rápido e barato). Para respostas mais elaboradas, qwen3.7-plus.</p>` : ""}
-      <label class="ia-lab">Modelo</label><select id="ia-modelo">${opts(c.modelos[prov] || [], pc.modelo)}</select>
+      ${prov === "kimi" ? `<p class="ia-nota">Use uma chave da plataforma Kimi API com saldo. A Prospecção usa os créditos dessa conta para pesquisar na web.</p>` : ""}
+      <label class="ia-lab" for="ia-modelo">Modelo</label><select id="ia-modelo">${opts(c.modelos[prov] || [], pc.modelo)}</select>
       <div class="ia-acoes"><button type="button" class="pill" id="ia-testar">${luc("zap", 14)} Testar conexão</button>${pc.chave ? `<button type="button" class="pill" id="ia-remover">Desconectar</button>` : ""}</div>`;
     $("#ia-testar").onclick = async () => { const t = $("#ia-teste"); t.className = "ia-teste"; t.textContent = "Testando…";
       try { const d = {provedor: prov, manter_provedor: true}; d["chave_" + prov] = $("#ia-chave").value.trim(); d["modelo_" + prov] = $("#ia-modelo").value; await post("/api/ia/salvar", d);
@@ -10650,7 +10661,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       let principal = el("ia-principal").value; const reserva = el("ia-reserva").value;
       const marcado = (document.querySelector('input[name="ia-prov"]:checked') || {}).value || "";
       const chave = (el("ia-chave") && el("ia-chave").value.trim()) || "";
-      if(["claude", "openai", "qwen"].includes(marcado) && el("ia-modelo")){
+      if(["claude", "openai", "qwen", "kimi"].includes(marcado) && el("ia-modelo")){
         const d = {provedor: marcado, manter_provedor: true}; d["chave_" + marcado] = chave; d["modelo_" + marcado] = el("ia-modelo").value;
         await post("/api/ia/salvar", d);
         if(!principal && chave && !mexeu) principal = marcado;
