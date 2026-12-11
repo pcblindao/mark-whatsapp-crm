@@ -1,4 +1,6 @@
 [
+  {"id": "2026-12-11-saudacao-inicio", "data": "2026-12-11", "titulo": "Saudação do Início usa o nome de quem está logado",
+   "itens": ["Quando o login é um e-mail, a saudação aparece sem nome."]},
   {"id": "2026-12-11-politicas-finais", "data": "2026-12-11", "titulo": "Políticas de privacidade, termos e segurança atualizadas",
    "itens": ["As versões 1.0 dos Termos de Uso, da Política de Privacidade e das políticas de segurança e senha estão disponíveis no site."]},
   {"id": "2026-12-10-menu-lateral", "data": "2026-12-10", "titulo": "Menu lateral se ajusta a telas menores",
