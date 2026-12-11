@@ -26,14 +26,6 @@
             <input id="empresa" name="empresa" autocomplete="organization" minlength="2" maxlength="100" required aria-describedby="erro-empresa">
             <p class="erro" id="erro-empresa"></p>
           </div>
-          <div class="campo">
-            <label for="slug">Identificador da empresa</label>
-            <div class="endereco">
-              <input id="slug" name="slug" autocapitalize="none" spellcheck="false" maxlength="31" required placeholder="minha-empresa" aria-describedby="disponibilidade erro-slug">
-            </div>
-            <p class="erro" id="erro-slug"></p>
-            <p id="disponibilidade" class="ajuda" role="status"></p>
-          </div>
           <div class="grupo">
             <div class="campo">
               <label for="nome">Seu nome</label>
@@ -72,13 +64,13 @@
             <p class="erro" id="erro-aceite"></p>
           </div>
           <p class="mensagem" id="mensagem-cadastro" role="alert"></p>
-          <button class="botao" type="submit" disabled>Enviar código por e-mail</button>
+          <button class="botao" type="submit" disabled>Enviar e-mail de confirmação</button>
         </form>
         <p class="rodape">Já tem conta? <a href="/entrar/">Entrar no Mark CRM</a></p>
       </div>
       <div id="confirmacao" hidden>
-        <h1 id="titulo-confirmacao" tabindex="-1">Confirme seu e-mail</h1>
-        <p class="introducao">Digite o código de 6 números que enviamos ao seu e-mail. Ele vence em 15 minutos.</p>
+        <h1 id="titulo-confirmacao" tabindex="-1">Verifique seu e-mail</h1>
+        <p class="introducao">Abra o link ou digite o código de 6 números enviado <strong id="destino-confirmacao">ao seu e-mail</strong>. Ambos vencem em 15 minutos.</p>
         <form id="confirmar" novalidate>
           <div class="campo">
             <label for="codigo">Código de confirmação</label>
@@ -87,8 +79,29 @@
           </div>
           <p class="mensagem" id="mensagem-confirmar" role="alert"></p>
           <button class="botao" type="submit">Confirmar e criar painel</button>
-          <button class="texto-botao rodape" type="button" id="voltar">Alterar dados ou pedir novo código</button>
         </form>
+        <div class="acoes-confirmacao">
+          <button class="texto-botao" type="button" id="reenviar" aria-describedby="tempo-reenvio">Reenviar e-mail</button>
+          <button class="texto-botao" type="button" id="trocar-email" aria-expanded="false" aria-controls="corrigir-email">Trocar e-mail</button>
+          <span class="ajuda" id="tempo-reenvio"></span>
+        </div>
+        <p class="aviso-confirmacao" id="aviso-confirmacao" role="status"></p>
+        <form id="corrigir-email" hidden novalidate>
+          <div class="campo">
+            <label for="novo-email">Novo e-mail</label>
+            <input id="novo-email" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="erro-novo-email">
+            <p class="erro" id="erro-novo-email"></p>
+          </div>
+          <button class="botao" type="submit">Enviar para o novo e-mail</button>
+        </form>
+        <button class="texto-botao rodape" type="button" id="voltar">Voltar ao cadastro</button>
+      </div>
+      <div id="link" hidden>
+        <h1 id="titulo-link" tabindex="-1">Confirmação por e-mail</h1>
+        <p class="introducao" id="mensagem-link" role="status">Confirmando seu cadastro…</p>
+        <button type="button" class="botao" id="tentar-link" hidden>Tentar confirmar novamente</button>
+        <a class="texto-botao" href="/cadastro/" id="voltar-link" hidden>Voltar ao cadastro</a>
+        <a class="texto-botao" href="/entrar/" id="entrar-link" hidden>Ir para a tela de entrada</a>
       </div>
       <div id="progresso" hidden>
         <h1 id="titulo-progresso" tabindex="-1">Preparando seu painel</h1>

@@ -795,7 +795,11 @@ def index_html():
             return (_index_cache["corpo"], _index_cache["gz"],
                     _index_cache["etag"], _index_cache["csp"])
     with open(caminho, "rb") as f:
-        corpo = enxugar_html(f.read()).replace(b"__WA_ACCOUNT_ID__", CONTA_ID.encode("ascii"))
+        slug = os.environ.get("MARK_TENANT_SLUG", "")
+        if not re.fullmatch(r"[a-z][a-z0-9-]{1,29}[a-z0-9]", slug):
+            slug = ""
+        corpo = (enxugar_html(f.read()).replace(b"__WA_ACCOUNT_ID__", CONTA_ID.encode("ascii"))
+                 .replace(b"__MARK_TENANT_SLUG__", slug.encode("ascii")))
     versao, dia, data_pt = "—", "", "—"
     if revisao_versao:
         try:
@@ -5867,7 +5871,7 @@ class Handler(BaseHTTPRequestHandler):
             self.enviar(403, "proibido", "text/plain; charset=utf-8")
             return False
         caminho = urlparse(self.path).path
-        if post and caminho != "/api/login" and not caminho.startswith("/api/gestao/") and self.headers.get("X-WhatsApp-Account-ID") not in ACCOUNT_IDS:
+        if post and caminho not in ("/api/login", saas_matriz.ROTA) and not caminho.startswith("/api/gestao/") and self.headers.get("X-WhatsApp-Account-ID") not in ACCOUNT_IDS:
             self.close_connection = True
             return self.enviar(409, json.dumps({"success": False, "erro": "Conta WhatsApp da aba n?o confere. Atualize o painel."}),
                                "application/json; charset=utf-8")
@@ -5903,6 +5907,12 @@ class Handler(BaseHTTPRequestHandler):
                 return False
         return True
 
+    def _sessao_matriz(self):
+        dono = (getattr(self, "_ac_quem", None) or {}).get("tipo") == "dono"
+        matriz_local = os.environ.get("MARK_SAAS_MATRIZ_LOCAL") == "1"
+        autenticado = dono and ((matriz_local and not self.remoto) or sessao_valida(self._token()))
+        return os.environ.get("SLUG", ""), autenticado, matriz_local
+
     def do_POST(self):
         # Só aceita POST vindo do próprio painel (mesma origem + cabeçalho X-Painel) e, fora deste PC, com login.
         if not self.portaria(post=True):
@@ -5910,6 +5920,10 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         q = parse_qs(u.query)
         try:
+            if u.path == saas_matriz.ROTA:
+                self.close_connection = True
+                status, corpo = saas_matriz.operacao(*self._sessao_matriz(), self.headers, self.rfile)
+                return self.json(corpo, status, extra={"Cache-Control": "no-store"})
             tam = int(self.headers.get("Content-Length") or 0)
             if u.path != "/api/login":  # [limite] o login tem o freio próprio (5 erros / 15 min)
                 espera = ritmo_espera(self.client_address[0], u.path)
@@ -6443,10 +6457,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/sessao":
                 return self.json({"remoto": self.remoto})
             if u.path == saas_matriz.ROTA:
-                dono = (getattr(self, "_ac_quem", None) or {}).get("tipo") == "dono"
-                status, corpo = saas_matriz.resposta(
-                    os.environ.get("SLUG", ""), dono and sessao_valida(self._token())
-                )
+                status, corpo = saas_matriz.resposta(*self._sessao_matriz())
                 return self.json(corpo, status, extra={"Cache-Control": "no-store"})
             if u.path == "/gestao":
                 html = Path(os.path.join(AQUI, "gestao_portal.html")).read_text(encoding="utf-8")

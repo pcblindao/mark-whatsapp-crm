@@ -44,26 +44,20 @@ input:not([type=checkbox]) {
   background: var(--painel);
   font: inherit;
 }
-input[aria-invalid=true], .endereco:has(input[aria-invalid=true]) { border-color: var(--err-txt); }
-.endereco {
-  display: flex;
-  align-items: center;
-  border: 1px solid var(--mudo);
-  border-radius: var(--r-campo);
-}
-.endereco:focus-within { outline: 3px solid var(--verde-txt); outline-offset: 3px; }
-.endereco input:focus-visible { outline: none; }
-.endereco input:not([type=checkbox]) { border: 0; flex: 1 1 auto; }
-.endereco span { padding-right: 9px; font-size: .75rem; color: var(--sub); white-space: nowrap; }
+input[aria-invalid=true] { border-color: var(--err-txt); }
 .aceite { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 10px; }
 .aceite input { width: 18px; height: 18px; accent-color: var(--verde); margin: 3px 0 0; }
 .aceite label { font-weight: 400; margin: 0; }
 .ajuda, .erro, .mensagem { margin-top: 5px; font-size: .88rem; }
 .ajuda { color: var(--sub); }
 .erro, .mensagem { color: var(--err-txt); }
-.erro:empty, .mensagem:empty, .ajuda:empty { display: none; }
+.erro:empty, .mensagem:empty, .ajuda:empty, .aviso-confirmacao:empty { display: none; }
 .mensagem { margin-bottom: 12px; }
-[data-disponivel=true] { color: var(--ok-txt); }
+.acoes-confirmacao { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin-top: 8px; }
+.acoes-confirmacao .texto-botao { min-height: 44px; }
+.acoes-confirmacao .ajuda { margin: 0; }
+.aviso-confirmacao { margin: 0 0 10px; color: var(--ok-txt); }
+#destino-confirmacao { overflow-wrap: anywhere; }
 .botao {
   display: flex;
   align-items: center;

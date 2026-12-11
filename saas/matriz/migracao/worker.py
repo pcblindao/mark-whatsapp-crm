@@ -39,6 +39,7 @@ def executar(nome):
         ambiente["PAINEL_PROXY"] = "whatsapp.mktcommarcos.com.br"
         ambiente["PAINEL_PROXY_ALIAS"] = os.environ["CRM_DOMAIN"]
         ambiente["PAINEL_PROXY_CONFIAVEL"] = "1"
+        ambiente["MARK_TENANT_SLUG"] = os.environ["SLUG"]
         ambiente["PAINEL_PORTA"] = "8780"
         ambiente["BRIDGE_URL"] = "http://127.0.0.1:8080"
         ambiente["BRIDGE_STORE"] = str(PONTE / "store")

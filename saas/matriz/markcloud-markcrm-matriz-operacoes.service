@@ -1,0 +1,17 @@
+[Unit]
+Description=Operações privadas da conta matriz do Mark CRM
+After=docker.service
+Requires=docker.service
+ConditionPathExists=/etc/markcloud/markcrm-matriz.conf
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -B /usr/local/lib/markcrm/matriz/operacoes.py
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+Restart=on-failure
+TimeoutStopSec=160s
+
+[Install]
+WantedBy=multi-user.target

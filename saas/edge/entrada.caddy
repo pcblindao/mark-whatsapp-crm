@@ -37,6 +37,7 @@ handle @painel {
 			header_up -X-Real-IP
 			header_up -Forwarded
 			header_down -Set-Cookie
+			header_down Cache-Control "private, no-store"
 		}
 	}
 }

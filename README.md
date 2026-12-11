@@ -97,6 +97,10 @@ Funciona em qualquer provedor de VPS. Se for contratar, use o meu link da **Host
 
 ## Instalação passo a passo
 
+A instalação individual começa com uma conta matriz, usada pelo dono do painel.
+Em uma operação com vários clientes, o menu **Modo SaaS** da matriz mostra as
+contas registradas em [uma mesma instalação](saas/matriz/README.md).
+
 Os comandos abaixo são executados no servidor, conectado por SSH.
 
 **1. Instale o Docker e o Compose** seguindo a [documentação oficial](https://docs.docker.com/engine/install/) da sua distribuição. Confira:
