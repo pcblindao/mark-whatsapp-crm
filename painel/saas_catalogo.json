@@ -130,6 +130,28 @@
       ]
     },
     {
+      "id": "prospeccao",
+      "nome": "Prospecção",
+      "fonte": "painel/prospeccao.tpl",
+      "funcoes": [
+        {
+          "id": "prospeccao.busca-e-mapa",
+          "nome": "Busca e mapa de empresas",
+          "descricao": "Filtrar empresas por atividade, região, porte e contatos disponíveis."
+        },
+        {
+          "id": "prospeccao.carteira",
+          "nome": "Lista e integração comercial",
+          "descricao": "Salvar empresas, registrar situação e continuar no CRM ou em Conversas."
+        },
+        {
+          "id": "prospeccao.ia",
+          "nome": "Prospecção com IA",
+          "descricao": "Preencher filtros, avaliar o encaixe e escrever rascunhos para revisão."
+        }
+      ]
+    },
+    {
       "id": "crm",
       "nome": "CRM",
       "fonte": "painel/crm_modulo.tpl",

@@ -102,3 +102,12 @@ class PlanosTest(unittest.TestCase):
         plano = comercial.apresentar(estado, [])["planos"]["antigo"]
         self.assertEqual(plano["mensal"], 0)
         self.assertNotIn("usuarios_incluidos", plano)
+
+    def test_cotas_de_prospeccao_sao_opcionais_e_editaveis(self):
+        plano = dict(acao="plano", nome="Prospecção", modulos=["crm", "prospeccao"], fixo=0)
+        chave, = self.salvar(**plano, prospeccao_buscas=50, prospeccao_contatos=25)["planos"]
+        self.assertEqual(self.salvar(**plano, id=chave)["planos"][chave]["prospeccao_buscas"], 50)
+        self.assertNotIn("prospeccao_buscas",
+                         self.salvar(**plano, id=chave, prospeccao_buscas=None)["planos"][chave])
+        with self.assertRaises(ValueError):
+            self.salvar(**plano, id=chave, prospeccao_contatos=True)

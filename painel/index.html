@@ -1588,6 +1588,7 @@ window.__waTrocaTela = function(nome){
     <button type="button" class="pill on" id="aba-inicio" aria-pressed="true" title="Início: visão do dia (Alt+H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Início</span></button>
     <button type="button" class="pill" id="aba-conversas" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Conversas</span></button>
     <button type="button" class="pill" id="aba-crm" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>CRM</span></button>
+    <button type="button" class="pill" id="aba-prospeccao" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span>Prospecção</span></button>
     <button type="button" class="pill" id="aba-contatos" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Contatos</span></button>
     <button type="button" class="pill" id="aba-agenda" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Agenda</span></button>
     <button type="button" class="pill" id="aba-estoque" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Produtos e serviços</span></button>
@@ -8423,13 +8424,13 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
   async function consultar(d){ const r = await get("/api/numero?n=" + encodeURIComponent("+" + d));
     if(r.success === false) throw new Error(r.erro || "não foi possível consultar o número"); return r; }
   async function conversar(d, bt, daBusca, nome){
-    const c = chatDoNumero(d); if(c){ fecharMenu(); if(daBusca) limparBusca(true); abrir(c.jid); return; }
+    const c = chatDoNumero(d); if(c){ fecharMenu(); if(daBusca) limparBusca(true); abrir(c.jid); return true; }
     if(bt){ bt.disabled = true; bt.classList.add("carregando"); }
     try { const r = await consultar(d);
-      if(!r.existe){ toast(`O número ${fmtNum(d)} não está no WhatsApp`, "erro"); return; }
+      if(!r.existe){ toast(`O número ${fmtNum(d)} não está no WhatsApp`, "erro"); return false; }
       if(!r.conhecido) novas.set(r.jid, {numero: r.numero || d, nome: r.nome || nome || "", t: Date.now()});
-      fecharMenu(); if(daBusca) limparBusca(true); abrir(r.jid);
-    } catch(e){ toast("Não foi possível abrir a conversa: " + e.message, "erro"); }
+      fecharMenu(); if(daBusca) limparBusca(true); abrir(r.jid); return true;
+    } catch(e){ toast("Não foi possível abrir a conversa: " + e.message, "erro"); return false; }
     finally { if(bt){ bt.disabled = false; bt.classList.remove("carregando"); } }
   }
   window.conversarNumero = (d, el, nome) => { if(el.classList.contains("carregando")) return; return conversar(d, el, false, nome); };
@@ -11772,9 +11773,9 @@ function avisarCRM(conta){
   #dlg2.cfg-full .cfg-pag>.cfg-sec{padding:14px}
 }
 /* [telas-encaixadas 03/12] Configurações e Gestão na área da direita, coluna da esquerda à vista, Voltar fixo no topo */
-#crm-modal,#agenda-modal,#mapas-modal,#social-modal,#marketing-modal,#relatorios-modal,#agentes-modal{position:fixed;inset:0;z-index:45;display:none}
+#crm-modal,#agenda-modal,#mapas-modal,#social-modal,#marketing-modal,#relatorios-modal,#agentes-modal,#prospeccao-modal{position:fixed;inset:0;z-index:45;display:none}
 #dlg2:not(.cfg-full){z-index:80!important}
-#crm-modal.on,#agenda-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#relatorios-modal.on,#agentes-modal.on{display:flex;left:var(--nav-w,96px);top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
+#crm-modal.on,#agenda-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#relatorios-modal.on,#agentes-modal.on,#prospeccao-modal.on{display:flex;left:var(--nav-w,96px);top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 #mapas-modal.on,#social-modal.on,#marketing-modal.on,#relatorios-modal.on,#agentes-modal.on{flex-direction:column}
 #mapas-modal>header,#social-modal>header,#marketing-modal>header,#relatorios-modal>header,#agentes-modal>header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--painel);border-bottom:1px solid var(--borda)}
 #mapas-modal>header{gap:12px;padding:6px 14px}
@@ -11805,7 +11806,7 @@ function avisarCRM(conta){
 .cab-canais-sociais{display:flex}.cab-canais-sociais button{font-size:12px;padding:4px 9px;max-width:100%;white-space:normal;text-align:left}#esq.modo-agenda .cab-canais-sociais{display:none}
 #gestao-modal.on,#dlg2.cfg-full.on{left:var(--nav-w,96px);top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 @media (max-width:700px){
-  #agenda-modal.on,#crm-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#relatorios-modal.on,#agentes-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}
+  #agenda-modal.on,#crm-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#relatorios-modal.on,#agentes-modal.on,#prospeccao-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}
   #crm-modal.on{top:calc(var(--app-topo,0px) + var(--crm-nav-altura,0px))}
   #agenda-modal header{flex-wrap:wrap;padding:10px 12px!important}
   #agenda-modal #ag-seletor{padding:8px 12px 0!important}
@@ -13945,6 +13946,7 @@ function avisarCRM(conta){
       });
     }
     const abaCrm = document.getElementById('aba-crm');
+    let navegarCrmPainel;
     if(abaCrm){
       let destinoCrm = null;
       function navegarCrm(url){
@@ -13958,6 +13960,7 @@ function avisarCRM(conta){
         abaCrm.click();
         window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
       }
+      navegarCrmPainel = navegarCrm;
       document.addEventListener('click', e => {
         const link = e.target.closest('a[href]');
         if(!link || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
@@ -13980,11 +13983,84 @@ function avisarCRM(conta){
       const entrada = new URL(location.href);
       if(entrada.searchParams.get('modulo') === 'crm') window.__WA_CONTAS_PRONTAS.then(()=>navegarCrm(entrada));
     }
+    const abaProspeccao = document.getElementById('aba-prospeccao');
+    const prospeccaoModal = document.createElement('section');
+    prospeccaoModal.id = 'prospeccao-modal';
+    prospeccaoModal.className = 'g-modal';
+    prospeccaoModal.setAttribute('aria-label', 'Prospecção');
+    prospeccaoModal.setAttribute('aria-hidden', 'true');
+    prospeccaoModal.innerHTML = '<div class="g-box" style="width:100%;height:100%;max-width:none;max-height:none;border-radius:0;display:flex;flex-direction:column"><header style="display:flex;padding:8px 16px;border-bottom:1px solid var(--borda)"></header><iframe title="Prospecção" style="flex:1;min-height:0;width:100%;border:0;background:var(--fundo,#fff)"></iframe></div>';
+    document.body.appendChild(prospeccaoModal);
+    const prospeccaoFrame = prospeccaoModal.querySelector('iframe');
+    let prospeccaoAntes;
+    function fecharProspeccao(){
+      if(!prospeccaoModal.classList.contains('on')) return;
+      prospeccaoModal.classList.remove('on');
+      prospeccaoModal.setAttribute('aria-hidden','true');
+      if(abaAtiva() === 'aba-prospeccao') selecionarSecaoPainel(prospeccaoAntes || 'aba-conversas');
+      const rota = new URL(location.href);
+      if(rota.searchParams.get('modulo') === 'prospeccao'){
+        rota.searchParams.delete('modulo');
+        window.history.replaceState(window.history.state,'',rota.pathname+rota.search+rota.hash);
+      }
+    }
+    botaoVoltar(prospeccaoModal.querySelector('header'),'prospeccao-voltar',fecharProspeccao);
+    abaProspeccao.addEventListener('click', () => {
+      if(prospeccaoModal.classList.contains('on')) return;
+      prospeccaoAntes = abaDeRetorno();
+      if(!prospeccaoFrame.getAttribute('src')) prospeccaoFrame.src =
+        '/modulos/prospeccao?' + new URLSearchParams({preferencias:chaveMarkCRM('painel.prospeccao.filtros')});
+      prospeccaoModal.classList.add('on');
+      prospeccaoModal.setAttribute('aria-hidden','false');
+      selecionarSecaoPainel('aba-prospeccao');
+      window.history.replaceState(window.history.state,'','/?modulo=prospeccao');
+    });
+    if(new URL(location.href).searchParams.get('modulo') === 'prospeccao')
+      window.__WA_CONTAS_PRONTAS.then(()=>abaProspeccao.click());
+    document.addEventListener('keydown', e => {
+      if(e.key === 'Escape' && prospeccaoModal.classList.contains('on')) fecharProspeccao();
+    });
+    let abrindoProspeccao = false;
+    window.addEventListener('message', async e => {
+      if(e.origin !== location.origin || e.source !== prospeccaoFrame.contentWindow ||
+         !prospeccaoModal.classList.contains('on') || abrindoProspeccao) return;
+      const {tipo,resultado,conta} = e.data || {};
+      const retorno = texto => prospeccaoFrame.contentWindow.postMessage({tipo:'mark-prospeccao-retorno',texto,erro:true},location.origin);
+      if(tipo === 'mark-prospeccao-fechar') fecharProspeccao();
+      if(tipo === 'mark-prospeccao-crm' && /^[a-f0-9-]{36}$/i.test(resultado?.id || '')){
+        const destino = '/?modulo=crm&oportunidade=' + encodeURIComponent(resultado.id);
+        if(conta === window.__WA_ACCOUNT_ID && navegarCrmPainel){
+          fecharProspeccao(); navegarCrmPainel(new URL(destino,location.origin)); return;
+        }
+        if(conta !== window.__WA_PRIMARY_ACCOUNT_ID){ retorno('Abra o CRM no número principal para ver a oportunidade.'); return; }
+        abrindoProspeccao = true;
+        window.history.replaceState(window.history.state,'',destino);
+        try {
+          if(!await window.__waSelectAccount(conta)){
+            window.history.replaceState(window.history.state,'','/?modulo=prospeccao');
+            retorno('A oportunidade foi salva. Abra o CRM no número principal quando puder trocar de número.');
+          }
+        } finally { abrindoProspeccao = false; }
+      }
+      if(tipo === 'mark-prospeccao-conversa' && /^55\d{10,11}$/.test(resultado?.telefone || '')){
+        abrindoProspeccao = true;
+        try {
+          await oficialLista();
+          const oficiais = OficialConv.lista.filter(c=>numeroValidar('+' + c.telefone) === resultado.telefone);
+          if(oficiais.length > 1){ retorno('Este telefone aparece em mais de um número oficial. Escolha a conversa na lista de Conversas.'); return; }
+          if(oficiais.length === 1){ fecharProspeccao(); mostrarAgenda(false); oficialAbrir(oficiais[0]); return; }
+          const abriu = await window.conversarNumero(resultado.telefone,abaProspeccao,resultado.nome);
+          if(abriu) fecharProspeccao();
+          else retorno('Não foi possível abrir a conversa no número ativo.');
+        } finally { abrindoProspeccao = false; }
+      }
+    });
     const navRail = document.querySelector('.agenda-nav');
     if(navRail){
       navRail.addEventListener('click', e => {
         const alvo = e.target.closest('button'); if(!alvo) return;
         if(alvo.id !== 'aba-crm') fecharCrm();
+        if(alvo.id !== 'aba-prospeccao') fecharProspeccao();
         if(alvo.id !== 'aba-agenda') fecharAgenda();
         if(alvo.id !== 'aba-mapas') fecharMapas();
         if(alvo.id !== 'aba-agentes') fecharAgentes();
@@ -16062,6 +16138,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     esconde("#aba-mapas", !g && n.crm < 1);
     esconde("#aba-marketing", !g && n.campanhas < 1);
     esconde("#aba-relatorios", !g && n.campanhas < 1);
+    esconde("#aba-prospeccao", !g && !(n.prospeccao >= 1));
     esconde("#dlg2-corpo .mkc-sec", !g && n.configuracoes < 1 && n.campanhas < 1);
     esconde("#aba-agentes", !g);
     esconde("#bt-canais-sociais", !g && n.conversas < 1);

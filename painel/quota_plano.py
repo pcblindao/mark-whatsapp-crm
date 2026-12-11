@@ -24,6 +24,17 @@ def limite(campo):
         raise ValueError("Não foi possível conferir os limites do plano. Tente novamente.") from None
 
 
+def consumir_prospeccao(db, mes, tipo):
+    """Debita na mesma transação da busca ou da inclusão da empresa."""
+    teto = limite("prospeccao_" + tipo)
+    atual = db.execute("SELECT usos FROM prospeccao_cota WHERE mes=? AND tipo=?", (mes, tipo)).fetchone()
+    if teto is not None:
+        singular, plural = ("busca mensal", "buscas mensais") if tipo == "buscas" else ("novo contato mensal", "novos contatos mensais")
+        validar(teto, atual[0] if atual else 0, singular, plural)
+    db.execute("""INSERT INTO prospeccao_cota VALUES(?,?,1)
+                  ON CONFLICT(mes,tipo) DO UPDATE SET usos=usos+1""", (mes, tipo))
+
+
 @contextmanager
 def inclusao(campo):
     n = limite(campo)

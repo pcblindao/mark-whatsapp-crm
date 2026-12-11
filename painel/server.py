@@ -16131,6 +16131,10 @@ _multi_mod = _crm_import.module_from_spec(_multi_spec)
 _multi_spec.loader.exec_module(_multi_mod)
 _multi_mod.install(Handler, globals())
 
+# A carteira da empresa e o vínculo com o CRM principal ficam no painel central.
+import prospeccao as _prospeccao_mod
+_prospeccao_mod.instalar(Handler, globals())
+
 _gestao_spec = _crm_import.spec_from_file_location("mark_gestao", os.path.join(AQUI, "gestao.py"))
 gestao_mod = _crm_import.module_from_spec(_gestao_spec)
 _gestao_spec.loader.exec_module(gestao_mod)
