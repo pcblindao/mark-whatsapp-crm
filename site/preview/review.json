@@ -1,0 +1,230 @@
+[
+  {
+    "page": "pagina",
+    "screenshot": "pagina-1440.png",
+    "width": 1440,
+    "documentWidth": 1440,
+    "overflow": [],
+    "theme": "light",
+    "cards": [
+      {
+        "name": "Etiqueta automática Cliente novo · Orçamento",
+        "overlapsChat": false
+      },
+      {
+        "name": "Nova oportunidade no funil R$ 130,00",
+        "overlapsChat": false
+      },
+      {
+        "name": "Agenda Entrega sábado, 09:00",
+        "overlapsChat": false
+      }
+    ],
+    "chatPresent": true,
+    "loginOverflow": false,
+    "supportPresent": true,
+    "supportLabel": "Falar com o suporte no WhatsApp",
+    "supportHref": "https://wa.me/5511970530923?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20no%20Mark%20CRM",
+    "supportWidth": 56,
+    "supportHeight": 56,
+    "mobileTrialVisible": false,
+    "navLabels": [
+      "Recursos",
+      "Telas",
+      "Como funciona",
+      "Planos",
+      "Blog",
+      "Dúvidas",
+      "Entrar",
+      "Teste grátis 24h"
+    ],
+    "videoCoversLazy": 6,
+    "calculatorExample": "R$ 173,90",
+    "videoIframesBeforeClick": 0,
+    "videoEmbedAfterClick": true,
+    "videoIds": [
+      "TW5Ij1PrOck",
+      "d8DC00twzKk",
+      "aed02qYmNkE",
+      "BYTTCrHVtkI",
+      "tfArXzGMQzI",
+      "Mh8wCB906Kw"
+    ],
+    "keyboardCount": "2",
+    "keyboardTotal": "R$ 220,90",
+    "liveTotal": "polite",
+    "counterButtonSize": [
+      44,
+      44
+    ]
+  },
+  {
+    "page": "pagina",
+    "screenshot": "pagina-1024.png",
+    "width": 1024,
+    "documentWidth": 1024,
+    "overflow": [],
+    "theme": "light",
+    "cards": [
+      {
+        "name": "Etiqueta automática Cliente novo · Orçamento",
+        "overlapsChat": false
+      },
+      {
+        "name": "Nova oportunidade no funil R$ 130,00",
+        "overlapsChat": false
+      },
+      {
+        "name": "Agenda Entrega sábado, 09:00",
+        "overlapsChat": false
+      }
+    ],
+    "chatPresent": true,
+    "loginOverflow": false,
+    "supportPresent": true,
+    "supportLabel": "Falar com o suporte no WhatsApp",
+    "supportHref": "https://wa.me/5511970530923?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20no%20Mark%20CRM",
+    "supportWidth": 56,
+    "supportHeight": 56,
+    "mobileTrialVisible": false,
+    "navLabels": [
+      "Recursos",
+      "Telas",
+      "Como funciona",
+      "Planos",
+      "Blog",
+      "Dúvidas",
+      "Entrar",
+      "Teste grátis 24h"
+    ],
+    "videoCoversLazy": 6
+  },
+  {
+    "page": "pagina",
+    "screenshot": "pagina-768.png",
+    "width": 768,
+    "documentWidth": 768,
+    "overflow": [],
+    "theme": "light",
+    "cards": [
+      {
+        "name": "Etiqueta automática Cliente novo · Orçamento",
+        "overlapsChat": false
+      },
+      {
+        "name": "Nova oportunidade no funil R$ 130,00",
+        "overlapsChat": false
+      },
+      {
+        "name": "Agenda Entrega sábado, 09:00",
+        "overlapsChat": false
+      }
+    ],
+    "chatPresent": true,
+    "loginOverflow": false,
+    "supportPresent": true,
+    "supportLabel": "Falar com o suporte no WhatsApp",
+    "supportHref": "https://wa.me/5511970530923?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20no%20Mark%20CRM",
+    "supportWidth": 56,
+    "supportHeight": 56,
+    "mobileTrialVisible": true,
+    "navLabels": [
+      "Recursos",
+      "Telas",
+      "Como funciona",
+      "Planos",
+      "Blog",
+      "Dúvidas",
+      "Entrar",
+      "Teste grátis 24h"
+    ],
+    "videoCoversLazy": 6,
+    "menuOpened": true,
+    "menuTrialVisible": true,
+    "menuEscapeClosed": true
+  },
+  {
+    "page": "pagina",
+    "screenshot": "pagina-390.png",
+    "width": 390,
+    "documentWidth": 390,
+    "overflow": [],
+    "theme": "light",
+    "cards": [
+      {
+        "name": "Etiqueta automática Cliente novo · Orçamento",
+        "overlapsChat": false
+      },
+      {
+        "name": "Nova oportunidade no funil R$ 130,00",
+        "overlapsChat": false
+      },
+      {
+        "name": "Agenda Entrega sábado, 09:00",
+        "overlapsChat": false
+      }
+    ],
+    "chatPresent": true,
+    "loginOverflow": false,
+    "supportPresent": true,
+    "supportLabel": "Falar com o suporte no WhatsApp",
+    "supportHref": "https://wa.me/5511970530923?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20no%20Mark%20CRM",
+    "supportWidth": 56,
+    "supportHeight": 56,
+    "mobileTrialVisible": true,
+    "navLabels": [
+      "Recursos",
+      "Telas",
+      "Como funciona",
+      "Planos",
+      "Blog",
+      "Dúvidas",
+      "Entrar",
+      "Teste grátis 24h"
+    ],
+    "videoCoversLazy": 6,
+    "menuOpened": true,
+    "menuTrialVisible": true,
+    "menuEscapeClosed": true
+  },
+  {
+    "page": "entrar",
+    "screenshot": "entrar-768.png",
+    "width": 768,
+    "documentWidth": 768,
+    "overflow": [],
+    "theme": "light",
+    "cards": [],
+    "chatPresent": false,
+    "loginOverflow": false,
+    "supportPresent": true,
+    "supportLabel": "Falar com o suporte no WhatsApp",
+    "supportHref": "https://wa.me/5511970530923?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20no%20Mark%20CRM",
+    "supportWidth": 56,
+    "supportHeight": 56,
+    "mobileTrialVisible": false,
+    "navLabels": [],
+    "videoCoversLazy": 0,
+    "formFit": true
+  },
+  {
+    "page": "entrar",
+    "screenshot": "entrar-390.png",
+    "width": 390,
+    "documentWidth": 390,
+    "overflow": [],
+    "theme": "light",
+    "cards": [],
+    "chatPresent": false,
+    "loginOverflow": false,
+    "supportPresent": true,
+    "supportLabel": "Falar com o suporte no WhatsApp",
+    "supportHref": "https://wa.me/5511970530923?text=Ol%C3%A1%2C%20preciso%20de%20suporte%20no%20Mark%20CRM",
+    "supportWidth": 56,
+    "supportHeight": 56,
+    "mobileTrialVisible": false,
+    "navLabels": [],
+    "videoCoversLazy": 0,
+    "formFit": true
+  }
+]
