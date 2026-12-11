@@ -6,12 +6,12 @@ O MarkCloud terá apenas envio de mensagens, sem caixa de entrada. A própria VP
 
 - VPS `189.24.18.60`: teste de conexão de saída TCP/25 para um servidor SMTP externo conectou.
 - DNS de `markcloud.com.br`: nameservers `nebula.dns-parking.com` e `aurora.dns-parking.com`, da Hostinger.
-- O servidor autoritativo e `1.1.1.1` já respondem o DKIM novo e `v=DMARC1; p=reject`; `opendkim-testkey` retorna `key OK`. O `8.8.8.8` ainda mantém a chave DKIM antiga em cache. Espere o cache expirar antes do teste de entrega.
-- O PTR ainda responde `srv2200325.hstgr.cloud`; a atualização para `mail.markcloud.com.br` está pendente.
+- Os autoritativos da Hostinger respondem o DKIM novo e `v=DMARC1; p=reject`; o verificador de propagação ainda encontrou resolvedores recursivos com respostas antigas.
+- Os autoritativos reversos agora respondem `mail.markcloud.com.br`, mas alguns resolvedores recursivos ainda podem retornar `srv2200325.hstgr.cloud`.
 - O domínio publica MX `10 mail.markcloud.com.br.`; não haverá caixa postal e o Postfix recusa os destinatários na porta 25.
 - Postfix e OpenDKIM estão ativos. STARTTLS e autenticação SMTP local foram testados; o certificado de `mail.markcloud.com.br` valida corretamente. A porta 25 rejeitou um destinatário no teste, antes de aceitar qualquer mensagem.
 - O arquivo `/etc/markcloud/smtp.conf` foi criado como `root:root`, modo `600`. O firewall permite a porta 25 para o listener de recusa e limita a porta 587 à rede Docker `172.16.0.0/12`.
-- Nenhuma mensagem foi enviada ao mail-tester: o PTR público ainda é antigo e o cache do `8.8.8.8` conserva a chave DKIM anterior.
+- O `markctl email-teste` enviou uma mensagem de teste ao mail-tester; o resultado foi `10/10` e a página confirmou autenticação adequada. Esse teste cobre o SMTP, não o fluxo de confirmação de cadastro.
 
 ## Registros para publicar na Hostinger
 
@@ -44,8 +44,8 @@ SMTP_FROM=no-reply@markcloud.com.br
 SMTP_FROM_NAME=MarkCloud
 ```
 
-O arquivo não deve ser versionado nem impresso em logs. O serviço de cadastro pode lê-lo via `LoadCredential=smtp.conf:/etc/markcloud/smtp.conf`. O `markctl novo` aplica as chaves `PAINEL_SMTP_*` aos novos tenants; `markctl atualizar <versao> <slug>` também as aplica ao tenant indicado. A submissão SMTP deve aceitar apenas loopback e redes Docker dos tenants, exigir autenticação e STARTTLS, e não publicar a porta 25 para conexões de entrada.
+O arquivo não deve ser versionado nem impresso em logs. O serviço de cadastro pode lê-lo via `LoadCredential=smtp.conf:/etc/markcloud/smtp.conf`. O `markctl novo` aplica as chaves `PAINEL_SMTP_*` aos novos tenants; `markctl atualizar <versao> <slug>` também as aplica ao tenant indicado. A submissão SMTP na porta 587 fica limitada pela regra do firewall às redes Docker dos tenants, exige autenticação e STARTTLS. A porta pública 25 recusa imediatamente destinatários e não guarda nem encaminha mensagens.
 
 ## Teste de entrega
 
-Depois de publicar e validar DKIM e DMARC e de o PTR responder `mail.markcloud.com.br`, envie uma única mensagem de teste para o endereço temporário exibido pelo [mail-tester](https://www.mail-tester.com/). O certificado TLS válido já foi emitido. Não use endereços de clientes. O teste do `markctl email-teste` usa o host, porta e credenciais em `/etc/markcloud/smtp.conf`; revise a pontuação e os resultados SPF, DKIM e DMARC no site.
+O certificado TLS válido já foi emitido. O teste SMTP foi feito com uma única mensagem para o endereço temporário exibido pelo [mail-tester](https://www.mail-tester.com/) e marcou `10/10`. Não use endereços de clientes. O comando `markctl email-teste <destino>` usa o host, a porta e as credenciais em `/etc/markcloud/smtp.conf`. O teste de SMTP não substitui a verificação do fluxo de confirmação do cadastro.
