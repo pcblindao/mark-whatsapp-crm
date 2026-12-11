@@ -599,6 +599,7 @@ button.nome-editar .nome-wa{grid-column:1/-1}
 .vcard .vc-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.vcard button{cursor:pointer;font-weight:600}
 .vcard [data-vc=conversar]{background:var(--verde);color:var(--sobre-verde,#fff);border-color:transparent}
 :root[data-tema=escuro] .vcard [data-vc=conversar]{color:var(--fundo-conv)}
+@media(prefers-color-scheme:dark){:root:not([data-tema=claro]) .vcard [data-vc=conversar]{color:var(--fundo-conv)}}
 .vcard .vc-menu:not([hidden]){display:grid;gap:4px}.vcard :is(button,select):focus-visible{outline:2px solid var(--verde);outline-offset:2px}
 @media(max-width:700px){.vcard select,.vcard button{height:44px}}
 .b.piscar{animation:piscar 1.2s}
