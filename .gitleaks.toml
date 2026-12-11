@@ -1,0 +1,17 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Credenciais fictícias de testes da ponte OAuth"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^tests/test_ponte_oauth\.py$''']
+regexes = ['''^(segredo-proprio-1234|li-velho-123456789|li-refresh-1234567)$''']
+
+[[allowlists]]
+description = "Marcador de chave em exemplos de chamadas curl"
+condition = "AND"
+targetRules = ["curl-auth-header"]
+paths = ['''^(README\.md|docs/API\.md)$''']
+regexTarget = "match"
+regexes = ['''Bearer SUA_CHAVE["']''']

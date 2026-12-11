@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'agente/**']
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Testes Python
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt tzdata
+      - run: python -B -m unittest discover -s tests
+      - run: python -B -m unittest discover -s saas/cadastro/tests -t saas/cadastro
+      - run: PYTHONPATH=saas/entrada python -B -m unittest discover -s saas/entrada/tests
+      - run: PYTHONPATH=saas/cobranca python -B -m unittest discover -s saas/cobranca
+
+  go:
+    name: Testes Go da bridge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: bridge/go.mod
+          cache-dependency-path: bridge/go.sum
+      - run: go test ./...
+        working-directory: bridge
+        env:
+          CGO_ENABLED: '1'
+
+  docker:
+    name: Build da imagem
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: docker build --build-arg "MARK_VERSION=git-${GITHUB_SHA}" -t markcrm:ci .
+
+  javascript:
+    name: Sintaxe JS do painel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - run: python3 .github/scripts/check-panel-js.py
+
+  secrets:
+    name: Varredura de segredos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verificar histórico e árvore
+        env:
+          GITLEAKS_VERSION: '8.30.1'
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          checksums="gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          release="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$release/$archive"
+          curl -fsSLO "$release/$checksums"
+          grep -F "  $archive" "$checksums" | sha256sum -c -
+          tar -xzf "$archive" gitleaks
+          cd "$GITHUB_WORKSPACE"
+          "$RUNNER_TEMP/gitleaks" git --redact=100 --no-banner
+          "$RUNNER_TEMP/gitleaks" dir --redact=100 --no-banner .
