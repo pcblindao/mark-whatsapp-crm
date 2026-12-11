@@ -35,7 +35,7 @@ TENANT="$APP/tenants/$SLUG"
 install -d -m 755 /usr/local/lib/markcrm/matriz
 install -d -o root -g 10001 -m 0750 "$MONTAGEM"
 install -m 644 "$AQUI"/{publicar,operacoes,dados_matriz,cobranca_matriz}.py "$AQUI/../cadastro/regras.py" /usr/local/lib/markcrm/matriz/
-install -m 644 "$AQUI"/markcloud-markcrm-matriz.{service,timer} "$AQUI"/markcloud-markcrm-matriz-operacoes.service /etc/systemd/system/
+install -m 644 "$AQUI"/markcloud-markcrm-matriz.{service,timer,path} "$AQUI"/markcloud-markcrm-matriz-operacoes.service /etc/systemd/system/
 python3 - "$SLUG" "$DOMINIO" "$CONFIG" "$TENANT" "$MONTAGEM" <<'PY'
 import json
 import os
@@ -79,13 +79,13 @@ linhas = [linha for linha in env.read_text(encoding="utf-8").splitlines() if not
 linhas.append(prefixo + montagem)
 atomico(env, "\n".join(linhas) + "\n")
 atual = {"matriz": slug, "dominio": dominio, "entrada_unica": anterior.get("entrada_unica", True)}
-if anterior.get("alterar_plano"):
-    atual["alterar_plano"] = True
+if isinstance(anterior.get("alterar_plano"), bool):
+    atual["alterar_plano"] = anterior["alterar_plano"]
 if anterior.get("banco_cobranca"):
     atual["banco_cobranca"] = str(anterior["banco_cobranca"])
 atomico(config, json.dumps(atual) + "\n")
 PY
 systemctl daemon-reload
 systemctl start markcloud-markcrm-matriz.service
-systemctl enable --now markcloud-markcrm-matriz.timer markcloud-markcrm-matriz-operacoes.service
+systemctl enable --now markcloud-markcrm-matriz.timer markcloud-markcrm-matriz.path markcloud-markcrm-matriz-operacoes.service
 echo "Catálogo da matriz preparado. Recrie somente a conta matriz com a imagem que contém o menu Modo SaaS."

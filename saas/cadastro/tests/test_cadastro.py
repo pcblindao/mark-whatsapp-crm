@@ -1,8 +1,10 @@
 import hashlib
+import importlib
 import json
 import re
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import threading
 import unittest
@@ -206,13 +208,38 @@ class CadastroTest(unittest.TestCase):
                 self.app.confirmar(dados | {"codigo": errado}, self.ip)
         with self.assertRaises(ErroCadastro) as erro:
             self.app.confirmar(dados, self.ip)
-        self.assertEqual(erro.exception.status, 410)
+        self.assertEqual(erro.exception.status, 429)
+        self.agora += MINUTO
+        self.app.reenviar(dados, self.ip)
+        reenvio = re.search(r"\b[0-9]{6}\b", self.smtp.mensagens[-1][2]).group()
+        with self.assertRaises(ErroCadastro) as erro:
+            self.app.confirmar(dados | {"codigo": reenvio}, "outro-ip")
+        self.assertEqual(erro.exception.status, 429)
+        self.agora += 14 * MINUTO
         self.assertFalse(processar_fila(self.app))
         self.app.cancelar(dados, self.ip)
         outro = self.iniciar()
         self.agora += 15 * MINUTO
         with self.assertRaises(ErroCadastro):
             self.app.confirmar(outro, self.ip)
+
+    def test_politica_de_senha_rejeita_comuns_e_dados_da_conta(self):
+        for valor, extras in (
+            ("Curta123", {}), ("SomenteLetras", {}), ("0000012345", {}), ("Senha123456", {}),
+            ("Empresa2Ficticia", {"empresa": "empresa2ficticia"}),
+            ("conta2@example.invalid", {"email": "conta2@example.invalid"}),
+        ):
+            with self.subTest(valor=valor), self.assertRaises(ErroCadastro) as erro:
+                self.iniciar(senha=valor, confirmar_senha=valor, **extras)
+            self.assertEqual(erro.exception.campo, "senha")
+        self.assertFalse(self.smtp.mensagens)
+        self.iniciar()
+
+    def test_politica_instalada_no_painel_e_no_cadastro_e_a_mesma(self):
+        raiz = Path(__file__).resolve().parents[3]
+        principal = raiz / "saas/cadastro/politica_senha.py"
+        painel = raiz / "painel/politica_senha.py"
+        self.assertEqual(principal.read_text(encoding="utf-8"), painel.read_text(encoding="utf-8"))
 
     def chave_email(self):
         corpo = self.smtp.mensagens[-1][2]
@@ -377,6 +404,42 @@ class CadastroTest(unittest.TestCase):
         self.assertIsNone(row["senha_hash"])
         self.assertEqual(row["trial_expira_em"], self.agora + DIA)
         self.assertEqual(self.app.progresso(dados, self.ip)["url"], "https://crm.markcloud.com.br/entrar/")
+
+    def test_provisionamento_de_cadastro_alimenta_catalogo_da_matriz(self):
+        from unittest.mock import Mock
+
+        matriz = Path(__file__).resolve().parents[2] / "matriz"
+        with patch.object(sys, "path", [str(matriz), *sys.path]):
+            publicador = importlib.import_module("publicar")
+        raiz = self.app.config.dados
+        registro = raiz / "registro.tsv"
+        registro.write_text("slug\tempresa\tplano\testado\tmensal\n"
+                            "matriz\tDono fictício\tessencial\tativo\t97.00\n"
+                            "cliente-ficticio\tOutro cliente\tessencial\tativo\t97.00\n", encoding="utf-8")
+
+        def provisionar(acao, slug, *opcoes, entrada=None):
+            self.assertEqual(acao, "novo")
+            self.assertEqual(opcoes, ("--plano", "teste", "--cadastro-stdin"))
+            self.assertEqual(json.loads(entrada)["empresa"], "Loja Fictícia")
+            (self.app.config.tenants / slug).mkdir()
+            with registro.open("a", encoding="utf-8") as arquivo:
+                arquivo.write(f"{slug}\tLoja Fictícia\tteste\tativo\t0.00\n")
+
+        self.app.markctl = Mock()
+        self.app.markctl.executar.side_effect = provisionar
+        dados = self.iniciar()
+        dominio = "crm.example.invalid"
+        antes = publicador.catalogo(registro, "matriz", dominio, self.app.db)
+        self.assertEqual([item["slug"] for item in antes["clientes"]], ["cliente-ficticio"])
+        self.assertFalse(processar_fila(self.app))
+        self.app.confirmar(dados, self.ip)
+        self.assertTrue(processar_fila(self.app))
+        catalogo = publicador.catalogo(registro, "matriz", dominio, self.app.db)
+        clientes = {item["slug"]: item["situacao"] for item in catalogo["clientes"]}
+        self.assertEqual(clientes, {"cliente-ficticio": "ativo", "loja-ficticia": "teste"})
+        self.assertTrue((self.app.config.tenants / "loja-ficticia").is_dir())
+        self.assertEqual(buscar(self.app, "loja-ficticia")["trial_expira_em"], self.agora + DIA)
+        self.assertNotIn("@", json.dumps(catalogo))
 
     def test_aviso_limite_exato_bloqueio_e_exclusao_sem_dados(self):
         self.criar()

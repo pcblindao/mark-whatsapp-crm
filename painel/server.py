@@ -89,6 +89,7 @@ PROXY = (os.environ.get("PAINEL_PROXY") or "").strip().lower()
 PROXY_ALIAS = (os.environ.get("PAINEL_PROXY_ALIAS") or "").strip().lower()
 PROXY_HOSTS = {host for host in (PROXY, PROXY_ALIAS) if host}
 import saas_matriz
+from politica_senha import BASES_COMUNS, verificar as verificar_politica_senha
 import tenant as _tenant  # [saas] nomes do cliente por variável de ambiente (sem elas, os textos de sempre)
 ORIGENS_OK = {"http://" + h for h in HOSTS_OK}
 
@@ -221,6 +222,9 @@ def _editar_config_painel():
 
 def definir_senha(senha):
     with _editar_config_painel() as cfg:
+        erro = verificar_politica_senha(senha, cfg.get("email_login"), _tenant.empresa())
+        if erro:
+            raise ValueError(erro)
         cfg["senha_hash"] = _hash_senha(senha)
     ips = []
     try:
@@ -238,7 +242,7 @@ def definir_senha(senha):
         f.write(f"\nNeste computador continua funcionando sem senha: http://localhost:{PORT}\n\n")
         f.write("Trocar a senha: dê dois cliques em trocar-senha-painel.cmd\n")
         f.write("  (gera uma senha nova aleatória e abre este arquivo). Para escolher a senha, no terminal:\n")
-        f.write("  trocar-senha-painel.cmd MinhaSenhaNova123   (mínimo 8 caracteres)\n")
+        f.write("  trocar-senha-painel.cmd MinhaSenhaNova123   (mínimo 10 caracteres, letra e número)\n")
         f.write("  Não precisa reiniciar o painel; quem estava logado precisa entrar de novo.\n\n")
         f.write("Segurança: só aparelhos da rede local (IP privado) conseguem abrir; IP de fora é recusado mesmo se o roteador\n")
         f.write("redirecionar a porta. Depois de 5 senhas erradas o aparelho fica bloqueado por 15 minutos.\n")
@@ -325,7 +329,10 @@ def preparar_https():
 
 def gerar_senha():
     alfabeto = "abcdefghjkmnpqrstuvwxyz23456789"
-    return "-".join("".join(secrets.choice(alfabeto) for _ in range(4)) for _ in range(4))
+    while True:
+        senha = "-".join("".join(secrets.choice(alfabeto) for _ in range(4)) for _ in range(4))
+        if not verificar_politica_senha(senha):
+            return senha
 
 
 def senha_confere(senha, cfg=None):
@@ -372,11 +379,12 @@ def aplicar_env_inicial():
             print("PAINEL_LOGIN_EMAIL inválido; ignorado.", flush=True)
     if not _cfg_painel().get("senha_hash"):
         inicial = os.environ.get("MARK_ADMIN_SENHA_INICIAL") or ""
-        if len(inicial) >= 8:
+        cfg = _cfg_painel()
+        if not verificar_politica_senha(inicial, cfg.get("email_login"), _tenant.empresa()):
             definir_senha(inicial)
         else:
             if inicial:
-                print("MARK_ADMIN_SENHA_INICIAL precisa ter pelo menos 8 caracteres; gerando uma senha aleatória.", flush=True)
+                print("MARK_ADMIN_SENHA_INICIAL não atende à política; gerando uma senha aleatória.", flush=True)
             definir_senha(gerar_senha())  # primeira vez: senha forte aleatória, anotada em ACESSO.txt
         return True
     return False
@@ -391,8 +399,8 @@ def atualizar_acesso(dados):
         if not email or len(email) > 254 or not _EMAIL_LOGIN.fullmatch(email):
             raise ErroEnvio("Informe um e-mail válido.")
     nova = dados.get("senha_nova", "")
-    if not isinstance(nova, str) or (nova and (not 12 <= len(nova) <= 200 or not nova.isprintable())):
-        raise ErroEnvio("A nova senha deve ter de 12 a 200 caracteres e não pode conter caracteres de controle.")
+    if not isinstance(nova, str):
+        raise ErroEnvio("Informe uma senha válida.")
     if not nova and email is None:
         raise ErroEnvio("Informe a alteração desejada.")
 
@@ -401,6 +409,9 @@ def atualizar_acesso(dados):
             if not senha_confere(dados.get("senha_atual"), cfg):
                 raise ErroEnvio("A senha atual está incorreta.", 403)
             if nova:
+                erro = verificar_politica_senha(nova, email or cfg.get("email_login"), _tenant.empresa())
+                if erro:
+                    raise ErroEnvio(erro)
                 if senha_confere(nova, cfg):
                     raise ErroEnvio("Escolha uma senha diferente da atual.")
                 cfg["senha_hash"] = _hash_senha(nova)
@@ -813,6 +824,8 @@ def index_html():
     corpo = (corpo.replace(b"__MARK_RELEASE__", versao.encode("utf-8"))
              .replace(b"__MARK_RELEASE_ISO__", dia.encode("ascii"))
              .replace(b"__MARK_RELEASE_DATE__", data_pt.encode("utf-8")))
+    politica = json.dumps({"bases": BASES_COMUNS, "empresa": _tenant.empresa()}).replace("<", "\\u003c")
+    corpo = corpo.replace(b"__MARK_PASSWORD_POLICY__", politica.encode("utf-8"))
     gz = comprimir(corpo)
     etag = '"%x-%x-%s-%x"' % (st.st_mtime_ns, st.st_size, CONTA_ID, revisao_versao)
     csp = csp_com_scripts(corpo)
@@ -6046,9 +6059,10 @@ class Handler(BaseHTTPRequestHandler):
                     registrar("saiu_todos", self.client_address[0])
                     return self.json({"success": True})
                 nova = str(dados.get("senha") or "") or gerar_senha()
-                if len(nova) < 8:
-                    raise ErroEnvio("a senha precisa ter pelo menos 8 caracteres")
-                definir_senha(nova)
+                try:
+                    definir_senha(nova)
+                except ValueError as erro:
+                    raise ErroEnvio(str(erro)) from None
                 registrar("senha_trocada", self.client_address[0])
                 return self.json({"success": True, "senha": nova})
             if u.path == "/api/ia/salvar":
@@ -15929,10 +15943,11 @@ if __name__ == "__main__":
     if "--nova-senha" in sys.argv:
         i = sys.argv.index("--nova-senha")
         nova = sys.argv[i + 1] if len(sys.argv) > i + 1 else gerar_senha()
-        if len(nova) < 8:
-            print("A senha precisa ter pelo menos 8 caracteres.")
+        try:
+            definir_senha(nova)
+        except ValueError as erro:
+            print(erro)
             sys.exit(1)
-        definir_senha(nova)
         registrar("senha_trocada", origem="terminal")
         print("Senha trocada. Veja", ACESSO_TXT)
         sys.exit(0)

@@ -36,11 +36,33 @@ def cadastro_resumo(path=CADASTROS):
         return {}
 
 
-def estado_cliente(registro, cadastro, agora):
+def cobranca_resumo(path):
+    if path is None:
+        return {}
+    try:
+        assinaturas = consulta(path, "SELECT slug, fase, bloqueios FROM assinaturas")
+        cancelamentos = []
+        if consulta(path, "SELECT 1 FROM sqlite_master WHERE type='table' AND name='cancelamentos'"):
+            cancelamentos = consulta(path, "SELECT slug, concluido FROM cancelamentos")
+    except (sqlite3.Error, OSError, ValueError):
+        return {}
+    estados = {}
+    for row in assinaturas:
+        if row["fase"] in ("suspenso", "suspendendo") or row["bloqueios"] not in ("[]", "", None):
+            estados[row["slug"]] = "inadimplente"
+    for row in cancelamentos:
+        if row["concluido"]:
+            estados[row["slug"]] = "cancelado"
+    return estados
+
+
+def estado_cliente(registro, cadastro, agora, cobranca=None):
     estado = registro["estado"]
     situacao = cadastro.get("estado")
     prazo = cadastro.get("exclusao_prevista_em")
     fim = cadastro.get("trial_expira_em")
+    if cobranca in ("cancelado", "inadimplente"):
+        return cobranca
     if situacao == "encerrando" or (situacao == "bloqueado" and prazo and prazo <= agora):
         return "a_excluir"
     if situacao == "bloqueado" or (situacao == "teste" and fim and fim <= agora) or estado == "suspenso":

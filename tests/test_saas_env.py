@@ -86,6 +86,35 @@ class TestAcessoInicial(Base):
         cod = "sys.argv = ['server.py', '--definir-email', 'xxx']\ntry:\n    runpy.run_path('server.py', run_name='__main__')\nexcept SystemExit as e:\n    print('@@' + json.dumps(e.code))"
         self.assertEqual(self.saida(cod), 1)
 
+    def test_politica_na_troca_e_recuperacao_sem_consumir_link_em_caso_de_erro(self):
+        codigo = '''
+import hashlib, time
+import server
+server.aplicar_env_inicial()
+email = "teste2@example.invalid"
+server.definir_email_login(email)
+auth = server._auth_recovery_mod
+token = "exemplo-ficticio-de-recuperacao"
+digest = hashlib.sha256(token.encode()).hexdigest()
+with auth._db() as db:
+    db.execute("INSERT OR REPLACE INTO reset_tokens(token_hash, expires, used) VALUES(?,?,0)",
+               (digest, int(time.time()) + 60))
+rejeitadas = []
+for senha in ("password123", email, "Empresa2Ficticia"):
+    try:
+        server.atualizar_acesso({"senha_atual": "SenhaOriginal727", "senha_nova": senha})
+    except server.ErroEnvio:
+        rejeitadas.append(senha)
+    try:
+        auth.confirm_reset(token, email, senha)
+    except auth._RecoveryError:
+        rejeitadas.append(senha)
+resultado = auth.confirm_reset(token, email, "MaterialNovo81")
+print("@@" + json.dumps([len(rejeitadas), resultado["success"], server.senha_confere("MaterialNovo81")]))
+'''
+        self.assertEqual(self.saida(codigo, {"MARK_ADMIN_SENHA_INICIAL": "SenhaOriginal727",
+                                            "MARK_EMPRESA_NOME": "Empresa2Ficticia"}), [6, True, True])
+
 
 class TestProxyEBackup(Base):
     def test_proxy_confiavel_por_ambiente(self):

@@ -1050,6 +1050,10 @@ kbd{background:var(--painel);border:1px solid var(--borda);border-bottom-width:2
 .cfg-lin small{color:var(--sub);display:block}
 .cfg-lin select{padding:6px 8px;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--texto);font:inherit}
 .acesso-campo{width:100%;padding:8px 10px;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--texto);font:inherit;margin-bottom:6px}
+.acesso-senha{display:flex;align-items:start;gap:4px}
+.acesso-senha .pill{min-width:38px;min-height:36px}
+#acesso-regras{margin:0 0 8px;padding-left:18px;color:var(--sub);font-size:12px}
+#acesso-regras [data-ok=true]{color:var(--ok-txt,#6fdbac)}
 #bt-inicio.ativo{color:var(--verde);background:var(--sel)}
 
 /* ícones Lucide */
@@ -4432,6 +4436,16 @@ async function configurarAcompanhamentoOrcamento(){
     });
 }
 
+function requisitosSenhaPainel(valor, email){
+  let politica = {bases: [], empresa: ""};
+  try { politica = JSON.parse(document.getElementById("dados-politica-senha").textContent); } catch {}
+  const normalizar = texto => texto.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("pt-BR");
+  const senha = normalizar(valor);
+  const comum = politica.bases.some(base => senha.startsWith(base) && /^[0-9!@#$%._-]*$/.test(senha.slice(base.length)));
+  return [Array.from(valor).length >= 10, /\p{L}/u.test(valor) && /[0-9]/.test(valor),
+    !comum, ![email || "", politica.empresa].map(normalizar).includes(senha)];
+}
+
 function editarAcessoPainel(email){
   abrirDlg2("Acesso ao painel", `
     <label class="ia-lab" for="acesso-email">E-mail de login (obrigatorio)</label>
@@ -4439,19 +4453,46 @@ function editarAcessoPainel(email){
     <label class="ia-lab" for="acesso-atual">Senha atual</label>
     <input class="acesso-campo" id="acesso-atual" type="password" autocomplete="current-password" maxlength="200">
     <label class="ia-lab" for="acesso-nova">Nova senha (deixe em branco para manter)</label>
-    <input class="acesso-campo" id="acesso-nova" type="password" autocomplete="new-password" maxlength="200">
+    <div class="acesso-senha"><input class="acesso-campo" id="acesso-nova" type="password" autocomplete="new-password" maxlength="200" aria-describedby="acesso-regras acesso-forca">
+    <button type="button" class="pill" data-olho-acesso="acesso-nova" aria-label="Mostrar senha" aria-pressed="false">${luc("eye", 18)}</button></div>
+    <ul id="acesso-regras"><li>Pelo menos 10 caracteres</li><li>Uma letra e um número</li>
+    <li>Evite senhas comuns</li><li>Diferente do e-mail e do nome da empresa</li></ul>
+    <p class="ia-nota" id="acesso-forca" role="status"></p>
     <label class="ia-lab" for="acesso-confirmar">Confirme a nova senha</label>
-    <input class="acesso-campo" id="acesso-confirmar" type="password" autocomplete="new-password" maxlength="200">
-    <p class="ia-nota">A troca de senha desconecta os aparelhos. A nova senha precisa ter pelo menos 12 caracteres.</p>`, "Salvar", async () => {
+    <div class="acesso-senha"><input class="acesso-campo" id="acesso-confirmar" type="password" autocomplete="new-password" maxlength="200" aria-describedby="acesso-confere">
+    <button type="button" class="pill" data-olho-acesso="acesso-confirmar" aria-label="Mostrar confirmação da senha" aria-pressed="false">${luc("eye", 18)}</button></div>
+    <p class="ia-nota" id="acesso-confere" role="status"></p>
+    <p class="ia-nota">A troca de senha desconecta os aparelhos.</p>`, "Salvar", async () => {
       const campo = $("#acesso-email"), senha_atual = $("#acesso-atual").value, senha_nova = $("#acesso-nova").value;
       if(!campo.checkValidity()) throw new Error("Informe um e-mail válido.");
       if(!senha_atual) throw new Error("Informe a senha atual.");
+      if(senha_nova && !requisitosSenhaPainel(senha_nova, campo.value).every(Boolean)) throw new Error("Confira os requisitos da senha.");
       if(senha_nova !== $("#acesso-confirmar").value) throw new Error("As novas senhas são diferentes.");
       const r = await post("/api/acesso", {email: campo.value, senha_atual, senha_nova});
       if(r.senha_alterada) location.replace("/login");
       else toast("E-mail de login atualizado", "ok");
     });
   $("#acesso-email").value = email;
+  for (const olho of document.querySelectorAll("[data-olho-acesso]")) {
+    olho.onclick = () => {
+      const campo = document.getElementById(olho.dataset.olhoAcesso);
+      const mostrar = campo.type === "password";
+      campo.type = mostrar ? "text" : "password";
+      olho.setAttribute("aria-pressed", String(mostrar));
+      olho.setAttribute("aria-label", (mostrar ? "Ocultar " : "Mostrar ") +
+        (campo.id === "acesso-nova" ? "senha" : "confirmação da senha"));
+    };
+  }
+  for (const id of ["acesso-email", "acesso-nova", "acesso-confirmar"]) {
+    document.getElementById(id).oninput = () => {
+      const senha = $("#acesso-nova").value, confirma = $("#acesso-confirmar").value;
+      const checks = requisitosSenhaPainel(senha, $("#acesso-email").value);
+      checks.forEach((ok, i) => $("#acesso-regras").children[i].dataset.ok = String(Boolean(senha) && ok));
+      const forca = !checks.every(Boolean) ? "fraca" : senha.length >= 14 ? "forte" : "boa";
+      $("#acesso-forca").textContent = senha ? "Força da senha: " + forca : "";
+      $("#acesso-confere").textContent = confirma && confirma !== senha ? "As senhas precisam coincidir." : "";
+    };
+  }
   $("#acesso-atual").focus();
 }
 
@@ -17218,6 +17259,7 @@ aplicarMenuAuto();
 })();
 </script>
 
+<script type="application/json" id="dados-politica-senha">__MARK_PASSWORD_POLICY__</script>
 <dialog id="modo-saas" aria-labelledby="saas-titulo">
   <header><h2 id="saas-titulo">Clientes do SaaS</h2><form method="dialog"><button class="pill">Fechar</button></form></header>
   <dl id="saas-resumo" aria-label="Resumo dos clientes">
@@ -17246,6 +17288,8 @@ aplicarMenuAuto();
       <option value="ativo">Ativos</option>
       <option value="teste">Em teste</option>
       <option value="bloqueado">Bloqueados</option>
+      <option value="inadimplente">Inadimplentes</option>
+      <option value="cancelado">Cancelados</option>
       <option value="a_excluir">A excluir</option>
     </select>
   </div>
@@ -17308,7 +17352,8 @@ aplicarMenuAuto();
   const excluir = document.getElementById('saas-excluir');
   const dateFormat = new Intl.DateTimeFormat('pt-BR', {dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo'});
   const moeda = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
-  const situacoes = {ativo: 'Ativo', teste: 'Em teste', bloqueado: 'Bloqueado', a_excluir: 'A excluir'};
+  const situacoes = {ativo: 'Ativo', teste: 'Teste de 24h', bloqueado: 'Bloqueado', inadimplente: 'Inadimplente',
+    cancelado: 'Cancelado', a_excluir: 'A excluir'};
   let clientes = [];
   let operacoes = false;
   let entradaUnica = false;
@@ -17334,7 +17379,7 @@ aplicarMenuAuto();
     document.getElementById('saas-ativos').textContent = ativos.length;
     document.getElementById('saas-testes').textContent = clientes.filter(cliente => cliente.situacao === 'teste').length;
     document.getElementById('saas-bloqueados').textContent =
-      clientes.filter(cliente => ['bloqueado', 'a_excluir'].includes(cliente.situacao)).length;
+      clientes.filter(cliente => ['bloqueado', 'a_excluir', 'inadimplente'].includes(cliente.situacao)).length;
     document.getElementById('saas-receita').textContent = ativos.every(cliente => Number.isInteger(cliente.mensal_centavos))
       ? moeda.format(ativos.reduce((total, cliente) => total + cliente.mensal_centavos, 0) / 100)
       : 'Indisponível';
@@ -17345,7 +17390,7 @@ aplicarMenuAuto();
     const termo = normalizar(busca.value.trim());
     const encontrados = clientes.filter(cliente => {
       if (!normalizar(cliente.empresa + ' ' + cliente.slug).includes(termo)) return false;
-      if (filtro.value === 'bloqueado') return ['bloqueado', 'a_excluir'].includes(cliente.situacao);
+      if (filtro.value === 'bloqueado') return ['bloqueado', 'a_excluir', 'inadimplente'].includes(cliente.situacao);
       if (filtro.value === 'a_excluir') return Boolean(cliente.exclusao_prevista) || cliente.situacao === 'a_excluir';
       return !filtro.value || cliente.situacao === filtro.value;
     });

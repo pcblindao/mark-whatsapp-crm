@@ -29,7 +29,7 @@ regras = carregar("regras_matriz", "saas/cadastro/regras.py")
 dados_matriz = carregar("dados_matriz", "saas/matriz/dados_matriz.py")
 with patch.dict(sys.modules, {"regras": regras}):
     cobranca_matriz = carregar("cobranca_matriz", "saas/matriz/cobranca_matriz.py")
-with patch.dict(sys.modules, {"dados_matriz": dados_matriz, "regras": regras}):
+with patch.dict(sys.modules, {"dados_matriz": dados_matriz, "regras": regras, "cobranca_matriz": cobranca_matriz}):
     publicador = carregar("publicar_matriz", "saas/matriz/publicar.py")
 with patch.dict(sys.modules, {"publicar": publicador, "regras": regras, "dados_matriz": dados_matriz,
                               "cobranca_matriz": cobranca_matriz}):
@@ -193,6 +193,19 @@ class TestMatriz(unittest.TestCase):
         self.assertEqual(por_slug["ativo-ficticio"]["mensal_centavos"], 17390)
         self.assertEqual(dados_matriz.estado_cliente(por_slug["web-cliente"],
                          {"estado": "bloqueado", "exclusao_prevista_em": 100}, 100), "a_excluir")
+
+    def test_catalogo_inclui_situacao_da_cobranca_sem_copiar_dados_financeiros(self):
+        banco = self.raiz / "cobranca.sqlite3"
+        with closing(sqlite3.connect(banco)) as db:
+            db.executescript("""
+                CREATE TABLE assinaturas (slug TEXT, fase TEXT, bloqueios TEXT);
+                CREATE TABLE cancelamentos (slug TEXT, concluido INTEGER);
+                INSERT INTO assinaturas VALUES ('web-cliente', 'suspenso', '["fatura-ficticia"]');
+                INSERT INTO cancelamentos VALUES ('outro-cliente', 1);
+            """)
+        catalogo = publicador.catalogo(self.registro, "matriz", "crm.example.invalid", banco_cobranca=banco)
+        self.assertEqual([item["situacao"] for item in catalogo["clientes"]], ["cancelado", "inadimplente"])
+        self.assertNotIn("fatura-ficticia", json.dumps(catalogo))
 
     def test_suspende_e_reativa_comandos_sem_opcoes_de_cobranca(self):
         self.operacoes.agir("matriz", {"acao": "suspender", "slug": "web-cliente"})

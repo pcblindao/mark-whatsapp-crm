@@ -5,6 +5,7 @@ import os
 import socket
 import sqlite3
 import subprocess
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
@@ -25,6 +26,23 @@ def executar(*args, trava_herdada=False):
     env = os.environ | {"MARKCTL_TRAVA_COBRANCA_HERDADA": str(int(trava_herdada))}
     subprocess.run([MARKCTL, *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL, timeout=150, check=True, env=env)
+
+
+@lru_cache(maxsize=2)
+def suporta_plano(revisao):
+    try:
+        ajuda = subprocess.run([MARKCTL, "--help"], capture_output=True, text=True, encoding="utf-8",
+                              timeout=3, check=True).stdout
+        return "alterar-plano <slug>" in ajuda
+    except (OSError, UnicodeError, subprocess.SubprocessError):
+        return False
+
+
+def alteracao_disponivel():
+    try:
+        return suporta_plano(Path(MARKCTL).stat().st_mtime_ns)
+    except OSError:
+        return False
 
 
 def sob_trava(func, *args):
@@ -74,6 +92,8 @@ class Operacoes:
             raise ErroCadastro(409, "A matriz é gerenciada na instalação.")
         cobranca = ler_cobranca(self.cobranca_conf)
         config["banco_cobranca"] = config["banco_cobranca"] or caminho_banco(cobranca)
+        if config["alterar_plano"] is None and acao in ("detalhar", "alterar-plano"):
+            config["alterar_plano"] = alteracao_disponivel()
         registro = self.app / "registro.tsv"
         entradas = self.trava(entradas_registro, registro, matriz, config["dominio"])
         cliente = next((um for um in entradas if um["slug"] == slug), None)
@@ -227,7 +247,7 @@ class Operacoes:
     def sincronizar(self, registro, matriz, config, estado, mensagem):
         try:
             self.trava(self.atualizar, registro, matriz, config["dominio"],
-                       self.app / "matriz" / "catalogo", config["entrada_unica"])
+                       self.app / "matriz" / "catalogo", config["entrada_unica"], config["banco_cobranca"])
         except (OSError, ValueError):
             mensagem += " A lista será atualizada em instantes."
         return estado, {"mensagem": mensagem}

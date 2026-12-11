@@ -12,6 +12,7 @@ from pathlib import Path
 from cobranca_cliente import Cobranca
 from configuracao import CorreioSimulado, Mailer, Markctl
 from emails import confirmacao
+from politica_senha import BASES_COMUNS
 from regras import ErroCadastro, RESERVADOS, TOKEN, base_slug, texto, validar_dados, validar_email, validar_slug
 from telefones import PAISES_PUBLICOS
 
@@ -126,6 +127,7 @@ class Cadastro:
             "termos_versao": self.config.termos_versao,
             "privacidade_versao": self.config.privacidade_versao,
             "paises_whatsapp": PAISES_PUBLICOS,
+            "bases_senhas_comuns": BASES_COMUNS,
         }
         if self.config.simulacao_token:
             publico.update(simulacao=True, checkout="")
@@ -339,6 +341,9 @@ class Cadastro:
         codigo = texto(dados, "codigo").strip()
         if not re.fullmatch(r"[0-9]{6}", codigo):
             raise ErroCadastro(400, "Digite os seis números do código.", "codigo")
+        token = texto(dados, "token")
+        if TOKEN.fullmatch(token):
+            self.limite("tentativas_codigo", self.digest("token", token), 5, VIDA_CODIGO)
         agora = self.agora()
         with self.conexao(escrita=True) as conn:
             row = self.localizar(conn, dados)

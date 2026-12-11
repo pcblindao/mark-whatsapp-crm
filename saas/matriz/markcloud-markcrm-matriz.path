@@ -1,0 +1,10 @@
+[Unit]
+Description=Atualiza a matriz quando o registro dos clientes muda
+ConditionPathExists=/etc/markcloud/markcrm-matriz.conf
+
+[Path]
+PathChanged=/srv/markcloud/markcrm/registro.tsv
+Unit=markcloud-markcrm-matriz.service
+
+[Install]
+WantedBy=multi-user.target
