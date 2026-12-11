@@ -6,6 +6,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
+from types import SimpleNamespace
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -50,6 +51,36 @@ class ProspeccaoTest(unittest.TestCase):
             db.execute("BEGIN IMMEDIATE")
             item = self.carteira.info(db, [self.carteira.item(db, cnpj)])[0]
             return self.carteira.atualizar(db, item, acao, dados, "Operador Fictício")
+
+    def test_pagina_carrega_mapas_com_csp_limitada(self):
+        class Handler:
+            path = prospeccao.PAGINA
+            do_GET = do_POST = lambda self: None
+
+            def portaria(self, _):
+                return True
+
+            def enviar(self, status, html, mime, headers):
+                return status, html, headers
+
+        csp_base = ("default-src 'none'; img-src 'self' data: blob:; connect-src 'self'; "
+                    "style-src 'self' 'unsafe-inline'; worker-src 'none'; script-src 'sha256-ficticio'")
+        prospeccao.instalar(Handler, {
+            "AQUI": self.raiz, "CONTA_ID": "conta-teste", "usuarios_do_painel": lambda: [],
+            "_acessos_mod": SimpleNamespace(resumo_eu=lambda _: {"success": True, "niveis": {}, "tipo": "dono"}),
+            "csp_com_scripts": lambda _: csp_base,
+        })
+        status, html, headers = Handler().do_GET()
+        self.assertEqual(status, 200)
+        self.assertIn("https://tiles.openfreemap.org/styles/liberty", html)
+        self.assertIn("https://tiles.maps.eox.at/wmts/", html)
+        diretivas = dict(d.strip().split(" ", 1) for d in headers["Content-Security-Policy"].split(";"))
+        origens = "https://tiles.openfreemap.org https://tiles.maps.eox.at"
+        self.assertEqual(diretivas["connect-src"], "'self' " + origens)
+        self.assertEqual(diretivas["img-src"], "'self' data: blob: " + origens)
+        self.assertEqual(diretivas["default-src"], "'none'")
+        self.assertEqual(diretivas["worker-src"], "blob:")
+        self.assertNotIn("'unsafe-inline'", diretivas["script-src"])
 
     def test_busca_com_filtros_e_distancia(self):
         filtro = dict(uf="sp", cidade="Sao Paulo", segmento="47211-02", porte="micro", idade="5")

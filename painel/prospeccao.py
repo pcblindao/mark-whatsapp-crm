@@ -502,8 +502,9 @@ def instalar(handler, g):
             if url.path == PAGINA:
                 html = template.read_text(encoding="utf-8-sig").replace("__WA_ACCOUNT_ID__", conta)
                 csp = g["csp_com_scripts"](html)
-                csp = csp.replace("connect-src 'self'", "connect-src 'self' https://tiles.openfreemap.org")
-                csp = csp.replace("img-src 'self' data: blob:", "img-src 'self' data: blob: https://tiles.openfreemap.org")
+                mapas = " https://tiles.openfreemap.org https://tiles.maps.eox.at"
+                csp = csp.replace("connect-src 'self'", "connect-src 'self'" + mapas)
+                csp = csp.replace("img-src 'self' data: blob:", "img-src 'self' data: blob:" + mapas)
                 cdn = "https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/"
                 csp = csp.replace("style-src 'self'", "style-src 'self' " + cdn + "maplibre-gl.css")
                 csp = csp.replace("script-src ", "script-src " + cdn + "maplibre-gl.js ")

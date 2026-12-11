@@ -104,6 +104,14 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 #mapa { height:var(--altura-mapa); background:var(--muted); z-index:0 }
 .mapa-area.sem-regiao #mapa { visibility:hidden }
 .mapa-area.sem-regiao { background:var(--muted) }
+.mapa-estilos { position:absolute; z-index:2; top:10px; right:10px; display:flex; gap:2px; padding:2px;
+  background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:0 1px 2px #0002 }
+.mapa-estilos button { min-height:40px; padding:4px 10px; border-color:transparent; border-radius:6px; font-size:12px }
+.mapa-estilos button[aria-pressed=true] { color:var(--accent-text); background:var(--accent); border-color:var(--accent) }
+.mapa-estilos button:focus-visible { outline-offset:-3px }
+.mapa-estilos button[aria-pressed=true]:focus-visible { outline-color:var(--accent-text) }
+#satelite-creditos a { color:inherit }
+#satelite-aviso:empty { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 .mapa-contexto { position:absolute; z-index:1; inset:auto 12px 32px; width:fit-content; max-width:calc(100% - 24px); padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--sub); font-size:12px; pointer-events:none }
 .mapa-area.sem-regiao .mapa-contexto { inset:50% auto auto 50%; width:max-content; transform:translate(-50%,-50%); text-align:center }
 #mapa-falha { min-height:132px; padding:24px 16px; display:grid; place-items:center; color:var(--sub) }
@@ -153,6 +161,8 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 @media(max-width:760px) {
   :root { --altura-mapa:340px }
   .area { grid-template-columns:minmax(0,1fr) }
+  .mapa-estilos button { min-height:44px }
+  .mapa-contexto { bottom:64px }
   .lista { max-height:none }
   .painel:has(.ficha:not([hidden])) .resultados { display:none }
   .filtros { grid-template-columns:minmax(0,1fr) minmax(96px,.55fr) }
@@ -261,10 +271,16 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     </div>
     <div class="mapa-area" id="mapa-area">
       <div id="mapa" aria-label="Localização das empresas encontradas"></div>
+      <div class="mapa-estilos" id="mapa-estilos" role="group" aria-label="Visualização do mapa" hidden>
+        <button id="estilo-mapa" type="button" aria-pressed="true">Mapa</button>
+        <button id="estilo-satelite" type="button" aria-pressed="false">Satélite</button>
+      </div>
       <p id="mapa-contexto" class="mapa-contexto">Busque empresas para ver os pinos nesta área.</p>
       <p id="mapa-falha" hidden>O mapa está indisponível. Consulte os endereços na lista.</p>
     </div>
     <footer class="mapa-rodape">
+      <small id="satelite-creditos" hidden><a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> · <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> · Contém dados Copernicus Sentinel modificados (2016)</small>
+      <small class="erro" id="satelite-aviso" role="status"></small>
       <small id="mapa-aviso">As empresas com localização aparecem aqui.</small>
       <ul class="legenda" id="mapa-legenda" aria-label="Situações dos pinos" hidden>
         <li><i class="pino-novo"></i>Novo</li>
@@ -293,7 +309,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   let modo = 'buscar', pagina = 1, mais = false, aplicada = null, centro = null, mapa;
   let pronto = false, erroInicial = null, falhaBusca = null, destinoPendente = '';
   let centroRegiao = null, ultimaRegiao = null, escolhendoCentro = false, mapaAjustePendente = true;
-  let popup, origemFicha, estiloAtual, dadosPinos = new Map();
+  let popup, origemFicha, dadosPinos = new Map();
   const marcadores = new Map();
   let erroMapa = false;
   let ocupado = false, editando = false, esperando = '';
@@ -523,9 +539,11 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   const brasil = [-53,-14];
   const fontePinos = 'empresas-prospeccao';
   const camadaPinos = 'alvos-prospeccao';
-  const temaSistema = matchMedia('(prefers-color-scheme: dark)');
-  // O mapa claro tem terra, água e ruas visíveis nos dois temas; o estilo escuro é quase preto e some no zoom do país.
-  const estiloMapa = () => 'https://tiles.openfreemap.org/styles/positron';
+  const estiloMapa = 'https://tiles.openfreemap.org/styles/liberty';
+  const fonteSatelite = 'imagem-satelite';
+  const chaveSatelite = chave + '.satelite';
+  const pinturaRotulos = new Map();
+  let tempoSatelite;
   const ponto = (coordinates,properties={}) => ({type:'Feature',geometry:{type:'Point',coordinates},properties});
   const colecao = features => ({type:'FeatureCollection',features});
   const regiaoBusca = f => [f.cidade,f.uf].filter(Boolean).join(' · ');
@@ -547,6 +565,8 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     $('mapa-aviso').textContent = (erroMapa ? 'Mapa base indisponível. Os endereços continuam na lista. ' : '') +
       (itens.length ? quantidade + ' de ' + itens.length + ' no mapa nesta página.' : 'As empresas com localização aparecem aqui.');
     $('ver-mapa').hidden = !quantidade || $('mapa').hidden;
+    $('mapa-estilos').hidden = !mapa?.getLayer(camadaPinos) || semRegiao || $('mapa').hidden;
+    $('satelite-creditos').hidden = $('mapa-estilos').hidden || !mapa?.getSource(fonteSatelite);
     $('definir-centro').hidden = modo === 'salvas';
     $('definir-centro').disabled = !mapa || !pronto || ocupado;
     $('definir-centro').textContent = semRegiao ? 'Escolher centro no mapa' : 'Usar centro do mapa';
@@ -597,6 +617,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     const obstaculos = [...marcadores.values()].map(({bt}) => bt.firstElementChild.getBoundingClientRect());
     const controles = mapa.getContainer().querySelector('.maplibregl-ctrl-top-left .maplibregl-ctrl');
     if (controles) obstaculos.push(controles.getBoundingClientRect());
+    obstaculos.push($('mapa-estilos').getBoundingClientRect());
     const acima = alvo.top - 8, abaixo = alvo.bottom + 8 + height;
     for (const base of [acima,abaixo]) {
       if (base - height < area.top + 8 || base > area.bottom - 8) continue;
@@ -701,14 +722,46 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     }
     fonte.setData(colecao(dados));
   }
+  function mostrarSatelite(ativo, falhou = false) {
+    clearTimeout(tempoSatelite);
+    if (ativo) {
+      mapa.addSource(fonteSatelite,{
+        type:'raster', tileSize:256, maxzoom:14,
+        tiles:['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg']
+      });
+      // No Liberty, as divisas e os rótulos ficam acima da imagem.
+      mapa.addLayer({id:fonteSatelite,type:'raster',source:fonteSatelite},
+        mapa.getLayer('boundary_3') ? 'boundary_3' : 'raio-area');
+      tempoSatelite = setTimeout(() => mostrarSatelite(false,true),12000);
+    } else if (mapa.getSource(fonteSatelite)) {
+      mapa.removeLayer(fonteSatelite);
+      mapa.removeSource(fonteSatelite);
+    }
+    const cor = {'text-color':'#fff','text-halo-color':'#172722','text-halo-width':1.5};
+    for (const [id,pintura] of pinturaRotulos) {
+      for (const [prop,valor] of Object.entries(pintura)) {
+        mapa.setPaintProperty(id,prop,ativo ? cor[prop] : valor);
+      }
+    }
+    $('estilo-mapa').setAttribute('aria-pressed',String(!ativo));
+    $('estilo-satelite').setAttribute('aria-pressed',String(ativo));
+    atualizarMapaTexto();
+    $('satelite-aviso').textContent = falhou ? 'Satélite indisponível. Voltamos ao mapa.' : '';
+    try { localStorage.setItem(chaveSatelite,ativo ? 'satelite' : 'mapa'); } catch {}
+  }
+
   function iniciarMapa() {
     try {
       if (!window.maplibregl) throw new Error();
-      estiloAtual = estiloMapa();
-      mapa = new maplibregl.Map({container:'mapa',style:estiloAtual,
-        center:brasil,zoom:3,renderWorldCopies:false,
-        maxZoom:19, dragRotate:false, pitchWithRotate:false, locale:{'AttributionControl.ToggleAttribution':'Créditos do mapa',
-          'NavigationControl.ZoomIn':'Aproximar','NavigationControl.ZoomOut':'Afastar','Map.Title':'Mapa das empresas'}});
+      mapa = new maplibregl.Map({container:'mapa',style:estiloMapa,
+        center:brasil,zoom:3,renderWorldCopies:false,cooperativeGestures:true,
+        maxZoom:19,dragRotate:false,pitchWithRotate:false,locale:{
+          'AttributionControl.ToggleAttribution':'Créditos do mapa',
+          'NavigationControl.ZoomIn':'Aproximar','NavigationControl.ZoomOut':'Afastar','Map.Title':'Mapa das empresas',
+          'CooperativeGesturesHandler.WindowsHelpText':'Use Ctrl e a rodinha para dar zoom no mapa',
+          'CooperativeGesturesHandler.MacHelpText':'Use ⌘ e a rodinha para dar zoom no mapa',
+          'CooperativeGesturesHandler.MobileHelpText':'Use dois dedos para mover o mapa'
+        }});
     } catch {
       $('mapa').hidden = true; $('mapa-falha').hidden = false; atualizarMapaTexto(); return;
     }
@@ -716,36 +769,53 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     popup = new maplibregl.Popup({className:'pino-popup',anchor:'bottom',maxWidth:'min(232px, calc(100% - 16px))',
       closeButton:false,closeOnClick:false,closeOnMove:true,focusAfterOpen:false});
     mapa.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');
-    mapa.scrollZoom.disable();
-    mapa.on('error', () => { erroMapa = true; atualizarMapaTexto(); });
+    mapa.on('error', evento => {
+      if (evento.sourceId === fonteSatelite) {
+        if (mapa.getSource(fonteSatelite)) mostrarSatelite(false,true);
+        return;
+      }
+      erroMapa = true; atualizarMapaTexto();
+    });
+    mapa.on('sourcedata', evento => {
+      if (evento.sourceId === fonteSatelite && evento.coord) {
+        clearTimeout(tempoSatelite);
+      }
+    });
     mapa.on('style.load', () => {
       erroMapa = false;
-      // Positron e Dark usam nomes diferentes para os rótulos das cidades.
-      for (const camada of ['label_city','label_city_capital','place_city','place_city_large']) {
+      for (const camada of ['label_city','label_city_capital']) {
         if (!mapa.getLayer(camada)) continue;
         mapa.setLayoutProperty(camada,'text-anchor','top');
         mapa.setLayoutProperty(camada,'text-offset',[0,1.65]);
         mapa.setPaintProperty(camada,'text-opacity',.82);
       }
+      for (const {id} of mapa.getStyle().layers) {
+        if (!/^(label_|highway-name-|water.*_label$)/.test(id)) continue;
+        pinturaRotulos.set(id,Object.fromEntries(['text-color','text-halo-color','text-halo-width']
+          .map(prop => [prop,mapa.getPaintProperty(id,prop)])));
+      }
       mapa.addSource('raio-prospeccao',{type:'geojson',data:colecao([])});
       mapa.addLayer({id:'raio-area',type:'fill',source:'raio-prospeccao',filter:['==','$type','Polygon'],
-        paint:{'fill-color':'#087660','fill-opacity':.16,'fill-outline-color':'#087660'}});
+        paint:{'fill-color':'#087660','fill-opacity':.16}});
+      mapa.addLayer({id:'raio-borda-clara',type:'line',source:'raio-prospeccao',filter:['==','$type','Polygon'],
+        paint:{'line-color':'#fff','line-width':4}});
+      mapa.addLayer({id:'raio-borda',type:'line',source:'raio-prospeccao',filter:['==','$type','Polygon'],
+        paint:{'line-color':'#087660','line-width':2}});
       mapa.addLayer({id:'raio-centro',type:'circle',source:'raio-prospeccao',filter:['==','$type','Point'],
         paint:{'circle-color':'#087660','circle-radius':6,'circle-stroke-width':2,'circle-stroke-color':'#fff'}});
       mapa.addSource(fontePinos,{type:'geojson',data:colecao([]),cluster:true,clusterRadius:42,clusterMaxZoom:16});
       // A camada fornece os pontos visíveis. Os botões HTML dão nome e foco a cada pino.
       mapa.addLayer({id:camadaPinos,type:'circle',source:fontePinos,paint:{'circle-radius':22,'circle-opacity':0}});
       marcarCentro(); desenharMapa(false);
+      let preferiuSatelite = false;
+      try { preferiuSatelite = localStorage.getItem(chaveSatelite) === 'satelite'; } catch {}
+      if (preferiuSatelite) mostrarSatelite(true);
     });
     mapa.on('render',() => { if (mapa.getLayer(camadaPinos)) sincronizarMarcadores(); });
-    const atualizarEstilo = () => {
-      const estilo = estiloMapa();
-      if (estilo === estiloAtual) return;
-      estiloAtual = estilo;
-      mapa.setStyle(estilo,{diff:false});
+    $('estilo-mapa').onclick = () => mostrarSatelite(false);
+    $('estilo-satelite').onclick = () => {
+      if (!mapa.getSource(fonteSatelite)) mostrarSatelite(true);
     };
-    new MutationObserver(atualizarEstilo).observe(document.documentElement,{attributes:true,attributeFilter:['data-tema']});
-    temaSistema.addEventListener('change',atualizarEstilo);
     $('definir-centro').onclick = () => {
       if ($('mapa-area').classList.contains('sem-regiao')) {
         escolhendoCentro = true; atualizarMapaTexto(); focar($('mapa-titulo')); return;
