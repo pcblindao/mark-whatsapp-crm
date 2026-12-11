@@ -1,4 +1,7 @@
 [
+  {"id": "2026-12-10-saas", "data": "2026-12-10", "titulo": "Página SaaS com clientes e métricas do servidor; política de senha forte",
+   "itens": ["A conta matriz ganhou uma página para gerir clientes e acompanhar as métricas do servidor.",
+             "No cadastro, a senha precisa ter pelo menos 10 caracteres e seguir as dicas na tela."]},
   {"id": "2026-12-10-x", "data": "2026-12-10", "titulo": "Início com quadros, mover e redimensionar",
    "itens": ["Agora o Início pode ter vários quadros, como Principal, Atendimento e Vendas. Use as abas no topo, o botão Novo quadro e o menu ao lado para renomear, duplicar, mudar a ordem ou excluir.",
              "Em Organizar, arraste cada bloco para onde quiser e escolha a largura e a altura dele. Os blocos se encaixam sem deixar espaços vazios.",
