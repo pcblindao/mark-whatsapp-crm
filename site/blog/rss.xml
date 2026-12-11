@@ -7,6 +7,16 @@
     <language>pt-BR</language>
     <atom:link href="https://crm.markcloud.com.br/blog/rss.xml" rel="self" type="application/rss+xml" />
     <item>
+      <title>Como conectar a API oficial do WhatsApp (Cloud API da Meta) ao Mark CRM</title>
+      <link>https://crm.markcloud.com.br/blog/api-oficial-whatsapp/</link>
+      <guid>https://crm.markcloud.com.br/blog/api-oficial-whatsapp/</guid>
+      <description>Passo a passo com prints para criar o app na Meta, gerar o token permanente, pegar a chave secreta e ligar o número oficial no Mark CRM.</description>
+      <media:thumbnail url="https://crm.markcloud.com.br/blog/capas/api-oficial-whatsapp.jpg" width="1200" height="630" />
+      <pubDate>Fri, 11 Dec 2026 00:00:00 GMT</pubDate>
+      <category>Primeiros passos</category>
+      <category>Conversas</category>
+    </item>
+    <item>
       <title>Como entrar no Mark CRM e conectar o WhatsApp pelo QR Code</title>
       <link>https://crm.markcloud.com.br/blog/primeiro-acesso-whatsapp/</link>
       <guid>https://crm.markcloud.com.br/blog/primeiro-acesso-whatsapp/</guid>

@@ -80,6 +80,9 @@ figcaption{font-size:.88rem;color:var(--sub);margin-top:8px}
 .related span{display:block;padding:12px 14px;font-weight:700}
 .tutorial-illustration,.article-video{margin:20px 0}
 .tutorial-illustration img{width:100%;border-radius:var(--r)}
+.tutorial-print{margin:18px 0 22px}
+.tutorial-print a{display:block;cursor:zoom-in}
+.tutorial-print img{display:block;width:100%;height:auto;border:1px solid var(--borda);border-radius:var(--r)}
 .cta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;background:var(--painel);border:1px solid var(--borda);border-radius:16px;padding:23px;margin-block:24px 35px}
 .cta p{font-size:1.13rem;font-weight:700}
 .cta a,.support{background:#00735e;color:#fff;border-radius:var(--r-pill);text-decoration:none;font-weight:750}

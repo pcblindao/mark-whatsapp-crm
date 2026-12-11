@@ -4,6 +4,9 @@ from html import escape
 PANELS = {
     "whatsapp": ("Conexão e números", "WhatsApp da loja", "Ler no celular",
                  ("Aparelhos conectados", "Conectar um aparelho")),
+    "api-oficial": ("API oficial do WhatsApp", "Atendimento oficial", "Salvar e testar",
+                    ("1. META|App criado|Número ok", "2. TOKEN|Permanente|2 permissões",
+                     "3. MARK CRM|Conectado|Webhook ligado")),
     "equipe": ("Pessoas e acessos", "Atendente da loja", "Criar acesso",
                ("Função|Atendente", "Acesso|Número da loja")),
     "conversas": ("Conversas", "Filtros", "Etiquetas",

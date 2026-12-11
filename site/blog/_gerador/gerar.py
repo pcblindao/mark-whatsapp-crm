@@ -42,14 +42,24 @@ def inline(value):
 
 
 def strip_markdown(value):
-    return value.replace("**", "").replace("\n", " ").strip()
+    value = re.sub(r"!\[.+?\]\(prints/[^)]+\)", "", value)
+    return re.sub(r"\s+", " ", value.replace("**", "")).strip()
+
+
+PRINT = re.compile(r"!\[(.+?)\]\((prints/[a-z0-9-]+\.(?:webp|png|jpg))\)")
 
 
 def paragraphs(value):
     output = []
     for paragraph in value.strip().split("\n\n"):
         lines = paragraph.splitlines()
-        if lines and all(line.startswith("- ") for line in lines):
+        shot = PRINT.fullmatch(paragraph.strip())
+        if shot:
+            output.append(f'<figure class="tutorial-print"><a href="{shot[2]}" target="_blank" rel="noopener" '
+                          f'title="Abrir o print em tamanho real"><img src="{shot[2]}" alt="{escape(shot[1])}" '
+                          f'loading="lazy" decoding="async"></a><figcaption>{escape(shot[1])} '
+                          f'Clique na imagem para ampliar.</figcaption></figure>')
+        elif lines and all(line.startswith("- ") for line in lines):
             output.append("<ul>" + "".join(f"<li>{inline(line[2:])}</li>" for line in lines) + "</ul>")
         elif lines:
             output.append(f"<p>{inline(' '.join(lines))}</p>")
