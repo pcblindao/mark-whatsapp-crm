@@ -792,8 +792,8 @@ def csp_com_fundo(csp, req):
     return csp.replace("script-src ", "script-src 'wasm-unsafe-eval' %s " % origem, 1)
 
 
-def index_html():
-    """(corpo, corpo_gzip, etag, csp) do index.html; só relê, recomprime e re-hasheia quando muda."""
+def index_html(saas=False):
+    """HTML, gzip, ETag e CSP do painel, separados por acesso ao SaaS."""
     caminho = os.path.join(AQUI, "index.html")
     st = os.stat(caminho)
     arquivo_versao = Path(AQUI) / "release_painel.json"
@@ -801,11 +801,13 @@ def index_html():
         revisao_versao = arquivo_versao.stat().st_mtime_ns
     except OSError:
         revisao_versao = 0
-    chave = (st.st_mtime_ns, st.st_size, CONTA_ID, revisao_versao)
+    fragmentos = [Path(AQUI, nome) for nome in ("saas.html", "saas_metricas.html")] if saas else []
+    revisoes = tuple((info.st_mtime_ns, info.st_size) for info in (arquivo.stat() for arquivo in fragmentos))
+    chave = (st.st_mtime_ns, st.st_size, CONTA_ID, revisao_versao, revisoes)
     with _index_lock:
-        if _index_cache.get("chave") == chave:
-            return (_index_cache["corpo"], _index_cache["gz"],
-                    _index_cache["etag"], _index_cache["csp"])
+        versao_cache = _index_cache.get(saas)
+        if versao_cache and versao_cache[0] == chave:
+            return versao_cache[1]
     with open(caminho, "rb") as f:
         slug = os.environ.get("MARK_TENANT_SLUG", "")
         if not re.fullmatch(r"[a-z][a-z0-9-]{1,29}[a-z0-9]", slug):
@@ -827,12 +829,18 @@ def index_html():
              .replace(b"__MARK_RELEASE_DATE__", data_pt.encode("utf-8")))
     politica = json.dumps({"bases": BASES_COMUNS, "empresa": _tenant.empresa()}).replace("<", "\\u003c")
     corpo = corpo.replace(b"__MARK_PASSWORD_POLICY__", politica.encode("utf-8"))
+    fragmento = b""
+    if saas:
+        tela, metricas = (arquivo.read_bytes() for arquivo in fragmentos)
+        fragmento = tela.replace(b"<!-- SAAS_METRICAS -->", metricas, 1)
+    corpo = corpo.replace(b"<!-- SAAS_PAINEL -->", fragmento, 1)
     gz = comprimir(corpo)
-    etag = '"%x-%x-%s-%x"' % (st.st_mtime_ns, st.st_size, CONTA_ID, revisao_versao)
+    etag = '"' + hashlib.sha256(corpo).hexdigest() + '"'
     csp = csp_com_scripts(corpo)
+    resposta = (corpo, gz, etag, csp)
     with _index_lock:
-        _index_cache.update(chave=chave, corpo=corpo, gz=gz, etag=etag, csp=csp)
-    return corpo, gz, etag, csp
+        _index_cache[saas] = (chave, resposta)
+    return resposta
 
 
 # ---------- cache de avatar: memória + disco + ETag (foto repetida não vai à ponte nem desce de novo) ----------
@@ -6572,15 +6580,6 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == saas_matriz.ROTA:
                 status, corpo = saas_matriz.resposta(*self._sessao_matriz())
                 return self.json(corpo, status, extra={"Cache-Control": "no-store"})
-            if u.path == "/saas":
-                if not saas_matriz.autoriza_pagina(*self._sessao_matriz()):
-                    return self.enviar(404, "Página inexistente.", "text/plain; charset=utf-8",
-                                       {"Cache-Control": "no-store"})
-                html = Path(AQUI, "saas.html").read_text(encoding="utf-8")
-                metricas = Path(AQUI, "saas_metricas.html").read_text(encoding="utf-8")
-                html = html.replace("<!-- SAAS_METRICAS -->", metricas, 1)
-                return self.enviar(200, html, "text/html; charset=utf-8",
-                                   {"Content-Security-Policy": csp_com_scripts(html), "Cache-Control": "no-store"})
             if u.path == "/gestao":
                 html = Path(os.path.join(AQUI, "gestao_portal.html")).read_text(encoding="utf-8")
                 return self.enviar(200, html, "text/html; charset=utf-8",
@@ -6603,8 +6602,12 @@ class Handler(BaseHTTPRequestHandler):
                     "contas": {aid: True for aid in ACCOUNT_IDS},
                     "nomes": {aid: PAINEL_ACCOUNT_NAMES.get(aid, "Conta principal" if aid == CONTA_ID else aid)
                               for aid in ACCOUNT_IDS}}, extra={"Cache-Control": "no-store"})
-            if u.path in ("/", "/index.html"):
-                corpo, gz, etag, csp = index_html()
+            if u.path in ("/", "/index.html", "/saas"):
+                saas = saas_matriz.autoriza_pagina(*self._sessao_matriz())
+                if u.path == "/saas" and not saas:
+                    return self.enviar(404, "Página inexistente.", "text/plain; charset=utf-8",
+                                       {"Cache-Control": "no-store"})
+                corpo, gz, etag, csp = index_html(saas=saas)
                 csp = csp_com_fundo(csp, self)  # [figurinhas-fundo] só /fundo/ deste endereço + WebAssembly
                 extra = {"ETag": etag, "Cache-Control": "no-cache, private",
                          "Content-Security-Policy": csp,

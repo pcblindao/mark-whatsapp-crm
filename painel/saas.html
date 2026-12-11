@@ -1,165 +1,178 @@
-<!doctype html>
-<html lang="pt-BR">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SaaS · Mark CRM</title>
 <style>
-:root{--bg:#eae6df;--painel:#fff;--borda:#e1e4e7;--texto:#111b21;--sub:#5a6872;--ok-txt:#047857;--amb-txt:#8a5a00;--err-txt:#c5221f;--verde:#008069;--sel:#f0f2f5;--link:#027eb5}
-@media(prefers-color-scheme:dark){:root:not([data-tema=claro]){color-scheme:dark;--bg:#0c1317;--painel:#111b21;--borda:#222d34;--texto:#e9edef;--sub:#97a7b1;--ok-txt:#25d366;--amb-txt:#ffc24d;--err-txt:#f15c6d;--verde:#00a884;--sel:#2a3942;--link:#53bdeb}}
-:root[data-tema=escuro]{color-scheme:dark;--bg:#0c1317;--painel:#111b21;--borda:#222d34;--texto:#e9edef;--sub:#97a7b1;--ok-txt:#25d366;--amb-txt:#ffc24d;--err-txt:#f15c6d;--verde:#00a884;--sel:#2a3942;--link:#53bdeb}
-:root[data-tema=claro]{color-scheme:light}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;background:var(--sel);color:var(--texto);font:14px/1.45 "Segoe UI",Helvetica,Arial,sans-serif}
-a{color:var(--link)}
-button,input,select{font:inherit;color:inherit}
-button,a,input,select,summary,[tabindex="0"]{outline-offset:3px}
-button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex="0"]:focus-visible{outline:2px solid var(--verde)}
-button:disabled{opacity:.55;cursor:default}
-.barra{background:var(--painel);border-bottom:1px solid var(--borda)}
-.barra nav{max-width:1568px;margin:auto;padding:0 32px;min-height:62px;display:flex;align-items:center;gap:10px}
-.marca{font-weight:750;letter-spacing:-.025em;font-size:18px;margin-right:24px}
-.barra a{display:inline-flex;align-items:center;text-decoration:none;color:var(--sub);min-height:40px;border-radius:8px;padding:0 10px}
-.barra a:hover,.barra a[aria-current]{background:var(--sel);color:var(--texto)}
-.barra a[aria-current]{box-shadow:inset 0 -2px var(--verde)}
-main{max-width:1568px;margin:auto;padding:30px 32px 48px}
-header,.linha{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1,h2,h3,p,figure{margin:0}
-h1{font-size:clamp(26px,3vw,36px);letter-spacing:-.035em;line-height:1.12}
-h2{font-size:20px;letter-spacing:-.02em}
-h3{font-size:15px}
-small,.muted{color:var(--sub)}
-.atualizacao{color:var(--sub);margin-top:6px}
-.acoes,.controles{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.botao,.controles input,.controles select,form input,select{min-height:38px;border:1px solid var(--borda);border-radius:8px;background:var(--painel);padding:7px 12px}
-.botao{cursor:pointer;text-decoration:none;color:var(--texto);display:inline-flex;align-items:center;justify-content:center}
-.botao:hover{background:var(--sel)}
-.prim{background:var(--verde);border-color:var(--verde);color:#fff}
-.prim:hover{background:var(--ok-txt)}
-.resumo{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:22px 0}
-.cartao,.painel{background:var(--painel);border:1px solid var(--borda);border-radius:12px}
-.cartao{min-width:0;padding:13px 14px}
-.cartao dt{color:var(--sub);font-size:12px}
-.cartao dd{margin:4px 0 0;font-size:clamp(17px,2vw,25px);font-weight:700;letter-spacing:-.04em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.painel{margin-top:18px;scroll-margin:12px;overflow:hidden}
-.interior{padding:16px}
-.controles{margin-top:12px}
-.controles input{flex:1 1 200px;max-width:480px;min-width:0}
-.rolagem{overflow:auto}
-table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
-th,td{padding:11px 12px;border-top:1px solid var(--borda)}
-thead th{background:var(--sel);color:var(--sub);font-size:12px;font-weight:650}
-tbody th{font-weight:600}
-tbody tr:hover,tbody tr[data-selecionado="true"]{background:var(--sel)}
-tbody th button{border:0;background:none;color:var(--link);padding:0;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-weight:650}
-tbody th small,td small{display:block;margin-top:2px;font-size:11px}
-.marca-situacao{display:inline-block;padding:3px 8px;border:1px solid currentColor;border-radius:16px;font-size:11px;font-weight:650}
-.bom{color:var(--ok-txt)}.alerta{color:var(--amb-txt)}.critico{color:var(--err-txt)}
-#estado,#sem-operacoes,#retorno,#clientes-contagem{margin-top:10px}
-#lista-clientes .rolagem{max-height:520px}
-#lista-clientes thead th{position:sticky;top:0}
-.detalhe-grade{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;margin-top:14px}
-.detalhe-grade h3{margin-bottom:8px}
-.gestao-conta{margin-top:16px}
-.gestao-conta h3{margin:10px 0 8px}
-.historico-conta{margin:8px 0;padding-left:20px}
-.historico-conta li{margin:4px 0}
-.detalhe-metricas,.servidor-metricas{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0}
-.detalhe-metricas .cartao,.servidor-metricas .cartao{background:var(--sel)}
-.detalhe-metricas dd,.servidor-metricas dd{font-size:18px}
-.grafico{display:block;width:100%;height:160px;margin:6px 0;background:var(--sel);border:1px solid var(--borda);border-radius:8px}
-figcaption{display:flex;justify-content:space-between;gap:8px;color:var(--sub);font-size:12px}
-.legenda{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--sub)}
-.legenda b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--cor);margin-right:4px}
-.painel .linha + .servidor-metricas{margin-top:14px}
-.saas-tabs{display:flex;gap:8px;margin:18px 0 6px;border-bottom:1px solid var(--borda)}
-.saas-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--sub);padding:9px 14px;cursor:pointer}
-.saas-tabs button[aria-selected=true]{border-bottom-color:var(--verde);color:var(--texto);font-weight:650}
-#saas-clientes-area[hidden],#saas-suporte-area[hidden]{display:none!important}
-#saas-suporte-area{padding:16px}
-#saas-suporte-config{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
-#saas-suporte-config label{display:grid;gap:4px;flex:1 1 220px}
-#saas-suporte-config input{width:100%;min-height:38px;border:1px solid var(--borda);border-radius:8px;background:var(--painel);padding:7px 12px}
-#saas-suporte-lista{list-style:none;padding:0;margin:12px 0}
-#saas-suporte-lista li{padding:12px 0;border-bottom:1px solid var(--borda)}
-#saas-suporte-lista li button{margin-top:6px}
-#saas-suporte-detalhe{border:1px solid var(--borda);border-radius:10px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
-#saas-suporte-detalhe img{max-width:100%;max-height:420px;object-fit:contain;border-radius:8px}
-#saas-suporte-status{margin-top:10px;color:var(--sub)}
-#saas-suporte-status[data-tipo=erro]{color:var(--err-txt)}
-.servidor-extra{margin-top:14px}
-.servidor-extra>div{min-width:0}
-.historico-controles{display:flex;align-items:center;gap:6px;margin-bottom:6px}
-dialog{width:min(440px,calc(100vw - 30px));border:1px solid var(--borda);border-radius:12px;background:var(--painel);color:var(--texto);padding:18px}
-dialog::backdrop{background:#0b141a91}
-dialog p{margin:10px 0 14px}
-form label{display:grid;gap:4px;margin:8px 0}
-form input{width:100%}
-@media(max-width:1060px){.resumo{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:690px){main{padding:18px 12px 36px}.barra nav{padding:0 12px;gap:4px;min-height:54px}.marca{margin-right:auto}
-.barra a{padding:0 7px}.resumo{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}.detalhe-grade{grid-template-columns:minmax(0,1fr)}.interior{padding:12px}.controles>*{flex:1 1 115px}}
+#app.modo-saas:has(> #saas-painel){grid-template-columns:var(--nav-w,96px) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#app.modo-saas > :is(#esq,#conv,#lado,#info){display:none!important}
+:root.menu-auto #app.modo-saas{--nav-w:96px}
+:root.menu-auto #app.modo-saas > .agenda-nav{width:auto;margin:0;transform:none}
+:root.menu-auto #app.modo-saas > .agenda-nav > *{opacity:1;transition:none}
+:root.menu-auto #app.modo-saas > .agenda-nav::before{display:none}
+#saas-painel{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--fundo-conv);color:var(--texto)}
+#saas-painel[hidden],#saas-painel [hidden]{display:none!important}
+#saas-painel > .cab{flex:none;background:var(--painel);padding-inline:clamp(14px,3vw,32px)}
+#saas-painel .saas-corpo{flex:1;min-height:0;overflow:auto;scroll-padding-block:12px}
+#saas-painel .saas-conteudo{width:100%;max-width:1440px;margin-inline:auto;padding:18px clamp(14px,3vw,32px) 30px}
+#saas-painel h2,#saas-painel h3,#saas-painel p,#saas-painel figure{margin:0}
+#saas-painel h2{font-size:19px;line-height:1.25}
+#saas-painel h3{font-size:15px}
+#saas-painel small,#saas-painel .muted{color:var(--sub)}
+#saas-painel .linha,#saas-painel .acoes,#saas-painel .controles{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#saas-painel .linha{justify-content:space-between;gap:12px}
+#saas-painel .botao,#saas-painel input,#saas-painel select{
+  color:var(--texto);background:var(--painel);border:1px solid var(--borda);font:inherit;min-height:36px;border-radius:8px;padding:6px 12px
+}
+#saas-painel .botao{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;cursor:pointer;font-weight:600}
+#saas-painel .botao:hover{background:var(--sel)}
+#saas-painel .botao.prim{color:var(--painel);background:var(--verde);border-color:var(--verde)}
+#saas-painel .botao.prim:hover{filter:brightness(.92)}
+#saas-painel .botao.saas-discreto{border-color:transparent;background:transparent;color:var(--sub)}
+#saas-painel .botao.saas-discreto:hover{background:var(--sel);color:var(--texto)}
+#saas-painel .botao:disabled{opacity:.55;cursor:default}
+#saas-painel :is(button,a,input,select,summary,[tabindex]):focus-visible{outline:2px solid var(--verde);outline-offset:2px}
+#saas-painel .saas-tabs{flex:none;display:flex;gap:6px;padding:0 clamp(14px,3vw,32px);background:var(--painel);border-bottom:1px solid var(--borda)}
+#saas-painel .saas-tabs button{min-height:42px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--sub);padding:7px 14px;font:inherit;cursor:pointer}
+#saas-painel .saas-tabs button:hover{background:var(--sel)}
+#saas-painel .saas-tabs button[aria-selected=true]{border-bottom-color:var(--verde);color:var(--texto);font-weight:650}
+#saas-painel .saas-resumo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0}
+#saas-painel .cartao,#saas-painel .painel{min-width:0;background:var(--painel);border:1px solid var(--borda);border-radius:12px}
+#saas-painel .cartao{padding:11px 13px}
+#saas-painel .cartao dt{color:var(--sub);font-size:12px}
+#saas-painel .cartao dd{margin:4px 0 0;font-size:clamp(17px,2vw,24px);font-weight:700;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#saas-painel .interior{padding:14px}
+#saas-painel .saas-mais{margin:4px 0 10px;color:var(--sub)}
+#saas-painel .saas-mais summary{width:fit-content;min-height:32px;padding:6px 4px;cursor:pointer}
+#saas-painel .saas-mais dl{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 8px}
+#saas-painel .saas-mais dl div{display:flex;gap:6px}
+#saas-painel .saas-mais dd{margin:0;font-weight:600;color:var(--texto)}
+#saas-painel .controles{margin-bottom:8px}
+#saas-painel .controles input{flex:1 1 180px;max-width:420px;min-width:0}
+#saas-painel .controles select{max-width:100%}
+#saas-painel .saas-tabela{width:100%;table-layout:fixed;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+#saas-painel .saas-tabela th,#saas-painel .saas-tabela td{padding:10px 14px;border-top:1px solid var(--borda);overflow-wrap:anywhere}
+#saas-painel .saas-tabela thead th{background:var(--sel);color:var(--sub);font-size:12px;font-weight:650}
+#saas-painel .saas-tabela thead th:first-child{width:29%}
+#saas-painel .saas-tabela thead th:nth-child(3){width:22%}
+#saas-painel .saas-tabela tbody tr:hover{background:var(--sel)}
+#saas-painel .saas-tabela tbody th button{border:0;background:none;color:var(--link);padding:3px 0;max-width:100%;text-align:left;font:inherit;font-weight:650;cursor:pointer;overflow-wrap:anywhere}
+#saas-painel .saas-tabela tbody th button:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
+#saas-painel .saas-tabela small{display:block;margin-top:2px;font-size:12px;font-weight:400}
+#saas-painel .saas-tabela .saas-rotulo-mobile{display:none}
+#saas-painel .marca-situacao{display:inline-block;padding:2px 7px;border:1px solid currentColor;border-radius:16px;font-size:12px;font-weight:650}
+#saas-painel .bom{color:var(--ok-txt)}
+#saas-painel .alerta{color:var(--amb-txt)}
+#saas-painel .critico,#saas-painel [role=alert],#saas-painel #saas-suporte-status[data-tipo=erro]{color:var(--err-txt)}
+#saas-painel .saas-estado{margin-top:8px}
+#saas-painel .saas-detalhe-topo{margin:12px 0}
+#saas-painel .saas-detalhe-topo > div{min-width:0;overflow-wrap:anywhere}
+#saas-painel .gestao-conta{margin-top:16px}
+#saas-painel .gestao-conta h3{margin:10px 0 8px}
+#saas-painel .historico-conta{margin:8px 0;padding-left:20px}
+#saas-painel .historico-conta li{margin:4px 0}
+#saas-painel #saas-ficha{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:8px}
+#saas-painel #saas-ficha .cartao{background:var(--sel)}
+#saas-painel #saas-ficha dd{font-size:14px}
+#saas-painel #saas-servidor .painel{margin-top:0}
+#saas-painel [data-saas-metricas] :is(.detalhe-grade,.servidor-extra)>div{min-width:0}
+#saas-painel [data-saas-metricas] figcaption{flex-wrap:wrap}
+#saas-painel [data-saas-metricas] .historico-controles{flex-wrap:wrap}
+#saas-painel #saas-suporte-config{display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-top:10px}
+#saas-painel #saas-suporte-config label{flex:0 1 320px}
+#saas-painel #saas-suporte-lista{list-style:none;padding:0;margin:12px 0}
+#saas-painel #saas-suporte-lista li{padding:10px 0;border-top:1px solid var(--borda);overflow-wrap:anywhere}
+#saas-painel #saas-suporte-lista li button{margin-top:6px}
+#saas-painel #saas-suporte-detalhe{border:1px solid var(--borda);border-radius:10px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+#saas-painel #saas-suporte-detalhe pre{white-space:pre-wrap}
+#saas-painel #saas-suporte-detalhe img{max-width:100%;max-height:420px;object-fit:contain;border-radius:8px}
+#saas-painel #saas-suporte-status{margin-top:10px}
+#saas-painel dialog{width:min(440px,calc(100vw - 30px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid var(--borda);border-radius:12px;background:var(--painel);color:var(--texto);padding:18px}
+#saas-painel dialog::backdrop{background:#0b141a91}
+#saas-painel dialog p{margin:8px 0 12px}
+#saas-painel form label{display:grid;gap:4px;margin-bottom:9px}
+#saas-painel form input{width:100%;min-width:0}
+#saas-painel #saas-suporte-config label{margin:0}
+@media(max-width:700px){
+  #app.modo-saas:has(> #saas-painel){grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #saas-painel .saas-resumo{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #saas-painel .saas-conteudo{padding-top:12px}
+  #saas-painel .saas-tabs button,#saas-painel .botao,#saas-painel input,#saas-painel select{min-height:44px}
+  #saas-painel .controles input{flex-basis:100%;max-width:none}
+  #saas-painel .controles select{flex:1;min-width:0}
+  #saas-painel .saas-tabela :is(thead,tbody){display:block}
+  #saas-painel .saas-tabela thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #saas-painel .saas-tabela tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:10px 12px;border-top:1px solid var(--borda)}
+  #saas-painel .saas-tabela tbody tr>*{display:block;border:0;padding:0}
+  #saas-painel .saas-tabela tbody th button{min-height:36px}
+  #saas-painel .saas-tabela .saas-rotulo-mobile{display:block}
+  #saas-painel .saas-tabela tbody tr>td:nth-child(2){justify-self:end;align-self:center;text-align:right}
+  #saas-painel .saas-tabela tbody td:nth-child(3){grid-column:1/-1}
+}
 </style>
-<body>
-<div class="barra"><nav aria-label="Navegação da matriz">
-  <span class="marca">Mark CRM</span>
-  <a id="voltar-painel" href="/">Painel</a>
-  <a href="/saas" aria-current="page">SaaS</a>
-  <a id="nav-servidor" href="#servidor">Servidor</a>
-</nav></div>
-<main>
-  <header>
-    <div><h1>Gestão de clientes</h1><p id="atualizacao" class="atualizacao"></p></div>
-    <div class="acoes"><button id="atualizar" class="botao" type="button">Atualizar</button><button id="novo" class="botao prim" type="button" hidden>Criar cliente</button></div>
+<section id="saas-painel" aria-labelledby="saas-titulo" hidden>
+  <header class="cab">
+    <h1 id="saas-titulo">SaaS</h1>
+    <div class="acoes">
+      <button id="saas-atualizar" class="botao saas-discreto" type="button">Atualizar</button>
+      <button id="saas-novo" class="botao prim" type="button" hidden>Criar cliente</button>
+    </div>
   </header>
   <div class="saas-tabs" role="tablist" aria-label="Áreas do SaaS">
-    <button id="tab-clientes" type="button" role="tab" aria-selected="true" aria-controls="saas-clientes-area">Clientes</button>
-    <button id="tab-suporte" type="button" role="tab" aria-selected="false" aria-controls="saas-suporte-area">Suporte</button>
+    <button id="saas-tab-clientes" type="button" role="tab" aria-selected="true" aria-controls="saas-clientes-area">Clientes</button>
+    <button id="saas-tab-suporte" type="button" role="tab" aria-selected="false" aria-controls="saas-suporte-area" tabindex="-1">Suporte</button>
+    <button id="saas-tab-servidor" type="button" role="tab" aria-selected="false" aria-controls="saas-servidor-area" tabindex="-1">Servidor</button>
   </div>
-  <section id="saas-clientes-area" role="tabpanel" aria-labelledby="tab-clientes">
-  <dl id="resumo" class="resumo" aria-label="Resumo dos clientes" hidden></dl>
-  <section id="lista-clientes" class="painel" aria-labelledby="titulo-clientes">
-    <div class="interior">
-      <h2 id="titulo-clientes">Clientes</h2>
-      <div id="controles" class="controles" hidden>
-        <input id="busca" type="search" placeholder="Buscar empresa ou código" aria-label="Buscar empresa ou código">
-        <select id="filtro" aria-label="Filtrar por situação"><option value="">Todas as situações</option></select>
-        <select id="ordem" aria-label="Ordenar clientes">
-          <option value="empresa">Empresa A–Z</option><option value="situacao">Situação</option><option value="criado_em">Criação mais recente</option>
-          <option value="prazo">Prazo mais próximo</option><option value="mensagens_30d">Mais mensagens em 30 dias</option>
-          <option value="disco_usado_bytes">Maior uso de disco</option><option value="ultimo_acesso">Último acesso mais recente</option>
-        </select>
-      </div>
-      <p id="clientes-contagem" class="muted" role="status" hidden></p>
-      <p id="estado" class="muted" role="status">Carregando clientes…</p>
-      <p id="sem-operacoes" class="muted" hidden>As operações estão indisponíveis. A consulta aos clientes continua disponível.</p>
-      <p id="retorno" role="status" hidden></p>
+  <div class="saas-corpo">
+    <div class="saas-conteudo">
+  <section id="saas-clientes-area" role="tabpanel" aria-labelledby="saas-tab-clientes" tabindex="0">
+    <div id="saas-clientes-visao">
+      <dl id="saas-resumo" class="saas-resumo" aria-label="Resumo dos clientes" hidden></dl>
+      <details id="saas-resumo-mais" class="saas-mais" hidden>
+        <summary>Mais</summary>
+        <dl id="saas-resumo-secundario"></dl>
+        <small id="saas-atualizacao"></small>
+      </details>
+      <section id="saas-lista-clientes" class="painel" aria-label="Lista de clientes">
+        <div class="interior">
+          <div id="saas-controles" class="controles" hidden>
+            <input id="saas-busca" type="search" placeholder="Buscar empresa ou código" aria-label="Buscar empresa ou código">
+            <select id="saas-filtro" aria-label="Filtrar por situação"><option value="">Situação: todas</option></select>
+            <select id="saas-ordem" aria-label="Ordenar clientes">
+              <option value="empresa">Empresa A–Z</option><option value="situacao">Situação</option><option value="criado_em">Criação mais recente</option>
+              <option value="prazo">Prazo mais próximo</option><option value="mensagens_30d">Mais mensagens em 30 dias</option>
+              <option value="disco_usado_bytes">Maior uso de disco</option><option value="ultimo_acesso">Último acesso mais recente</option>
+            </select>
+          </div>
+          <p id="saas-clientes-contagem" class="muted" role="status" hidden></p>
+          <p id="saas-estado" class="muted saas-estado" role="status">Carregando clientes…</p>
+          <p id="saas-sem-operacoes" class="muted saas-estado" hidden>As operações estão indisponíveis. A consulta aos clientes continua disponível.</p>
+          <p id="saas-retorno" class="saas-estado" role="status" hidden></p>
+        </div>
+        <table id="saas-tabela" class="saas-tabela" role="table" aria-label="Clientes" hidden>
+          <thead role="rowgroup"><tr role="row">
+            <th scope="col" role="columnheader">Empresa</th><th scope="col" role="columnheader">Situação</th>
+            <th scope="col" role="columnheader">Vencimento</th>
+            <th scope="col" role="columnheader">WhatsApps <small>Conectados / contratados</small></th>
+            <th scope="col" role="columnheader">Uso de disco <small>Usado / limite</small></th>
+          </tr></thead><tbody id="saas-linhas" role="rowgroup"></tbody>
+        </table>
+      </section>
     </div>
-    <div id="tabela" class="rolagem" role="region" aria-label="Tabela de clientes, com rolagem horizontal" tabindex="0" hidden>
-      <table><thead><tr><th scope="col">Empresa</th><th scope="col">Plano</th><th scope="col">Situação</th>
-        <th scope="col">Criado em</th><th scope="col">Fim do teste / cobrança</th><th scope="col">WhatsApps <small>conectados / contratados</small></th>
-        <th scope="col">Usuários</th><th scope="col">Mensagens <small>7 dias / 30 dias</small></th><th scope="col">Contatos</th>
-        <th scope="col">Disco <small>usado / limite</small></th><th scope="col">Último acesso</th></tr></thead><tbody id="linhas"></tbody></table>
-    </div>
-  </section>
-  <section id="detalhe" class="painel interior" aria-labelledby="titulo-detalhe" hidden>
-    <div class="linha"><div><h2 id="titulo-detalhe" tabindex="-1"></h2><p id="identidade" class="muted"></p></div><div id="acoes-cliente" class="acoes"></div></div>
-    <p id="retorno-detalhe" role="status" hidden></p>
+  <section id="saas-detalhe" class="painel interior" aria-labelledby="saas-titulo-detalhe" hidden>
+    <button id="saas-voltar-clientes" class="botao saas-discreto" type="button">‹ Voltar para clientes</button>
+    <div class="linha saas-detalhe-topo"><div><h2 id="saas-titulo-detalhe" tabindex="-1"></h2><p id="saas-identidade" class="muted"></p></div><div id="saas-acoes-cliente" class="acoes"></div></div>
+    <p id="saas-retorno-detalhe" role="status" hidden></p>
     <div id="saas-uso-cliente"></div>
     <div class="gestao-conta">
       <h3>Dados da conta</h3>
-      <p id="estado-ficha" role="status" hidden></p>
-      <dl id="ficha" class="detalhe-metricas"></dl>
-      <h3 id="titulo-historico-conta" hidden>Histórico de eventos</h3>
-      <ul id="historico-conta" class="historico-conta" aria-labelledby="titulo-historico-conta"></ul>
-      <p id="manutencao-conta" class="muted"></p>
+      <p id="saas-estado-ficha" role="status" hidden></p>
+      <dl id="saas-ficha" class="detalhe-metricas"></dl>
+      <h3 id="saas-titulo-historico-conta" hidden>Histórico de eventos</h3>
+      <ul id="saas-historico-conta" class="historico-conta" aria-labelledby="saas-titulo-historico-conta"></ul>
+      <p id="saas-manutencao-conta" class="muted"></p>
     </div>
   </section>
-  <div id="saas-servidor"></div>
   </section>
-  <section id="saas-suporte-area" class="painel" role="tabpanel" aria-labelledby="tab-suporte" hidden>
+  <section id="saas-suporte-area" class="painel" role="tabpanel" aria-labelledby="saas-tab-suporte" tabindex="0" hidden>
     <div class="interior">
-      <div class="linha"><div><h2>Chamados de suporte</h2><p class="muted">Chamados e anexos enviados pelos clientes.</p></div><button id="suporte-atualizar" class="botao" type="button">Atualizar chamados</button></div>
-      <form id="saas-suporte-config">
+      <h2>Chamados de suporte</h2>
+      <form id="saas-suporte-config" hidden>
         <label>WhatsApp que receberá os avisos<input name="whatsapp" type="tel" autocomplete="tel" placeholder="+55 11 90000-0000"></label>
         <button class="botao" type="submit">Salvar número</button>
       </form>
@@ -168,46 +181,50 @@ form input{width:100%}
       <section id="saas-suporte-detalhe" hidden aria-label="Detalhes do chamado"></section>
     </div>
   </section>
-</main>
-<dialog id="novo-dialogo" aria-labelledby="titulo-novo">
-  <h2 id="titulo-novo">Criar cliente</h2>
-  <form id="novo-form" autocomplete="off">
+  <section id="saas-servidor-area" role="tabpanel" aria-labelledby="saas-tab-servidor" tabindex="0" hidden>
+    <div id="saas-servidor"><p id="saas-carregando-servidor" class="muted" role="status">Carregando métricas do servidor…</p></div>
+  </section>
+    </div>
+  </div>
+  <dialog id="saas-novo-dialogo" aria-labelledby="saas-titulo-novo">
+  <h2 id="saas-titulo-novo">Criar cliente</h2>
+  <form id="saas-novo-form" autocomplete="off">
     <label>Empresa<input name="empresa" required minlength="2" maxlength="100"></label>
     <label>Código da conta<input name="slug" required minlength="3" maxlength="31" pattern="[a-z][a-z0-9\-]{1,29}[a-z0-9]" autocapitalize="none" spellcheck="false"></label>
     <label>E-mail de acesso<input name="email" type="email" required maxlength="254"></label>
     <label>Total de WhatsApps<input name="numeros" type="number" required min="1" max="999" value="1"></label>
     <label>Armazenamento extra (blocos de 10 GB)<input name="armazenamento_extra" type="number" required min="0" max="999" value="0"></label>
-    <p id="erro-novo" role="alert" hidden></p>
-    <div class="acoes"><button class="botao" type="button" id="fechar-novo">Voltar</button><button class="botao prim" type="submit">Criar conta Essencial</button></div>
+    <p id="saas-erro-novo" role="alert" hidden></p>
+    <div class="acoes"><button class="botao" type="button" id="saas-fechar-novo">Voltar</button><button class="botao prim" type="submit">Criar conta Essencial</button></div>
   </form>
 </dialog>
-<dialog id="alterar-dialogo" aria-labelledby="titulo-alterar">
-  <h2 id="titulo-alterar">Alterar plano e adicionais</h2>
-  <form id="alterar-form">
+<dialog id="saas-alterar-dialogo" aria-labelledby="saas-titulo-alterar">
+  <h2 id="saas-titulo-alterar">Alterar plano e adicionais</h2>
+  <form id="saas-alterar-form">
     <label>Plano<select name="plano"><option value="essencial">Essencial</option></select></label>
     <label>Total de WhatsApps<input name="numeros" type="number" required min="1" max="999"></label>
     <label>Armazenamento extra (blocos de 10 GB)<input name="armazenamento_extra" type="number" required min="0" max="999"></label>
-    <p id="erro-alterar" role="alert" hidden></p>
-    <div class="acoes"><button class="botao" type="button" id="fechar-alterar">Voltar</button><button class="botao prim" type="submit">Salvar alterações</button></div>
+    <p id="saas-erro-alterar" role="alert" hidden></p>
+    <div class="acoes"><button class="botao" type="button" id="saas-fechar-alterar">Voltar</button><button class="botao prim" type="submit">Salvar alterações</button></div>
   </form>
 </dialog>
-<dialog id="excluir-dialogo" aria-labelledby="titulo-excluir">
-  <h2 id="titulo-excluir">Excluir conta</h2>
-  <form id="excluir-form" autocomplete="off">
-    <p id="efeito-excluir"></p>
-    <label><span id="confirmar-excluir"></span><input name="confirmar" required maxlength="31" spellcheck="false"></label>
-    <p id="erro-excluir" role="alert" hidden></p>
-    <div class="acoes"><button class="botao" type="button" id="fechar-excluir">Voltar</button><button class="botao prim" type="submit">Confirmar exclusão</button></div>
+<dialog id="saas-excluir-dialogo" aria-labelledby="saas-titulo-excluir">
+  <h2 id="saas-titulo-excluir">Excluir conta</h2>
+  <form id="saas-excluir-form" autocomplete="off">
+    <p id="saas-efeito-excluir"></p>
+    <label><span id="saas-confirmar-excluir"></span><input name="confirmar" required maxlength="31" spellcheck="false"></label>
+    <p id="saas-erro-excluir" role="alert" hidden></p>
+    <div class="acoes"><button class="botao" type="button" id="saas-fechar-excluir">Voltar</button><button class="botao prim" type="submit">Confirmar exclusão</button></div>
   </form>
 </dialog>
-<dialog id="confirmacao" aria-labelledby="titulo-confirmacao">
-  <form method="dialog"><h2 id="titulo-confirmacao">Suspender acesso</h2><p id="mensagem-confirmacao"></p>
+<dialog id="saas-confirmacao" aria-labelledby="saas-titulo-confirmacao">
+  <form method="dialog"><h2 id="saas-titulo-confirmacao">Suspender acesso</h2><p id="saas-mensagem-confirmacao"></p>
     <div class="acoes"><button class="botao" value="voltar" autofocus>Voltar</button><button class="botao prim" value="confirmar">Suspender acesso</button></div></form>
 </dialog>
 <!-- SAAS_METRICAS -->
 <script>
 (() => {
-  const $ = id => document.getElementById(id);
+  const $ = id => document.getElementById(id.startsWith('saas-') ? id : 'saas-' + id);
   const texto = (id, valor) => { $(id).textContent = valor; };
   const elemento = (tag, conteudo, classe) => {
     const el = document.createElement(tag);
@@ -245,8 +262,14 @@ form input{width:100%}
   const nome = c => c.empresa || c.slug;
   const normalizar = v => v.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const banco = {dados:null, cliente:null, ficha:null, consulta:0, carregando:false, operando:false};
-  const tema = localStorage.getItem('tema') || localStorage.getItem('painel.tema');
-  if (['claro','escuro'].includes(tema)) document.documentElement.dataset.tema = tema;
+  const painel = $('saas-painel');
+  const menu = document.getElementById('aba-modo-saas');
+  const corpo = painel.querySelector('.saas-corpo');
+  const atalho = location.pathname === '/saas';
+  const parametros = new URLSearchParams(location.search);
+  const chamadoInicial = atalho ? parametros.get('suporte') : null;
+  const areaInicial = chamadoInicial !== null ? 'suporte' : atalho && location.hash === '#servidor' ? 'servidor' : 'clientes';
+  let areaAtual = 'clientes';
 
   function cartoes(id, itens) {
     $(id).replaceChildren(...itens.map(([rotulo, valor, classe]) => {
@@ -265,12 +288,18 @@ form input{width:100%}
     const contar = classe => dados.clientes.filter(c => c.situacao === classe).length;
     cartoes('resumo', [
       ['Clientes ativos', n(r.ativos ?? contar('ativo'))], ['Em teste de 24h', n(r.testes ?? contar('teste'))],
+      ['Receita mensal estimada', valido(r.receita_centavos) ? dinheiro.format(r.receita_centavos / 100) : indisponivel],
+      ['Disco usado pelos clientes', r.discos_medidos ? bytes(r.disco_usado_bytes) : indisponivel],
+    ]);
+    $('resumo-secundario').replaceChildren(...[
       ['Bloqueados', n(['inadimplente','bloqueado','a_excluir','suspenso','teste_encerrado'].reduce((t, s) => t + contar(s), 0))],
       ['Cancelados', n(r.cancelados ?? contar('cancelado'))],
-      ['Receita mensal estimada', valido(r.receita_centavos) ? dinheiro.format(r.receita_centavos / 100) : indisponivel],
-      ['Espaço total usado', r.discos_medidos ? bytes(r.disco_usado_bytes) : indisponivel],
-    ]);
-    $('resumo').hidden = false;
+    ].map(([rotulo, valor]) => {
+      const item = elemento('div');
+      item.append(elemento('dt', rotulo), elemento('dd', valor));
+      return item;
+    }));
+    $('resumo').hidden = $('resumo-mais').hidden = false;
   }
 
   function comparar(a, b, chave) {
@@ -295,22 +324,26 @@ form input{width:100%}
       normalizar(nome(c) + ' ' + c.slug).includes(termo));
     clientes.sort((a,b) => comparar(a,b,$('ordem').value));
     $('linhas').replaceChildren(...clientes.map(c => {
-      const tr = elemento('tr'); tr.dataset.selecionado = banco.cliente === c.slug;
-      const th = elemento('th'); th.scope = 'row';
+      const tr = elemento('tr'); tr.setAttribute('role', 'row');
+      const th = elemento('th'); th.scope = 'row'; th.setAttribute('role', 'rowheader');
       const abrir = elemento('button', nome(c)); abrir.type = 'button';
-      abrir.setAttribute('aria-controls', 'detalhe');
-      abrir.setAttribute('aria-expanded', String(banco.cliente === c.slug));
+      abrir.dataset.cliente = c.slug;
+      abrir.setAttribute('aria-controls', 'saas-detalhe');
       abrir.addEventListener('click', () => mostrarDetalhe(c.slug, true));
-      th.append(abrir, elemento('small', c.slug)); tr.append(th);
-      tr.append(elemento('td', c.plano || indisponivel));
-      const status = elemento('td'); status.append(elemento('span', situacao(c), 'marca-situacao ' + (tons[c.situacao] || '')));
+      th.append(abrir); tr.append(th);
+      const status = elemento('td');
+      status.append(elemento('span', situacao(c), 'marca-situacao ' + (tons[c.situacao] || '')));
       const [quando, rotulo] = prazo(c);
       const vencimento = elemento('td', data(quando, !!c.fim_teste));
-      if (rotulo) vencimento.append(elemento('small', rotulo));
-      tr.append(status, elemento('td', data(c.criado_em)), vencimento,
-        elemento('td', par(c.whatsapp_conectados,c.whatsapp_contratados)), elemento('td', n(c.usuarios)),
-        elemento('td', par(c.mensagens_7d,c.mensagens_30d)), elemento('td', n(c.contatos)),
-        elemento('td', par(c.disco_usado_bytes,c.disco_limite_bytes,bytes)), elemento('td',data(c.ultimo_acesso,true)));
+      vencimento.append(elemento('small', rotulo || 'Sem vencimento'));
+      const whatsapps = elemento('td', par(c.whatsapp_conectados,c.whatsapp_contratados));
+      whatsapps.append(elemento('small', 'WhatsApps', 'saas-rotulo-mobile'));
+      const disco = elemento('td', par(c.disco_usado_bytes,c.disco_limite_bytes,bytes));
+      disco.append(elemento('small', 'Disco usado / limite', 'saas-rotulo-mobile'));
+      for (const celula of [status, vencimento, whatsapps, disco]) {
+        celula.setAttribute('role', 'cell');
+        tr.append(celula);
+      }
       return tr;
     }));
     $('tabela').hidden = !clientes.length;
@@ -399,7 +432,9 @@ form input{width:100%}
   function mostrarDetalhe(slug, focar=false) {
     const c = banco.dados.clientes.find(x => x.slug === slug);
     if (banco.cliente !== slug) $('retorno-detalhe').hidden = true;
-    $('detalhe').hidden = !c; banco.cliente = c?.slug || null;
+    $('detalhe').hidden = !c;
+    $('clientes-visao').hidden = !!c;
+    banco.cliente = c?.slug || null;
     if (!c) {
       banco.ficha = null;
       MarkSaasMetricas.cliente($('saas-uso-cliente'), null, banco.dados.servidor);
@@ -433,12 +468,12 @@ form input{width:100%}
       acoes.append(bt);
     }
     mostrarFicha(c,acoes);
-    if (focar) { listar(); $('titulo-detalhe').focus(); $('detalhe').scrollIntoView({block:'start'}); }
+    if (focar) { corpo.scrollTop = 0; $('titulo-detalhe').focus(); }
   }
 
   async function carregar() {
     if (banco.carregando) return false;
-    banco.carregando = true; $('atualizar').disabled = true;
+    banco.carregando = true; sincronizarAcoes();
     if (!banco.dados) { $('estado').hidden = false; texto('estado','Carregando clientes…'); }
     try {
       const r = await fetch(api,{cache:'no-store'});
@@ -446,29 +481,28 @@ form input{width:100%}
       const dados = await r.json();
       if (!Array.isArray(dados.clientes)) throw new Error();
       banco.dados = dados;
-      $('voltar-painel').href = dados.entrada_unica ? '/app/' : '/';
       banco.ficha = null; banco.consulta++;
-      $('controles').hidden = false; $('novo').hidden = !dados.operacoes; $('sem-operacoes').hidden = !!dados.operacoes;
+      $('controles').hidden = false; $('sem-operacoes').hidden = !!dados.operacoes;
       texto('atualizacao', dados.atualizado_em ? 'Catálogo atualizado em ' + data(dados.atualizado_em,true) : '');
-      resumo(dados); mostrarDetalhe(banco.cliente); listar(); MarkSaasMetricas.servidor($('saas-servidor'), dados);
-      if (location.hash === '#servidor') $('servidor').scrollIntoView();
+      resumo(dados); mostrarDetalhe(banco.cliente); listar();
+      if (areaAtual === 'servidor') mostrarServidor();
       return true;
     } catch {
       banco.dados = null;
       banco.ficha = null; banco.cliente = null; banco.consulta++;
-      for (const id of ['controles','resumo','tabela','detalhe','novo','sem-operacoes','clientes-contagem']) $(id).hidden = true;
+      for (const id of ['controles','resumo','resumo-mais','tabela','detalhe','sem-operacoes','clientes-contagem']) $(id).hidden = true;
+      $('clientes-visao').hidden = false;
       $('estado').hidden = false;
-      MarkSaasMetricas.servidor($('saas-servidor'), {clientes: [], servidor: null});
+      if (areaAtual === 'servidor') MarkSaasMetricas.servidor($('saas-servidor'), {clientes: [], servidor: null});
       texto('estado','Não foi possível carregar os clientes. Use Atualizar para tentar novamente.');
-      texto('estado-servidor','Métricas da VPS indisponíveis.');
       texto('atualizacao','');
       return false;
-    } finally { banco.carregando = false; $('atualizar').disabled = false; }
+    } finally { banco.carregando = false; sincronizarAcoes(); }
   }
 
   async function operar(dados) {
     if (banco.operando || !banco.dados?.operacoes) return;
-    banco.operando = true;
+    banco.operando = true; sincronizarAcoes();
     const tipo = {criar:'novo','alterar-plano':'alterar',excluir:'excluir'}[dados.acao];
     const form = tipo ? $(tipo + '-form') : null;
     const aviso = tipo ? 'erro-' + tipo : 'retorno-detalhe';
@@ -477,7 +511,7 @@ form input{width:100%}
     const campos = Array.from(form?.elements || []);
     const eraDesabilitado = campos.map(campo => campo.disabled);
     campos.forEach(campo => campo.disabled = true);
-    informar(aviso,'Operação em andamento…'); atualizar();
+    informar(aviso,'Operação em andamento…');
     try {
       const resposta = await pedir(dados);
       if (tipo) { form.reset(); $(tipo + '-dialogo').close(); }
@@ -485,17 +519,23 @@ form input{width:100%}
       const adicional = Number.isInteger(resposta.repetir_a_partir_de)
         ? ' Próxima conferência a partir de ' + data(resposta.repetir_a_partir_de,true) + '.' : '';
       const carregou = await carregar();
-      const retorno = !dados.slug || !banco.cliente || tipo === 'novo' ? 'retorno' : 'retorno-detalhe';
+      const retorno = banco.cliente ? 'retorno-detalhe' : 'retorno';
       informar(retorno,mensagem + adicional + (carregou ? '' : ' Atualize a página para conferir a lista.'));
     } catch (erro) { informar(aviso,erro.message || 'Operação sem confirmação. Atualize a lista antes de repetir.'); }
     finally {
-      banco.operando = false; campos.forEach((campo,i) => campo.disabled = eraDesabilitado[i]); atualizar();
+      banco.operando = false; campos.forEach((campo,i) => campo.disabled = eraDesabilitado[i]); sincronizarAcoes(); atualizar();
     }
   }
 
   for (const [valor,rotulo] of Object.entries(situacoes)) $('filtro').append(new Option(rotulo,valor));
   $('busca').oninput = $('filtro').onchange = $('ordem').onchange = listar;
-  $('atualizar').onclick = carregar;
+  $('atualizar').onclick = () => areaAtual === 'suporte' ? carregarSuporte() : carregar();
+  $('voltar-clientes').onclick = () => {
+    const slug = banco.cliente;
+    mostrarDetalhe(null);
+    corpo.scrollTop = 0;
+    ($('linhas').querySelector('[data-cliente="' + CSS.escape(slug || '') + '"]') || $('busca')).focus();
+  };
   $('novo').onclick = () => { $('erro-novo').hidden = true; $('novo-dialogo').showModal(); };
   for (const [tipo,acao] of [['novo','criar'],['alterar','alterar-plano'],['excluir','excluir']]) {
     $('fechar-' + tipo).onclick = () => $(tipo + '-dialogo').close();
@@ -510,29 +550,18 @@ form input{width:100%}
       operar({acao,...dados});
     };
   }
-  carregar();
-})();
-</script>
-<script>
-(() => {
-  const $ = id => document.getElementById(id);
-  const clientes = $('saas-clientes-area'), suporte = $('saas-suporte-area');
-  const tabClientes = $('tab-clientes'), tabSuporte = $('tab-suporte');
+
   const lista = $('saas-suporte-lista'), status = $('saas-suporte-status');
   const config = $('saas-suporte-config'), detalhe = $('saas-suporte-detalhe');
+  let carregandoSuporte = false, suporteCarregado = false, chamadoPendente = chamadoInicial;
   const fmt = new Intl.DateTimeFormat('pt-BR', {dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'});
-  async function pedir(url, options) {
+  async function pedirSuporte(url, options) {
     const r = await fetch(url, options);
     const d = await r.json();
     if (!r.ok) throw new Error(d.erro || 'Não foi possível concluir a operação.');
     return d;
   }
-  function alternar(abrir) {
-    clientes.hidden = abrir; suporte.hidden = !abrir;
-    tabClientes.setAttribute('aria-selected', String(!abrir)); tabSuporte.setAttribute('aria-selected', String(abrir));
-    if (abrir) carregar();
-  }
-  async function mostrar(chamado) {
+  function mostrar(chamado) {
     detalhe.hidden = false; detalhe.replaceChildren();
     const h = document.createElement('h3'); h.textContent = `${chamado.codigo} · ${chamado.tenant}`;
     const assunto = document.createElement('p'); assunto.textContent = 'Assunto: ' + chamado.assunto;
@@ -541,16 +570,22 @@ form input{width:100%}
     detalhe.append(h, assunto, texto, tecnico);
     if (chamado.tem_print) {
       const img = document.createElement('img'); img.alt = 'Print anexado ao chamado';
-      try { img.src = URL.createObjectURL(await (await fetch('/api/saas/suporte/print?id=' + encodeURIComponent(chamado.codigo), {cache:'no-store'})).blob()); }
-      catch { img.alt = 'Não foi possível carregar o print.'; }
+      img.onerror = () => img.replaceWith(elemento('p', 'Não foi possível carregar o print.'));
+      img.src = '/api/saas/suporte/print?id=' + encodeURIComponent(chamado.codigo);
       detalhe.append(img);
     }
   }
-  async function carregar() {
+  async function carregarSuporte() {
+    if (carregandoSuporte) return;
+    carregandoSuporte = true; sincronizarAcoes();
+    config.hidden = true;
+    detalhe.hidden = true;
     status.dataset.tipo = ''; status.textContent = 'Carregando chamados…'; lista.replaceChildren();
     try {
-      const dados = await pedir('/api/saas/suporte', {cache:'no-store'});
+      const dados = await pedirSuporte('/api/saas/suporte', {cache:'no-store'});
       config.elements.whatsapp.value = dados.whatsapp || '';
+      config.hidden = false;
+      suporteCarregado = true;
       status.textContent = dados.chamados.length ? '' : 'Nenhum chamado recebido.';
       for (const chamado of dados.chamados) {
         const item = document.createElement('li'), titulo = document.createElement('strong'), linha = document.createElement('div');
@@ -559,22 +594,75 @@ form input{width:100%}
         const botao = document.createElement('button'); botao.type = 'button'; botao.className = 'botao'; botao.textContent = 'Ver chamado'; botao.onclick = () => mostrar(chamado);
         item.append(titulo, linha, botao); lista.append(item);
       }
-      const alvo = new URLSearchParams(location.search).get('suporte');
-      const escolhido = dados.chamados.find(x => x.codigo === alvo); if (escolhido) mostrar(escolhido);
-    } catch (e) { status.dataset.tipo = 'erro'; status.textContent = e.message || 'Não foi possível carregar os chamados. Tente novamente.'; }
+      const escolhido = dados.chamados.find(x => x.codigo === chamadoPendente);
+      if (escolhido) mostrar(escolhido);
+      if (chamadoPendente && !escolhido) status.textContent = 'Chamado não encontrado.';
+      chamadoPendente = null;
+    } catch (e) {
+      suporteCarregado = false;
+      status.dataset.tipo = 'erro'; status.textContent = e.message || 'Não foi possível carregar os chamados. Tente novamente.';
+    } finally { carregandoSuporte = false; sincronizarAcoes(); }
   }
-  tabClientes.onclick = () => alternar(false); tabSuporte.onclick = () => alternar(true);
-  $('suporte-atualizar').onclick = carregar;
   config.onsubmit = async e => {
     e.preventDefault(); status.dataset.tipo = ''; status.textContent = 'Salvando número…';
     const botao = config.querySelector('button'); botao.disabled = true;
-    try { await pedir('/api/saas/suporte', {method:'POST',headers:{'Content-Type':'application/json','X-Painel':'1'},body:JSON.stringify({acao:'configurar',whatsapp:config.elements.whatsapp.value})}); status.textContent = 'Número de suporte salvo.'; }
+    try { await pedirSuporte('/api/saas/suporte', {method:'POST',headers:{'Content-Type':'application/json','X-Painel':'1'},body:JSON.stringify({acao:'configurar',whatsapp:config.elements.whatsapp.value})}); status.textContent = 'Número de suporte salvo.'; }
     catch (erro) { status.dataset.tipo = 'erro'; status.textContent = erro.message; }
     finally { botao.disabled = false; }
   };
-  $('nav-servidor').addEventListener('click', () => alternar(false));
-  if (new URLSearchParams(location.search).has('suporte')) alternar(true);
+  const abas = [...painel.querySelectorAll('[role=tab]')];
+  function sincronizarAcoes() {
+    $('atualizar').disabled = areaAtual === 'suporte' ? carregandoSuporte : banco.carregando || banco.operando;
+    $('novo').hidden = areaAtual !== 'clientes' || !banco.dados?.operacoes;
+    $('novo').disabled = banco.operando || banco.carregando;
+  }
+  function mostrarServidor() {
+    if (banco.dados) MarkSaasMetricas.servidor($('saas-servidor'), banco.dados);
+  }
+  function abrirArea(aba) {
+    areaAtual = aba.id.slice('saas-tab-'.length);
+    for (const botao of abas) {
+      const ativo = botao === aba;
+      botao.setAttribute('aria-selected', String(ativo));
+      botao.tabIndex = ativo ? 0 : -1;
+      $(botao.getAttribute('aria-controls')).hidden = !ativo;
+    }
+    corpo.scrollTop = 0;
+    sincronizarAcoes();
+    if (areaAtual === 'suporte' && !suporteCarregado) carregarSuporte();
+    if (areaAtual === 'servidor') mostrarServidor();
+    if (areaAtual !== 'suporte' && !banco.dados) carregar();
+  }
+  for (const [i, aba] of abas.entries()) {
+    aba.onclick = () => abrirArea(aba);
+    aba.onkeydown = evento => {
+      const destinos = {ArrowLeft:(i+abas.length-1)%abas.length, ArrowRight:(i+1)%abas.length, Home:0, End:abas.length-1};
+      if (!Object.hasOwn(destinos, evento.key)) return;
+      evento.preventDefault();
+      abas[destinos[evento.key]].focus();
+      abrirArea(abas[destinos[evento.key]]);
+    };
+  }
+  addEventListener('DOMContentLoaded', () => {
+    const celular = matchMedia('(max-width:700px)');
+    const ajustarMenu = () => {
+      if (!celular.matches || painel.hidden) return;
+      const nav = menu.parentElement;
+      const excesso = menu.getBoundingClientRect().right - nav.getBoundingClientRect().right;
+      if (excesso > -8) nav.scrollLeft += excesso + 8;
+    };
+    new ResizeObserver(ajustarMenu).observe(menu.parentElement);
+    menu.hidden = false;
+    menu.onclick = () => {
+      selecionarSecaoPainel(menu.id);
+      abrirArea($('tab-' + areaAtual));
+      ajustarMenu();
+    };
+    if (atalho) {
+      areaAtual = areaInicial;
+      menu.click();
+    }
+  }, {once:true});
 })();
 </script>
-</body>
-</html>
+</section>

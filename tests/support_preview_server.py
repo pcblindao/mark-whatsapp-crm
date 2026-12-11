@@ -23,18 +23,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         caminho = urlparse(self.path).path
-        if caminho in ("/", "/index.html"):
+        if caminho in ("/", "/index.html", "/app/", "/saas"):
             html = (ROOT / "painel" / "index.html").read_text(encoding="utf-8")
+            tela = (ROOT / "painel" / "saas.html").read_text(encoding="utf-8")
+            metricas = (ROOT / "painel" / "saas_metricas.html").read_text(encoding="utf-8")
+            html = html.replace("<!-- SAAS_PAINEL -->", tela.replace("<!-- SAAS_METRICAS -->", metricas, 1), 1)
             for origem, valor in (("__MARK_TENANT_SLUG__", "cliente-ficticio"),
                                   ("__WA_ACCOUNT_ID__", "principal"), ("__MARK_RELEASE__", "demo"),
-                                  ("__MARK_RELEASE_ISO__", "2026-12-10"), ("__MARK_RELEASE_DATE__", "10/12/2026")):
+                                  ("__MARK_RELEASE_ISO__", "2026-12-10"), ("__MARK_RELEASE_DATE__", "10/12/2026"),
+                                  ("__MARK_PASSWORD_POLICY__", "{}")):
                 html = html.replace(origem, valor)
             return self.responder(200, html.encode("utf-8"), "text/html; charset=utf-8")
-        if caminho == "/saas":
-            html = (ROOT / "painel" / "saas.html").read_text(encoding="utf-8")
-            metricas = (ROOT / "painel" / "saas_metricas.html").read_text(encoding="utf-8")
-            return self.responder(200, html.replace("<!-- SAAS_METRICAS -->", metricas, 1).encode("utf-8"),
-                                 "text/html; charset=utf-8")
         if caminho == "/api/contas":
             return self.responder(200, {"conta_atual": "principal", "contas": {"principal": True},
                                         "nomes": {"principal": "Número de demonstração"}})

@@ -23,7 +23,16 @@
 [data-saas-metricas] table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap}
 [data-saas-metricas] th,[data-saas-metricas] td{padding:10px;border-top:1px solid var(--borda)}
 [data-saas-metricas] thead th{background:var(--sel);color:var(--sub);font-size:12px;font-weight:650}
-@media(max-width:690px){[data-saas-metricas] .detalhe-grade{grid-template-columns:minmax(0,1fr)}}
+[data-saas-metricas] .rotulo-recurso{display:none}
+@media(max-width:700px){
+  [data-saas-metricas] .detalhe-grade{grid-template-columns:minmax(0,1fr)}
+  #saas-m-uso-clientes table,#saas-m-uso-clientes tbody{display:block;white-space:normal}
+  #saas-m-uso-clientes thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #saas-m-uso-clientes tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;padding:10px 0;border-top:1px solid var(--borda)}
+  #saas-m-uso-clientes tbody tr>*{display:block;border:0;padding:0;overflow-wrap:anywhere}
+  #saas-m-uso-clientes tbody th{grid-column:1/-1}
+  [data-saas-metricas] .rotulo-recurso{display:block}
+}
 </style>
 <template id="template-saas-servidor">
   <section id="servidor" class="painel interior" aria-labelledby="saas-m-titulo-servidor">
@@ -44,9 +53,9 @@
         <div><h3>Backups</h3><dl id="saas-m-backups" class="servidor-metricas"></dl></div>
       </div>
       <div id="saas-m-uso-clientes" class="rolagem servidor-extra" role="region" aria-label="Uso de recursos por cliente" tabindex="0" hidden>
-        <table><thead><tr><th scope="col">Cliente</th><th scope="col">CPU</th><th scope="col">RAM</th>
-          <th scope="col">Disco</th><th scope="col">Último backup</th><th scope="col">Cópia externa</th></tr></thead>
-          <tbody id="saas-m-recursos-clientes"></tbody></table>
+        <table role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Cliente</th><th scope="col" role="columnheader">CPU</th><th scope="col" role="columnheader">RAM</th>
+          <th scope="col" role="columnheader">Disco</th><th scope="col" role="columnheader">Último backup</th><th scope="col" role="columnheader">Cópia externa</th></tr></thead>
+          <tbody id="saas-m-recursos-clientes" role="rowgroup"></tbody></table>
       </div>
     </div>
   </section>
@@ -179,11 +188,21 @@
     $('saas-m-uso-clientes').hidden = !dados.clientes.length;
     $('saas-m-recursos-clientes').replaceChildren(...dados.clientes.map(c => {
       const recursos = s.clientes?.[c.slug] || {}, backup = s.backups?.clientes?.[c.slug] || {};
-      const tr = elemento('tr'), cliente = elemento('th',c.empresa || c.slug); cliente.scope = 'row';
-      tr.append(cliente,elemento('td',pct(recursos.cpu_percentual)),elemento('td',bytes(recursos.ram_bytes)),
-        elemento('td',bytes(recursos.disco_bytes ?? c.disco_usado_bytes)),elemento('td',data(backup.ultimo_em,true)),
-        elemento('td',falha(backup) ? 'Falha em ' + data(backup.falha_em,true) : copia(backup.externo_em),
-          falha(backup) ? 'critico' : ''));
+      const tr = elemento('tr'), cliente = elemento('th',c.empresa || c.slug);
+      tr.setAttribute('role', 'row'); cliente.scope = 'row'; cliente.setAttribute('role', 'rowheader');
+      tr.append(cliente);
+      for (const [rotulo, valor, classe] of [
+        ['CPU', pct(recursos.cpu_percentual)], ['RAM', bytes(recursos.ram_bytes)],
+        ['Disco', bytes(recursos.disco_bytes ?? c.disco_usado_bytes)],
+        ['Último backup', data(backup.ultimo_em,true)],
+        ['Cópia externa', falha(backup) ? 'Falha em ' + data(backup.falha_em,true) : copia(backup.externo_em),
+          falha(backup) ? 'critico' : ''],
+      ]) {
+        const celula = elemento('td', undefined, classe);
+        celula.setAttribute('role', 'cell');
+        celula.append(elemento('small', rotulo, 'rotulo-recurso'), valor);
+        tr.append(celula);
+      }
       return tr;
     }));
     historico(s);

@@ -117,31 +117,43 @@ print("@@" + json.dumps([len(rejeitadas), resultado["success"], server.senha_con
 
     def test_pagina_saas_privada_inclui_a_ficha_e_as_metricas(self):
         codigo = '''
-import http.client, threading
+import http.client, re, threading
+import base64, hashlib
 from http.server import ThreadingHTTPServer
 import server
 with ThreadingHTTPServer(("127.0.0.1", 0), server.Handler) as servidor:
     ciclo = threading.Thread(target=servidor.serve_forever, daemon=True)
     ciclo.start()
-    def ler():
+    def ler(caminho):
         conn = http.client.HTTPConnection("127.0.0.1", servidor.server_port, timeout=3)
         try:
-            conn.request("GET", "/saas", headers={"Host": "127.0.0.1:8780"})
+            conn.request("GET", caminho, headers={"Host": "127.0.0.1:8780"})
             resp = conn.getresponse()
-            return resp.status, resp.read().decode("utf-8"), resp.getheader("Content-Security-Policy")
+            return resp.status, resp.read().decode("utf-8"), resp.getheader("Content-Security-Policy"), resp.getheader("ETag")
         finally:
             conn.close()
     try:
         os.environ.update({"MARK_SAAS_MATRIZ_LOCAL": "1", "SLUG": "outra-conta"})
-        comum, _, _ = ler()
+        comum, _, _, _ = ler("/saas")
+        _, html_comum, _, etag_comum = ler("/")
         os.environ["SLUG"] = "matriz"
-        matriz, html, csp = ler()
-        print("@@" + json.dumps([comum, matriz, "id=\\\"ficha\\\"" in html, "window.MarkSaasMetricas" in html, "sha256-" in csp]))
+        matriz, html, csp, etag_matriz = ler("/saas?suporte=DEMO")
+        _, html_inicio, _, _ = ler("/")
+        os.environ["SLUG"] = "outra-conta"
+        _, html_cliente, _, etag_cliente = ler("/")
+        scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+        script_saas = next(s for s in scripts if 'const areaInicial' in s)
+        normalizado = script_saas.replace("\\r\\n", "\\n").replace("\\r", "\\n")
+        assinatura = base64.b64encode(hashlib.sha256(normalizado.encode()).digest()).decode()
+        print("@@" + json.dumps([comum, matriz, 'id="saas-ficha"' in html, "window.MarkSaasMetricas" in html,
+                                "sha256-" + assinatura in csp, html_inicio == html,
+                                html_comum == html_cliente and 'id="saas-painel"' not in html_cliente,
+                                etag_matriz != etag_comum == etag_cliente]))
     finally:
         servidor.shutdown()
         ciclo.join()
 '''
-        self.assertEqual(self.saida(codigo), [404, 200, True, True, True])
+        self.assertEqual(self.saida(codigo), [404, 200, True, True, True, True, True, True])
 
 
 class TestProxyEBackup(Base):
