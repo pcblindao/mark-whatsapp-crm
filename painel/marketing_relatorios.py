@@ -30,7 +30,8 @@ API_CON = '/api/marketing/conexoes'
 API_CLI = '/api/marketing/clientes'
 API_VISAO = '/api/marketing/visao'
 API_REL = '/api/relatorios'
-ROTAS = (API_CON, API_CLI, API_VISAO, API_REL)
+API_META = '/api/marketing/meta'
+ROTAS = (API_CON, API_CLI, API_VISAO, API_REL, API_META)
 EMPRESA = 'empresa'
 MAX_CORPO = 64_000
 MAX_DIAS = 400
@@ -167,6 +168,22 @@ EXTRAS_OAUTH = ('refresh_token', 'expira', 'origem')   # guardados junto das cre
 
 def pedir(url, *, cab=None, corpo=None, formulario=False, metodo=None, nome='A plataforma', timeout=25):
     """GET/POST JSON sem seguir redirecionamentos. Erros viram ErroPlataforma com uma mensagem legível."""
+    if os.environ.get('MARK_META_MOCK') == '1' and 'graph.facebook.com' in url:
+        if '/me/businesses' in url:
+            return {'data': [{'id': '1001', 'name': 'BM Fictícia'}]}
+        if '/owned_ad_accounts' in url or '/client_ad_accounts' in url:
+            return {'data': [{'id': 'act_2001', 'name': 'Conta Demonstração BR', 'currency': 'BRL', 'account_status': 1}]}
+        if '/adspixels' in url:
+            return {'data': [{'id': '3001', 'name': 'Pixel Loja Exemplo'}]}
+        if '/insights' in url:
+            return {'data': [{'campaign_name': 'Captação Dezembro', 'adset_name': 'Brasil amplo', 'ad_name': 'Oferta A',
+                              'spend': '820', 'impressions': '18000', 'reach': '12000', 'clicks': '932',
+                              'inline_link_clicks': '840', 'ctr': '5.18', 'cpc': '0.88', 'cpm': '45.55',
+                              'actions': [{'action_type': 'lead', 'value': '58'}], 'account_currency': 'BRL'}]}
+        if '/me/adaccounts' in url:
+            return {'data': [{'id': 'act_2001', 'name': 'Conta Demonstração BR', 'currency': 'BRL', 'account_status': 1}]}
+        if '/owned_pixels' in url:
+            return {'data': [{'id': '3001', 'name': 'Pixel Loja Exemplo'}]}
     cabecalhos = {'Accept': 'application/json', 'User-Agent': 'painel-crm/1.0'}
     cabecalhos.update(cab or {})
     dados = None
@@ -245,6 +262,45 @@ def meta_url(caminho, **params):
 
 def meta_get(cred, caminho, **params):
     return pedir(meta_url(caminho, **params), cab={'Authorization': 'Bearer ' + cred['token']}, nome='A Meta')
+
+
+def meta_lista(cred, caminho, **params):
+    """Lista paginada do Graph, limitada e sem devolver tokens ao navegador."""
+    saida, url = [], meta_url(caminho, limit=100, **params)
+    for _ in range(8):
+        r = pedir(url, cab={'Authorization': 'Bearer ' + cred['token']}, nome='A Meta')
+        for item in r.get('data') or []:
+            if isinstance(item, dict) and RECURSO.fullmatch(str(item.get('id') or '')):
+                saida.append({'id': str(item['id']), 'nome': str(item.get('name') or item['id'])[:160]})
+        url = (r.get('paging') or {}).get('next')
+        if not url or not str(url).startswith('https://graph.facebook.com/'):
+            break
+    return saida[:500]
+
+
+def meta_bms(cred):
+    return meta_lista(cred, 'me/businesses', fields='id,name')
+
+
+def meta_contas_bm(cred, business_id):
+    identificador_meta = str(business_id or '')
+    if not RECURSO.fullmatch(identificador_meta):
+        raise ValueError('BM inválida.')
+    saida = []
+    for rel in ('owned_ad_accounts', 'client_ad_accounts'):
+        try:
+            saida.extend(meta_lista(cred, f'{identificador_meta}/{rel}', fields='id,name,currency,account_status'))
+        except ErroPlataforma:
+            if rel == 'owned_ad_accounts':
+                raise
+    vistos = set()
+    return [x for x in saida if not (x['id'] in vistos or vistos.add(x['id']))]
+
+
+def meta_pixels(cred, conta_id):
+    if not RECURSO.fullmatch(str(conta_id or '')):
+        raise ValueError('Conta de anúncios inválida.')
+    return meta_lista(cred, f'{conta_id}/adspixels', fields='id,name')
 
 
 def meta_recursos(cred):
@@ -629,6 +685,12 @@ class Marketing:
             CREATE TABLE IF NOT EXISTS relatorios(id TEXT PRIMARY KEY, cliente_id TEXT NOT NULL, de TEXT NOT NULL, ate TEXT NOT NULL,
               modelo TEXT NOT NULL, titulo TEXT NOT NULL, dados TEXT NOT NULL, autor TEXT NOT NULL, criado INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS cache(chave TEXT PRIMARY KEY, valor TEXT NOT NULL, criado INTEGER NOT NULL);''')
+            c.executescript('''
+            CREATE TABLE IF NOT EXISTS meta_selecoes(
+              conexao_id TEXT PRIMARY KEY, business_id TEXT NOT NULL DEFAULT '', business_nome TEXT NOT NULL DEFAULT '',
+              conta_id TEXT NOT NULL DEFAULT '', conta_nome TEXT NOT NULL DEFAULT '', pixel_id TEXT NOT NULL DEFAULT '',
+              pixel_nome TEXT NOT NULL DEFAULT '', atualizado INTEGER NOT NULL DEFAULT 0);
+            ''')
 
     @contextmanager
     def db(self):
@@ -674,6 +736,38 @@ class Marketing:
         except InvalidToken:
             raise ErroPlataforma('Não foi possível abrir as credenciais. Cadastre a conexão de novo.') from None
         return r['plataforma'], cred
+
+    def meta_selecao(self, conexao_id):
+        identificador(conexao_id, 'Conexão')
+        with self.db() as c:
+            r = c.execute('SELECT * FROM meta_selecoes WHERE conexao_id=?', (conexao_id,)).fetchone()
+        return dict(r) if r else {'conexao_id': conexao_id, 'business_id': '', 'business_nome': '',
+                                  'conta_id': '', 'conta_nome': '', 'pixel_id': '', 'pixel_nome': '', 'atualizado': 0}
+
+    def salvar_meta_selecao(self, dados):
+        conexao_id = identificador(dados.get('conexao_id'), 'Conexão')
+        plataforma, cred = self.credenciais(conexao_id)
+        if plataforma != 'meta' or not cred.get('token'):
+            raise ValueError('Conexão Meta inválida ou sem token.')
+        campos = {}
+        for chave, nome, limite in (
+            ('business_id', 'BM', 80), ('business_nome', 'nome da BM', 160),
+            ('conta_id', 'conta de anúncios', 80), ('conta_nome', 'nome da conta', 160),
+            ('pixel_id', 'pixel/conjunto de dados', 80), ('pixel_nome', 'nome do pixel', 160)):
+            campos[chave] = texto(dados.get(chave), limite, nome, obrigatorio=chave.endswith('_id'))
+        agora = int(time.time())
+        with self.db() as c:
+            c.execute('''INSERT INTO meta_selecoes(conexao_id,business_id,business_nome,conta_id,conta_nome,pixel_id,pixel_nome,atualizado)
+                         VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(conexao_id) DO UPDATE SET business_id=excluded.business_id,
+                         business_nome=excluded.business_nome,conta_id=excluded.conta_id,conta_nome=excluded.conta_nome,
+                         pixel_id=excluded.pixel_id,pixel_nome=excluded.pixel_nome,atualizado=excluded.atualizado''',
+                      (conexao_id, campos['business_id'], campos['business_nome'], campos['conta_id'], campos['conta_nome'],
+                       campos['pixel_id'], campos['pixel_nome'], agora))
+        return self.meta_selecao(conexao_id)
+
+    def meta_selecoes(self):
+        with self.db() as c:
+            return [dict(r) for r in c.execute('SELECT * FROM meta_selecoes ORDER BY atualizado DESC')]
 
     def salvar_conexao(self, dados):
         plataforma = dados.get('plataforma')
@@ -1171,6 +1265,27 @@ def instalar(Handler, g):
                     raise PermissionError('Seu perfil não pode ver as conexões.')
                 return responder(req, {'success': True, 'conexoes': base.conexoes(), 'plataformas': catalogo(),
                                        'permissoes': perm})
+            if url.path == API_META:
+                if not perm['conexoes_ver']:
+                    raise PermissionError('Seu perfil não pode ver a conexão Meta.')
+                conexao_id = um('conexao_id')
+                conexao = next((x for x in base.conexoes() if x['id'] == conexao_id and x['plataforma'] == 'meta'), None)
+                if not conexao:
+                    raise FileNotFoundError('Conexão Meta não encontrada.')
+                _, cred = base.credenciais(conexao_id)
+                acao = um('acao', 'resumo')
+                if acao == 'bms':
+                    itens = meta_bms(cred)
+                elif acao == 'contas':
+                    itens = meta_contas_bm(cred, um('business_id'))
+                elif acao == 'pixels':
+                    itens = meta_pixels(cred, um('conta_id'))
+                elif acao == 'resumo':
+                    itens = base.meta_selecao(conexao_id)
+                else:
+                    raise ValueError('Ação Meta inválida.')
+                return responder(req, {'success': True, 'itens': itens, 'selecao': base.meta_selecao(conexao_id),
+                                       'conexao': conexao})
             exige(quem, 'campanhas', 1, 'Seu perfil não tem acesso a Marketing.')
             if url.path == API_CLI:
                 return responder(req, {'success': True, 'clientes': base.clientes(um('arquivados') == '1'),
@@ -1223,6 +1338,16 @@ def instalar(Handler, g):
                     base.excluir_conexao(dados.get('id'))
                     return responder(req, {'success': True})
                 raise ValueError('Ação inválida.')
+            if url.path == API_META:
+                exige(quem, 'configuracoes', 3, 'Só quem administra Configurações pode escolher os ativos da Meta.')
+                if acao == 'salvar_selecao':
+                    return responder(req, {'success': True, 'selecao': base.salvar_meta_selecao(dados)})
+                if acao == 'desconectar_selecao':
+                    identificador(dados.get('conexao_id'), 'Conexão')
+                    with base.db() as c:
+                        c.execute('DELETE FROM meta_selecoes WHERE conexao_id=?', (dados['conexao_id'],))
+                    return responder(req, {'success': True})
+                raise ValueError('Ação Meta inválida.')
             if url.path == API_CLI:
                 exige(quem, 'campanhas', 2, 'Seu perfil não pode alterar os clientes de Marketing.')
                 if acao == 'salvar':

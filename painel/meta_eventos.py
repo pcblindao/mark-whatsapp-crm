@@ -505,6 +505,19 @@ def token_meta(g):
     return "", ""
 
 
+def selecao_meta(g):
+    """Pixel escolhido no fluxo SaaS; nunca expõe credenciais."""
+    base = g.get("_marketing_relatorios")
+    if base is None:
+        return {}
+    try:
+        conexoes = [c for c in base.conexoes() if c.get("plataforma") == "meta"]
+        conexoes.sort(key=lambda c: (c.get("status") != "ok", -(c.get("testado") or 0)))
+        return base.meta_selecao(conexoes[0]["id"]) if conexoes else {}
+    except (sqlite3.Error, OSError, ValueError, AttributeError):
+        return {}
+
+
 # ---------------------------------------------------------------- HTTP do painel
 
 def instalar(Handler, g):
@@ -599,12 +612,13 @@ def instalar(Handler, g):
         chat = (q.get("chat") or [""])[0].strip()
         conta = conta_pedida(req)
         token, nome = token_meta(g)
+        sel = selecao_meta(g)
         if not token and conta != g["CONTA_ID"]:
             st, d = remoto(conta, "GET", url.path + ("?" + url.query if url.query else ""))
             return responder(req, d, st)
         saida = {"success": True, "conectado": bool(token), "conexao": nome,
                  "eventos": [{"id": k, "nome": v} for k, v in EVENTOS], "padrao": EVENTO_PADRAO,
-                 "com_valor": sorted(COM_VALOR), "ultimo_dataset": reg.config("ultimo_dataset"),
+                 "com_valor": sorted(COM_VALOR), "ultimo_dataset": sel.get("pixel_id") or reg.config("ultimo_dataset"),
                  "datasets": [], "ctwa_clid_encontrado": False, "telefone_ok": False, "ultimo": None}
         if not token or not chat:
             return responder(req, saida)
@@ -645,7 +659,8 @@ def instalar(Handler, g):
             raise ValueError("Não há conexão com a Meta. Como resolver: conecte a Meta Ads em Marketing > Conexões.")
         chat = validar_chat(dados.get("chat"))
         evento = validar_evento(dados.get("evento"))
-        dataset = validar_dataset(dados.get("dataset"))
+        sel = selecao_meta(g)
+        dataset = validar_dataset(dados.get("dataset") or sel.get("pixel_id"))
         moeda = str(dados.get("moeda") or "BRL").strip().upper()
         valor = dados.get("valor") if evento in COM_VALOR else None
         if not reg.pode_enviar(conta, chat):

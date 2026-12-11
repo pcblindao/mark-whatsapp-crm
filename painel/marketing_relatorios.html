@@ -84,6 +84,8 @@ tr:last-child td { border-bottom:0 }
 .vazio b { display:block; color:var(--texto); font-size:1.08rem; margin-bottom:6px }
 .vazio p { max-width:56ch; margin:0 auto 14px }
 .aviso { border-radius:10px; padding:9px 12px; background:var(--aviso-fundo); color:var(--aviso); font-size:.88rem; margin:8px 0 }
+.aviso.sucesso { background:color-mix(in srgb,var(--verde) 12%,transparent); color:inherit; border:1px solid color-mix(in srgb,var(--verde) 40%,transparent) }
+.aviso.sucesso b { color:var(--verde) }
 .erro-box { border-radius:10px; padding:9px 12px; background:var(--erro-fundo); color:var(--erro); font-size:.88rem; margin:8px 0 }
 .status { min-height:1.3em; font-size:.88rem; color:var(--suave) }
 .status.erro { color:var(--erro) }
@@ -95,6 +97,7 @@ tr:last-child td { border-bottom:0 }
 .oa-cfg ol { margin:0; padding-left:20px; display:grid; gap:4px }
 .oa-cfg a { color:var(--verde) }
 .oa-cfg label.campo { margin-top:4px }
+.meta-wizard .plataformas button.selecionado { border-color:var(--verde); box-shadow:0 0 0 2px color-mix(in srgb,var(--verde) 22%,transparent) }
 .lista { display:grid; gap:10px }
 .item { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; padding:13px 15px }
 .item h3 { font-size:1rem }
@@ -138,6 +141,14 @@ dialog .rodape { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap
 .duas-col { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px }
 .carregando { color:var(--suave); padding:20px 0 }
 @media (max-width:820px) { .rel-layout { grid-template-columns:minmax(0,1fr) } .rel-hist { order:2 } }
+@media (max-width:430px) {
+  #dlg-conexao { width:calc(100vw - 20px); max-width:none; padding:16px; }
+  #dlg-conexao .rodape { flex-wrap:wrap; }
+  #dlg-conexao .rodape button { flex:1 1 120px; }
+  .oa-cfg ol { padding-left:18px; }
+  .oa-cfg .grupo { flex-wrap:wrap; }
+  .oa-cfg .grupo input { flex:1 1 100%; }
+}
 @media print {
   :root { --fundo:#fff; --painel:#fff; --neutro:#f4f6f5; --sombra:transparent }
   body { background:#fff }
@@ -562,7 +573,12 @@ const CX = { conexoes: [], plataformas: {}, perm: {}, editando: null, plataforma
 async function carregarConexoes() {
   status('cx-status', 'Carregando…');
   try { const d = await api('/api/marketing/conexoes'); Object.assign(CX, { conexoes: d.conexoes, plataformas: d.plataformas, perm: d.permissoes });
-    status('cx-status', ''); desenharConexoes(); }
+    status('cx-status', ''); desenharConexoes();
+    if (sessionStorage.getItem('mkMetaAutoWizard') === '1') {
+      sessionStorage.removeItem('mkMetaAutoWizard');
+      const meta = CX.conexoes.find(x => x.plataforma === 'meta' && x.status === 'ok');
+      if (meta) setTimeout(() => abrirMetaWizard(meta), 80);
+    } }
   catch (e) { status('cx-status', e.message, true); }
 }
 const quando = t => t ? new Date(t * 1000).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : 'nunca';
@@ -583,16 +599,33 @@ function desenharConexoes() {
       <h3>${esc(x.nome)} <span class="chip ${x.status === 'ok' ? 'ok' : x.status === 'erro' ? 'erro' : ''}">${x.status === 'ok' ? 'Conectada' : x.status === 'erro' ? 'Com erro' : 'Não testada'}</span></h3>
       <div class="sub">${esc(x.plataforma_nome)} · ${x.recursos.length} ${esc((CX.plataformas[x.plataforma]?.recurso || 'conta').toLowerCase())}(s) · testada ${quando(x.testado)}</div>
       ${x.erro ? `<div class="${x.status === 'erro' ? 'erro-box' : 'aviso'}">${esc(x.erro)}</div>` : ''}</div>
-      ${CX.perm.conexoes_editar ? `<div class="grupo"><button type="button" data-testar="${x.id}">Testar</button><button type="button" data-editarcx="${x.id}">Editar</button>
+      ${CX.perm.conexoes_editar ? `<div class="grupo"><button type="button" data-testar="${x.id}">Testar</button>${x.plataforma === 'meta' ? `<button type="button" data-meta-wizard="${x.id}">Trocar conta/pixel</button>` : ''}<button type="button" data-editarcx="${x.id}">Editar</button>
         <button type="button" class="perigo" data-excluir="${x.id}">Remover</button></div>` : ''}</article>`).join('');
   }
   if (CX.perm.conexoes_editar) l.insertAdjacentHTML('beforeend', `<p class="ajuda">O jeito mais fácil é clicar em Conectar e usar "Entrar com Facebook / Google / LinkedIn". Google Ads e LinkedIn Ads só funcionam com acesso aprovado pelas plataformas (token de desenvolvedor no Google; produto Advertising API no LinkedIn). No Meta, o acesso precisa da permissão ads_read nas contas dos clientes.</p>`);
   ajustarAltura();
 }
+async function abrirMetaWizard(conexao) {
+  let passo = 1, bms = [], contas = [], pixels = [], escolha = {};
+  const render = () => {
+    const titulo = passo === 1 ? 'Escolha a BM' : passo === 2 ? 'Escolha a conta de anúncios' : 'Escolha o pixel/conjunto de dados';
+    const itens = passo === 1 ? bms : passo === 2 ? contas : pixels;
+    const chave = passo === 1 ? 'business_id' : passo === 2 ? 'conta_id' : 'pixel_id';
+    const nome = passo === 1 ? 'business_nome' : passo === 2 ? 'conta_nome' : 'pixel_nome';
+    $('dc-tit').textContent = 'Conectar Meta Ads'; $('dc-escolha').hidden = true; $('dc-salvar').hidden = true; $('dc-campos').hidden = false;
+    $('dc-campos').innerHTML = `<div class="meta-wizard"><p class="ajuda">Passo ${passo} de 3 · ${esc(titulo)}</p><label class="campo">Buscar<input id="meta-busca" autocomplete="off" placeholder="Digite para filtrar"></label><div id="meta-itens" class="plataformas"></div><div id="meta-status" class="status" role="status"></div><div class="grupo" style="margin-top:12px"><button type="button" id="meta-voltar" ${passo === 1 ? 'disabled' : ''}>Voltar</button><span style="flex:1"></span><button type="button" class="primario" id="meta-avancar" disabled>Continuar</button></div></div>`;
+    const list = () => { const f = $('meta-busca').value.trim().toLowerCase(); $('meta-itens').innerHTML = itens.filter(x => !f || `${x.nome} ${x.id}`.toLowerCase().includes(f)).map(x => `<button type="button" data-meta-id="${esc(x.id)}"><b>${esc(x.nome)}</b><small>${esc(x.id)}</small></button>`).join('') || '<p class="ajuda">Nenhum item encontrado.</p>'; };
+    list(); $('meta-busca').oninput = list; $('meta-itens').onclick = e => { const b=e.target.closest('[data-meta-id]'); if(!b)return; escolha[chave]=b.dataset.metaId; escolha[nome]=b.querySelector('b').textContent; $('meta-itens').querySelectorAll('button').forEach(x=>x.classList.toggle('selecionado',x===b)); $('meta-avancar').disabled=false; };
+    $('meta-voltar').onclick = () => { passo--; render(); };
+    $('meta-avancar').onclick = async () => { $('meta-avancar').disabled=true; $('meta-status').textContent='Carregando…'; try { if(passo===1){ const d=await api(`/api/marketing/meta?acao=contas&conexao_id=${encodeURIComponent(conexao.id)}&business_id=${encodeURIComponent(escolha.business_id)}`); contas=d.itens; passo=2; } else if(passo===2){ const d=await api(`/api/marketing/meta?acao=pixels&conexao_id=${encodeURIComponent(conexao.id)}&conta_id=${encodeURIComponent(escolha.conta_id)}`); pixels=d.itens; passo=3; } else { await api('/api/marketing/meta',{acao:'salvar_selecao',conexao_id:conexao.id,...escolha}); $('dc-campos').innerHTML=`<div class="aviso sucesso" role="status"><b>Meta conectada</b><br>BM: ${esc(escolha.business_nome)}<br>Conta: ${esc(escolha.conta_nome)}<br>Pixel: ${esc(escolha.pixel_nome)}<div class="grupo" style="margin-top:12px"><button type="button" id="meta-trocar">Trocar conta/pixel</button><button type="button" class="perigo" id="meta-desconectar">Desconectar</button></div></div>`; $('meta-trocar').onclick=()=>{passo=1;render();}; $('meta-desconectar').onclick=async()=>{await api('/api/marketing/meta',{acao:'desconectar_selecao',conexao_id:conexao.id}); $('dlg-conexao').close(); status('cx-status','Seleção Meta desconectada.');}; return; } render(); } catch(er){ $('meta-status').textContent=er.message||'Não foi possível carregar. Tente novamente.'; $('meta-status').classList.add('erro'); $('meta-avancar').disabled=false; } };
+  };
+  try { const d=await api(`/api/marketing/meta?acao=bms&conexao_id=${encodeURIComponent(conexao.id)}`); bms=d.itens||[]; if(!bms.length) throw new Error('Nenhuma BM encontrada. Confira a permissão business_management.'); $('dlg-conexao').showModal(); render(); } catch(er) { status('cx-status',er.message,true); }
+}
 $('cx-plats').addEventListener('click', e => { const b = e.target.closest('[data-plat-nova]'); if (!b) return; abrirConexao(null); $('dc-escolha').hidden = true; $('dc-campos').hidden = false; $('dc-salvar').hidden = false; camposConexao(b.dataset.platNova, null); });
 $('cx-lista').addEventListener('click', async e => {
   if (e.target.closest('[data-nova]')) return abrirConexao(null);
-  const t = e.target.closest('[data-testar]'), ed = e.target.closest('[data-editarcx]'), ex = e.target.closest('[data-excluir]');
+  const t = e.target.closest('[data-testar]'), ed = e.target.closest('[data-editarcx]'), ex = e.target.closest('[data-excluir]'), mw = e.target.closest('[data-meta-wizard]');
+  if (mw) return abrirMetaWizard(CX.conexoes.find(x => x.id === mw.dataset.metaWizard));
   if (ed) return abrirConexao(CX.conexoes.find(x => x.id === ed.dataset.editarcx));
   if (t) { t.disabled = true; t.textContent = 'Testando…';
     try { const d = await api('/api/marketing/conexoes', { acao: 'testar', id: t.dataset.testar }); trocarCx(d.conexao); status('cx-status', d.conexao.status === 'ok' ? 'Conexão funcionando.' : 'A conexão respondeu com erro.', d.conexao.status !== 'ok'); }
@@ -631,23 +664,24 @@ async function carregarOauth() {
 function oauthHTML(plat, x) {
   const pv = OA.dados?.provedores?.[plat];
   if (!OA.dados) return `<div class="aviso">${esc(OA.erro || 'Carregando…')} O login automático não está disponível agora; use a opção avançada abaixo.</div>`;
-  const rotulo = pv.botao, nome = esc(pv.nome);
+  const rotulo = plat === 'meta' ? 'Continuar com Facebook' : pv.botao, nome = esc(pv.nome);
   const topo = ['oauth', 'ponte'].includes(x?.publico?.origem) ?`<div class="aviso" style="background:var(--ok-fundo,transparent)">Conectada por login${x.publico.expira ? ' · acesso vale até ' + esc(new Date(Number(x.publico.expira) * 1000).toLocaleDateString('pt-BR')) : ''}.</div>` : '';
-  const intro = `<p class="ajuda" style="margin-bottom:10px">Você entra na sua conta do ${nome} e escolhe as contas de anúncio.</p>`;
+  const intro = `<p class="ajuda" style="margin-bottom:10px">Você entra na sua conta do ${nome}. Depois, escolhe a BM, a conta de anúncios e o pixel/conjunto de dados em telas simples.</p>`;
   const st = '<div id="oa-status" class="status" role="status" style="margin-top:6px"></div>';
   if (!OA.dados.pode_conectar) return `${topo}<div class="aviso">Só quem administra Configurações pode conectar.</div>`;
   if (pv.configurado || pv.ponte) {   // app próprio ou login pelo painel central: o botão já entra
     const entrar = `<button type="button" class="primario" id="oa-entrar">${esc(x ? rotulo.replace('Entrar', 'Entrar de novo') : rotulo)}</button>`;
     const app = !OA.dados.pode_configurar ? '' : pv.configurado
-      ? `<details class="discreto" id="oa-app"><summary>Dados do app</summary><div class="oa-cfg">${oaCadastroHTML(plat, pv, false)}</div></details>`
-      : `<details class="discreto" id="oa-app"><summary>Usar app próprio</summary><div class="oa-cfg">${oaCadastroHTML(plat, pv, true)}</div></details>`;
+      ? `<details class="discreto" id="oa-app"><summary>Configuração da plataforma (matriz)</summary><div class="oa-cfg"><p class="ajuda">O app central está configurado. Os clientes não precisam ver ID, chave ou endereço de retorno.</p>${oaCadastroHTML(plat, pv, false)}</div></details>`
+      : `<details class="discreto" id="oa-app"><summary>Configuração da plataforma (somente matriz)</summary><div class="oa-cfg"><p class="ajuda">Cadastre o app MKT PAINEL uma única vez. A chave fica criptografada no servidor e nunca é exibida ou enviada ao cliente.</p>${oaCadastroHTML(plat, pv, true)}</div></details>`;
     return `${topo}${intro}${entrar}${st}${app}`;
   }
-  if (!OA.dados.pode_configurar) return `${topo}${intro}<button type="button" class="primario" disabled aria-describedby="oa-expl">${esc(rotulo)}</button>
-    <p class="ajuda" id="oa-expl" style="margin-top:6px">Peça ao gestor para ligar o login com ${nome}.</p>`;
-  return `${topo}${intro}<button type="button" class="primario" id="oa-abrir-cfg" aria-expanded="false" aria-controls="oa-cfg">${esc(rotulo)}</button>
+  if (!OA.dados.pode_configurar) return `${topo}${intro}<div class="aviso" role="status">Conexão com a Meta em preparação. O administrador da plataforma ainda precisa configurar o app central.</div>`;
+  return `${topo}${intro}<div class="aviso" role="status">Conexão com a Meta em preparação. O administrador da plataforma ainda precisa configurar o app central.</div>
+    <button type="button" class="primario" id="oa-abrir-cfg" aria-expanded="false" aria-controls="oa-cfg">Configurar a plataforma</button>
     <section class="oa-cfg" id="oa-cfg" hidden aria-labelledby="oa-cfg-tit">
-      <h3 id="oa-cfg-tit">Configuração única (feita uma vez)</h3>
+      <h3 id="oa-cfg-tit">Configuração da plataforma (somente matriz)</h3>
+      <p class="ajuda">Esta área é exibida apenas para quem administra a plataforma. O cliente final usa somente “Continuar com Facebook”.</p>
       ${oaCadastroHTML(plat, pv, true)}</section>${st}`;
 }
 // Passos, endereço de retorno e campos do app. primeira=true: botão "Salvar e entrar"; senão: Salvar/Remover.
