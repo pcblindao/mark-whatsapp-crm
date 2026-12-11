@@ -1,44 +1,51 @@
-# E-mail do Mark CRM
+# E-mail de saída do MarkCloud
 
-O Mark CRM envia mensagens pelo SMTP de um provedor externo. A VPS não hospeda servidor de e-mail. O padrão sugerido é Brevo; Resend e Hostinger também podem ser usados se a conta oferecer SMTP.
+O MarkCloud terá apenas envio de mensagens, sem caixa de entrada. A própria VPS envia por Postfix e assina as mensagens com DKIM. Aplicações locais e containers autorizados usam o SMTP de submissão com autenticação. A conexão de submissão usa STARTTLS; o Postfix entrega para servidores externos por TCP/25.
 
-## Configurar Brevo
+## Estado verificado
 
-1. Crie uma conta em [Brevo](https://www.brevo.com/) e confirme o endereço de cadastro.
-2. No painel, abra **Configurações > Remetentes, domínios e IPs > Domínios** e adicione `markcloud.com.br`.
-3. Autentique o domínio. Se a opção automática estiver disponível, siga o assistente; caso contrário, copie para o DNS do domínio cada registro que a Brevo mostrar.
-4. Cadastre/valide o remetente `nao-responda@markcloud.com.br` conforme as verificações da conta.
-5. Em configurações SMTP, obtenha a chave SMTP (não use a chave da API). No arquivo de exemplo, informe usuário e chave.
+- VPS `189.24.18.60`: teste de conexão de saída TCP/25 para um servidor SMTP externo conectou.
+- DNS de `markcloud.com.br`: nameservers `nebula.dns-parking.com` e `aurora.dns-parking.com`, da Hostinger.
+- O servidor autoritativo e `1.1.1.1` já respondem o DKIM novo e `v=DMARC1; p=reject`; `opendkim-testkey` retorna `key OK`. O `8.8.8.8` ainda mantém a chave DKIM antiga em cache. Espere o cache expirar antes do teste de entrega.
+- O PTR ainda responde `srv2200325.hstgr.cloud`; a atualização para `mail.markcloud.com.br` está pendente.
+- O domínio publica MX `10 mail.markcloud.com.br.`; não haverá caixa postal e o Postfix recusa os destinatários na porta 25.
+- Postfix e OpenDKIM estão ativos. STARTTLS e autenticação SMTP local foram testados; o certificado de `mail.markcloud.com.br` valida corretamente. A porta 25 rejeitou um destinatário no teste, antes de aceitar qualquer mensagem.
+- O arquivo `/etc/markcloud/smtp.conf` foi criado como `root:root`, modo `600`. O firewall permite a porta 25 para o listener de recusa e limita a porta 587 à rede Docker `172.16.0.0/12`.
+- Nenhuma mensagem foi enviada ao mail-tester: o PTR público ainda é antigo e o cache do `8.8.8.8` conserva a chave DKIM anterior.
 
-Os nomes dos registros DNS e seus valores devem ser copiados do painel da Brevo, pois DKIM e o código de validação são específicos da conta. A configuração pode pedir:
+## Registros para publicar na Hostinger
 
-- **SPF (TXT):** publique o valor indicado pelo provedor. Se já existir SPF no domínio, edite esse único registro para incluir o novo serviço; não crie outro SPF.
-- **DKIM (TXT ou CNAME):** crie o nome e o valor exatamente como fornecidos no painel.
-- **DMARC (TXT):** use o registro existente, se houver, e ajuste-o para incluir os serviços de envio autorizados. Mantenha apenas um registro DMARC. Comece com a política recomendada pelo provedor e só torne a política mais restrita após conferir relatórios.
+Estes são os valores da zona DNS de `markcloud.com.br`. O A, SPF, MX, DKIM e DMARC já estão publicados no DNS autoritativo; alguns resolvedores ainda podem manter respostas antigas em cache.
 
-A Brevo pode pedir um registro TXT de validação além de SPF, DKIM e DMARC. Preserve os registros enquanto usar o serviço e aguarde a propagação do DNS antes de validar novamente.
+| Tipo | Nome | Valor |
+| --- | --- | --- |
+| A | `mail` | `189.24.18.60` |
+| MX | `@` | prioridade `10`, destino `mail.markcloud.com.br.` |
+| TXT | `@` | `v=spf1 ip4:189.24.18.60 -all` |
+| TXT | `markcloud2026._domainkey` | `v=DKIM1; h=sha256; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoM3l0Md9Z5YWXknfMBzs29d1AXcRijC16Kwf2sFgrrqZETGbenscKWlZR/A4jxFdjqhDTY+BsMmqdONAlOm4ybb/fx0rhfaDjJVhanfUp2GTKb3iseTgwDQzYhVdUGI27TXZVf/dj+IuEnpZmDm06fJ1dEreGmAn2ppDB+8mAaTuwcpGZFRHWPZ68pt9swcK29xzilRfpSfRuwtQhUi/6CUxtd5UzhvfhEiPbIr5TBHLBAiryg2gA2BD3E6WKW+CJC7FrZR/FFX/Nuap9qOKEQxEInJ2s+MN6ow4/meguXINqk808Iz/vW378OvOxkzBa9CCsKN+l9G3KQ3iZg66JQIDAQAB` |
+| TXT | `_dmarc` | `v=DMARC1; p=reject` |
 
-## Instalar no host
+Configure o PTR/reverso do IPv4 `189.24.18.60` na página da VPS na Hostinger para `mail.markcloud.com.br`. O nome do PTR deve resolver de volta para esse mesmo IPv4.
 
-Copie `saas/host/smtp.conf.example` para `/etc/markcloud/smtp.conf`, preencha os dados da conta e restrinja a leitura:
+O domínio usa MX comum `10 mail.markcloud.com.br.` e não terá caixa postal. O Postfix da porta 25 recusa imediatamente qualquer destinatário, sem guardar ou encaminhar mensagens. Essa porta pública serve só para a recusa; a submissão na 587 fica limitada pela regra do firewall à rede Docker `172.16.0.0/12`, exige senha e STARTTLS. Para os critérios do Gmail, o PTR e o A do hostname também precisam apontar para o mesmo IP de envio ([requisitos de remetente](https://support.google.com/mail/answer/81126)).
 
-```sh
-sudo install -m 600 saas/host/smtp.conf.example /etc/markcloud/smtp.conf
-sudoedit /etc/markcloud/smtp.conf
+A chave DKIM privada correspondente fica somente na VPS em `/etc/markcloud/dkim-mail-2026.private`, permissão `600`; não a copie para o repositório. O seletor DNS é `markcloud2026`.
+
+## Configuração do SMTP para as aplicações
+
+O arquivo `/etc/markcloud/smtp.conf`, permissão `600`, usa este formato:
+
+```dotenv
+SMTP_HOST=mail.markcloud.com.br
+SMTP_PORT=587
+SMTP_USER=markcloud-smtp@markcloud.com.br
+SMTP_PASSWORD=<senha forte gerada na VPS>
+SMTP_FROM=no-reply@markcloud.com.br
+SMTP_FROM_NAME=MarkCloud
 ```
 
-O `markctl novo` grava as configurações nos novos tenants. `markctl atualizar <versao> <slug>` também atualiza as configurações do tenant indicado; `--todos` aplica aos clientes ativos processados. A senha não é escrita no log. Depois de ajustar o arquivo, atualize os clientes para aplicar a mudança.
+O arquivo não deve ser versionado nem impresso em logs. O serviço de cadastro pode lê-lo via `LoadCredential=smtp.conf:/etc/markcloud/smtp.conf`. O `markctl novo` aplica as chaves `PAINEL_SMTP_*` aos novos tenants; `markctl atualizar <versao> <slug>` também as aplica ao tenant indicado. A submissão SMTP deve aceitar apenas loopback e redes Docker dos tenants, exigir autenticação e STARTTLS, e não publicar a porta 25 para conexões de entrada.
 
-Para enviar uma mensagem de teste para um endereço informado:
+## Teste de entrega
 
-```sh
-sudo markctl email-teste destino@exemplo.com
-```
-
-A porta 587 usa STARTTLS. A porta 465 usa TLS desde o início da conexão. A porta 2525 pode ser usada quando suportada pelo provedor, mas o teste e o painel precisam oferecer o mesmo modo TLS.
-
-## Alternativas
-
-Resend e Hostinger são alternativas de SMTP externo. Crie/valide o domínio no serviço escolhido, publique os registros DNS que ele fornecer e preencha host, porta e credenciais SMTP em `/etc/markcloud/smtp.conf`. Os nomes dos registros e servidores variam conforme conta e produto; use os valores exibidos pelo provedor, sem copiar valores de outra conta.
-
-Referência: [autenticar domínio na Brevo](https://help.brevo.com/hc/en-us/articles/12163873383186-Authenticate-your-domain-with-Brevo-Brevo-code-DKIM-DMARC) e [portas SMTP da Brevo](https://help.brevo.com/hc/en-us/articles/10905415650322-Which-SMTP-port-should-I-use-Port-587-465-or-2525).
+Depois de publicar e validar DKIM e DMARC e de o PTR responder `mail.markcloud.com.br`, envie uma única mensagem de teste para o endereço temporário exibido pelo [mail-tester](https://www.mail-tester.com/). O certificado TLS válido já foi emitido. Não use endereços de clientes. O teste do `markctl email-teste` usa o host, porta e credenciais em `/etc/markcloud/smtp.conf`; revise a pontuação e os resultados SPF, DKIM e DMARC no site.
