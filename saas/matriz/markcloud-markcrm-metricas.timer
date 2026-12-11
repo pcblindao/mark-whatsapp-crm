@@ -1,0 +1,9 @@
+[Unit]
+Description=Atualiza as métricas privadas do Mark CRM a cada cinco minutos
+
+[Timer]
+OnCalendar=*:0/5
+Persistent=true
+
+[Install]
+WantedBy=timers.target
