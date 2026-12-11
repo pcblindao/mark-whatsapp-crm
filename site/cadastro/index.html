@@ -7,8 +7,8 @@
   <title>Cadastro | Mark CRM</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/tokens.css">
-  <link rel="stylesheet" href="/assets/cadastro.css?v=2">
-  <script src="/assets/cadastro.js?v=2" defer></script>
+  <link rel="stylesheet" href="/assets/cadastro.css?v=3">
+  <script src="/assets/cadastro.js?v=3" defer></script>
 </head>
 <body>
   <main class="pagina">
@@ -51,12 +51,17 @@
           <div class="campo">
             <label for="senha">Senha</label>
             <div class="senha-campo">
-              <input id="senha" name="senha" type="password" autocomplete="new-password" minlength="8" maxlength="128" required aria-describedby="ajuda-senha erro-senha">
+              <input id="senha" name="senha" type="password" autocomplete="new-password" minlength="10" maxlength="128" required aria-describedby="requisitos-senha erro-senha">
               <button type="button" class="senha-olho" aria-label="Mostrar senha" aria-pressed="false" aria-controls="senha" data-senha="senha">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="olho-risco" d="m4 4 16 16"/></svg>
               </button>
             </div>
-            <p class="ajuda" id="ajuda-senha">Pelo menos 8 caracteres.</p>
+            <ul class="requisitos-senha" id="requisitos-senha" aria-label="Requisitos da senha">
+              <li>Pelo menos 10 caracteres</li>
+              <li>Uma letra e um número</li>
+              <li>Evite senhas comuns</li>
+              <li>Diferente do e-mail e do nome da empresa</li>
+            </ul>
             <div id="forca-senha" class="forca-senha" hidden>
               <meter id="nivel-senha" min="0" max="4" value="0" aria-labelledby="rotulo-forca"></meter>
               <span id="rotulo-forca" role="status"></span>

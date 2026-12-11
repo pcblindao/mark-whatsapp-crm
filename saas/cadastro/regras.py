@@ -63,6 +63,7 @@ def base_slug(empresa):
 
 
 def validar_dados(obj):
+    from politica_senha import verificar
     from telefones import normalizar_whatsapp
 
     company, name, email = validar_contato(obj)
@@ -70,8 +71,9 @@ def validar_dados(obj):
     if whatsapp is None:
         raise ErroCadastro(400, "Confira o número e o país do WhatsApp.", "whatsapp")
     password = texto(obj, "senha")
-    if not 8 <= len(password) <= 128 or not password.isprintable() or not password.strip():
-        raise ErroCadastro(400, "Use uma senha de 8 a 128 caracteres.", "senha")
+    erro = verificar(password, email, company, maximo=128)
+    if erro:
+        raise ErroCadastro(400, erro, "senha")
     if password != texto(obj, "confirmar_senha"):
         raise ErroCadastro(400, "As senhas precisam coincidir.", "confirmar_senha")
     if obj.get("aceite") is not True:

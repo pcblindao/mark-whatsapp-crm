@@ -141,11 +141,14 @@ function montarPaises() {
 
 function atualizarSenha() {
   const valor = senha.value;
+  requisitos(valor).forEach((ok, indice) => {
+    document.getElementById("requisitos-senha").children[indice].dataset.ok = String(Boolean(valor) && ok);
+  });
   const forca = document.getElementById("forca-senha");
   forca.hidden = !valor;
   if (valor) {
     const grupos = [/\p{Ll}/u, /\p{Lu}/u, /[0-9]/, /[^\p{L}\p{N}\s]/u].filter(tipo => tipo.test(valor)).length;
-    const nivel = valor.length < 8 ? 1 : valor.length >= 12 && grupos >= 3 ? 4 :
+    const nivel = !requisitos(valor).every(Boolean) ? 1 : valor.length >= 12 && grupos >= 3 ? 4 :
       valor.length >= 12 || grupos >= 3 ? 3 : 2;
     document.getElementById("nivel-senha").value = nivel;
     const rotulo = document.getElementById("rotulo-forca");
@@ -153,6 +156,19 @@ function atualizarSenha() {
     if (rotulo.textContent !== textoForca) rotulo.textContent = textoForca;
   }
   erroCampo("confirmar_senha", repetirSenha.value && repetirSenha.value !== valor ? "As senhas precisam coincidir." : "");
+}
+
+function requisitos(valor) {
+  const normalizar = texto => texto.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("pt-BR");
+  const normalizada = normalizar(valor);
+  const comum = config?.bases_senhas_comuns?.some(base =>
+    normalizada.startsWith(base) && /^[0-9!@#$%._-]*$/.test(normalizada.slice(base.length)));
+  return [
+    Array.from(valor).length >= 10,
+    /\p{L}/u.test(valor) && /[0-9]/.test(valor),
+    !comum,
+    ![form.elements.email.value, form.elements.empresa.value].map(normalizar).includes(normalizada),
+  ];
 }
 
 for (const olho of form.querySelectorAll("[data-senha]")) {
@@ -172,7 +188,7 @@ function validar() {
     nome: "Informe seu nome com pelo menos 2 caracteres.",
     whatsapp: "Confira o número e o país do WhatsApp.",
     email: "Informe um e-mail válido.",
-    senha: "Use uma senha de 8 a 128 caracteres.",
+    senha: "Confira os requisitos da senha.",
     confirmar_senha: "As senhas precisam coincidir.",
     aceite: "Confirme o aceite para continuar.",
   };
@@ -182,7 +198,7 @@ function validar() {
     nome: campos.nome.value.trim().length >= 2,
     whatsapp: telefoneValido(),
     email: campos.email.validity.valid && campos.email.value.includes("."),
-    senha: campos.senha.value.length >= 8 && Boolean(campos.senha.value.trim()),
+    senha: requisitos(senha.value).every(Boolean),
     confirmar_senha: Boolean(repetirSenha.value) && repetirSenha.value === senha.value,
     aceite: campos.aceite.checked,
   };
@@ -197,7 +213,7 @@ function validar() {
 
 form.addEventListener("input", (event) => {
   if (event.target.name) erroCampo(event.target.name, "");
-  if (event.target === senha || event.target === repetirSenha) atualizarSenha();
+  if ([senha, repetirSenha, form.elements.empresa, form.elements.email].includes(event.target)) atualizarSenha();
   if (event.target === whatsapp) mascaraWhatsApp(event);
   mensagemCadastro.textContent = "";
 });
@@ -210,6 +226,7 @@ function abrirFormulario() {
       "Em 24 horas, o acesso é bloqueado. Sem pagamento confirmado, a conta e os dados do painel serão excluídos após " + prazo + " de bloqueio.";
   }
   montarPaises();
+  atualizarSenha();
   enviar.disabled = false;
 }
 paisWhatsApp.addEventListener("change", () => {

@@ -253,11 +253,13 @@ def _senha_ok(p, senha):
     return hmac.compare_digest(_hash(senha, p["sal"]), p["hash"])
 
 
-def _validar_senha(s):
-    if not isinstance(s, str) or len(s) < 10 or len(s) > 200:
-        raise ValueError("A senha precisa ter de 10 a 200 caracteres.")
-    if s.isdigit() or s.isalpha():
-        raise ValueError("Misture letras e números na senha.")
+def _validar_senha(senha, email):
+    from politica_senha import verificar
+    from tenant import empresa
+
+    erro = verificar(senha, email, empresa())
+    if erro:
+        raise ValueError(erro)
 
 
 def _def_senha(p, senha, trocar):
@@ -456,7 +458,7 @@ def agir(dados, quem, ip, email_dono=""):
             if not next((f for f in d["funcoes"] if f["id"] == dados.get("funcao")), None):
                 raise ValueError("Escolha a função.")
             senha = dados.get("senha")
-            _validar_senha(senha)
+            _validar_senha(senha, email)
             p = {"id": "p" + secrets.token_hex(5), "nome": nome, "email": email, "funcao": dados["funcao"], "ativo": True,
                  "contas": _limpar_contas(dados.get("contas")), "criado": _agora(), "ultimo_acesso": 0, "epoca": 0}
             _def_senha(p, senha, True)
@@ -497,7 +499,7 @@ def agir(dados, quem, ip, email_dono=""):
             return {"success": True}
         if acao == "pessoa_senha":
             senha = dados.get("senha")
-            _validar_senha(senha)
+            _validar_senha(senha, p["email"])
             _def_senha(p, senha, not eu)
             _gravar(d)
             auditar(ator, "pessoa_senha", p["email"], ip)
@@ -537,7 +539,7 @@ def trocar_propria_senha(quem, dados, ip):
     if not _senha_ok(p, dados.get("atual")):
         raise ValueError("A senha atual não confere.")
     nova = dados.get("nova")
-    _validar_senha(nova)
+    _validar_senha(nova, p["email"])
     if nova == dados.get("atual"):
         raise ValueError("Escolha uma senha diferente da atual.")
     with _lock:

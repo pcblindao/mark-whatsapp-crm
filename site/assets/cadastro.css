@@ -65,6 +65,10 @@ input[aria-invalid=true] { border-color: var(--err-txt); }
 .senha-olho[aria-pressed=false] .olho-risco { display: none; }
 .forca-senha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--sub); font-size: .83rem; }
 .forca-senha meter { width: 96px; height: 10px; accent-color: var(--verde); }
+.requisitos-senha { list-style: none; padding: 0; margin: 7px 0 4px; font-size: .83rem; color: var(--sub); }
+.requisitos-senha li::before { content: "○"; display: inline-block; width: 1.3em; }
+.requisitos-senha li[data-ok=true] { color: var(--ok-txt); }
+.requisitos-senha li[data-ok=true]::before { content: "✓"; }
 .aceite { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 10px; }
 .aceite input { width: 18px; height: 18px; accent-color: var(--verde); margin: 3px 0 0; }
 .aceite label { font-weight: 400; margin: 0; }
@@ -128,5 +132,5 @@ button:disabled { cursor: default; opacity: .68; }
   .suporte-faixa { height: calc(68px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 460px) {
-  .grupo { grid-template-columns: 1fr; }
+  .grupo, .telefone { grid-template-columns: 1fr; }
 }

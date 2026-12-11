@@ -91,6 +91,10 @@ O formulário bloqueia preenchimento do campo isca e limita tentativas por IP e 
 
 A fila envia boas-vindas depois de o painel estar pronto, com o prazo de 24 horas, o login central e o WhatsApp do suporte. Erros transitórios de SMTP reenfileiram o envio sem criar o painel outra vez. Os avisos de bloqueio e de exclusão saem pelo verificador com o link da assinatura. Esses e-mails são enviados em texto e HTML. Uma falha entre o aceite SMTP e a gravação do aviso pode provocar um segundo envio.
 
+O provisionamento usa `markctl novo` para criar a instalação isolada e gravar a conta no registro acompanhado pela matriz. O serviço `markcloud-markcrm-matriz.path` atualiza o catálogo sempre que o registro muda. O timer mantém o catálogo em sincronia com o cadastro e com os estados de cobrança.
+
+A política de senha vale na criação e na troca de credenciais. O painel instalado separadamente recebe sua cópia do mesmo módulo `politica_senha.py`. Os testes verificam que as cópias são idênticas. O código de confirmação tem limite de cinco tentativas por cadastro dentro de 15 minutos, inclusive entre reenvios.
+
 ## Verificação local
 
 ~~~sh

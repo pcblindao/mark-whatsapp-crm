@@ -56,7 +56,9 @@ volume de dados da conta, e o histórico usa as datas do cadastro e as operaçõ
 registradas pelo markctl. Contato e WhatsApp aparecem quando constam no cadastro.
 O WhatsApp informado antes desta versão existia apenas em formato irreversível.
 A lista se atualiza imediatamente
-após uma operação da matriz, ou em até 30 segundos para mudanças externas. O
+após uma operação da matriz ou uma gravação no registro da instalação. O timer
+atualiza estados que mudam fora do registro, como vencimentos e cancelamentos,
+em até 30 segundos. O
 serviço usa os mesmos comandos de criação e operação do markctl. Para reativar
 uma conta que ainda está em teste, ele consulta a vigência no cadastro. O
 bloqueio por teste vencido é resolvido pela cobrança.
@@ -83,10 +85,10 @@ solicitar o cancelamento pelo detalhe. Repita a confirmação quando a cobrança
 indicar o próximo horário. O markctl só exclui após a autorização da cobrança
 fora da simulação.
 
-Para disponibilizar alterações de planos, habilite `alterar_plano` no
-JSON depois que a instalação oferecer o comando idempotente
-`markctl alterar-plano <slug> --plano essencial --numeros N --armazenamento-extra N`.
-O comando precisa preservar os dados e o estado de suspensão. Para contas
+O menu disponibiliza alterações de planos quando o comando idempotente
+`markctl alterar-plano <slug> --plano essencial --numeros N --armazenamento-extra N`
+aparece na ajuda do markctl. Configure `alterar_plano: false` para desabilitar
+essa ação. O comando preserva os dados e o estado de suspensão. Para contas
 faturadas, a matriz altera primeiro a assinatura e só aplica os limites no CRM
 após receber a confirmação do provedor. Se a aplicação local falhar, repita o
 mesmo conjunto de adicionais.

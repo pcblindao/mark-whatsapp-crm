@@ -16,6 +16,8 @@ from urllib.parse import urlsplit
 from email.message import EmailMessage
 from email.utils import formataddr, formatdate, make_msgid
 from urllib.parse import quote
+from politica_senha import BASES_COMUNS, verificar
+from tenant import empresa
 
 _g = None
 _lock = threading.RLock()
@@ -224,8 +226,9 @@ def confirm_reset(token, email, password):
     email = _g["normalizar_email_login"](email)
     if not isinstance(token, str) or not 20 <= len(token) <= 200:
         raise _RecoveryError("Link inválido ou expirado.")
-    if not isinstance(password, str) or not 12 <= len(password) <= 200 or not password.isprintable():
-        raise _RecoveryError("A senha deve ter de 12 a 200 caracteres imprimíveis.")
+    erro = verificar(password, email, empresa())
+    if erro:
+        raise _RecoveryError(erro)
     digest = hashlib.sha256(token.encode()).hexdigest()
     with _lock:
         with _db() as c:
@@ -258,7 +261,15 @@ form a{color:var(--t);text-underline-offset:3px}
 .secondary{margin:0 0 12px;background:transparent;border:1px solid var(--s);color:var(--t)}
 button:disabled{opacity:.6;cursor:wait}
 .status:not(:empty){margin:12px 0 0}
+#reset-regras{margin:5px 0 8px;padding-left:18px;font-size:13px}
+#reset-regras [data-ok=true]{color:#6fdbac}
+.olho-reset{margin:3px 0 8px}
+.olho-reset svg{width:18px;height:18px;vertical-align:middle}
 """
+
+_OLHO = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">'
+         '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/>'
+         '<circle cx="12" cy="12" r="2.5"/></svg>')
 
 _RECOVERY_FORMS = """
 <nav class="recovery-nav"><a href="#forgot">Esqueci a senha</a>
@@ -269,13 +280,18 @@ _RECOVERY_FORMS = """
 <label>E-mail de acesso<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
 <button>Enviar link</button></form>
 <form id="new-password" method="post" hidden>
-<h1>Nova senha</h1><p id="password-rule">Use de 12 a 200 caracteres imprimíveis.</p>
+<h1>Nova senha</h1><p id="password-rule">Use pelo menos 10 caracteres com uma letra e um número. Evite senhas comuns e dados da conta.</p>
 <label>E-mail de acesso<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
 <label>Nova senha<input name="password" type="password" autocomplete="new-password" required
- minlength="12" maxlength="200" aria-describedby="password-rule"></label>
+ minlength="10" maxlength="200" aria-describedby="password-rule reset-regras"></label>
+<button class="secondary olho-reset" id="show-password" type="button" aria-label="Mostrar senha" aria-pressed="false">__OLHO__</button>
+<ul id="reset-regras"><li>Pelo menos 10 caracteres</li><li>Uma letra e um número</li>
+<li>Evite senhas comuns</li><li>Diferente do e-mail e do nome da empresa</li></ul>
+<p id="reset-forca" role="status"></p>
 <label>Confirme a nova senha<input name="repeat" type="password" autocomplete="new-password" required
- minlength="12" maxlength="200"></label>
-<button class="secondary" id="show-password" type="button" aria-pressed="false">Mostrar senha</button>
+ minlength="10" maxlength="200" aria-describedby="reset-confere"></label>
+<button class="secondary olho-reset" id="show-repeat" type="button" aria-label="Mostrar confirmação da senha" aria-pressed="false">__OLHO__</button>
+<p id="reset-confere" role="status"></p>
 <button>Redefinir senha</button></form>
 <form id="smtp" method="post" hidden>
 <h1>Configurar envio de recuperação</h1><p>Salve os dados antes de enviar um teste ao e-mail de acesso.</p>
@@ -287,7 +303,7 @@ _RECOVERY_FORMS = """
 <label>URL pública HTTPS<input name="public_url" type="url" required maxlength="2048"></label>
 <button>Salvar configuração</button>
 <button class="secondary" id="test-email" type="button">Enviar e-mail de teste</button></form>
-"""
+""".replace("__OLHO__", _OLHO)
 
 _RECOVERY_SCRIPT = """
 <script>
@@ -296,6 +312,7 @@ _RECOVERY_SCRIPT = """
   const login = byId("f"), forgot = byId("forgot"), confirm = byId("new-password"), smtp = byId("smtp");
   const forms = [login, forgot, confirm, smtp];
   const base = "/api/password-reset/";
+  const politica = __POLITICA_SENHA__;
   let token = null;
   function takeToken() {  // lê o token do link e tira da barra de endereço
     const url = new URL(location.href);
@@ -350,13 +367,32 @@ _RECOVERY_SCRIPT = """
   }
   settings();
 
-  const toggle = byId("show-password");
-  toggle.onclick = () => {
-    const visible = confirm.elements.password.type === "password";
-    for (const name of ["password", "repeat"]) confirm.elements[name].type = visible ? "text" : "password";
-    toggle.textContent = visible ? "Ocultar senha" : "Mostrar senha";
-    toggle.setAttribute("aria-pressed", String(visible));
-  };
+  for (const [id, campo, rotulo] of [["show-password", "password", "senha"],
+      ["show-repeat", "repeat", "confirmação da senha"]]) {
+    const toggle = byId(id);
+    toggle.onclick = () => {
+      const visible = confirm.elements[campo].type === "password";
+      confirm.elements[campo].type = visible ? "text" : "password";
+      toggle.setAttribute("aria-label", (visible ? "Ocultar " : "Mostrar ") + rotulo);
+      toggle.setAttribute("aria-pressed", String(visible));
+    };
+  }
+  function requisitosSenha() {
+    const senha = confirm.elements.password.value;
+    const normalizar = texto => texto.normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase("pt-BR");
+    const valor = normalizar(senha);
+    const comum = politica.bases.some(base => valor.startsWith(base) && /^[0-9!@#$%._-]*$/.test(valor.slice(base.length)));
+    return [Array.from(senha).length >= 10, /\\p{L}/u.test(senha) && /[0-9]/.test(senha),
+      !comum, ![confirm.elements.email.value, politica.empresa].map(normalizar).includes(valor)];
+  }
+  confirm.addEventListener("input", () => {
+    const {password, repeat} = confirm.elements;
+    const verifica = requisitosSenha();
+    verifica.forEach((ok, indice) => byId("reset-regras").children[indice].dataset.ok = String(Boolean(password.value) && ok));
+    const forca = !verifica.every(Boolean) ? "fraca" : password.value.length >= 14 ? "forte" : "boa";
+    byId("reset-forca").textContent = password.value ? "Força da senha: " + forca : "";
+    byId("reset-confere").textContent = repeat.value && repeat.value !== password.value ? "As senhas precisam coincidir." : "";
+  });
 
   async function send(form, action, data, onSuccess) {
     const buttons = Array.from(form.querySelectorAll("button"));
@@ -383,6 +419,11 @@ _RECOVERY_SCRIPT = """
   confirm.onsubmit = event => {
     event.preventDefault();
     const {email, password, repeat} = confirm.elements;
+    if (!requisitosSenha().every(Boolean)) {
+      confirm.querySelector(".status").textContent = "Confira os requisitos da senha.";
+      password.focus();
+      return;
+    }
     if (password.value !== repeat.value) {
       confirm.querySelector(".status").textContent = "As senhas precisam ser iguais.";
       repeat.focus();
@@ -419,7 +460,8 @@ def install(Handler, g):
     page = page.replace('autocomplete="username" maxlength="254">', 'autocomplete="username" maxlength="254" required>')
     page = page.replace("</style>", _RECOVERY_STYLE + "</style>", 1)
     page = page.replace("</form>", _RECOVERY_FORMS, 1)
-    page = page.replace("</body>", _RECOVERY_SCRIPT + "</body>", 1)
+    politica = json.dumps({"bases": BASES_COMUNS, "empresa": empresa()}).replace("<", "\\u003c")
+    page = page.replace("</body>", _RECOVERY_SCRIPT.replace("__POLITICA_SENHA__", politica) + "</body>", 1)
     g["PAGINA_LOGIN"] = page
     if "csp_com_scripts" in g: g["CSP_LOGIN"] = g["csp_com_scripts"](page)
 
