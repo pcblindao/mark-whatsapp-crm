@@ -173,29 +173,24 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
   .agenda-nav::-webkit-scrollbar{display:block;width:4px}
   .agenda-nav::-webkit-scrollbar-thumb{background:var(--borda);border-radius:4px}
 }
-@media (min-width:701px) and (max-height:1000px){
-  .agenda-nav{gap:3px;padding:6px 5px}
-  .agenda-nav button{gap:2px;padding:6px 2px;font-size:11px;line-height:1.15}
-  .agenda-nav button svg{width:18px;height:18px}
-}
-@media (min-width:701px) and (max-height:840px){
-  .agenda-nav{gap:2px;padding:5px 5px}
-  .agenda-nav button{padding:5px 2px;font-size:10px;line-height:1.1}
-  .agenda-nav button svg{width:17px;height:17px}
-  .versao-painel{display:none}
-}
-/* Telas baixas (notebook): só ícones, botões confortáveis; o nome aparece no title (passar o mouse) */
-@media (min-width:701px) and (max-height:760px){
-  .agenda-nav{gap:4px;padding:6px 6px}
-  .agenda-nav button{position:relative;gap:0;padding:8px 2px;min-height:36px}
-  .agenda-nav button svg{width:20px;height:20px}
-  .agenda-nav button > span:not(.cd-badge){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .agenda-nav .cd-badge{position:absolute;top:2px;right:6px}
-}
-@media (min-width:701px) and (max-height:600px){
-  .agenda-nav{gap:2px;padding:4px 6px}
-  .agenda-nav button{padding:6px 2px;min-height:32px}
-  .agenda-nav button svg{width:18px;height:18px}
+/* Densidade escolhida medindo o espaço (ajustarMenuLateral): 1 compacto, 2 sem versão, 3 só ícones, 4 ícones compactos.
+   Assim o menu cabe em qualquer altura, com qualquer quantidade de itens (matriz tem SaaS, clientes não). */
+@media (min-width:701px){
+  .agenda-nav[data-dens]{gap:3px;padding:6px 5px}
+  .agenda-nav[data-dens] button{gap:2px;padding:6px 2px;font-size:11px;line-height:1.15}
+  .agenda-nav[data-dens] button svg{width:18px;height:18px}
+  .agenda-nav:is([data-dens="2"],[data-dens="3"],[data-dens="4"]) .versao-painel{display:none}
+  .agenda-nav[data-dens="2"]{gap:2px;padding:5px 5px}
+  .agenda-nav[data-dens="2"] button{padding:5px 2px;font-size:10px;line-height:1.1}
+  .agenda-nav[data-dens="2"] button svg{width:17px;height:17px}
+  .agenda-nav:is([data-dens="3"],[data-dens="4"]){gap:4px;padding:6px 6px}
+  .agenda-nav:is([data-dens="3"],[data-dens="4"]) button{position:relative;gap:0;padding:8px 2px;min-height:36px}
+  .agenda-nav:is([data-dens="3"],[data-dens="4"]) button svg{width:20px;height:20px}
+  .agenda-nav:is([data-dens="3"],[data-dens="4"]) button > span:not(.cd-badge){position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .agenda-nav:is([data-dens="3"],[data-dens="4"]) .cd-badge{position:absolute;top:2px;right:6px}
+  .agenda-nav[data-dens="4"]{gap:2px;padding:4px 6px}
+  .agenda-nav[data-dens="4"] button{padding:6px 2px;min-height:32px}
+  .agenda-nav[data-dens="4"] button svg{width:18px;height:18px}
 }
 #aba-pergunte-ia svg{color:#7c3aed}
 #aba-pergunte-ia:hover svg{color:#6d28d9}
@@ -1564,6 +1559,29 @@ window.__waTrocaTela = function(nome){
     <div class="versao-painel" aria-label="Versão da plataforma"><b>Versão __MARK_RELEASE__</b><span>Atualizada em</span><time datetime="__MARK_RELEASE_ISO__">__MARK_RELEASE_DATE__</time></div>
   </nav>
   <script>document.querySelectorAll(".agenda-nav > button").forEach(b => { if(!b.title) b.title = (b.querySelector("span")?.textContent || "").trim(); });</script>
+  <script>
+  /* Menu lateral responsivo: começa no tamanho normal e encolhe um nível de cada vez até caber na altura da janela. */
+  (function(){
+    const nav = document.querySelector('.agenda-nav'); if(!nav) return;
+    const largo = matchMedia('(min-width:701px)');
+    let pendente = 0;
+    function ajustarMenuLateral(){
+      pendente = 0;
+      if(!largo.matches){ nav.removeAttribute('data-dens'); return; }
+      for(let n = 0; n <= 4; n++){
+        if(n) nav.dataset.dens = String(n); else nav.removeAttribute('data-dens');
+        if(nav.scrollHeight <= nav.clientHeight + 1) return;
+      }
+    }
+    const agendar = () => { if(!pendente) pendente = requestAnimationFrame(ajustarMenuLateral); };
+    addEventListener('resize', agendar);
+    largo.addEventListener?.('change', agendar);
+    new MutationObserver(agendar).observe(nav, {subtree:true, childList:true, attributes:true, attributeFilter:['hidden','style']});
+    if(window.ResizeObserver) new ResizeObserver(agendar).observe(nav);
+    document.fonts?.ready?.then(agendar);
+    ajustarMenuLateral();
+  })();
+  </script>
   <!-- SAAS_PAINEL -->
   <section class="col" id="esq">
     <div class="cab cab-contas">
