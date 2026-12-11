@@ -1,4 +1,5 @@
 [
+  {"id": "2026-12-11-crm-ficha-painel", "data": "2026-12-11", "titulo": "Ficha do CRM dentro do painel", "itens": ["Ao abrir uma oportunidade ou ficha pela conversa, você continua no painel. Os favoritos antigos também levam ao CRM integrado."]},
   {"id": "2026-12-11-ficha-subconta", "data": "2026-12-11", "titulo": "Ficha da subconta", "itens": ["Consulte os dados, o plano, o uso e o histórico de cada cliente antes de administrar o acesso."]},
   {"id": "2026-12-11-servidor-visual", "data": "2026-12-11", "titulo": "Saúde do servidor em uma tela", "itens": ["Confira o uso dos recursos, as vagas para novas contas e as cópias de segurança por cliente."]},
   {"id": "2026-12-11-saas-planos-ux", "data": "2026-12-11", "titulo": "Monte planos a partir de modelos",

@@ -2,7 +2,7 @@
 import json, os, sqlite3, uuid, re, math, copy
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, urlencode
 from importlib.util import module_from_spec, spec_from_file_location
 
 _agenda_spec = spec_from_file_location("_mark_agenda", os.path.join(os.path.dirname(__file__), "agenda.py"))
@@ -418,8 +418,12 @@ def instalar_crm(Handler,g):
   return dict(usuarios=usuarios,usuario_atual=atual,pode_criar=eu.get('niveis',{}).get('crm',0)>=2)
  def get(self):
   p=urlparse(self.path).path
-  if p not in ('/crm','/api/crm','/api/crm/contatos','/api/contatos'):return anterior_get(self)
+  if p not in ('/crm','/crm.html','/modulos/funil','/api/crm','/api/crm/contatos','/api/contatos'):return anterior_get(self)
   if not self.portaria(False):return
+  if p in ('/crm','/crm.html') or (p=='/modulos/funil' and self.headers.get('Sec-Fetch-Dest')=='document'):
+   origem=parse_qs(urlparse(self.path).query)
+   destino={'modulo':'crm', **{k:origem[k][0] for k in ('jid','nome','acao','cliente','oportunidade') if k in origem}}
+   return self.enviar(302,b'','text/plain',{'Location':'/?'+urlencode(destino),'Cache-Control':'no-store'})
   if p=='/api/contatos':
    q=parse_qs(urlparse(self.path).query)
    try:
@@ -441,7 +445,7 @@ def instalar_crm(Handler,g):
     d=g['api_chats']();chats=d if isinstance(d,list) else d.get('chats',[])
     return self.json({'success':True,'contatos':[{'jid':x['jid'],'nome':x.get('nome',''),'telefone':x.get('tel','')} for x in chats if x.get('tipo')=='individual']})
    except Exception:return self.json({'success':False,'erro':'Não foi possível carregar os contatos'},503)
-  with open(os.path.join(g['AQUI'],'crm.html'),encoding='utf-8-sig') as f:html=f.read()
+  with open(os.path.join(g['AQUI'],'crm_modulo.tpl'),encoding='utf-8-sig') as f:html=f.read()
   html=html.replace('__WA_ACCOUNT_ID__',g['CONTA_ID'])
   self.enviar(200,html,'text/html; charset=utf-8',{'Content-Security-Policy':g['csp_com_scripts'](html)})
  def post(self):

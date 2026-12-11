@@ -103,7 +103,7 @@ _r("/api/chats /api/mensagens /api/history /api/historico /api/historico-sync /a
    "/api/organizar /api/avatar /api/info /api/numero /api/demandas /api/eu /api/me /api/pair/status", "conversas", 1, 2)
 _r("/api/etiquetas/gerenciar /api/exportar /api/apagar-tudo", "conversas", 3, 3)
 _r("/api/contatos /api/crm/contatos /api/ficha", "contatos", 1, 2)
-_r("/crm /api/crm /api/orcamento-auto", "crm", 1, 2)
+_r("/crm /crm.html /modulos/funil /api/crm /api/orcamento-auto", "crm", 1, 2)
 _r("/mapas-mentais /api/mapas-mentais", "crm", 1, 1)
 _r("/social/retorno", LIVRE, 0, 0)
 _r("/conversas-sociais /api/social", "conversas", 1, 2)
