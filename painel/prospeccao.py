@@ -10,6 +10,7 @@ import unicodedata
 from contextlib import closing, contextmanager
 from datetime import date, datetime, timezone
 from calendar import monthrange
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -36,6 +37,13 @@ class Problema(ValueError):
 
 def normalizar(valor):
     return "".join(c for c in unicodedata.normalize("NFKD", valor.casefold()) if not unicodedata.combining(c))
+
+
+@lru_cache(maxsize=1)
+def centros_cidades():
+    with Path(__file__).with_name("prospeccao_cidades.csv").open(encoding="utf-8", newline="") as arquivo:
+        return {(r["uf"], normalizar(r["cidade"])): (float(r["lon"]), float(r["lat"]))
+                for r in csv.DictReader(arquivo)}
 
 
 def texto(dados, chave, limite):
@@ -318,7 +326,18 @@ class Carteira:
             db.execute("BEGIN IMMEDIATE")
             quota_plano.consumir_prospeccao(db, agora()[:7], "buscas")
             itens, mais = buscar(fonte, params, pagina)
-            return dict(empresas=self.info(db, itens), mais=mais, pagina=pagina)
+            resultado = dict(empresas=self.info(db, itens), mais=mais, pagina=pagina)
+            if params["cidade"] and "raio" not in params and not any(item["lat"] is not None for item in itens):
+                regiao = (params["uf"], normalizar(params["cidade"]))
+                local = centros_cidades().get(regiao)
+                if not local:
+                    local = fonte.execute(
+                        "SELECT lon, lat FROM empresas WHERE uf=? AND cidade_busca=? "
+                        "AND lat IS NOT NULL AND lon IS NOT NULL ORDER BY nome, cnpj LIMIT 1", regiao,
+                    ).fetchone()
+                if local is not None:
+                    resultado["centro_regiao"] = list(local)
+            return resultado
 
     def lista(self, pagina):
         with self.abrir() as db:

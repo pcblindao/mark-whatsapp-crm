@@ -61,6 +61,15 @@ class ProspeccaoTest(unittest.TestCase):
         with self.assertRaises(prospeccao.Problema):
             self.carteira.pesquisa(dict(raio=2, lat="NaN", lon=0))
 
+    def test_busca_vazia_posiciona_mapa_na_cidade_do_catalogo(self):
+        filtro = dict(uf="SP", cidade="Sao Paulo", segmento="livraria")
+        resposta = self.carteira.pesquisa(filtro)
+        self.assertEqual(resposta["empresas"], [])
+        self.assertEqual(resposta["centro_regiao"], [-46.579, -23.5548])
+        self.assertEqual(self.carteira.pesquisa(dict(filtro, cidade="Campinas"))["centro_regiao"], [-47.0573, -22.9011])
+        self.assertNotIn("centro_regiao", self.carteira.pesquisa(dict(filtro, uf="RJ")))
+        self.assertNotIn("centro_regiao", self.carteira.pesquisa(dict(filtro, raio=2, lat=-23.55, lon=-46.63)))
+
     def test_importacao_invalida_preserva_catalogo_anterior(self):
         self.gravar_csv([self.item, self.item])
         with self.assertRaises(prospeccao.Problema):
