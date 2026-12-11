@@ -117,6 +117,13 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 .pino-bloqueado { --pino:light-dark(#9f2940,#ff929d) }
 .legenda i { width:9px; height:9px; border-radius:50%; background:var(--pino) }
 .pin,.selo-situacao { --pino-texto:light-dark(#fff,#111b20) }
+/* Pinos ficam sobre o mapa claro: cores fortes com texto branco nos dois temas. */
+.pin.pino-novo { --pino:#205e83 }
+.pin.pino-contatado { --pino:#89500a }
+.pin.pino-respondeu { --pino:#256637 }
+.pin.pino-descartado { --pino:#535d69 }
+.pin.pino-bloqueado { --pino:#9f2940 }
+.pin { --pino-texto:#fff }
 .pin,.cluster { display:grid; place-items:center; width:44px; height:44px; min-height:0; padding:0; border:0; border-radius:50%; background:transparent; color:#fff; font-size:12px }
 .pin span,.cluster span { display:grid; place-items:center; width:32px; height:32px; border:2px solid #fff; border-radius:50%; background:var(--pino); color:var(--pino-texto,#fff); box-shadow:0 2px 6px #132a264d }
 .pin:hover:not(:disabled),.cluster:hover:not(:disabled) { background:transparent }
@@ -517,8 +524,8 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   const fontePinos = 'empresas-prospeccao';
   const camadaPinos = 'alvos-prospeccao';
   const temaSistema = matchMedia('(prefers-color-scheme: dark)');
-  const estiloMapa = () => 'https://tiles.openfreemap.org/styles/' +
-    (getComputedStyle(document.documentElement).colorScheme === 'dark' ? 'dark' : 'positron');
+  // O mapa claro tem terra, água e ruas visíveis nos dois temas; o estilo escuro é quase preto e some no zoom do país.
+  const estiloMapa = () => 'https://tiles.openfreemap.org/styles/positron';
   const ponto = (coordinates,properties={}) => ({type:'Feature',geometry:{type:'Point',coordinates},properties});
   const colecao = features => ({type:'FeatureCollection',features});
   const regiaoBusca = f => [f.cidade,f.uf].filter(Boolean).join(' · ');

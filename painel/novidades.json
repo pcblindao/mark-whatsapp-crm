@@ -1,4 +1,5 @@
 [
+  {"id":"2026-12-11-mapa-sempre-claro","data":"2026-12-11","titulo":"Mapa da Prospecção volta a ter cores","itens":["No tema escuro o mapa agora continua claro, com terra, água e ruas visíveis, e os pinos têm cores fortes."]},
   {"id":"2026-12-11-acoes-contato","data":"2026-12-11","titulo":"Ações nos contatos compartilhados","itens":["Escolha um número no cartão para conversar, copiar, salvar o contato ou criar uma oportunidade no CRM."]},
   {"id": "2026-12-11-prospeccao-mapa-pinos", "data": "2026-12-11", "titulo": "Busca de empresas com um mapa mais claro", "itens": ["Os pinos e os selos da lista usam as mesmas cores para indicar a situação de cada empresa. Passe sobre um pino para ver o nome e o segmento.", "Os filtros e os avisos de busca ficaram mais fáceis de usar no computador e no celular."]},
   {"id": "2026-12-11-mais-formatos-whatsapp", "data": "2026-12-11", "titulo": "Mais mensagens aparecem em Conversas", "itens": ["Nos números conectados por QR, veja produtos de catálogo com foto e preço, fotos e vídeos de álbuns, além do texto de listas e eventos.", "Se o painel ainda não puder mostrar uma mensagem, você verá um aviso para abrir no celular."]},
