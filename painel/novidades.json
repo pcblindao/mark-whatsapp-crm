@@ -1,4 +1,6 @@
 [
+  {"id": "2026-12-11-saas-planos-ux", "data": "2026-12-11", "titulo": "Monte planos a partir de modelos",
+   "itens": ["Na matriz, escolha módulos e funções, acompanhe o preço mensal e compare os planos em cartões."]},
   {"id": "2026-12-11-conexoes-layout", "data": "2026-12-11", "titulo": "Conexões de anúncios mais fáceis de acompanhar",
    "itens": ["Os cartões mostram o estado de cada plataforma. Na Meta, o login e as etapas de escolha da conta e do pixel ficam em destaque."]},
   {"id": "2026-12-11-saas-planos", "data": "2026-12-11", "titulo": "Planos comerciais da matriz",

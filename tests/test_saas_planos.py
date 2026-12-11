@@ -63,3 +63,20 @@ class PlanosTest(unittest.TestCase):
         estado = self.salvar(acao="vinculo", plano=chave, **self.clientes[0], extras={})
         novo = [dict(self.clientes[0], criado_em="2027-02-01")]
         self.assertEqual(comercial.apresentar(estado, novo)["vinculos"], {})
+
+    def test_selecao_parcial_e_arquivo_preservam_contratos(self):
+        funcoes = comercial.MODULOS["crm"]["funcoes"]
+        uma, outra = [f["id"] for f in funcoes[:2]]
+        self.salvar(acao="precos", precos={uma: 100, outra: 250})
+        plano = dict(nome="Parcial", modulos=["crm"], fixo=None, excluidas=[outra])
+        chave, = self.salvar(acao="plano", **plano)["planos"]
+        self.salvar(acao="vinculo", plano=chave, **self.clientes[0], extras={})
+        estado = self.salvar(acao="arquivar", id=chave, arquivado=True)
+        ficha = comercial.apresentar(estado, self.clientes)
+        self.assertEqual(ficha["vinculos"]["loja-exemplo"]["mensal"], 100)
+        self.assertTrue(ficha["planos"][chave]["arquivado"])
+        self.clientes.append({"slug": "outra-loja", "criado_em": "2026-02-01"})
+        with self.assertRaises(ValueError):
+            self.salvar(acao="vinculo", plano=chave, **self.clientes[1], extras={})
+        self.salvar(acao="arquivar", id=chave, arquivado=False)
+        self.salvar(acao="vinculo", plano=chave, **self.clientes[1], extras={})
