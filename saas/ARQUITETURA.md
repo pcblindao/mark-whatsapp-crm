@@ -52,3 +52,5 @@ O agendamento roda às 03h de Brasília. Para cada cliente, salva dados, configu
 O encerramento definitivo do teste retira o painel e as cópias locais isoladas daquele pedido. Cópias compartilhadas e snapshots que ainda contenham dados de uma conta excluída devem sair da rotação em no máximo 30 dias. A Hostinger mantém os dois backups semanais mais recentes e informa que um snapshot manual vence em um dia. Identificadores de teste protegidos por chave expiram 12 meses após o encerramento. [Cópias e snapshots da Hostinger](https://www.hostinger.com/support/1583232-how-to-back-up-or-restore-a-vps-at-hostinger/)
 
 A cópia final da migração da matriz fica em `backups/migracao-producao/`, com checksum próprio. O backup operacional da matriz também guarda o Compose adicional e a configuração privada dos seis serviços.
+
+Com o volume atual da matriz, cada cópia diária ocupa cerca de 3,6 GB. O padrão local conserva três dias. A rodada registra falhas e publica o horário da última cópia no catálogo privado da matriz. Quando o envio externo for configurado, valide também a retenção no destino.

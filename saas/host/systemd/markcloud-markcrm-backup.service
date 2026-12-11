@@ -2,6 +2,7 @@
 Description=Backup por cliente do Mark CRM
 Requires=docker.service
 After=docker.service
+OnFailure=markcloud-markcrm-backup-alerta.service
 
 [Service]
 Type=oneshot
