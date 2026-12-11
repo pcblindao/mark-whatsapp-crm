@@ -151,6 +151,29 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(erro.exception.campo, "whatsapp")
         self.assertEqual(self.app.configuracao_publica()["paises_whatsapp"]["BR"]["codigo"], "55")
 
+    def test_capacidade_do_servidor_impede_novo_teste_quando_lotado(self):
+        capacidade = self.app.config.dados / "capacidade.json"
+        with patch("servico.CAPACIDADE", capacidade):
+            capacidade.write_text('{"ativos": 2, "limite": 2}', encoding="utf-8")
+            with self.assertRaises(ErroCadastro) as falha:
+                self.iniciar()
+            self.assertEqual(falha.exception.status, 409)
+            self.assertEqual(self.smtp.mensagens, [])
+            capacidade.write_text('{"ativos": 1, "limite": 2}', encoding="utf-8")
+            self.assertIn("token", self.iniciar())
+
+    def test_entrada_automatica_exige_prova_da_confirmacao_do_email(self):
+        dados = self.iniciar()
+        resultado = self.app.confirmar(dados, self.ip)
+        self.assertTrue(processar_fila(self.app))
+        self.assertIsNone(self.app.entrada_confirmada({"token": dados["token"]}, self.ip))
+        credencial = {"token": dados["token"], "entrada": resultado["entrada"]}
+        self.assertEqual(self.app.entrada_confirmada(credencial, self.ip)["slug"], self.dados["slug"])
+        self.assertNotIn("entrada", self.app.progresso(dados, self.ip))
+        self.agora += 15 * MINUTO
+        self.assertIsNone(self.app.entrada_confirmada(credencial, self.ip))
+
+
     def test_ip_e_email_tem_limites_independentes(self):
         for _ in range(10):
             with self.assertRaises(ErroCadastro):
@@ -395,7 +418,8 @@ class CadastroTest(unittest.TestCase):
         self.assertIsNone(buscar(self.app, slug))
         with self.app.conexao() as conn:
             marcas = conn.execute("SELECT * FROM testes_encerrados").fetchone()
-        self.assertTrue(all(re.fullmatch(r"[0-9a-f]{64}", valor) for valor in marcas))
+        self.assertTrue(all(re.fullmatch(r"[0-9a-f]{64}", valor) for valor in marcas[:3]))
+        self.assertGreaterEqual(marcas["expira_em"] - self.agora, 365 * DIA)
         self.assertFalse(self.app.disponivel(slug, self.ip)["disponivel"])
         with self.assertRaises(ErroCadastro) as erro:
             self.iniciar(slug="outra-firma", whatsapp="11911111111")
@@ -563,6 +587,7 @@ class CadastroTest(unittest.TestCase):
         cadastro = dict(buscar(self.app, self.dados["slug"]))
         cadastro.pop("exclusao_prevista_em")
         cadastro.pop("aviso_exclusao_em")
+        cadastro.pop("link_acesso_em")
         for coluna in ("confirmacao_link_hash", "reenvio_liberado_em", "boas_vindas_pendente"):
             cadastro.pop(coluna)
         cadastro["marcado_exclusao_em"] = bloqueio + 15 * DIA
@@ -571,6 +596,7 @@ class CadastroTest(unittest.TestCase):
         pasta.mkdir()
         schema = Path(__file__).resolve().parents[1].joinpath("schema.sql").read_text(encoding="utf-8")
         schema = schema.replace("    exclusao_prevista_em INTEGER,\n    aviso_exclusao_em INTEGER,", "    marcado_exclusao_em INTEGER,")
+        schema = schema.replace("    link_acesso_em INTEGER,\n", "")
         for coluna in ("confirmacao_link_hash", "reenvio_liberado_em", "boas_vindas_pendente"):
             schema = re.sub(fr"^    {coluna} .*\n", "", schema, flags=re.MULTILINE)
         with closing(sqlite3.connect(pasta / "cadastro.sqlite3")) as conn:

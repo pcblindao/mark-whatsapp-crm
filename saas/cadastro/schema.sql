@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS cadastros (
     termos_versao TEXT NOT NULL,
     privacidade_versao TEXT NOT NULL,
     verificado_em INTEGER,
+    entrada_hash TEXT,
     estado TEXT NOT NULL DEFAULT 'pendente',
     trial_expira_em INTEGER,
     boas_vindas_pendente INTEGER NOT NULL DEFAULT 0,
@@ -29,6 +30,7 @@ CREATE TABLE IF NOT EXISTS cadastros (
     aviso_exclusao_em INTEGER,
     link_checkout_hash TEXT,
     link_checkout_expira_em INTEGER,
+    link_acesso_em INTEGER,
     numeros INTEGER,
     armazenamento_extra INTEGER,
     pedido_preparado_em INTEGER,
@@ -39,7 +41,8 @@ CREATE TABLE IF NOT EXISTS cadastros (
 CREATE TABLE IF NOT EXISTS testes_encerrados (
     slug_hash TEXT PRIMARY KEY,
     email_hash TEXT NOT NULL UNIQUE,
-    whatsapp_hash TEXT NOT NULL UNIQUE
+    whatsapp_hash TEXT NOT NULL UNIQUE,
+    expira_em INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS limites (

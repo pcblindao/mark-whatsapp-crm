@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import json
 import re
 import secrets
 import sqlite3
@@ -21,6 +22,15 @@ VIDA_CODIGO = 15 * MINUTO
 INTERVALO_REENVIO = MINUTO
 PENDENTE = "pendente"
 LOTADO = "Os testes estão ocupados agora. Fale com a gente pelo WhatsApp: 5511970530923."
+CAPACIDADE = Path("/var/lib/markcloud-entrada-indice/capacidade.json")
+
+def daqui_a_12_meses(agora):
+    data = datetime.fromtimestamp(agora, timezone.utc)
+    try:
+        expira = data.replace(year=data.year + 1)
+    except ValueError:  # 29 de fevereiro em ano não bissexto.
+        expira = data.replace(year=data.year + 1, day=28)
+    return int(expira.timestamp())
 
 
 class Cadastro:
@@ -41,12 +51,19 @@ class Cadastro:
             for coluna, tipo in (
                 ("exclusao_prevista_em", "INTEGER"), ("aviso_exclusao_em", "INTEGER"),
                 ("confirmacao_link_hash", "TEXT"), ("reenvio_liberado_em", "INTEGER"),
+                ("entrada_hash", "TEXT"),
                 ("boas_vindas_pendente", "INTEGER NOT NULL DEFAULT 0"),
                 ("whatsapp_contato", "TEXT"),
             ):
                 if coluna not in colunas:
                     conn.execute(f"ALTER TABLE cadastros ADD COLUMN {coluna} {tipo}")
             conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS cadastro_link ON cadastros(confirmacao_link_hash)")
+            if "link_acesso_em" not in colunas:
+                conn.execute("ALTER TABLE cadastros ADD COLUMN link_acesso_em INTEGER")
+            encerrados = {row["name"] for row in conn.execute("PRAGMA table_info(testes_encerrados)")}
+            if "expira_em" not in encerrados:
+                conn.execute("ALTER TABLE testes_encerrados ADD COLUMN expira_em INTEGER")
+                conn.execute("UPDATE testes_encerrados SET expira_em=?", (daqui_a_12_meses(self.agora()),))
 
     @contextmanager
     def conexao(self, escrita=False):
@@ -95,9 +112,12 @@ class Cadastro:
         agora = self.agora()
         with self.conexao(escrita=True) as conn:
             conn.execute("DELETE FROM limites WHERE momento<=?", (agora - DIA,))
+            conn.execute("DELETE FROM testes_encerrados WHERE expira_em<=?", (agora,))
             conn.execute("DELETE FROM cadastros WHERE estado=? AND criado_em<=?", (PENDENTE, agora - DIA))
             conn.execute("UPDATE cadastros SET confirmacao_link_hash=NULL WHERE codigo_expira_em<=? "
                          "AND confirmacao_link_hash IS NOT NULL", (agora,))
+            conn.execute("UPDATE cadastros SET entrada_hash=NULL WHERE verificado_em<=? AND entrada_hash IS NOT NULL",
+                         (agora - VIDA_CODIGO,))
 
     def configuracao_publica(self):
         publico = {
@@ -120,7 +140,11 @@ class Cadastro:
         ativos = conn.execute(
             "SELECT COUNT(*) FROM cadastros WHERE estado IN ('criando', 'teste')",
         ).fetchone()[0]
-        if ativos >= self.config.max_testes:
+        lotado = False
+        if CAPACIDADE.is_file():
+            valores = json.loads(CAPACIDADE.read_text(encoding="utf-8"))
+            lotado = valores["ativos"] >= valores["limite"]
+        if lotado or ativos >= self.config.max_testes:
             raise ErroCadastro(409, LOTADO)
 
     def disponivel(self, slug, ip):
@@ -129,8 +153,8 @@ class Cadastro:
         with self.conexao() as conn:
             row = conn.execute(
                 """SELECT 1 FROM cadastros WHERE slug=? AND (estado!=? OR criado_em>?)
-                UNION ALL SELECT 1 FROM testes_encerrados WHERE slug_hash=?""",
-                (slug, PENDENTE, self.agora() - DIA, self.digest("slug", slug)),
+                UNION ALL SELECT 1 FROM testes_encerrados WHERE slug_hash=? AND expira_em>?""",
+                (slug, PENDENTE, self.agora() - DIA, self.digest("slug", slug), self.agora()),
             ).fetchone()
         return {"disponivel": row is None and not (self.config.tenants / slug).exists()}
 
@@ -140,8 +164,8 @@ class Cadastro:
             sufixo = f"-{numero}" if numero > 1 else ""
             slug = base[:31 - len(sufixo)].rstrip("-") + sufixo
             ocupado = conn.execute(
-                "SELECT 1 FROM cadastros WHERE slug=? UNION ALL SELECT 1 FROM testes_encerrados WHERE slug_hash=?",
-                (slug, self.digest("slug", slug)),
+                "SELECT 1 FROM cadastros WHERE slug=? UNION ALL SELECT 1 FROM testes_encerrados WHERE slug_hash=? AND expira_em>?",
+                (slug, self.digest("slug", slug), self.agora()),
             ).fetchone()
             if slug not in RESERVADOS and not ocupado and not (self.config.tenants / slug).exists():
                 return slug
@@ -156,8 +180,8 @@ class Cadastro:
         anterior = self.digest("email", valor) if campo == "email" else valor
         if conn.execute(
             f"SELECT 1 FROM cadastros WHERE {coluna}=? AND id!=? "
-            f"UNION ALL SELECT 1 FROM testes_encerrados WHERE {campo}_hash=?",
-            (valor, excluir_id, anterior),
+            f"UNION ALL SELECT 1 FROM testes_encerrados WHERE {campo}_hash=? AND expira_em>?",
+            (valor, excluir_id, anterior, self.agora()),
         ).fetchone():
             rotulo = "e-mail" if campo == "email" else "WhatsApp"
             raise ErroCadastro(409, f"Já existe um cadastro ou teste com esse {rotulo}.", campo)
@@ -326,7 +350,11 @@ class Cadastro:
                 row["codigo_hash"], self.digest(row["token_hash"], codigo),
             )
             if certo:
-                return self.verificar(conn, row)
+                situacao = self.verificar(conn, row)
+                entrada = secrets.token_urlsafe(32)
+                conn.execute("UPDATE cadastros SET entrada_hash=? WHERE id=?",
+                             (self.digest("entrada", entrada), row["id"]))
+                return situacao | {"entrada": entrada}
             conn.execute("UPDATE cadastros SET chances=chances-1 WHERE id=?", (row["id"],))
         raise ErroCadastro(400, "O código não confere. Verifique o e-mail recebido.", "codigo")
 
@@ -342,6 +370,37 @@ class Cadastro:
             if row["estado"] == PENDENTE and row["criado_em"] + DIA <= self.agora():
                 raise ErroCadastro(404, "Cadastro não encontrado. Volte e preencha seus dados novamente.")
             return self.situacao(row)
+
+    def entrada_confirmada(self, dados, ip):
+        self.limite("entrada", ip, 30, MINUTO)
+        with self.conexao() as conn:
+            if dados.get("chave"):
+                row = self.localizar_link(conn, dados)
+            else:
+                row = self.localizar(conn, dados)
+                entrada = dados.get("entrada")
+                if (not isinstance(entrada, str) or not TOKEN.fullmatch(entrada)
+                        or not row["entrada_hash"] or self.agora() >= row["verificado_em"] + VIDA_CODIGO
+                        or not hmac.compare_digest(row["entrada_hash"], self.digest("entrada", entrada))):
+                    return None
+            if row["estado"] == "teste" and row["verificado_em"] and self.agora() < row["trial_expira_em"]:
+                return {"slug": row["slug"], "pedido": row["token_hash"]}
+
+    def enviar_link_acesso(self, dados, ip):
+        self.limite("link_acesso", ip, 10, HORA)
+        with self.conexao(escrita=True) as conn:
+            row = self.localizar_link(conn, dados) if dados.get("chave") else self.localizar(conn, dados)
+            if not row["verificado_em"] or row["link_acesso_em"] is not None:
+                return {}
+            conn.execute("UPDATE cadastros SET link_acesso_em=? WHERE id=?", (self.agora(), row["id"]))
+        try:
+            self.mailer.enviar(row["email"], "Como abrir seu painel do Mark CRM",
+                              f"Quando a preparação terminar, entre com seu e-mail e senha:\n{self.config.origem}/entrar/")
+        except (OSError, ValueError, KeyError):
+            with self.conexao(escrita=True) as conn:
+                conn.execute("UPDATE cadastros SET link_acesso_em=NULL WHERE id=?", (row["id"],))
+            raise ErroCadastro(503, "Não foi possível enviar o link. Acesse /entrar/ quando seu painel estiver pronto.") from None
+        return {}
 
     def situacao(self, row):
         estado = row["estado"]

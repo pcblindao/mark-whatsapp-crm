@@ -1,5 +1,6 @@
 import argparse
 import hmac
+import http.client
 import ipaddress
 import json
 import logging
@@ -12,6 +13,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
+from contextlib import closing
 from urllib.parse import parse_qs, urlsplit
 
 from configuracao import Config
@@ -20,6 +22,16 @@ from servico import Cadastro
 from verificador import atualizar_prazos, processar_fila
 
 API = "/api/cadastro"
+
+
+class EntradaHTTP(http.client.HTTPConnection):
+    def __init__(self):
+        super().__init__("localhost", timeout=6)
+
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.settimeout(self.timeout)
+        self.sock.connect("/srv/markcloud/edge/entrada-run/entrada.sock")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -129,6 +141,30 @@ class Handler(BaseHTTPRequestHandler):
 
     def post(self):
         cadastro = self.server.cadastro
+        if self.path == f"{API}/entrar":
+            dados = self.json_entrada()
+            identificador = cadastro.entrada_confirmada(dados, self.ip())
+            if not identificador:
+                return self.responder(410, {"erro": "Entre com o e-mail e a senha do cadastro."})
+            diretorio = os.environ.get("CREDENTIALS_DIRECTORY")
+            if not diretorio:
+                return self.responder(410, {"erro": "Entre com o e-mail e a senha do cadastro."})
+            try:
+                chave = (Path(diretorio) / "entrada-cadastro.key").read_text().strip()
+                with closing(EntradaHTTP()) as conn:
+                    conn.request("POST", "/interno/entrada-cadastro", json.dumps(identificador),
+                                 {"Content-Type": "application/json", "X-MarkCloud-Cadastro": chave})
+                    resposta = conn.getresponse()
+                    cookie = resposta.getheader("Set-Cookie", "")
+                    if resposta.status == 200 and cookie.startswith("__Host-markcloud="):
+                        return self.responder(200, {"url": "/app/"}, {"Set-Cookie": cookie})
+                    if resposta.status == 425:
+                        return self.responder(425, {"erro": "Estamos preparando o acesso ao painel."})
+                    if resposta.status == 503:
+                        return self.responder(503, {"erro": "O acesso automático está temporariamente indisponível."})
+            except (OSError, http.client.HTTPException):
+                return self.responder(503, {"erro": "O acesso automático está temporariamente indisponível."})
+            return self.responder(410, {"erro": "Entre com o e-mail e a senha do cadastro."})
         rotas = {
             f"{API}/iniciar": (201, cadastro.iniciar),
             f"{API}/confirmar": (200, cadastro.confirmar),
@@ -137,6 +173,7 @@ class Handler(BaseHTTPRequestHandler):
             f"{API}/trocar-email": (200, cadastro.trocar_email),
             f"{API}/cancelar": (200, cadastro.cancelar),
             f"{API}/status": (200, cadastro.progresso),
+            f"{API}/link-acesso": (200, cadastro.enviar_link_acesso),
             f"{API}/link-assinatura": (200, cadastro.enviar_link_checkout),
             f"{API}/checkout": (200, cadastro.checkout),
         }

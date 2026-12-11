@@ -131,6 +131,10 @@ form.addEventListener("submit", async (event) => {
 async function ligarCheckout() {
   try {
     const dados = await requisitar("/api/cadastro/config");
+    if (dados.simulacao || dados.cadastro_abre_em_breve) {
+      mensagem.textContent = "A assinatura ainda não está aberta. Fale com a gente pelo WhatsApp.";
+      return;
+    }
     const dias = dados.prazo_exclusao_dias;
     if (Number.isSafeInteger(dias) && dias > 0) {
       const prazo = dias === 1 ? "1 dia" : dias + " dias";

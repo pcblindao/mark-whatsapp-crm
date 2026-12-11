@@ -114,7 +114,7 @@ else
   rm -f "$novo"
 fi
 
-install -d -m 755 "$EDGE"/{sites,produtos,errors,tls-allowed} "$RAIZ/markcrm/site" /etc/markcloud
+install -d -m 755 "$EDGE"/{sites,produtos,errors,tls-allowed,markcrm-http} "$RAIZ/markcrm/site" /etc/markcloud
 # Mantém o site disponível no caminho anterior até o Caddy novo subir.
 if [ -d "$RAIZ/apps/markcrm/site" ] && [ ! -L "$RAIZ/apps/markcrm/site" ]; then
   rsync -a --ignore-existing "$RAIZ/apps/markcrm/site/" "$RAIZ/markcrm/site/"

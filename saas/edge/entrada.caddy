@@ -1,0 +1,43 @@
+@login_anterior path /login /login/
+redir @login_anterior /entrar/ 303
+
+@entrada_api path /api/entrada/login /api/entrada/escolher /api/sair
+handle @entrada_api {
+	request_body {
+		max_size 4KB
+	}
+	reverse_proxy unix//etc/caddy/entrada-run/entrada.sock {
+		request_buffers 4KB
+		header_up X-MarkCloud-IP {remote_host}
+	}
+}
+
+@painel not path / /index.html /blog /blog/* /cadastro /cadastro/* /planos /planos/* /entrar /entrar/* /assets /assets/* /legal /legal/* /favicon.ico /robots.txt /sitemap.xml /interno /interno/* /api/cadastro /api/cadastro/*
+handle @painel {
+	route {
+		request_header -X-MarkCloud-Upstream
+		request_header -X-MarkCloud-Host
+		request_header -X-MarkCloud-Nativo
+		forward_auth unix//etc/caddy/entrada-run/entrada.sock {
+			uri /interno/rota
+			header_up X-MarkCloud-Caminho {path}
+			copy_headers X-MarkCloud-Upstream X-MarkCloud-Host X-MarkCloud-Nativo
+		}
+		@inicio path /app /app/
+		rewrite @inicio /
+		reverse_proxy {http.request.header.X-MarkCloud-Upstream}:8780 {
+			flush_interval -1
+			stream_timeout 5m
+			header_up Host {http.request.header.X-MarkCloud-Host}
+			header_up Origin ^https://crm[.]markcloud[.]com[.]br$ https://{http.request.header.X-MarkCloud-Host}
+			header_up Cookie "painel_sessao={http.request.header.X-MarkCloud-Nativo}"
+			header_up -X-MarkCloud-Upstream
+			header_up -X-MarkCloud-Host
+			header_up -X-MarkCloud-Nativo
+			header_up -X-Real-IP
+			header_up -Forwarded
+			header_down -Set-Cookie
+			header_down Cache-Control "private, no-store"
+		}
+	}
+}
