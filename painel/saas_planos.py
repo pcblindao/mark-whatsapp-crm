@@ -1,0 +1,122 @@
+"""Registro comercial privado da matriz. Valores monetários em centavos."""
+import json
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+from uuid import uuid4
+
+CATALOGO = json.loads(Path(__file__).with_name("saas_catalogo.json").read_text(encoding="utf-8"))
+MODULOS = {m["id"]: m for m in CATALOGO["modulos"]}
+ITENS = {f["id"] for m in MODULOS.values() for f in m["funcoes"]}
+EXTRAS = {e["id"] for e in CATALOGO["extras"]}
+
+
+def inteiro(valor, limite):
+    if type(valor) is not int or not 0 <= valor <= limite:
+        raise ValueError("Confira os preços e quantidades.")
+    return valor
+
+
+def valores(obj, permitidos, limite):
+    if not isinstance(obj, dict) or obj.keys() - permitidos:
+        raise ValueError("Item de catálogo inválido.")
+    return {k: inteiro(v, limite) for k, v in obj.items()}
+
+
+def mensal(plano, precos, extras):
+    base = plano["fixo"]
+    if base is None:
+        base = sum(precos.get(f["id"], 0) for m in plano["modulos"] for f in MODULOS[m]["funcoes"])
+    return base + sum(q * precos.get(k, 0) for k, q in extras.items())
+
+
+def ler(db):
+    db.execute("CREATE TABLE IF NOT EXISTS registro (id INTEGER PRIMARY KEY, dados TEXT NOT NULL)")
+    linha = db.execute("SELECT dados FROM registro WHERE id=1").fetchone()
+    return json.loads(linha[0]) if linha else {"revisao": 0, "precos": {}, "planos": {}, "vinculos": {}}
+
+
+def consultar(arquivo):
+    with closing(sqlite3.connect(arquivo)) as db:
+        return ler(db)
+
+
+def vinculo(estado, cliente):
+    item = estado["vinculos"].get(cliente["slug"])
+    if item and item["criado_em"] == cliente.get("criado_em"):
+        return item
+
+
+def atualizar(arquivo, dados, clientes):
+    with closing(sqlite3.connect(arquivo)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        estado = ler(db)
+        if dados.get("revisao") != estado["revisao"]:
+            raise ValueError("Os planos mudaram em outra sessão. Atualize antes de salvar.")
+        acao = dados.get("acao")
+        if acao == "precos":
+            estado["precos"].update(valores(dados.get("precos"), ITENS | EXTRAS, 99999999))
+        elif acao == "plano":
+            nome, modulos, fixo = (dados.get(k) for k in ("nome", "modulos", "fixo"))
+            if not isinstance(nome, str) or not 1 <= len(nome.strip()) <= 80:
+                raise ValueError("Informe um nome de até 80 caracteres.")
+            if not isinstance(modulos, list) or not modulos or not all(isinstance(m, str) and m in MODULOS for m in modulos):
+                raise ValueError("Escolha pelo menos um módulo válido.")
+            chave = dados.get("id")
+            if chave is not None and (not isinstance(chave, str) or chave not in estado["planos"]):
+                raise ValueError("Plano desconhecido.")
+            if any(p["nome"].casefold() == nome.strip().casefold() for k, p in estado["planos"].items() if k != chave):
+                raise ValueError("Já existe um plano com esse nome.")
+            estado["planos"][chave or uuid4().hex] = {
+                "nome": nome.strip(), "modulos": list(dict.fromkeys(modulos)),
+                "fixo": None if fixo is None else inteiro(fixo, 99999999)}
+        elif acao == "vinculo":
+            cliente = next((c for c in clientes if c["slug"] == dados.get("slug")), None)
+            if not cliente or cliente.get("criado_em") != dados.get("criado_em"):
+                raise ValueError("Atualize a lista de clientes.")
+            plano = dados.get("plano")
+            extras = valores(dados.get("extras"), EXTRAS, 99999)
+            if plano is None and not any(extras.values()):
+                estado["vinculos"].pop(cliente["slug"], None)
+            elif isinstance(plano, str) and plano in estado["planos"]:
+                estado["vinculos"][cliente["slug"]] = {"plano": plano, "extras": extras, "criado_em": cliente.get("criado_em")}
+            else:
+                raise ValueError("Selecione um plano para registrar adicionais.")
+        else:
+            raise ValueError("Operação desconhecida.")
+        estado["revisao"] += 1
+        db.execute("INSERT OR REPLACE INTO registro VALUES (1, ?)", (json.dumps(estado),))
+        return estado
+
+
+def apresentar(estado, clientes):
+    planos = {k: dict(p, clientes=0, mensal=mensal(p, estado["precos"], {})) for k, p in estado["planos"].items()}
+    vinculos = {}
+    for c in clientes:
+        v = vinculo(estado, c)
+        if v:
+            plano = planos[v["plano"]]
+            plano["clientes"] += 1
+            vinculos[c["slug"]] = dict(v, nome=plano["nome"], mensal=mensal(plano, estado["precos"], v["extras"]))
+    return dict(estado, catalogo=CATALOGO, planos=planos, vinculos=vinculos)
+
+
+def resposta(arquivo, clientes, cabecalhos=None, entrada=None):
+    try:
+        if entrada is None:
+            estado = consultar(arquivo)
+        else:
+            tamanhos = cabecalhos.get_all("Content-Length") or []
+            if (cabecalhos.get_content_type() != "application/json" or cabecalhos.get("Transfer-Encoding")
+                    or len(tamanhos) != 1 or not tamanhos[0].isascii() or not tamanhos[0].isdigit()
+                    or not 0 < int(tamanhos[0]) <= 32768):
+                raise ValueError("Pedido inválido.")
+            dados = json.loads(entrada.read(int(tamanhos[0])))
+            if not isinstance(dados, dict):
+                raise ValueError("Pedido inválido.")
+            estado = atualizar(arquivo, dados, clientes)
+        return 200, apresentar(estado, clientes)
+    except (ValueError, RecursionError) as erro:
+        return 400, {"erro": str(erro)}
+    except sqlite3.Error:
+        return 503, {"erro": "Não foi possível acessar os planos. Tente novamente."}

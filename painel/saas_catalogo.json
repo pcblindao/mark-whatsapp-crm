@@ -1,0 +1,613 @@
+{
+  "modulos": [
+    {
+      "id": "inicio",
+      "nome": "Início",
+      "fonte": "painel/index.html",
+      "funcoes": [
+        {
+          "id": "inicio.visao-geral",
+          "nome": "Visão geral",
+          "descricao": "Acompanhar indicadores do painel."
+        },
+        {
+          "id": "inicio.painel-personalizado",
+          "nome": "Painel personalizado",
+          "descricao": "Escolher cartões, período e tamanho."
+        },
+        {
+          "id": "inicio.metricas-personalizadas",
+          "nome": "Métricas personalizadas",
+          "descricao": "Definir filtros, agrupamentos e visualização."
+        },
+        {
+          "id": "inicio.novidades",
+          "nome": "Novidades",
+          "descricao": "Consultar atualizações do produto."
+        },
+        {
+          "id": "inicio.tempo-de-resposta",
+          "nome": "Tempo de resposta",
+          "descricao": "Acompanhar a espera dos contatos."
+        },
+        {
+          "id": "inicio.conversas-sem-resposta",
+          "nome": "Conversas sem resposta",
+          "descricao": "Consultar clientes que aguardam atendimento."
+        }
+      ]
+    },
+    {
+      "id": "conversas",
+      "nome": "Conversas",
+      "fonte": "painel/index.html",
+      "funcoes": [
+        {
+          "id": "conversas.caixa-de-entrada",
+          "nome": "Caixa de entrada",
+          "descricao": "Abrir conversas do número ativo."
+        },
+        {
+          "id": "conversas.busca-e-filtros",
+          "nome": "Busca e filtros",
+          "descricao": "Localizar conversas por contato, situação ou etiqueta."
+        },
+        {
+          "id": "conversas.mensagens",
+          "nome": "Mensagens",
+          "descricao": "Enviar, responder e encaminhar mensagens."
+        },
+        {
+          "id": "conversas.midia-e-documentos",
+          "nome": "Mídia e documentos",
+          "descricao": "Enviar e consultar anexos da conversa."
+        },
+        {
+          "id": "conversas.audios",
+          "nome": "Áudios",
+          "descricao": "Gravar e enviar mensagens de voz."
+        },
+        {
+          "id": "conversas.etiquetas",
+          "nome": "Etiquetas",
+          "descricao": "Organizar conversas por assunto."
+        },
+        {
+          "id": "conversas.agendamento",
+          "nome": "Agendamento",
+          "descricao": "Programar mensagens para envio posterior."
+        },
+        {
+          "id": "conversas.ficha-crm",
+          "nome": "Ficha CRM",
+          "descricao": "Consultar as oportunidades ligadas ao contato."
+        },
+        {
+          "id": "conversas.assistente-de-conversa",
+          "nome": "Assistente de conversa",
+          "descricao": "Perguntar à IA sobre o histórico do atendimento."
+        },
+        {
+          "id": "conversas.selecao-em-lote",
+          "nome": "Seleção em lote",
+          "descricao": "Executar ações sobre conversas selecionadas."
+        },
+        {
+          "id": "conversas.respostas-rapidas",
+          "nome": "Respostas rápidas",
+          "descricao": "Inserir textos salvos pelo atalho de resposta."
+        },
+        {
+          "id": "conversas.busca-na-conversa",
+          "nome": "Busca na conversa",
+          "descricao": "Localizar texto, arquivos e transcrições no histórico."
+        },
+        {
+          "id": "conversas.figurinhas",
+          "nome": "Figurinhas",
+          "descricao": "Criar, editar, importar e organizar figurinhas."
+        },
+        {
+          "id": "conversas.transcricao-de-audio",
+          "nome": "Transcrição de áudio",
+          "descricao": "Ler o texto de uma mensagem de voz."
+        },
+        {
+          "id": "conversas.resumo-de-audios",
+          "nome": "Resumo de áudios",
+          "descricao": "Resumir transcrições disponíveis na conversa."
+        },
+        {
+          "id": "conversas.favoritos-e-reacoes",
+          "nome": "Favoritos e reações",
+          "descricao": "Marcar mensagens e responder com reações."
+        },
+        {
+          "id": "conversas.edicao-e-exclusao",
+          "nome": "Edição e exclusão",
+          "descricao": "Editar mensagens enviadas ou apagar para todos."
+        }
+      ]
+    },
+    {
+      "id": "crm",
+      "nome": "CRM",
+      "fonte": "painel/crm.html",
+      "funcoes": [
+        {
+          "id": "crm.funis-e-etapas",
+          "nome": "Funis e etapas",
+          "descricao": "Organizar negociações em colunas."
+        },
+        {
+          "id": "crm.oportunidades",
+          "nome": "Oportunidades",
+          "descricao": "Registrar valores, responsáveis e próximos retornos."
+        },
+        {
+          "id": "crm.ficha-do-cliente",
+          "nome": "Ficha do cliente",
+          "descricao": "Consultar dados, arquivos e negociações."
+        },
+        {
+          "id": "crm.campos-personalizados",
+          "nome": "Campos personalizados",
+          "descricao": "Definir dados adicionais do CRM."
+        },
+        {
+          "id": "crm.propostas",
+          "nome": "Propostas",
+          "descricao": "Montar propostas com itens e dados da empresa."
+        },
+        {
+          "id": "crm.acompanhamento",
+          "nome": "Acompanhamento",
+          "descricao": "Organizar retornos de negociações."
+        },
+        {
+          "id": "crm.follow-up-com-ia",
+          "nome": "Follow-up com IA",
+          "descricao": "Preparar mensagens para retomar o contato."
+        },
+        {
+          "id": "crm.motivos-de-perda",
+          "nome": "Motivos de perda",
+          "descricao": "Registrar motivos de cancelamento."
+        },
+        {
+          "id": "crm.resultados-do-funil",
+          "nome": "Resultados do funil",
+          "descricao": "Consultar resultados por funil e responsável."
+        },
+        {
+          "id": "crm.atividades",
+          "nome": "Atividades",
+          "descricao": "Registrar ligações, reuniões e anotações."
+        },
+        {
+          "id": "crm.tarefas",
+          "nome": "Tarefas",
+          "descricao": "Controlar compromissos, responsáveis e prazos."
+        },
+        {
+          "id": "crm.historico",
+          "nome": "Histórico",
+          "descricao": "Consultar alterações e movimentações dos registros."
+        },
+        {
+          "id": "crm.impressao-de-propostas",
+          "nome": "Impressão de propostas",
+          "descricao": "Gerar a versão da proposta para PDF."
+        }
+      ]
+    },
+    {
+      "id": "contatos",
+      "nome": "Contatos",
+      "fonte": "painel/index.html",
+      "funcoes": [
+        {
+          "id": "contatos.lista-de-contatos",
+          "nome": "Lista de contatos",
+          "descricao": "Pesquisar e abrir contatos."
+        },
+        {
+          "id": "contatos.dados-do-contato",
+          "nome": "Dados do contato",
+          "descricao": "Consultar e editar a ficha."
+        }
+      ]
+    },
+    {
+      "id": "agenda",
+      "nome": "Agenda",
+      "fonte": "painel/index.html",
+      "funcoes": [
+        {
+          "id": "agenda.reunioes",
+          "nome": "Reuniões",
+          "descricao": "Criar e acompanhar reuniões."
+        },
+        {
+          "id": "agenda.lembretes-de-reuniao",
+          "nome": "Lembretes de reunião",
+          "descricao": "Configurar mensagens de lembrete."
+        }
+      ]
+    },
+    {
+      "id": "produtos-e-servicos",
+      "nome": "Produtos e serviços",
+      "fonte": "painel/index.html",
+      "funcoes": [
+        {
+          "id": "produtos-e-servicos.catalogo-de-itens",
+          "nome": "Catálogo de itens",
+          "descricao": "Cadastrar e consultar produtos e serviços."
+        },
+        {
+          "id": "produtos-e-servicos.estoque",
+          "nome": "Estoque",
+          "descricao": "Acompanhar saldos e extratos de movimentação."
+        },
+        {
+          "id": "produtos-e-servicos.reposicao",
+          "nome": "Reposição",
+          "descricao": "Consultar necessidades de reposição."
+        },
+        {
+          "id": "produtos-e-servicos.importacao-de-catalogo",
+          "nome": "Importação de catálogo",
+          "descricao": "Carregar itens em lote por arquivo."
+        },
+        {
+          "id": "produtos-e-servicos.movimentos",
+          "nome": "Movimentos",
+          "descricao": "Registrar compras, vendas, perdas, devoluções e ajustes."
+        }
+      ]
+    },
+    {
+      "id": "financeiro",
+      "nome": "Financeiro",
+      "fonte": "painel/index.html",
+      "funcoes": [
+        {
+          "id": "financeiro.lancamentos",
+          "nome": "Lançamentos",
+          "descricao": "Acompanhar entradas, saídas e valores em aberto."
+        },
+        {
+          "id": "financeiro.receita-recorrente",
+          "nome": "Receita recorrente",
+          "descricao": "Consultar receitas de serviços recorrentes."
+        },
+        {
+          "id": "financeiro.inadimplencia",
+          "nome": "Inadimplência",
+          "descricao": "Consultar pendências por cliente."
+        },
+        {
+          "id": "financeiro.fluxo-mensal",
+          "nome": "Fluxo mensal",
+          "descricao": "Comparar movimentações por mês."
+        },
+        {
+          "id": "financeiro.transferencias",
+          "nome": "Transferências",
+          "descricao": "Registrar movimentações entre contas."
+        },
+        {
+          "id": "financeiro.notas-fiscais",
+          "nome": "Notas fiscais",
+          "descricao": "Consultar dados, arquivos e histórico fiscal."
+        },
+        {
+          "id": "financeiro.baixas",
+          "nome": "Baixas",
+          "descricao": "Registrar pagamentos e recebimentos."
+        },
+        {
+          "id": "financeiro.contas",
+          "nome": "Contas",
+          "descricao": "Organizar contas financeiras."
+        },
+        {
+          "id": "financeiro.relatorio-financeiro",
+          "nome": "Relatório financeiro",
+          "descricao": "Consultar receitas por produto e categoria."
+        }
+      ]
+    },
+    {
+      "id": "automacoes",
+      "nome": "Automações",
+      "fonte": "painel/index.html",
+      "funcoes": [
+        {
+          "id": "automacoes.fluxos-de-trabalho",
+          "nome": "Fluxos de trabalho",
+          "descricao": "Configurar etapas automáticas."
+        },
+        {
+          "id": "automacoes.cadencias",
+          "nome": "Cadências",
+          "descricao": "Definir sequências e editar os toques."
+        },
+        {
+          "id": "automacoes.campanhas-em-grupos",
+          "nome": "Campanhas em grupos",
+          "descricao": "Programar mensagens, dias e intervalos entre grupos."
+        },
+        {
+          "id": "automacoes.acompanhamento-de-orcamento",
+          "nome": "Acompanhamento de orçamento",
+          "descricao": "Configurar retornos de orçamentos."
+        },
+        {
+          "id": "automacoes.criacao-com-ia",
+          "nome": "Criação com IA",
+          "descricao": "Gerar um rascunho de fluxo a partir de uma descrição."
+        },
+        {
+          "id": "automacoes.teste-de-fluxo",
+          "nome": "Teste de fluxo",
+          "descricao": "Simular um gatilho e conferir os caminhos do fluxo."
+        },
+        {
+          "id": "automacoes.agenda-de-automacoes",
+          "nome": "Agenda de automações",
+          "descricao": "Consultar ações previstas e fluxos disparados por evento."
+        }
+      ]
+    },
+    {
+      "id": "marketing",
+      "nome": "Marketing",
+      "fonte": "painel/marketing_relatorios.html",
+      "funcoes": [
+        {
+          "id": "marketing.clientes-de-marketing",
+          "nome": "Clientes de marketing",
+          "descricao": "Vincular contas de anúncios e CRM a clientes."
+        },
+        {
+          "id": "marketing.conexoes-de-anuncios",
+          "nome": "Conexões de anúncios",
+          "descricao": "Conectar contas e selecionar recursos de anúncios."
+        },
+        {
+          "id": "marketing.producao-de-conteudo",
+          "nome": "Produção de conteúdo",
+          "descricao": "Planejar peças em quadro, calendário ou lista.",
+          "fonte": "painel/marketing_conteudo.html"
+        },
+        {
+          "id": "marketing.redacao-com-ia",
+          "nome": "Redação com IA",
+          "descricao": "Gerar sugestões para conteúdos.",
+          "fonte": "painel/marketing_conteudo.html"
+        }
+      ]
+    },
+    {
+      "id": "relatorios",
+      "nome": "Relatórios",
+      "fonte": "painel/marketing_relatorios.html",
+      "funcoes": [
+        {
+          "id": "relatorios.relatorios-de-campanhas",
+          "nome": "Relatórios de campanhas",
+          "descricao": "Gerar análises por cliente e período."
+        },
+        {
+          "id": "relatorios.entrega-de-relatorios",
+          "nome": "Entrega de relatórios",
+          "descricao": "Exportar PDF ou enviar o relatório ao cliente."
+        },
+        {
+          "id": "relatorios.resultados-de-vendas",
+          "nome": "Resultados de vendas",
+          "descricao": "Consultar oportunidades, origens e motivos de perda."
+        },
+        {
+          "id": "relatorios.desempenho-de-anuncios",
+          "nome": "Desempenho de anúncios",
+          "descricao": "Comparar investimento, resultados e públicos das campanhas."
+        },
+        {
+          "id": "relatorios.analise-do-relatorio",
+          "nome": "Análise do relatório",
+          "descricao": "Consultar a análise e o histórico dos relatórios gerados."
+        }
+      ]
+    },
+    {
+      "id": "agentes",
+      "nome": "Agentes",
+      "fonte": "painel/agentes.html",
+      "funcoes": [
+        {
+          "id": "agentes.perfil-do-agente",
+          "nome": "Perfil do agente",
+          "descricao": "Definir o perfil de atendimento."
+        },
+        {
+          "id": "agentes.base-de-conhecimento",
+          "nome": "Base de conhecimento",
+          "descricao": "Importar arquivos, textos e links."
+        },
+        {
+          "id": "agentes.regras-de-atendimento",
+          "nome": "Regras de atendimento",
+          "descricao": "Configurar como o agente responde."
+        },
+        {
+          "id": "agentes.teste-de-resposta",
+          "nome": "Teste de resposta",
+          "descricao": "Simular atendimento antes de ativar."
+        },
+        {
+          "id": "agentes.ativacao-e-envio",
+          "nome": "Ativação e envio",
+          "descricao": "Configurar o envio automático do agente."
+        },
+        {
+          "id": "agentes.atividade-e-repasse",
+          "nome": "Atividade e repasse",
+          "descricao": "Acompanhar atividade e pedidos de atendimento humano."
+        }
+      ]
+    },
+    {
+      "id": "mapa-mental",
+      "nome": "Mapa mental",
+      "fonte": "painel/mapas_mentais.html",
+      "funcoes": [
+        {
+          "id": "mapa-mental.editor-de-mapas",
+          "nome": "Editor de mapas",
+          "descricao": "Criar mapas, tópicos, ramos e conexões."
+        },
+        {
+          "id": "mapa-mental.notas-e-imagens",
+          "nome": "Notas e imagens",
+          "descricao": "Anexar anotações, links e imagens ao tópico."
+        },
+        {
+          "id": "mapa-mental.ia-do-mapa",
+          "nome": "IA do mapa",
+          "descricao": "Criar mapas e consultar o assistente do projeto."
+        },
+        {
+          "id": "mapa-mental.vinculo-ao-crm",
+          "nome": "Vínculo ao CRM",
+          "descricao": "Associar o mapa a registros do CRM."
+        },
+        {
+          "id": "mapa-mental.compartilhamento",
+          "nome": "Compartilhamento",
+          "descricao": "Compartilhar o mapa."
+        },
+        {
+          "id": "mapa-mental.importacao-e-exportacao",
+          "nome": "Importação e exportação",
+          "descricao": "Importar mapas e exportar em imagem, PDF, Markdown ou JSON."
+        }
+      ]
+    },
+    {
+      "id": "pergunte-a-ia",
+      "nome": "Pergunte à IA",
+      "fonte": "painel/index.html",
+      "funcoes": [
+        {
+          "id": "pergunte-a-ia.consulta-ao-painel",
+          "nome": "Consulta ao painel",
+          "descricao": "Fazer perguntas sobre os dados do painel."
+        },
+        {
+          "id": "pergunte-a-ia.pergunta-por-voz",
+          "nome": "Pergunta por voz",
+          "descricao": "Transcrever a pergunta feita ao assistente."
+        },
+        {
+          "id": "pergunte-a-ia.pergunta-com-anexos",
+          "nome": "Pergunta com anexos",
+          "descricao": "Incluir arquivos como contexto da pergunta."
+        }
+      ]
+    },
+    {
+      "id": "configuracoes",
+      "nome": "Configurações",
+      "fonte": "painel/index.html",
+      "funcoes": [
+        {
+          "id": "configuracoes.perfil-e-login",
+          "nome": "Perfil e login",
+          "descricao": "Gerenciar dados de perfil e acesso."
+        },
+        {
+          "id": "configuracoes.pessoas-e-acessos",
+          "nome": "Pessoas e acessos",
+          "descricao": "Gerenciar usuários, funções e regras de acesso."
+        },
+        {
+          "id": "configuracoes.registro-de-atividade",
+          "nome": "Registro de atividade",
+          "descricao": "Consultar ações da equipe."
+        },
+        {
+          "id": "configuracoes.conexao-de-whatsapp",
+          "nome": "Conexão de WhatsApp",
+          "descricao": "Conectar números por QR e acompanhar sessões."
+        },
+        {
+          "id": "configuracoes.aparencia-e-avisos",
+          "nome": "Aparência e avisos",
+          "descricao": "Ajustar a interface e as notificações."
+        },
+        {
+          "id": "configuracoes.api-e-webhooks",
+          "nome": "API e webhooks",
+          "descricao": "Gerenciar chaves, destinos e entregas."
+        },
+        {
+          "id": "configuracoes.ia-do-painel",
+          "nome": "IA do painel",
+          "descricao": "Configurar a inteligência artificial do painel."
+        },
+        {
+          "id": "configuracoes.suporte",
+          "nome": "Suporte",
+          "descricao": "Abrir chamado e anexar um print."
+        },
+        {
+          "id": "configuracoes.recuperacao-de-acesso",
+          "nome": "Recuperação de acesso",
+          "descricao": "Configurar a recuperação por e-mail."
+        },
+        {
+          "id": "configuracoes.microfone-e-atalhos",
+          "nome": "Microfone e atalhos",
+          "descricao": "Consultar atalhos e ajustar o microfone do painel."
+        }
+      ]
+    },
+    {
+      "id": "canais-sociais",
+      "nome": "Canais sociais",
+      "fonte": "painel/canais_sociais.html",
+      "funcoes": [
+        {
+          "id": "canais-sociais.instagram",
+          "nome": "Instagram",
+          "descricao": "Conectar a conta e consultar conversas do Instagram."
+        },
+        {
+          "id": "canais-sociais.messenger",
+          "nome": "Messenger",
+          "descricao": "Conectar a página e consultar conversas do Messenger."
+        },
+        {
+          "id": "canais-sociais.tiktok",
+          "nome": "TikTok",
+          "descricao": "Consultar a conexão do TikTok e as conversas disponíveis."
+        }
+      ]
+    }
+  ],
+  "extras": [
+    {
+      "id": "whatsapp",
+      "nome": "WhatsApp adicional",
+      "unidade": "número"
+    },
+    {
+      "id": "disco",
+      "nome": "Disco adicional",
+      "unidade": "GiB"
+    }
+  ]
+}

@@ -1,4 +1,6 @@
 [
+  {"id": "2026-12-11-saas-planos", "data": "2026-12-11", "titulo": "Planos comerciais da matriz",
+   "itens": ["O dono pode definir preços por função, montar planos e consultar os módulos, adicionais e mensalidade de cada cliente."]},
   {"id": "2026-12-11-nome-perfil-cadastro", "data": "2026-12-11", "titulo": "O nome do cadastro aparece no perfil",
    "itens": ["Em contas novas, o nome que você informa no cadastro aparece em Meu perfil e na saudação do Início."]},
   {"id": "2026-12-11-agente-por-numero", "data": "2026-12-11", "titulo": "Escolha o WhatsApp de cada agente",
