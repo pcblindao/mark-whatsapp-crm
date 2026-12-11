@@ -11,7 +11,7 @@
   color-scheme: light;
   --bg:#f0eeea; --surface:#fff; --muted:#eef3f0; --text:#182822; --sub:#496158;
   --line:#c8d4cd; --accent:#007861; --accent-text:#fff; --focus:#007861; --error:#952e24;
-  --control:44px; --radius:12px; --gap:16px;
+  --control:44px; --radius:12px; --gap:16px; --altura-mapa:clamp(360px,48vh,650px);
   font: 14px/1.5 system-ui,sans-serif;
 }
 :root[data-tema=escuro] {
@@ -73,7 +73,9 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 .resultados,.mapa-card { padding:0 }
 .resultados header,.mapa-cab { min-height:68px; padding:12px 16px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap }
 .resultados header small,.mapa-cab small { display:block; margin-top:2px }
-.lista { display:grid; max-height:clamp(300px,53vh,580px); overflow:auto; scrollbar-color:var(--sub) var(--surface); scrollbar-width:thin }
+.lista-moldura { position:relative }
+.lista-moldura.tem-mais::after { content:""; position:absolute; inset:auto 1px 0; height:16px; background:linear-gradient(transparent,light-dark(#18282230,#0009)); pointer-events:none }
+.lista { display:grid; max-height:var(--altura-mapa); overflow:auto; scrollbar-color:var(--sub) var(--surface); scrollbar-width:thin }
 .resultados:has(#paginacao[hidden]) .lista { border-radius:0 0 var(--radius) var(--radius) }
 .painel:has(.ficha:not([hidden])) .lista { max-height:176px }
 .resultado { width:100%; min-height:64px; text-align:left; border:0; border-radius:0; border-bottom:1px solid var(--line); padding:10px 16px; display:grid; grid-template-columns:28px minmax(0,1fr); align-items:start; gap:12px }
@@ -84,7 +86,8 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 .resultado[aria-pressed=true] .indice { background:var(--accent); color:var(--accent-text); border-color:var(--accent) }
 .resultado strong,.resultado small { display:block; overflow-wrap:anywhere }
 .resultado small { font-weight:400 }
-.resultado .chip { margin-top:4px; font-weight:500 }
+.resultado-meta { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; margin-top:2px }
+.selo-situacao { background:var(--pino); color:var(--pino-texto); font-weight:650 }
 .paginacao { padding:12px 16px; border-top:1px solid var(--line); justify-content:space-between }
 .estado { display:grid; justify-items:start; gap:8px; padding:24px 16px; color:var(--sub) }
 .estado h3 { color:var(--text) }
@@ -98,7 +101,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 .mapa-card { overflow:hidden }
 .mapa-cab button { white-space:normal }
 .mapa-area { position:relative; isolation:isolate }
-#mapa { height:clamp(360px,48vh,650px); background:var(--muted); z-index:0 }
+#mapa { height:var(--altura-mapa); background:var(--muted); z-index:0 }
 .mapa-area.sem-regiao #mapa { visibility:hidden }
 .mapa-area.sem-regiao { background:var(--muted) }
 .mapa-contexto { position:absolute; z-index:1; inset:auto 12px 32px; width:fit-content; max-width:calc(100% - 24px); padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--sub); font-size:12px; pointer-events:none }
@@ -107,20 +110,23 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 .mapa-rodape { display:grid; gap:8px; border-top:1px solid var(--line); padding:12px 16px }
 .legenda { display:flex; flex-wrap:wrap; gap:4px 12px; list-style:none; margin:0; padding:0; color:var(--sub); font-size:12px }
 .legenda li { display:flex; align-items:center; gap:5px }
-.pino-novo { --pino:#087660 }
-.pino-contatado { --pino:#3857a0 }
-.pino-respondeu { --pino:#347037 }
-.pino-descartado { --pino:#565e68 }
-.pino-bloqueado { --pino:#a02b32 }
+.pino-novo { --pino:light-dark(#205e83,#8dc9f1) }
+.pino-contatado { --pino:light-dark(#89500a,#f0b751) }
+.pino-respondeu { --pino:light-dark(#256637,#79d593) }
+.pino-descartado { --pino:light-dark(#535d69,#b7bec8) }
+.pino-bloqueado { --pino:light-dark(#9f2940,#ff929d) }
 .legenda i { width:9px; height:9px; border-radius:50%; background:var(--pino) }
+.pin,.selo-situacao { --pino-texto:light-dark(#fff,#111b20) }
 .pin,.cluster { display:grid; place-items:center; width:44px; height:44px; min-height:0; padding:0; border:0; border-radius:50%; background:transparent; color:#fff; font-size:12px }
-.pin span,.cluster span { display:grid; place-items:center; width:32px; height:32px; border:2px solid #fff; border-radius:50%; background:var(--pino); box-shadow:0 2px 6px #132a264d }
+.pin span,.cluster span { display:grid; place-items:center; width:32px; height:32px; border:2px solid #fff; border-radius:50%; background:var(--pino); color:var(--pino-texto,#fff); box-shadow:0 2px 6px #132a264d }
 .pin:hover:not(:disabled),.cluster:hover:not(:disabled) { background:transparent }
 .pin.active span { outline:3px solid #132a26; outline-offset:1px; transform:scale(1.12) }
 .pin.active,.pin:focus-visible { z-index:2 }
 .cluster span { --pino:#125b4c; width:38px; height:38px; border-width:3px; box-shadow:0 0 0 3px #125b4c4d,0 2px 6px #132a264d }
 .pino-popup { pointer-events:none; z-index:3 }
-.pino-popup .maplibregl-popup-content { display:grid; gap:2px; background:var(--surface); color:var(--text); padding:8px 12px; border:1px solid var(--line); border-radius:8px; overflow-wrap:anywhere }
+.pino-popup .maplibregl-popup-content { pointer-events:none; background:var(--surface); color:var(--text); padding:8px 12px; border:1px solid var(--line); border-radius:8px; overflow-wrap:anywhere }
+.pino-dica { display:grid; gap:2px }
+.pino-dica strong { font-size:14px; line-height:1.3 }
 .pino-popup .maplibregl-popup-tip { display:none }
 .maplibregl-ctrl-attrib button,.maplibregl-ctrl-group button { padding:0; min-height:0 }
 .maplibregl-ctrl-group button { width:44px; height:44px }
@@ -138,6 +144,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
 #conversa-ajuda { display:block; margin-top:8px }
 #ver-mapa { display:none }
 @media(max-width:760px) {
+  :root { --altura-mapa:340px }
   .area { grid-template-columns:minmax(0,1fr) }
   .lista { max-height:none }
   .painel:has(.ficha:not([hidden])) .resultados { display:none }
@@ -145,7 +152,6 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   .filtros label:first-child,.filtros>button { grid-column:1/-1 }
   .grade { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .ia-busca { grid-template-columns:1fr }
-  #mapa { height:340px }
   #ver-mapa:not([hidden]) { display:block }
 }
 @media(max-width:440px) {
@@ -198,7 +204,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
         <button type="button" id="ver-mapa" hidden>Ver mapa</button>
       </header>
       <div id="estado-resultados" class="estado" role="status" hidden></div>
-      <div class="lista" id="resultados"></div>
+      <div class="lista-moldura"><div class="lista" id="resultados"></div></div>
       <div class="paginacao" id="paginacao" hidden>
         <button type="button" id="anterior">Anterior</button><small id="pagina"></small><button type="button" id="proxima">Próxima</button>
       </div>
@@ -273,7 +279,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   const chave = /^(markcrm\.[a-z0-9-]+\.)?painel\.prospeccao\.filtros$/.test(preferencia) ? preferencia : 'painel.prospeccao.filtros';
   const uf = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
   const portes = {micro:'Microempresa', pequena:'Pequeno porte', demais:'Demais'};
-  const estados = {novo:'Novo', contatado:'Contatado', respondeu:'Respondeu', descartado:'Descartado'};
+  const estados = {novo:'Novo', contatado:'Contatado', respondeu:'Respondeu', descartado:'Descartado', bloqueado:'Bloqueado'};
   const nomes = ['segmento','cidade','uf','porte','idade','raio','telefone','email'];
   uf.forEach(u => $('uf').add(new Option(u,u)));
   let permissoes = {}, catalogo = false, itens = [], atual = null;
@@ -341,7 +347,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     $('sugerir').disabled = Boolean(esperando);
   }
   const localizado = item => Number.isFinite(item.lat) && Number.isFinite(item.lon);
-  const situacaoPino = item => item.bloqueado ? 'bloqueado' : item.salvo && estados[item.situacao] ? item.situacao : 'novo';
+  const situacaoEmpresa = item => item.bloqueado ? 'bloqueado' : item.salvo && Object.hasOwn(estados,item.situacao) ? item.situacao : 'novo';
   function estadoResultados() {
     const box = $('estado-resultados');
     const carregando = Boolean(destinoPendente) || !pronto && !erroInicial;
@@ -398,28 +404,40 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       box.append(esqueleto);
     }
   }
+  const lista = $('resultados');
+  function sinalizarRolagem() {
+    lista.parentElement.classList.toggle('tem-mais',lista.scrollHeight - lista.scrollTop - lista.clientHeight > 1);
+  }
+  lista.addEventListener('scroll',sinalizarRolagem,{passive:true});
+  new ResizeObserver(sinalizarRolagem).observe(lista);
+
   function escreverResultados() {
-    const lista = $('resultados');
     lista.replaceChildren();
     $('quantidade').hidden = !itens.length;
     $('quantidade').textContent = itens.length + (itens.length === 1 ? ' empresa nesta página' : ' empresas nesta página');
     itens.forEach((item,i) => {
       const b = document.createElement('button'), indice = document.createElement('span');
-      const nome = document.createElement('strong'), linha = document.createElement('small'), conteudo = document.createElement('span');
+      const nome = document.createElement('strong'), local = document.createElement('small'), conteudo = document.createElement('span');
+      const meta = document.createElement('span'), selo = document.createElement('span');
       b.type = 'button'; b.className = 'resultado'; b.dataset.cnpj = item.cnpj;
       b.setAttribute('aria-pressed', String(item.cnpj === atual?.cnpj));
       indice.className = 'indice'; indice.textContent = i + 1; indice.setAttribute('aria-hidden','true');
       nome.textContent = item.nome;
-      linha.textContent = [item.cidade + ' · ' + item.uf, item.segmento, item.bloqueado ? 'Bloqueado' : item.salvo ? estados[item.situacao] : ''].filter(Boolean).join(' · ');
-      conteudo.append(nome,linha);
+      local.textContent = [item.cidade + ' · ' + item.uf, item.segmento].filter(Boolean).join(' · ');
+      const situacao = situacaoEmpresa(item);
+      meta.className = 'resultado-meta';
+      selo.className = 'chip selo-situacao pino-' + situacao; selo.textContent = estados[situacao];
+      meta.append(local,selo);
       if (!localizado(item)) {
         const chip = document.createElement('span'); chip.className = 'chip'; chip.textContent = 'Sem localização';
-        conteudo.append(chip);
+        meta.append(chip);
       }
+      conteudo.append(nome,meta);
       b.append(indice,conteudo);
       b.onclick = () => selecionar(item,b);
       lista.append(b);
     });
+    sinalizarRolagem();
     $('paginacao').hidden = pagina === 1 && !mais;
     $('pagina').textContent = 'Página ' + pagina;
     estadoResultados();
@@ -561,6 +579,29 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     mapaAjustePendente = false;
   }
 
+  function posicionarDica(botao) {
+    const area = mapa.getContainer().getBoundingClientRect();
+    const alvo = botao.getBoundingClientRect();
+    const {width,height} = popup.getElement().getBoundingClientRect();
+    const x = alvo.left + alvo.width / 2, y = alvo.top + alvo.height / 2;
+    const esquerda = area.left + 8 + width / 2, direita = area.right - 8 - width / 2;
+    const limitarX = valor => Math.max(esquerda,Math.min(direita,valor));
+    // Procure um espaço livre acima do pino. Perto da borda, tente abaixo.
+    const obstaculos = [...marcadores.values()].map(({bt}) => bt.firstElementChild.getBoundingClientRect());
+    const controles = mapa.getContainer().querySelector('.maplibregl-ctrl-top-left .maplibregl-ctrl');
+    if (controles) obstaculos.push(controles.getBoundingClientRect());
+    const acima = alvo.top - 8, abaixo = alvo.bottom + 8 + height;
+    for (const base of [acima,abaixo]) {
+      if (base - height < area.top + 8 || base > area.bottom - 8) continue;
+      const faixa = obstaculos.filter(r => r.top < base + 4 && r.bottom > base - height - 4);
+      const colunas = [x,...faixa.flatMap(r => [r.left - width / 2 - 4,r.right + width / 2 + 4])]
+        .map(limitarX).sort((a,b) => Math.abs(a-x) - Math.abs(b-x));
+      const coluna = colunas.find(c => faixa.every(r => c + width / 2 <= r.left - 4 || c - width / 2 >= r.right + 4));
+      if (coluna !== undefined) { popup.setOffset([coluna-x,base-y]); return; }
+    }
+    popup.setOffset([limitarX(x)-x,Math.max(area.top + 8 + height,acima)-y]);
+  }
+
   function criarMarcador(id, posicao, dados, grupo) {
     const b = document.createElement('button');
     const rotulo = document.createElement('span');
@@ -578,16 +619,19 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       };
     } else {
       const {item,numero} = dados;
-      const situacao = situacaoPino(item);
+      const situacao = situacaoEmpresa(item);
       b.className = 'pin pino-' + situacao; rotulo.textContent = numero;
-      b.setAttribute('aria-label',item.nome + ' · ' + (estados[situacao] || 'Bloqueado'));
+      b.setAttribute('aria-label',item.nome + ' · ' + estados[situacao]);
       b.onclick = () => selecionar(item,b);
       const mostrar = () => {
         const conteudo = document.createElement('div');
+        conteudo.className = 'pino-dica';
         const nome = document.createElement('strong'), segmento = document.createElement('small');
         nome.textContent = item.nome; segmento.textContent = item.segmento;
-        conteudo.append(nome,segmento);
+        conteudo.append(nome);
+        if (item.segmento) conteudo.append(segmento);
         popup.setLngLat(posicao).setDOMContent(conteudo).addTo(mapa);
+        posicionarDica(b);
       };
       b.addEventListener('pointerenter',mostrar);
       b.addEventListener('focus',mostrar);
@@ -662,12 +706,20 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       $('mapa').hidden = true; $('mapa-falha').hidden = false; atualizarMapaTexto(); return;
     }
     ajustarMapa();
-    popup = new maplibregl.Popup({className:'pino-popup',closeButton:false,closeOnClick:false,focusAfterOpen:false,offset:22});
+    popup = new maplibregl.Popup({className:'pino-popup',anchor:'bottom',maxWidth:'min(232px, calc(100% - 16px))',
+      closeButton:false,closeOnClick:false,closeOnMove:true,focusAfterOpen:false});
     mapa.addControl(new maplibregl.NavigationControl({showCompass:false}),'top-left');
     mapa.scrollZoom.disable();
     mapa.on('error', () => { erroMapa = true; atualizarMapaTexto(); });
     mapa.on('style.load', () => {
       erroMapa = false;
+      // Positron e Dark usam nomes diferentes para os rótulos das cidades.
+      for (const camada of ['label_city','label_city_capital','place_city','place_city_large']) {
+        if (!mapa.getLayer(camada)) continue;
+        mapa.setLayoutProperty(camada,'text-anchor','top');
+        mapa.setLayoutProperty(camada,'text-offset',[0,1.65]);
+        mapa.setPaintProperty(camada,'text-opacity',.82);
+      }
       mapa.addSource('raio-prospeccao',{type:'geojson',data:colecao([])});
       mapa.addLayer({id:'raio-area',type:'fill',source:'raio-prospeccao',filter:['==','$type','Polygon'],
         paint:{'fill-color':'#087660','fill-opacity':.16,'fill-outline-color':'#087660'}});
