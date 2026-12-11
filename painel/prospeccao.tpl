@@ -759,7 +759,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     try {
       if (!window.maplibregl) throw new Error();
       mapa = new maplibregl.Map({container:'mapa',style:estiloMapa,
-        center:brasil,zoom:3,renderWorldCopies:false,cooperativeGestures:true,
+        center:brasil,zoom:3,renderWorldCopies:false,cooperativeGestures:matchMedia('(pointer:coarse)').matches,
         maxZoom:19,dragRotate:false,pitchWithRotate:false,locale:{
           'AttributionControl.ToggleAttribution':'Créditos do mapa',
           'NavigationControl.ZoomIn':'Aproximar','NavigationControl.ZoomOut':'Afastar','Map.Title':'Mapa das empresas',

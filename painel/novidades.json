@@ -1,5 +1,5 @@
 [
-  {"id":"2026-12-11-prospeccao-satelite","data":"2026-12-11","titulo":"Mapa colorido e vista de satélite na Prospecção","itens":["Alterne entre Mapa e Satélite sem perder os pinos da busca. No computador, use Ctrl e a rodinha (⌘ no Mac) para dar zoom onde o cursor estiver."]},
+  {"id":"2026-12-11-prospeccao-satelite","data":"2026-12-11","titulo":"Mapa colorido e vista de satélite na Prospecção","itens":["Alterne entre Mapa e Satélite sem perder os pinos da busca. No computador, a rodinha do mouse dá zoom onde o cursor estiver."]},
   {"id":"2026-12-11-mapa-sempre-claro","data":"2026-12-11","titulo":"Mapa da Prospecção volta a ter cores","itens":["No tema escuro o mapa agora continua claro, com terra, água e ruas visíveis, e os pinos têm cores fortes."]},
   {"id":"2026-12-11-acoes-contato","data":"2026-12-11","titulo":"Ações nos contatos compartilhados","itens":["Escolha um número no cartão para conversar, copiar, salvar o contato ou criar uma oportunidade no CRM."]},
   {"id": "2026-12-11-prospeccao-mapa-pinos", "data": "2026-12-11", "titulo": "Busca de empresas com um mapa mais claro", "itens": ["Os pinos e os selos da lista usam as mesmas cores para indicar a situação de cada empresa. Passe sobre um pino para ver o nome e o segmento.", "Os filtros e os avisos de busca ficaram mais fáceis de usar no computador e no celular."]},
