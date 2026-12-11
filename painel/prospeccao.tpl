@@ -279,7 +279,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
       <p id="mapa-falha" hidden>O mapa está indisponível. Consulte os endereços na lista.</p>
     </div>
     <footer class="mapa-rodape">
-      <small id="satelite-creditos" hidden><a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> · <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> · Contém dados Copernicus Sentinel modificados (2016)</small>
+      <small id="satelite-creditos" hidden><a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> · <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> · Contém dados Copernicus Sentinel modificados (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" title="Licença CC BY 4.0" aria-label="Imagens de 2016, licença CC BY 4.0">2016</a>)</small>
       <small class="erro" id="satelite-aviso" role="status"></small>
       <small id="mapa-aviso">As empresas com localização aparecem aqui.</small>
       <ul class="legenda" id="mapa-legenda" aria-label="Situações dos pinos" hidden>
