@@ -869,6 +869,16 @@ verificar_rotacao() {
   fi
 }
 
+verificar_isolamento() {
+  local nome="$1" config usuario pids caps protecao
+  config="$(docker inspect -f '{{.Config.User}} {{.HostConfig.PidsLimit}} {{join .HostConfig.CapDrop ","}} {{join .HostConfig.SecurityOpt ","}}' "$nome")" || return 1
+  read -r usuario pids caps protecao <<< "$config"
+  if [[ ! "$usuario" =~ ^(crm|10001)(:[[:alnum:]]+)?$ || "$pids" != 512 || "$caps" != ALL || "$protecao" != *no-new-privileges* ]]; then
+    echo "Atenção: confira o usuário, PIDs, capabilities e permissões de $nome."
+    return 1
+  fi
+}
+
 cmd_status() {
   local falha=0 c disco livre total disponivel swap_total swap_livre situacao nome
   c="$(saude_container caddy)"
@@ -900,7 +910,10 @@ cmd_status() {
       ativo:running/healthy|suspenso:exited/*|suspenso:created/*|suspenso:ausente) ;;
       *) falha=1 ;;
     esac
-    if [ "$c" != ausente ]; then verificar_rotacao "crm-$nome" || falha=1; fi
+    if [ "$c" != ausente ]; then
+      verificar_rotacao "crm-$nome" || falha=1
+      verificar_isolamento "crm-$nome" || falha=1
+    fi
   done < <(awk -F'\t' 'NR>1 {print $1 "\t" $7}' "$REGISTRO")
   return "$falha"
 }

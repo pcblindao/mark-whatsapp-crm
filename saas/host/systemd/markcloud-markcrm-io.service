@@ -1,0 +1,12 @@
+[Unit]
+Description=Limita leituras e escritas de cada cliente Mark CRM
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /usr/local/lib/markcrm/limitar-io.py
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes

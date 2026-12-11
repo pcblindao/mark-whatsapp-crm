@@ -44,6 +44,7 @@ Cada produto tem um arquivo em `edge/produtos/`, que importa `sites/<produto>/*.
 - Apenas o Caddy publica portas de containers. Cada CRM roda como usuário sem privilégios adicionais, com limite de processos. Credenciais do cliente e configurações privadas ficam no servidor com permissão `0600`.
 - Os logs dos containers têm até três arquivos de 10 MiB cada. O `logrotate` gira o log do `markctl` e conserva sete rotações. [Rotação de logs no Docker](https://docs.docker.com/engine/logging/configure/)
 - O domínio oficial envia HSTS por um ano. O navegador conserva a obrigação de usar HTTPS para esse endereço. [Cabeçalhos no Caddy](https://caddyserver.com/docs/caddyfile/directives/header)
+- Cada contêiner do CRM usa o usuário 10001, limite de 512 processos e capabilities removidas. O host reaplica a cada minuto o teto por cliente de 64 MiB/s de leitura e 32 MiB/s de escrita. O disco atual é ext4 sem quota de projeto, por isso o armazenamento em GB segue acompanhado pelo catálogo. A quota rígida de espaço exige uma mudança planejada no sistema de arquivos.
 - `markctl status` mostra saúde do Caddy e dos clientes, disco, RAM e swap. A checagem roda a cada cinco minutos e registra o resultado no servidor. `markctl uso` detalha o consumo por cliente.
 
 ## Backups
