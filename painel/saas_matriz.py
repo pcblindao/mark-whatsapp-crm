@@ -10,13 +10,20 @@ SLUG = re.compile(r"[a-z](?:[a-z0-9-]{1,29}[a-z0-9])", re.ASCII)
 DOMINIO = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+", re.ASCII)
 
 
-def resposta(matriz, dono_autenticado):
-    if not dono_autenticado or not CATALOGO.is_file():
-        return 404, {"erro": "Rota inexistente."}
+def resposta(matriz, dono_autenticado, matriz_local=False):
+    inexistente = (404, {"erro": "Rota inexistente."})
+    if not dono_autenticado:
+        return inexistente
+    if matriz_local:
+        if matriz == "matriz":
+            return 200, {"clientes": []}
+        return inexistente
+    if not CATALOGO.is_file():
+        return inexistente
     try:
         catalogo = json.loads(CATALOGO.read_text(encoding="utf-8"))
         if catalogo["matriz"] != matriz or not DOMINIO.fullmatch(catalogo["dominio"]):
-            return 404, {"erro": "Rota inexistente."}
+            return inexistente
 
         clientes = []
         for um in catalogo["clientes"]:
