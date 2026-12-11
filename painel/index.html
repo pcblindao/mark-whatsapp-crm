@@ -3000,7 +3000,7 @@ $("#bt-tema").className = "bt"; aplicarTema(temaAtual);
 $("#bt-tema").onclick = () => { temaAtual = TEMAS[(TEMAS.indexOf(temaAtual) + 1) % TEMAS.length]; lsSet("painel.tema", temaAtual); aplicarTema(temaAtual); toast("Tema " + NOME_TEMA[temaAtual], "ok"); };
 botoesAviso();
 // acesso por outro aparelho da rede: mostra "Sair"
-get("/api/sessao").then(r => { if(r.remoto) $("#bt-sair").hidden = false; }).catch(() => {});
+get("/api/sessao").then(r => { if(r.remoto) $("#bt-sair").hidden = false; st.meuNome = r.nome || ""; }).catch(() => {});
 $("#bt-sair").onclick = async () => { try { await post("/api/sair", {}); } catch(e){} rascApagarTudo(); location.href = "/login"; };
 
 // ---------- presença: "digitando…", "gravando áudio…", online / visto por último ----------
@@ -4022,7 +4022,7 @@ async function renderResumo(){ if(st.jid) return; const box = $("#msgs");
   const naoLidas = st.chats.filter(contaNaoLida);
   const linha = c => `<div class="rs-item${adiR[c.jid] ? " pulada" : ""}" data-jid="${esc(c.jid)}">${avHtml(c.jid, c.nome, c.tipo === "grupo")}<span><b>${esc(c.nome)}</b><small>${esc(c.previa)}</small></span>${adiR[c.jid] ? seloPulada(c.jid, adiR[c.jid]) : ""}${chipEspera(c) || (naoLidasDe(c) ? `<span class="badge">${naoLidasDe(c)}</span>` : "")}</div>`;
   box.innerHTML = `<div class="resumo">
-    <h2>${({0: "Bom dia", 1: "Boa tarde", 2: "Boa noite"})[new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}, Marcos</h2>
+    <h2>${({0: "Bom dia", 1: "Boa tarde", 2: "Boa noite"})[new Date().getHours() < 12 ? 0 : new Date().getHours() < 18 ? 1 : 2]}${st.meuNome ? ", " + esc(st.meuNome) : ""}</h2>
     <div class="rs-cards">
       <div class="rs-card ${esperando.length ? "alerta" : ""}" data-filtro="__espera"><b>${esperando.length}</b><span>esperando resposta</span></div>
       <div class="rs-card" data-acao="naolidas"><b>${naoLidas.length}</b><span>conversas não lidas</span></div>

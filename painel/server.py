@@ -6544,7 +6544,12 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:
                     return self.json({"jid": "", "lid": ""})
             if u.path == "/api/sessao":
-                return self.json({"remoto": self.remoto})
+                # [saudacao] nome do usuário logado (nunca fixo): só quando o login é um nome, não e-mail
+                try: u_ses = gestao_mod.user_for_token(self._cookie("gestao_sessao")) if self.remoto else None
+                except Exception: u_ses = None
+                login = ((u_ses or {}).get("username") or "").strip()
+                nome = "" if (not login or "@" in login) else re.split(r"[\s._-]+", login)[0][:24].capitalize()
+                return self.json({"remoto": self.remoto, "nome": nome})
             if u.path == saas_suporte.ROTA_INFO:
                 if not getattr(self, "_saas_support_tenant", ""):
                     return self.json({"erro": "Acesso não autorizado."}, 404)
