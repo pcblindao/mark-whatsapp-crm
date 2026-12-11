@@ -11,6 +11,7 @@ from unittest.mock import Mock, patch
 
 from asaas import Asaas, FalhaAsaas, criar_assinatura, fatura_aberta, liberar_tentativa
 from cobranca import AQUI, BRASILIA, Banco, Config, Conflito, EntradaInvalida, Pedido, hoje
+from encerramento import prazo_baixa, verificar_exclusao
 from servico import CHECKOUT, STATUS, WEBHOOK, Conciliador, criar_servidor, receber_evento
 
 SLUG = "firma-teste"
@@ -215,6 +216,174 @@ class Caso(unittest.TestCase):
         with self.assertRaises(FalhaAsaas):
             fatura_aberta([fatura() | {"invoiceUrl": "https://teste.invalid/i/exemplo"}])
 
+    def consulta_exclusao(self, instante=AGORA):
+        with patch("encerramento.time.time", return_value=instante.timestamp()):
+            return verificar_exclusao(self.config, self.banco, self.api, SLUG)
+
+    def fatura_vinculada(self, **kw):
+        return fatura(**kw) | {"subscription": ASSINATURA, "customer": CLIENTE}
+
+    def test_teste_sem_pedido_pode_encerrar_e_checkout_fica_bloqueado(self):
+        self.assertEqual(self.consulta_exclusao(), {"teste_convertido": False, "exclusao_autorizada": True})
+        self.assertTrue(self.consulta_exclusao()["exclusao_autorizada"])
+        with self.assertRaisesRegex(Conflito, "bloqueado"):
+            self.criar(teste=True)
+        self.api.pagamentos_para_encerramento.assert_not_called()
+        self.api.cancelar_assinatura.assert_not_called()
+
+    def test_banco_anterior_preserva_assinatura_na_migracao(self):
+        self.criar(teste=True)
+        with self.banco.conectar() as db:
+            db.execute("DROP TABLE encerramentos")
+            db.execute("DROP TABLE confirmacoes")
+        self.banco = Banco(self.config.banco)
+        self.assertEqual(self.banco.obter(SLUG)["assinatura"], ASSINATURA)
+        self.assertIsNone(self.banco.encerramento(SLUG))
+
+    def test_cancela_assinatura_e_fatura_residual_antes_de_autorizar(self):
+        self.criar(teste=True, meio="PIX")
+        aberta = self.fatura_vinculada(status="PENDING", meio="PIX")
+        proxima = AGORA + timedelta(minutes=5)
+        self.api.pagamentos_para_encerramento.side_effect = [[aberta], [aberta], [], []]
+        self.assertFalse(self.consulta_exclusao()["exclusao_autorizada"])
+        with self.assertRaisesRegex(Conflito, "bloqueado"):
+            self.criar(teste=True, meio="PIX")
+        self.assertFalse(self.consulta_exclusao(proxima)["exclusao_autorizada"])
+        self.assertTrue(self.consulta_exclusao(proxima + timedelta(seconds=15))["exclusao_autorizada"])
+        self.assertTrue(self.consulta_exclusao(proxima + timedelta(seconds=15))["exclusao_autorizada"])
+        self.api.cancelar_assinatura.assert_called_once_with(ASSINATURA, self.pedido().referencia)
+        self.api.cancelar_cobranca.assert_called_once_with("pay_ficticia")
+
+    def test_boleto_aguarda_dois_dias_uteis_completos_apos_cancelamento(self):
+        self.criar(teste=True)
+        sexta = datetime(2026, 11, 13, 12, tzinfo=BRASILIA)
+        quarta = datetime(2026, 11, 18, tzinfo=BRASILIA)
+        self.api.pagamentos_para_encerramento.side_effect = [[self.fatura_vinculada()], [], []]
+        self.assertFalse(self.consulta_exclusao(sexta)["exclusao_autorizada"])
+        self.assertFalse(self.consulta_exclusao(quarta - timedelta(seconds=1))["exclusao_autorizada"])
+        self.assertTrue(self.consulta_exclusao(quarta)["exclusao_autorizada"])
+        # Sexta antes da Páscoa, fim de semana e Tiradentes não contam.
+        quinta_santa = datetime(2025, 4, 17, 16, tzinfo=BRASILIA)
+        fim = datetime(2025, 4, 24, tzinfo=BRASILIA)
+        self.assertEqual(prazo_baixa(int(quinta_santa.timestamp()), True), int(fim.timestamp()))
+
+    def test_pagamento_confirmado_ou_em_analise_preserva_o_teste(self):
+        self.criar(teste=True)
+        for status in ("AWAITING_RISK_ANALYSIS", "AUTHORIZED", "CONFIRMED"):
+            with self.subTest(status=status):
+                self.api.pagamentos_para_encerramento.return_value = [
+                    self.fatura_vinculada(status=status, meio="PIX"),
+                ]
+                self.assertFalse(self.consulta_exclusao()["exclusao_autorizada"])
+        self.assertTrue(self.banco.tem_confirmacao(ASSINATURA))
+        self.assertIsNone(self.banco.encerramento(SLUG))
+        self.api.cancelar_assinatura.assert_not_called()
+
+    def test_pagamento_antes_da_autorizacao_reativa_teste_em_encerramento(self):
+        self.criar(teste=True)
+        self.api.pagamentos_para_encerramento.return_value = [self.fatura_vinculada()]
+        self.assertFalse(self.consulta_exclusao()["exclusao_autorizada"])
+        self.api.pagamentos_para_encerramento.return_value = [
+            self.fatura_vinculada(status="CONFIRMED"),
+            self.fatura_vinculada(codigo="pay_removida") | {"deleted": True},
+        ]
+        self.assertFalse(self.consulta_exclusao()["exclusao_autorizada"])
+        self.worker.reconciliar(self.banco.obter(SLUG), AGORA)
+        self.worker.acionar.assert_called_once_with("reativar", SLUG)
+        self.assertTrue(self.banco.obter(SLUG)["convertido"])
+
+    def test_webhook_confirmado_antes_do_fim_da_baixa_veta_a_exclusao(self):
+        self.criar(teste=True)
+        self.api.pagamentos_para_encerramento.return_value = [self.fatura_vinculada()]
+        self.assertFalse(self.consulta_exclusao()["exclusao_autorizada"])
+        receber_evento(self.banco, evento("PAYMENT_CONFIRMED"))
+        self.api.pagamentos_para_encerramento.return_value = []
+        self.assertFalse(self.consulta_exclusao(AGORA + timedelta(days=7))["exclusao_autorizada"])
+        self.api.cancelar_assinatura.assert_called_once()
+
+    def test_falha_no_cancelamento_preserva_trava_e_permite_repetir(self):
+        self.criar(teste=True, meio="PIX")
+        self.api.pagamentos_para_encerramento.return_value = [self.fatura_vinculada(meio="PIX")]
+        self.api.cancelar_assinatura.side_effect = [FalhaAsaas("Timeout"), None]
+        with self.assertRaises(FalhaAsaas):
+            self.consulta_exclusao()
+        self.assertIsNone(self.banco.encerramento(SLUG)["conferir_apos"])
+        with self.assertRaises(Conflito):
+            self.criar(teste=True)
+        self.assertFalse(self.consulta_exclusao()["exclusao_autorizada"])
+        self.api.pagamentos_para_encerramento.return_value = []
+        self.assertTrue(self.consulta_exclusao(AGORA + timedelta(seconds=15))["exclusao_autorizada"])
+
+    def test_timeout_na_baixa_de_fatura_residual_preserva_a_nova_janela(self):
+        self.criar(teste=True, meio="PIX")
+        pendente = self.fatura_vinculada(meio="PIX")
+        proxima = AGORA + timedelta(minutes=5)
+        self.api.pagamentos_para_encerramento.side_effect = [[pendente], [pendente], [], []]
+        self.api.cancelar_cobranca.side_effect = FalhaAsaas("Tempo limite.")
+        self.assertFalse(self.consulta_exclusao()["exclusao_autorizada"])
+        with self.assertRaises(FalhaAsaas):
+            self.consulta_exclusao(proxima)
+        self.assertFalse(self.consulta_exclusao(proxima)["exclusao_autorizada"])
+        self.assertTrue(self.consulta_exclusao(proxima + timedelta(seconds=15))["exclusao_autorizada"])
+
+    def test_confirmacao_durante_conferencia_final_impede_a_autorizacao(self):
+        self.criar(teste=True, meio="PIX")
+        self.api.pagamentos_para_encerramento.return_value = []
+        self.assertFalse(self.consulta_exclusao()["exclusao_autorizada"])
+
+        def consultar(_):
+            receber_evento(self.banco, evento("PAYMENT_RECEIVED"))
+            return []
+
+        self.api.pagamentos_para_encerramento.side_effect = consultar
+        self.assertFalse(self.consulta_exclusao(AGORA + timedelta(seconds=15))["exclusao_autorizada"])
+
+    def test_exclusao_e_checkout_compartilham_trava_por_slug(self):
+        with self.banco.travar_checkout(SLUG):
+            with self.assertRaisesRegex(Conflito, "em andamento"):
+                self.consulta_exclusao()
+        self.assertTrue(self.consulta_exclusao()["exclusao_autorizada"])
+
+    def test_producao_em_simulacao_nao_autoriza_exclusao_nem_cancela(self):
+        config = replace(self.config, ambiente="producao")
+        resultado = verificar_exclusao(config, self.banco, self.api, SLUG)
+        self.assertFalse(resultado["exclusao_autorizada"])
+        self.assertIsNone(self.banco.encerramento(SLUG))
+        self.api.cancelar_assinatura.assert_not_called()
+
+    def test_assinatura_incerta_aguarda_confirmacao_antes_de_cancelar(self):
+        self.api.requisitar.side_effect = FalhaAsaas("Timeout")
+        with self.assertRaises(FalhaAsaas):
+            self.criar(teste=True)
+        referencia = self.pedido().referencia
+        self.api.listar.side_effect = [[], [{"id": ASSINATURA, "externalReference": referencia,
+                                            "customer": CLIENTE}]]
+        self.assertFalse(self.consulta_exclusao()["exclusao_autorizada"])
+        self.api.cancelar_assinatura.assert_not_called()
+        self.api.pagamentos_para_encerramento.return_value = []
+        self.assertFalse(self.consulta_exclusao()["exclusao_autorizada"])
+        self.api.cancelar_assinatura.assert_called_once_with(ASSINATURA, referencia)
+
+    def test_404_do_cancelamento_depende_da_confirmacao_de_remocao(self):
+        api = Asaas(self.config)
+        referencia = self.pedido().referencia
+        with patch.object(api, "requisitar", side_effect=FalhaAsaas("Não encontrado", 404)) as req:
+            with patch.object(api, "listar", side_effect=[[], [{"id": ASSINATURA,
+                                                                 "externalReference": referencia}]]):
+                with self.assertRaises(FalhaAsaas):
+                    api.cancelar_assinatura(ASSINATURA, referencia)
+                api.cancelar_assinatura(ASSINATURA, referencia)
+            req.assert_called_with("/subscriptions/sub_ficticia", metodo="DELETE", timeout=8)
+
+    def test_cancelamento_com_resposta_vazia_concilia_assinaturas_removidas(self):
+        api = Asaas(self.config)
+        referencia = self.pedido().referencia
+        with patch.object(api, "requisitar", return_value={}):
+            with patch.object(api, "listar", return_value=[{"id": ASSINATURA,
+                                                            "externalReference": referencia}]) as listar:
+                api.cancelar_assinatura(ASSINATURA, referencia)
+            listar.assert_called_once_with("/subscriptions", externalReference=referencia, deletedOnly="true")
+
     def test_http_autentica_rotas_e_retorna_checkout_e_conversao(self):
         servidor = self.enterContext(criar_servidor(self.config, self.banco, self.api))
         thread = threading.Thread(target=servidor.serve_forever, daemon=True)
@@ -244,6 +413,12 @@ class Caso(unittest.TestCase):
         self.assertEqual(post(WEBHOOK, evento("PAYMENT_CONFIRMED"), hook)[0], 200)
         self.revisar([fatura(status="CONFIRMED")])
         self.assertEqual(post(STATUS, {"slug": SLUG}, interno), (200, {"teste_convertido": True}))
+        final = {"slug": SLUG, "verificar_exclusao": True}
+        self.assertEqual(post(STATUS, final, hook)[0], 403)
+        self.assertEqual(post(STATUS, final, interno), (200, {"teste_convertido": True, "exclusao_autorizada": False}))
+        self.assertEqual(post(STATUS, final | {"verificar_exclusao": "true"}, interno)[0], 400)
+        self.assertEqual(post(STATUS, final | {"slug": "outro-teste"}, interno),
+                         (200, {"teste_convertido": False, "exclusao_autorizada": True}))
 
 
 if __name__ == "__main__":

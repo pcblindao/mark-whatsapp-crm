@@ -196,6 +196,13 @@ class Banco:
                     liberar_teste INTEGER NOT NULL DEFAULT 0
                 );
                 CREATE TABLE IF NOT EXISTS eventos (id TEXT PRIMARY KEY);
+                CREATE TABLE IF NOT EXISTS confirmacoes (assinatura TEXT PRIMARY KEY);
+                CREATE TABLE IF NOT EXISTS encerramentos (
+                    slug TEXT PRIMARY KEY,
+                    boleto INTEGER NOT NULL DEFAULT 0,
+                    conferir_apos INTEGER,
+                    autorizado INTEGER NOT NULL DEFAULT 0
+                );
             """)
 
     @contextmanager
@@ -234,13 +241,79 @@ class Banco:
                 UPDATE assinaturas SET {alterar} WHERE slug = ? AND {campo} IS ?
             """, (*params, slug, anterior)).rowcount == 1
 
-    def sinalizar(self, evento, assinatura, cliente):
+    @contextmanager
+    def travar_checkout(self, slug):
+        """Exclusão, checkout HTTP e CLI compartilham a trava por slug."""
+        identificador(slug, SLUG, "slug")
+        pasta = self.caminho.with_name(self.caminho.name + ".lock")
+        pasta.mkdir(exist_ok=True)
+        # Locks do sistema operacional são liberados também se o processo cair.
+        with (pasta / slug).open("a+b") as arquivo:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+
+                    arquivo.seek(0)
+                    msvcrt.locking(arquivo.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(arquivo, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as erro:
+                raise Conflito("Há outra operação de cobrança em andamento para este cliente.") from erro
+            yield
+
+    def encerramento(self, slug):
+        with self.conectar() as db:
+            return db.execute("SELECT * FROM encerramentos WHERE slug = ?", (slug,)).fetchone()
+
+    def bloquear_checkout(self, slug, boleto=False):
+        with self.conectar() as db:
+            db.execute("""
+                INSERT INTO encerramentos (slug, boleto) VALUES (?, ?)
+                ON CONFLICT (slug) DO UPDATE SET boleto = max(boleto, excluded.boleto)
+            """, (slug, boleto))
+
+    def agendar_conferencia_encerramento(self, slug, prazo):
+        with self.conectar() as db:
+            db.execute("""
+                UPDATE encerramentos SET conferir_apos = max(coalesce(conferir_apos, ?), ?)
+                WHERE slug = ?
+            """, (prazo, prazo, slug))
+
+    def tem_confirmacao(self, assinatura):
+        with self.conectar() as db:
+            return db.execute("SELECT 1 FROM confirmacoes WHERE assinatura = ?", (assinatura,)).fetchone() is not None
+
+    def registrar_confirmacao(self, conta, agora):
+        # A confirmação síncrona também deve prevalecer se o webhook ainda não chegou.
+        with self.conectar() as db:
+            db.execute("INSERT OR IGNORE INTO confirmacoes VALUES (?)", (conta["assinatura"],))
+            db.execute("""
+                UPDATE assinaturas SET revisar = ?, versao = versao + 1 WHERE assinatura = ?
+            """, (agora, conta["assinatura"]))
+
+    def autorizar_exclusao(self, slug, versao, agora):
+        with self.conectar() as db:
+            return db.execute("""
+                UPDATE encerramentos SET autorizado = 1
+                WHERE slug = ? AND conferir_apos <= ? AND NOT EXISTS (
+                    SELECT 1 FROM assinaturas AS a WHERE a.slug = encerramentos.slug AND (
+                        a.convertido = 1 OR a.versao IS NOT ? OR
+                        EXISTS (SELECT 1 FROM confirmacoes WHERE assinatura = a.assinatura)
+                    )
+                )
+            """, (slug, agora, versao)).rowcount == 1
+
+    def sinalizar(self, evento, assinatura, cliente, confirmado=False):
         with self.conectar() as db:
             db.execute("BEGIN IMMEDIATE")
             existe = db.execute("""
                 SELECT 1 FROM assinaturas WHERE assinatura = ? AND cliente = ?
             """, (assinatura, cliente)).fetchone()
             if existe and db.execute("INSERT OR IGNORE INTO eventos VALUES (?)", (evento,)).rowcount:
+                if confirmado:
+                    db.execute("INSERT OR IGNORE INTO confirmacoes VALUES (?)", (assinatura,))
                 db.execute("""
                     UPDATE assinaturas SET revisar = ?, versao = versao + 1 WHERE assinatura = ?
                 """, (int(time.time()), assinatura))
