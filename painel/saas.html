@@ -72,6 +72,21 @@ figcaption{display:flex;justify-content:space-between;gap:8px;color:var(--sub);f
 .legenda{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--sub)}
 .legenda b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--cor);margin-right:4px}
 .painel .linha + .servidor-metricas{margin-top:14px}
+.saas-tabs{display:flex;gap:8px;margin:18px 0 6px;border-bottom:1px solid var(--borda)}
+.saas-tabs button{border:0;border-bottom:2px solid transparent;background:transparent;color:var(--sub);padding:9px 14px;cursor:pointer}
+.saas-tabs button[aria-selected=true]{border-bottom-color:var(--verde);color:var(--texto);font-weight:650}
+#saas-clientes-area[hidden],#saas-suporte-area[hidden]{display:none!important}
+#saas-suporte-area{padding:16px}
+#saas-suporte-config{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+#saas-suporte-config label{display:grid;gap:4px;flex:1 1 220px}
+#saas-suporte-config input{width:100%;min-height:38px;border:1px solid var(--borda);border-radius:8px;background:var(--painel);padding:7px 12px}
+#saas-suporte-lista{list-style:none;padding:0;margin:12px 0}
+#saas-suporte-lista li{padding:12px 0;border-bottom:1px solid var(--borda)}
+#saas-suporte-lista li button{margin-top:6px}
+#saas-suporte-detalhe{border:1px solid var(--borda);border-radius:10px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+#saas-suporte-detalhe img{max-width:100%;max-height:420px;object-fit:contain;border-radius:8px}
+#saas-suporte-status{margin-top:10px;color:var(--sub)}
+#saas-suporte-status[data-tipo=erro]{color:var(--err-txt)}
 .servidor-extra{margin-top:14px}
 .servidor-extra>div{min-width:0}
 .historico-controles{display:flex;align-items:center;gap:6px;margin-bottom:6px}
@@ -89,13 +104,18 @@ form input{width:100%}
   <span class="marca">Mark CRM</span>
   <a id="voltar-painel" href="/">Painel</a>
   <a href="/saas" aria-current="page">SaaS</a>
-  <a href="#servidor">Servidor</a>
+  <a id="nav-servidor" href="#servidor">Servidor</a>
 </nav></div>
 <main>
   <header>
     <div><h1>Gestão de clientes</h1><p id="atualizacao" class="atualizacao"></p></div>
     <div class="acoes"><button id="atualizar" class="botao" type="button">Atualizar</button><button id="novo" class="botao prim" type="button" hidden>Criar cliente</button></div>
   </header>
+  <div class="saas-tabs" role="tablist" aria-label="Áreas do SaaS">
+    <button id="tab-clientes" type="button" role="tab" aria-selected="true" aria-controls="saas-clientes-area">Clientes</button>
+    <button id="tab-suporte" type="button" role="tab" aria-selected="false" aria-controls="saas-suporte-area">Suporte</button>
+  </div>
+  <section id="saas-clientes-area" role="tabpanel" aria-labelledby="tab-clientes">
   <dl id="resumo" class="resumo" aria-label="Resumo dos clientes" hidden></dl>
   <section id="lista-clientes" class="painel" aria-labelledby="titulo-clientes">
     <div class="interior">
@@ -135,6 +155,19 @@ form input{width:100%}
     </div>
   </section>
   <div id="saas-servidor"></div>
+  </section>
+  <section id="saas-suporte-area" class="painel" role="tabpanel" aria-labelledby="tab-suporte" hidden>
+    <div class="interior">
+      <div class="linha"><div><h2>Chamados de suporte</h2><p class="muted">Chamados e anexos enviados pelos clientes.</p></div><button id="suporte-atualizar" class="botao" type="button">Atualizar chamados</button></div>
+      <form id="saas-suporte-config">
+        <label>WhatsApp que receberá os avisos<input name="whatsapp" type="tel" autocomplete="tel" placeholder="+55 11 90000-0000"></label>
+        <button class="botao" type="submit">Salvar número</button>
+      </form>
+      <p id="saas-suporte-status" role="status" aria-live="polite"></p>
+      <ul id="saas-suporte-lista"></ul>
+      <section id="saas-suporte-detalhe" hidden aria-label="Detalhes do chamado"></section>
+    </div>
+  </section>
 </main>
 <dialog id="novo-dialogo" aria-labelledby="titulo-novo">
   <h2 id="titulo-novo">Criar cliente</h2>
@@ -478,6 +511,69 @@ form input{width:100%}
     };
   }
   carregar();
+})();
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const clientes = $('saas-clientes-area'), suporte = $('saas-suporte-area');
+  const tabClientes = $('tab-clientes'), tabSuporte = $('tab-suporte');
+  const lista = $('saas-suporte-lista'), status = $('saas-suporte-status');
+  const config = $('saas-suporte-config'), detalhe = $('saas-suporte-detalhe');
+  const fmt = new Intl.DateTimeFormat('pt-BR', {dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'});
+  async function pedir(url, options) {
+    const r = await fetch(url, options);
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.erro || 'Não foi possível concluir a operação.');
+    return d;
+  }
+  function alternar(abrir) {
+    clientes.hidden = abrir; suporte.hidden = !abrir;
+    tabClientes.setAttribute('aria-selected', String(!abrir)); tabSuporte.setAttribute('aria-selected', String(abrir));
+    if (abrir) carregar();
+  }
+  async function mostrar(chamado) {
+    detalhe.hidden = false; detalhe.replaceChildren();
+    const h = document.createElement('h3'); h.textContent = `${chamado.codigo} · ${chamado.tenant}`;
+    const assunto = document.createElement('p'); assunto.textContent = 'Assunto: ' + chamado.assunto;
+    const texto = document.createElement('p'); texto.textContent = chamado.descricao;
+    const tecnico = document.createElement('pre'); tecnico.textContent = JSON.stringify(chamado.tecnico || {}, null, 2);
+    detalhe.append(h, assunto, texto, tecnico);
+    if (chamado.tem_print) {
+      const img = document.createElement('img'); img.alt = 'Print anexado ao chamado';
+      try { img.src = URL.createObjectURL(await (await fetch('/api/saas/suporte/print?id=' + encodeURIComponent(chamado.codigo), {cache:'no-store'})).blob()); }
+      catch { img.alt = 'Não foi possível carregar o print.'; }
+      detalhe.append(img);
+    }
+  }
+  async function carregar() {
+    status.dataset.tipo = ''; status.textContent = 'Carregando chamados…'; lista.replaceChildren();
+    try {
+      const dados = await pedir('/api/saas/suporte', {cache:'no-store'});
+      config.elements.whatsapp.value = dados.whatsapp || '';
+      status.textContent = dados.chamados.length ? '' : 'Nenhum chamado recebido.';
+      for (const chamado of dados.chamados) {
+        const item = document.createElement('li'), titulo = document.createElement('strong'), linha = document.createElement('div');
+        titulo.textContent = `${chamado.codigo} · ${chamado.assunto} · ${chamado.tenant}`;
+        const quando = new Date(chamado.criado_em); linha.textContent = `${Number.isNaN(+quando) ? '' : fmt.format(quando)} · ${chamado.notificado ? 'Aviso enviado' : 'Aviso pendente'}${chamado.tem_print ? ' · tem print' : ''}`;
+        const botao = document.createElement('button'); botao.type = 'button'; botao.className = 'botao'; botao.textContent = 'Ver chamado'; botao.onclick = () => mostrar(chamado);
+        item.append(titulo, linha, botao); lista.append(item);
+      }
+      const alvo = new URLSearchParams(location.search).get('suporte');
+      const escolhido = dados.chamados.find(x => x.codigo === alvo); if (escolhido) mostrar(escolhido);
+    } catch (e) { status.dataset.tipo = 'erro'; status.textContent = e.message || 'Não foi possível carregar os chamados. Tente novamente.'; }
+  }
+  tabClientes.onclick = () => alternar(false); tabSuporte.onclick = () => alternar(true);
+  $('suporte-atualizar').onclick = carregar;
+  config.onsubmit = async e => {
+    e.preventDefault(); status.dataset.tipo = ''; status.textContent = 'Salvando número…';
+    const botao = config.querySelector('button'); botao.disabled = true;
+    try { await pedir('/api/saas/suporte', {method:'POST',headers:{'Content-Type':'application/json','X-Painel':'1'},body:JSON.stringify({acao:'configurar',whatsapp:config.elements.whatsapp.value})}); status.textContent = 'Número de suporte salvo.'; }
+    catch (erro) { status.dataset.tipo = 'erro'; status.textContent = erro.message; }
+    finally { botao.disabled = false; }
+  };
+  $('nav-servidor').addEventListener('click', () => alternar(false));
+  if (new URLSearchParams(location.search).has('suporte')) alternar(true);
 })();
 </script>
 </body>

@@ -89,6 +89,7 @@ PROXY = (os.environ.get("PAINEL_PROXY") or "").strip().lower()
 PROXY_ALIAS = (os.environ.get("PAINEL_PROXY_ALIAS") or "").strip().lower()
 PROXY_HOSTS = {host for host in (PROXY, PROXY_ALIAS) if host}
 import saas_matriz
+import saas_suporte
 from politica_senha import BASES_COMUNS, verificar as verificar_politica_senha
 import tenant as _tenant  # [saas] nomes do cliente por variável de ambiente (sem elas, os textos de sempre)
 ORIGENS_OK = {"http://" + h for h in HOSTS_OK}
@@ -4766,6 +4767,40 @@ def enviar_mensagem(dados):
     return r
 
 
+def _avisar_chamado_saas(chamado, destino):
+    numero = re.sub(r"\D", "", destino)
+    if not numero:
+        return False
+    base = (os.environ.get("CRM_DOMAIN") or PROXY or "crm.markcloud.com.br").strip().strip("/")
+    link = f"https://{base}/saas?suporte={chamado['codigo']}"
+    tecnico = json.loads(chamado["tecnico"])
+    texto = (f"Chamado {chamado['codigo']} ({chamado['assunto']})\n"
+             f"Conta: {chamado['tenant']}\n{chamado['descricao']}\n"
+             f"Página: {tecnico.get('pagina') or '/'}\n{link}")
+    anexo = ""
+    try:
+        original = str(chamado.get("print_path") or "")
+        if original and os.path.isfile(original):
+            os.makedirs(UPLOADS, exist_ok=True)
+            anexo = os.path.join(UPLOADS, "suporte_" + secrets.token_hex(12) + os.path.splitext(original)[1])
+            shutil.copyfile(original, anexo)
+        retorno = enviar_mensagem({"jid": numero + "@s.whatsapp.net", "texto": texto,
+                                   "path": anexo, "nome": os.path.basename(anexo), "sem_ler": True})
+        return bool(retorno.get("success"))
+    except Exception:
+        return False
+    finally:
+        if anexo:
+            try:
+                os.remove(anexo)
+            except OSError:
+                pass
+
+
+SAAS_SUPORTE = saas_suporte.Suporte(
+    os.path.join(STORE, "saas-suporte.db"), os.path.join(STORE, "saas-suporte-prints"), _avisar_chamado_saas)
+
+
 def apagar_para_todos(dados):
     jid, mid = str(dados.get("jid") or ""), str(dados.get("id") or "")
     if not jid or not mid or not jid_conhecido(jid):
@@ -5884,7 +5919,12 @@ class Handler(BaseHTTPRequestHandler):
             self.enviar(403, "proibido", "text/plain; charset=utf-8")
             return False
         caminho = urlparse(self.path).path
-        if post and caminho not in ("/api/login", saas_matriz.ROTA) and not caminho.startswith("/api/gestao/") and self.headers.get("X-WhatsApp-Account-ID") not in ACCOUNT_IDS:
+        conta_saas = saas_suporte.tenant_autenticado(self.headers)
+        suporte_central = (caminho in (saas_suporte.ROTA_NOVO, saas_suporte.ROTA_INFO)
+                           and self.via_proxy and bool(conta_saas)
+                           and self.headers.get("X-Forwarded-Proto") == "https")
+        self._saas_support_tenant = conta_saas if suporte_central else ""
+        if post and caminho not in ("/api/login", saas_matriz.ROTA, saas_suporte.ROTA_NOVO) and not caminho.startswith("/api/gestao/") and self.headers.get("X-WhatsApp-Account-ID") not in ACCOUNT_IDS:
             self.close_connection = True
             return self.enviar(409, json.dumps({"success": False, "erro": "Conta WhatsApp da aba n?o confere. Atualize o painel."}),
                                "application/json; charset=utf-8")
@@ -5904,7 +5944,7 @@ class Handler(BaseHTTPRequestHandler):
             self.enviar(302, "", "text/plain; charset=utf-8", {"Location": "https://" + host + self.path})
             return False
         retorno_social = not post and caminho == "/social/retorno"
-        if self.remoto and not retorno_social and caminho not in ("/login", "/api/login", "/sobre", "/privacidade", "/termos") and not sessao_valida(self._token()):
+        if self.remoto and not suporte_central and not retorno_social and caminho not in ("/login", "/api/login", "/sobre", "/privacidade", "/termos") and not sessao_valida(self._token()):
             gestao_livre = ((not post and caminho == "/gestao") or
                             (post and caminho == "/api/gestao/login") or
                             (caminho.startswith("/api/gestao/") and
@@ -5937,6 +5977,41 @@ class Handler(BaseHTTPRequestHandler):
                 self.close_connection = True
                 status, corpo = saas_matriz.operacao(*self._sessao_matriz(), self.headers, self.rfile)
                 return self.json(corpo, status, extra={"Cache-Control": "no-store"})
+            if u.path == saas_suporte.ROTA_NOVO:
+                if not getattr(self, "_saas_support_tenant", ""):
+                    self.close_connection = True
+                    return self.json({"success": False, "erro": "Entre no painel para enviar um chamado."}, 401)
+                tamanhos = self.headers.get_all("Content-Length") or []
+                if (self.headers.get_content_type() != "application/json" or self.headers.get("Transfer-Encoding")
+                        or len(tamanhos) != 1 or not re.fullmatch(r"[0-9]{1,8}", tamanhos[0])):
+                    self.close_connection = True
+                    return self.json({"success": False, "erro": "Confira os dados enviados."}, 400)
+                tamanho = int(tamanhos[0])
+                if not 0 < tamanho <= saas_suporte.MAX_BODY:
+                    self.close_connection = True
+                    return self.json({"success": False, "erro": "O chamado ou o print excede o limite de 3 MB."}, 413)
+                bruto = self.rfile.read(tamanho)
+                if len(bruto) != tamanho:
+                    self.close_connection = True
+                    return self.json({"success": False, "erro": "O envio foi interrompido. Tente novamente."}, 400)
+                try:
+                    chamado = SAAS_SUPORTE.criar(self._saas_support_tenant, json.loads(bruto))
+                    return self.json(chamado, extra={"Cache-Control": "no-store"})
+                except saas_suporte.Limite as e:
+                    return self.json({"success": False, "erro": str(e)}, 429, extra={"Retry-After": "60"})
+                except (ValueError, json.JSONDecodeError) as e:
+                    return self.json({"success": False, "erro": str(e) or "Confira o chamado."}, 400)
+            if u.path == saas_suporte.ROTA:
+                status, _ = saas_matriz.resposta(*self._sessao_matriz())
+                if status != 200:
+                    return self.json({"success": False, "erro": "Apenas a matriz pode gerenciar os chamados."}, 404)
+                if not isinstance(dados, dict) or dados.get("acao") != "configurar":
+                    return self.json({"success": False, "erro": "Ação inválida."}, 400)
+                try:
+                    telefone = SAAS_SUPORTE.configurar(dados.get("whatsapp", ""))
+                except ValueError as e:
+                    return self.json({"success": False, "erro": str(e)}, 400)
+                return self.json({"success": True, "whatsapp": telefone})
             tam = int(self.headers.get("Content-Length") or 0)
             if u.path != "/api/login":  # [limite] o login tem o freio próprio (5 erros / 15 min)
                 espera = ritmo_espera(self.client_address[0], u.path)
@@ -6470,6 +6545,25 @@ class Handler(BaseHTTPRequestHandler):
                     return self.json({"jid": "", "lid": ""})
             if u.path == "/api/sessao":
                 return self.json({"remoto": self.remoto})
+            if u.path == saas_suporte.ROTA_INFO:
+                if not getattr(self, "_saas_support_tenant", ""):
+                    return self.json({"erro": "Acesso não autorizado."}, 404)
+                return self.json({"whatsapp": SAAS_SUPORTE.destino()}, extra={"Cache-Control": "no-store"})
+            if u.path == saas_suporte.ROTA:
+                status, _ = saas_matriz.resposta(*self._sessao_matriz())
+                if status != 200:
+                    return self.json({"erro": "Apenas a matriz pode consultar os chamados."}, 404)
+                return self.json({"whatsapp": SAAS_SUPORTE.destino(), "chamados": SAAS_SUPORTE.listar()},
+                                 extra={"Cache-Control": "no-store"})
+            if u.path == saas_suporte.ROTA_PRINT:
+                status, _ = saas_matriz.resposta(*self._sessao_matriz())
+                if status != 200:
+                    return self.json({"erro": "Apenas a matriz pode consultar os anexos."}, 404)
+                codigo = q.get("id", [""])[0]
+                imagem = SAAS_SUPORTE.imagem(codigo)
+                if imagem is None:
+                    return self.json({"erro": "O print não está disponível."}, 404)
+                return self.enviar(200, imagem, SAAS_SUPORTE.imagem_tipo(codigo), {"Cache-Control": "private, no-store"})
             if u.path == saas_matriz.ROTA:
                 status, corpo = saas_matriz.resposta(*self._sessao_matriz())
                 return self.json(corpo, status, extra={"Cache-Control": "no-store"})

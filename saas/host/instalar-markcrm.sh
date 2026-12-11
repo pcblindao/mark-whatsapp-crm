@@ -67,6 +67,7 @@ cat > "$SITES/_site.caddy" <<SITE
 $BASE_DOMAIN {
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000"
+	import /etc/caddy/sites/markcrm/_matriz-suporte.caddy
 	import /etc/caddy/markcrm-http/*.caddy
 	handle {
 		root * /srv/apps/markcrm/site
@@ -74,6 +75,9 @@ $BASE_DOMAIN {
 	}
 }
 SITE
+
+# Arquivo vazio importado antes das rotas gerais. A matriz o preenche ao ser instalada.
+install -m 644 /dev/null "$SITES/_matriz-suporte.caddy"
 
 echo "==> Recarregando o Caddy"
 if docker inspect -f '{{.State.Running}}' caddy 2>/dev/null | grep -q true; then
