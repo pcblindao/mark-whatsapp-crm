@@ -3,11 +3,14 @@ import http.client
 import json
 import os
 import socket
+import sqlite3
 import subprocess
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
-from publicar import APP, CONFIG, SAIDA, catalogo, carregar_config, publicar
+from cobranca_matriz import Gestao, caminho_banco, ler_cobranca, resumo
+from dados_matriz import CADASTROS, COBRANCA_CONF, cadastro_detalhe, conta_cobranca, detalhe, trava_cobranca
+from publicar import APP, CONFIG, SAIDA, carregar_config, entradas_registro, publicar
 from regras import ErroCadastro, SLUG, validar_identidade
 
 
@@ -18,9 +21,10 @@ MARKCTL = "/usr/local/bin/markctl"
 LIMITE = 4096
 
 
-def executar(*args):
+def executar(*args, trava_herdada=False):
+    env = os.environ | {"MARKCTL_TRAVA_COBRANCA_HERDADA": str(int(trava_herdada))}
     subprocess.run([MARKCTL, *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                   stderr=subprocess.DEVNULL, timeout=150, check=True)
+                   stderr=subprocess.DEVNULL, timeout=150, check=True, env=env)
 
 
 def sob_trava(func, *args):
@@ -45,17 +49,20 @@ def teste_aberto(slug):
 
 class Operacoes:
     def __init__(self, app=APP, config=CONFIG, comando=executar, trava=sob_trava,
-                 verificar_teste=teste_aberto, atualizar=publicar):
+                 verificar_teste=teste_aberto, atualizar=publicar, banco_cadastro=CADASTROS,
+                 cobranca_conf=COBRANCA_CONF, travar_cobranca=trava_cobranca, gestao=Gestao.configurar):
         self.app, self.config = app, config
         self.comando, self.trava = comando, trava
         self.verificar_teste, self.atualizar = verificar_teste, atualizar
+        self.banco_cadastro, self.cobranca_conf, self.travar_cobranca = banco_cadastro, cobranca_conf, travar_cobranca
+        self.gestao = gestao
 
     def agir(self, matriz, dados):
         config = carregar_config(self.config)
         if matriz != config["matriz"]:
             raise ErroCadastro(404, "Rota inexistente.")
         acao = dados.get("acao")
-        if acao not in ("criar", "suspender", "reativar"):
+        if acao not in ("detalhar", "criar", "suspender", "reativar", "excluir", "alterar-plano"):
             raise ErroCadastro(400, "Escolha uma operação válida.")
         slug = dados.get("slug")
         if not isinstance(slug, str):
@@ -65,8 +72,10 @@ class Operacoes:
             raise ErroCadastro(400, "Confira o endereço da conta.", "slug")
         if slug == matriz:
             raise ErroCadastro(409, "A matriz é gerenciada na instalação.")
+        cobranca = ler_cobranca(self.cobranca_conf)
+        config["banco_cobranca"] = config["banco_cobranca"] or caminho_banco(cobranca)
         registro = self.app / "registro.tsv"
-        entradas = self.trava(catalogo, registro, matriz, config["dominio"])["clientes"]
+        entradas = self.trava(entradas_registro, registro, matriz, config["dominio"])
         cliente = next((um for um in entradas if um["slug"] == slug), None)
 
         if acao == "criar":
@@ -74,11 +83,17 @@ class Operacoes:
             if cliente:
                 raise ErroCadastro(409, "Esse endereço já possui uma conta.", "slug")
             comando = ("novo", slug, "--plano", "essencial", "--email", email, "--empresa", empresa)
+            if any(campo in dados for campo in ("numeros", "armazenamento_extra")):
+                comando += self.adicionais(dados)
             estado = 201
             mensagem = "Conta criada. As credenciais iniciais ficam disponíveis ao responsável pelo servidor."
         else:
             if not cliente:
                 raise ErroCadastro(404, "Conta não encontrada.")
+            if acao == "detalhar":
+                return 200, self.detalhar(cliente, config, cobranca)
+            if acao in ("excluir", "alterar-plano"):
+                return self.manutencao(cliente, config, dados, registro, cobranca)
             novo_estado = "ativo" if acao == "reativar" else "suspenso"
             if cliente["estado"] == novo_estado:
                 return 200, {"mensagem": "A conta já está no estado solicitado."}
@@ -90,11 +105,126 @@ class Operacoes:
                     raise ErroCadastro(409, "O teste venceu. A liberação depende do pagamento.")
                 if cliente["plano"] == "teste" and not self.verificar_teste(slug):
                     raise ErroCadastro(409, "O teste não está ativo. Confira a situação no cadastro.")
+                gestao = self.gestao(cobranca)
+                if gestao:
+                    status = gestao.status(slug)
+                    if status.get("estado") not in ("sem_assinatura", "ativa", "aguardando_pagamento"):
+                        raise ErroCadastro(409, "A liberação depende da regularização da cobrança.")
+                elif self.cobranca_instalada(config):
+                    try:
+                        conta = conta_cobranca(slug, config["banco_cobranca"])
+                    except (sqlite3.Error, OSError, ValueError):
+                        raise ErroCadastro(503, "Não foi possível verificar a cobrança. Tente novamente.") from None
+                    if conta and (conta["fase"] != "ativo" or json.loads(conta["bloqueios"])):
+                        raise ErroCadastro(409, "A liberação depende da regularização da cobrança.")
             comando = (acao, slug)
             estado = 200
             mensagem = "Conta reativada." if acao == "reativar" else "Conta suspensa."
 
         self.comando(*comando)
+        return self.sincronizar(registro, matriz, config, estado, mensagem)
+
+    def adicionais(self, dados):
+        numeros, armazenamento = dados.get("numeros"), dados.get("armazenamento_extra")
+        if type(numeros) is not int or not 1 <= numeros <= 999 or type(armazenamento) is not int or not 0 <= armazenamento <= 999:
+            raise ErroCadastro(400, "Informe um total de 1 a 999 WhatsApps e até 999 blocos de 10 GB.")
+        return ("--numeros", str(numeros), "--armazenamento-extra", str(armazenamento))
+
+    def cobranca_instalada(self, config):
+        return self.cobranca_conf.is_file() or config["banco_cobranca"] is not None
+
+    def cadastro_comercial(self, cliente):
+        slug = cliente["slug"]
+        return (cliente["plano"] == "teste" or (self.app / "pedidos-cadastro" / slug).is_file()
+                or bool(cadastro_detalhe(slug, self.banco_cadastro)))
+
+    def pode_cancelar_assinatura(self, status):
+        return status.get("pagamento_confirmado") is True or status.get("estado") in (
+            "cancelamento_pendente", "cancelada",
+        )
+
+    def detalhar(self, cliente, config, cobranca):
+        dados = detalhe(cliente, self.app, self.banco_cadastro, config["banco_cobranca"],
+                        self.cobranca_instalada(config))
+        status = {}
+        try:
+            gestao = self.gestao(cobranca)
+            manual = not self.cadastro_comercial(cliente)
+            if gestao:
+                status = gestao.status(cliente["slug"])
+                dados["cobranca"] = resumo(status)
+                manual = manual and status["estado"] == "sem_assinatura"
+            elif self.cobranca_instalada(config):
+                manual = manual and not conta_cobranca(cliente["slug"], config["banco_cobranca"])
+            dados["manutencao_mensagem"] = ("Alterações desta conta seguem o fluxo comercial." if not manual else "")
+        except (ErroCadastro, KeyError, sqlite3.Error, OSError, ValueError):
+            manual = False
+            dados["manutencao_mensagem"] = "A situação da cobrança precisa ser confirmada para alterar ou excluir a conta."
+        dados["pode_excluir"] = (manual or self.pode_cancelar_assinatura(status)) and cliente["estado"] == "suspenso"
+        dados["pode_alterar_plano"] = (config["alterar_plano"]
+                                      and (manual or status.get("pagamento_confirmado") is True)
+                                      and cliente["estado"] in ("ativo", "suspenso"))
+        dados["exclusao_com_cobranca"] = not manual
+        if (manual or status.get("pagamento_confirmado") is True) and not config["alterar_plano"]:
+            dados["manutencao_mensagem"] = "Alterações de plano ainda estão indisponíveis nesta instalação."
+        elif dados["pode_excluir"] and not manual:
+            dados["manutencao_mensagem"] = "A exclusão começa pelo cancelamento da assinatura."
+        elif dados["pode_alterar_plano"]:
+            dados["manutencao_mensagem"] = ""
+        return dados
+
+    def manutencao(self, cliente, config, dados, registro, cobranca):
+        slug, acao = cliente["slug"], dados["acao"]
+        if acao == "excluir":
+            if dados.get("confirmar") != slug:
+                raise ErroCadastro(400, "Digite o código da conta para confirmar a exclusão.", "confirmar")
+            if cliente["estado"] != "suspenso":
+                raise ErroCadastro(409, "Suspenda a conta antes de excluir.")
+            comando = ("excluir", slug, "--confirmar", slug)
+            mensagem = "Conta excluída. O sistema guardou a cópia final no servidor."
+        else:
+            if not config["alterar_plano"]:
+                raise ErroCadastro(503, "A alteração de plano está indisponível nesta instalação.")
+            if dados.get("plano") != "essencial" or cliente["estado"] not in ("ativo", "suspenso"):
+                raise ErroCadastro(409, "Selecione um plano disponível para esta conta.")
+            comando = ("alterar-plano", slug, "--plano", "essencial", *self.adicionais(dados))
+            mensagem = "Plano e adicionais atualizados."
+        gestao = self.gestao(cobranca)
+        status = gestao.status(slug) if gestao else {}
+        if status.get("estado") not in (None, "sem_assinatura"):
+            if acao == "excluir":
+                if not self.pode_cancelar_assinatura(status):
+                    raise ErroCadastro(409, "Esta conta segue o encerramento do teste ou da cobrança.")
+                cancelamento = gestao.cancelar(slug)
+                if cancelamento.get("estado") == "cancelamento_pendente":
+                    return 202, {"mensagem": "Cancelamento solicitado. Confirme novamente após a cobrança verificar o encerramento.",
+                                 "repetir_a_partir_de": cancelamento.get("repetir_a_partir_de")}
+                if cancelamento.get("exclusao_autorizada") is not True or cancelamento.get("simulacao") is not False:
+                    raise ErroCadastro(409, "A cobrança ainda não autorizou a exclusão da conta.")
+            else:
+                desejado = {campo: dados[campo] for campo in ("plano", "numeros", "armazenamento_extra")}
+                retorno = gestao.alterar(slug, **desejado)
+                assinatura = retorno.get("assinatura")
+                if (retorno.get("simulacao") is not False or retorno.get("aplicacao") != "proximas_faturas_a_gerar"
+                        or not isinstance(assinatura, dict) or any(assinatura.get(c) != v for c, v in desejado.items())):
+                    raise ErroCadastro(409, "A cobrança ainda não confirmou a mudança de plano.")
+            try:
+                self.comando(*comando)
+            except (OSError, subprocess.SubprocessError):
+                raise ErroCadastro(503, "A cobrança confirmou a solicitação. Repita a mesma operação para concluir no CRM.") from None
+            return self.sincronizar(registro, config["matriz"], config, 200, mensagem)
+
+        with self.travar_cobranca(self.cobranca_instalada(config)) as herdada:
+            faturado = self.cobranca_instalada(config) and conta_cobranca(slug, config["banco_cobranca"])
+            if self.cadastro_comercial(cliente) or faturado:
+                raise ErroCadastro(409, "Conclua esta operação pelo fluxo de cobrança da conta.")
+            if herdada:
+                self.comando(*comando, trava_herdada=True)
+            else:
+                self.comando(*comando)
+        return self.sincronizar(registro, config["matriz"], config, 200, mensagem)
+
+    def sincronizar(self, registro, matriz, config, estado, mensagem):
         try:
             self.trava(self.atualizar, registro, matriz, config["dominio"],
                        self.app / "matriz" / "catalogo", config["entrada_unica"])
@@ -127,7 +257,7 @@ class Handler(BaseHTTPRequestHandler):
             codigo, retorno = erro.status, {"erro": erro.mensagem, "campo": erro.campo}
         except (json.JSONDecodeError, UnicodeDecodeError):
             codigo, retorno = 400, {"erro": "Confira os dados do pedido."}
-        except (OSError, ValueError, TypeError, KeyError, http.client.HTTPException, subprocess.SubprocessError):
+        except (OSError, ValueError, TypeError, KeyError, sqlite3.Error, http.client.HTTPException, subprocess.SubprocessError):
             codigo, retorno = 503, {"erro": "Não foi possível confirmar a operação. Atualize a lista antes de tentar novamente."}
         corpo = json.dumps(retorno, ensure_ascii=False).encode()
         self.send_response(codigo)

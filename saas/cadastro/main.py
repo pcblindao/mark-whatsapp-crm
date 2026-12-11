@@ -99,7 +99,7 @@ class Handler(BaseHTTPRequestHandler):
             token = self.server.cadastro.config.simulacao_token
             path = urlsplit(self.path).path
             if (self.command == "POST" and path.startswith(API + "/")
-                    and self.server.cadastro.configuracao_publica().get("cadastro_abre_em_breve")):
+                    and not token and not self.server.cadastro.smtp_configurado()):
                 raise ErroCadastro(503, "O cadastro abre em breve. Fale pelo WhatsApp: 5511970530923.")
             if token and path.startswith(API + "/") and (self.command, path) != ("GET", API + "/config"):
                 recebido = (self.headers.get("X-MarkCloud-Homologacao") or "").encode()
@@ -125,8 +125,6 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path == f"{API}/config":
             return self.responder(200, cadastro.configuracao_publica())
-        if url.path == f"{API}/captcha":
-            return self.responder(200, cadastro.captcha(self.ip()))
         if url.path == f"{API}/disponibilidade":
             slug = parse_qs(url.query).get("slug", [""])[0]
             return self.responder(200, cadastro.disponivel(slug, self.ip()))

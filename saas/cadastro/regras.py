@@ -1,5 +1,4 @@
 import re
-import string
 import unicodedata
 
 SLUG = re.compile(r"[a-z][a-z0-9-]{1,29}[a-z0-9]")
@@ -64,18 +63,17 @@ def base_slug(empresa):
 
 
 def validar_dados(obj):
+    from telefones import normalizar_whatsapp
+
     company, name, email = validar_contato(obj)
-    phone = texto(obj, "whatsapp").strip()
-    if not re.fullmatch(r"\+?[0-9 ()-]{10,22}", phone):
-        raise ErroCadastro(400, "Informe o WhatsApp com DDD ou com + e código do país.", "whatsapp")
-    digits = "".join(c for c in phone if c in string.digits)
-    if not phone.startswith("+") and len(digits) in (10, 11):
-        digits = f"55{digits}"
-    if not re.fullmatch(r"[1-9][0-9]{9,14}", digits):
-        raise ErroCadastro(400, "Confira o DDD e o número do WhatsApp.", "whatsapp")
+    whatsapp = normalizar_whatsapp(texto(obj, "whatsapp").strip(), texto(obj, "whatsapp_pais").strip().upper())
+    if whatsapp is None:
+        raise ErroCadastro(400, "Confira o número e o país do WhatsApp.", "whatsapp")
     password = texto(obj, "senha")
     if not 8 <= len(password) <= 128 or not password.isprintable() or not password.strip():
         raise ErroCadastro(400, "Use uma senha de 8 a 128 caracteres.", "senha")
+    if password != texto(obj, "confirmar_senha"):
+        raise ErroCadastro(400, "As senhas precisam coincidir.", "confirmar_senha")
     if obj.get("aceite") is not True:
         raise ErroCadastro(400, "Confirme o aceite para continuar.", "aceite")
-    return company, name, email, digits, password
+    return company, name, email, whatsapp, password

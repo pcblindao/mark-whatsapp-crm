@@ -87,17 +87,13 @@ class CadastroTest(unittest.TestCase):
         self.ip = self.app.digest("ip", "192.0.2.5")
         self.dados = {
             "slug": "loja-ficticia", "empresa": "Loja Fictícia", "nome": "Pessoa Fictícia",
-            "email": "cadastro@example.invalid", "whatsapp": "(11) 90000-0000",
-            "senha": "SenhaFicticia44", "aceite": True, "termos_versao": "1.0", "privacidade_versao": "1.0",
+            "email": "cadastro@example.invalid", "whatsapp": "(11) 90000-0000", "whatsapp_pais": "BR",
+            "senha": "SenhaFicticia44", "confirmar_senha": "SenhaFicticia44", "empresa_site": "",
+            "aceite": True, "termos_versao": "1.0", "privacidade_versao": "1.0",
         }
 
-    def captcha(self, ip=None):
-        desafio = self.app.captcha(ip or self.ip)
-        a, b = map(int, desafio["pergunta"].split(" + "))
-        return {"captcha_id": desafio["id"], "captcha_resposta": str(a + b)}
-
     def iniciar(self, **dados):
-        cadastro = self.app.iniciar(self.dados | dados | self.captcha(), self.ip)
+        cadastro = self.app.iniciar(self.dados | dados, self.ip)
         codigo = re.search(r"\b[0-9]{6}\b", self.smtp.mensagens[-1][2]).group()
         return cadastro | {"codigo": codigo}
 
@@ -150,17 +146,32 @@ class CadastroTest(unittest.TestCase):
         self.agora += 15 * MINUTO
         self.assertIsNone(self.app.entrada_confirmada(credencial, self.ip))
 
-    def test_captcha_vinculado_ao_ip_consumido_e_expira(self):
-        dados = self.dados | self.captcha()
-        with self.assertRaises(ErroCadastro):
-            self.app.iniciar(dados, "outro-ip")
-        self.app.iniciar(dados, self.ip)
-        with self.assertRaisesRegex(ErroCadastro, "Confira a soma"):
-            self.app.iniciar(dados, self.ip)
-        vencido = self.dados | self.captcha()
-        self.agora += 5 * MINUTO
-        with self.assertRaisesRegex(ErroCadastro, "Confira a soma"):
-            self.app.iniciar(vencido, self.ip)
+    def test_isca_e_confirmacao_de_senha_antes_de_enviar_email(self):
+        with self.assertRaises(ErroCadastro) as erro:
+            self.iniciar(empresa_site="https://example.invalid")
+        self.assertEqual(erro.exception.status, 400)
+        with self.assertRaises(ErroCadastro) as erro:
+            self.iniciar(confirmar_senha="SenhaDiferente44")
+        self.assertEqual(erro.exception.campo, "confirmar_senha")
+        self.assertFalse(self.smtp.mensagens)
+        self.iniciar()
+
+    def test_whatsapp_internacional_salva_e164_e_confere_pais(self):
+        with self.assertRaises(ErroCadastro) as erro:
+            self.iniciar(whatsapp_pais="BR", whatsapp="+1 202 555 0104")
+        self.assertEqual(erro.exception.campo, "whatsapp")
+        with self.assertRaises(ErroCadastro) as erro:
+            self.iniciar(whatsapp_pais="US", whatsapp="202 55")
+        self.assertEqual(erro.exception.campo, "whatsapp")
+        dados = self.iniciar(whatsapp_pais="US", whatsapp="(202) 555-0104")
+        with self.app.conexao() as conn:
+            row = self.app.localizar(conn, dados)
+        self.assertEqual(row["whatsapp_contato"], "+12025550104")
+        self.assertEqual(row["whatsapp_hash"], self.app.digest("whatsapp", "12025550104"))
+        with self.assertRaises(ErroCadastro) as erro:
+            self.iniciar(whatsapp_pais="US", whatsapp="+1 202 555 0104", email="outro@example.invalid")
+        self.assertEqual(erro.exception.campo, "whatsapp")
+        self.assertEqual(self.app.configuracao_publica()["paises_whatsapp"]["BR"]["codigo"], "55")
 
     def test_ip_e_email_tem_limites_independentes(self):
         for _ in range(10):
@@ -171,10 +182,10 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(error.exception.status, 429)
         for i in range(3):
             ip = f"ip-{i}"
-            dados = self.app.iniciar(self.dados | self.captcha(ip), ip)
+            dados = self.app.iniciar(self.dados, ip)
             self.app.cancelar(dados, ip)
         with self.assertRaises(ErroCadastro) as error:
-            self.app.iniciar(self.dados | self.captcha("novo-ip"), "novo-ip")
+            self.app.iniciar(self.dados, "novo-ip")
         self.assertEqual(error.exception.status, 429)
 
     def test_email_e_whatsapp_normalizados_impedem_segundo_teste(self):
@@ -312,7 +323,7 @@ class CadastroTest(unittest.TestCase):
         caminho.write_text("SMTP_HOST=smtp.example.invalid\nSMTP_PORT=587\n", encoding="utf-8")
         with patch("configuracao.smtplib.SMTP") as fake:
             self.assertNotIn("cadastro_abre_em_breve", self.app.configuracao_publica())
-            self.app.iniciar(self.dados | self.captcha(), self.ip)
+            self.app.iniciar(self.dados, self.ip)
             conexao = fake.return_value
             conexao.starttls.assert_called_once()
             mime = conexao.send_message.call_args.args[0]

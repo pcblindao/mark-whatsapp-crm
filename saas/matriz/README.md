@@ -4,10 +4,13 @@ Cada instalação tem uma conta matriz. Escolha o endereço da matriz no primeir
 provisionamento e use a conta existente quando migrar uma instalação. O cadastro público sempre cria contas comuns. No Docker individual, a conta
 inicial já é a matriz e o catálogo começa vazio.
 
-O item **Modo SaaS** aparece no menu lateral quando o dono entra na conta matriz.
+O item **SaaS** aparece no menu lateral quando o dono entra na conta matriz.
 O catálogo reúne todas as contas do registro de operação, incluindo as criadas
-pelo site e por outros canais. O dono pode criar uma conta Essencial, suspender,
-reativar e abrir o painel de cada conta ativa.
+pelo site e por outros canais. A lista tem busca, filtros e um resumo de contas e
+receita estimada. A estimativa soma os valores mensais das contas ativas no
+registro. Abra **Detalhes** para ver contato, plano, uso do disco, teste,
+exclusão prevista, cobrança e histórico. As ações de criar, abrir, suspender e
+reativar também ficam no menu SaaS.
 
 No login único, **Abrir painel** envia para a entrada central da conta escolhida.
 Use as credenciais autorizadas naquela conta. Para retornar à matriz, volte à
@@ -47,7 +50,12 @@ comum nem para um gestor da equipe.
 No instalador, encaixe essas etapas depois que a imagem e a primeira conta
 estiverem disponíveis. Reuse o arquivo de configuração existente nas
 atualizações. O serviço lê o registro com o mesmo bloqueio usado pelo markctl
-e publica apenas nome, código, plano e estado. A lista se atualiza imediatamente
+e publica nome, código, plano, estado, exclusão prevista e valor mensal. A ficha
+com dados pessoais é consultada pelo socket sob demanda. O uso de disco mede o
+volume de dados da conta, e o histórico usa as datas do cadastro e as operações
+registradas pelo markctl. Contato e WhatsApp aparecem quando constam no cadastro.
+O WhatsApp informado antes desta versão existia apenas em formato irreversível.
+A lista se atualiza imediatamente
 após uma operação da matriz, ou em até 30 segundos para mudanças externas. O
 serviço usa os mesmos comandos de criação e operação do markctl. Para reativar
 uma conta que ainda está em teste, ele consulta a vigência no cadastro. O
@@ -56,3 +64,29 @@ bloqueio por teste vencido é resolvido pela cobrança.
 O link central usa /entrar/?conta=<slug>. A entrada precisa respeitar esse
 destino após a autenticação da conta. Ative o menu de operações junto com a
 versão da entrada que dá suporte a esse endereço.
+
+## Cobrança e manutenção
+
+Em instalações com cobrança, habilite as rotas privadas de gestão da cobrança
+com `COBRANCA_GESTAO_TOKEN` no arquivo `/etc/markcloud/cobranca.conf`. O serviço
+da matriz lê esse arquivo no host e usa o mesmo token pelo loopback. A próxima
+fatura e os vencimentos vêm da consulta sob demanda da cobrança. A base SQLite
+local serve de alternativa de leitura quando a rota de gestão ainda não está
+habilitada. Se a instalação usar nomes de arquivo fora do padrão, preencha
+`banco_cobranca` no JSON da matriz com o caminho absoluto da base selecionada.
+
+A exclusão administrativa está disponível para contas manuais suspensas sem
+cadastro comercial ou assinatura. Exige digitar o código da conta e preserva a
+cópia final do markctl. As contas de teste mantêm o encerramento do verificador.
+A exclusão de uma conta com assinatura exige primeiro suspender a conta e
+solicitar o cancelamento pelo detalhe. Repita a confirmação quando a cobrança
+indicar o próximo horário. O markctl só exclui após a autorização da cobrança
+fora da simulação.
+
+Para disponibilizar alterações de planos, habilite `alterar_plano` no
+JSON depois que a instalação oferecer o comando idempotente
+`markctl alterar-plano <slug> --plano essencial --numeros N --armazenamento-extra N`.
+O comando precisa preservar os dados e o estado de suspensão. Para contas
+faturadas, a matriz altera primeiro a assinatura e só aplica os limites no CRM
+após receber a confirmação do provedor. Se a aplicação local falhar, repita o
+mesmo conjunto de adicionais.
