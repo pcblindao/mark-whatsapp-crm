@@ -7,8 +7,9 @@ Wants=network-online.target
 Type=simple
 User=markcloud-cadastro
 Group=markcloud-cadastro
-UMask=0007
-ExecStart=/usr/bin/python3 /opt/markcloud/cadastro/main.py api
+UMask=0077
+LoadCredential=cadastro.conf:/etc/markcloud/cadastro.conf
+ExecStart=/usr/bin/python3 -B /opt/markcloud/cadastro/main.py --config %d/cadastro.conf api
 Restart=on-failure
 RestartSec=3s
 NoNewPrivileges=true
@@ -16,7 +17,7 @@ ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 PrivateDevices=true
-ReadWritePaths=/var/lib/markcloud-cadastro /srv/markcloud/apps/markcrm/cadastro-run
+ReadWritePaths=/var/lib/markcloud-cadastro /srv/markcloud/edge/cadastro-run
 
 [Install]
 WantedBy=multi-user.target

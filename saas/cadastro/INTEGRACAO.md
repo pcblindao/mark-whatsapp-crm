@@ -40,6 +40,16 @@ O site confirma o e-mail, a fila cria o cliente e o prazo começa quando o paine
 
 ## Como ligar no host após integrar os ganchos
 
+### Simulação local na MarkCloud
+
+Execute `sudo bash saas/host/bootstrap-vps.sh` se a montagem do socket ainda não estiver no Caddy. Depois execute `sudo bash saas/host/instalar-cadastro-simulacao.sh`. O roteiro instala as páginas e os serviços no domínio oficial, mantendo o blog e o domínio de reserva. A simulação usa cobrança em `127.0.0.1` e mantém mensagens fictícias em `/var/lib/markcloud-cadastro/correio/`. O formulário público informa que o cadastro abre em breve. Para testes autorizados, use o cabeçalho `X-MarkCloud-Homologacao` com a chave lida no arquivo privado do servidor e um endereço terminado em `.invalid`. `CADASTRO_MAX_TESTES` limita testes simultâneos, incluindo os que ainda estão sendo criados.
+
+Para registrar uma quitação fictícia, um operador usa a rota privada `POST /interno/confirmar-simulacao` com o token local do webhook e o slug da assinatura simulada. No host, execute `markctl reativar <slug> --origem cobranca` e rode o serviço `markcloud-cadastro-verificar.service` para sincronizar o cadastro. A simulação permite provar a exclusão sem Asaas externo, revalidando o estado da assinatura na base local.
+
+Quando o SMTP estiver aprovado e configurado, mantenha `/etc/markcloud/smtp.conf` como `0600` e entregue a configuração à API com um ajuste da unidade systemd `LoadCredential=smtp.conf:/etc/markcloud/smtp.conf`. Publique os documentos aprovados e alinhe suas versões antes de retirar o modo de simulação do cadastro. A cobrança real exige configuração e validação próprias. A exclusão de um teste em cobrança real permanece bloqueada até existir confirmação segura do provedor.
+
+### Configuração para operação real
+
 1. Instale Python 3.10 ou mais recente e o utilitário setfacl. Na primeira instalação, crie o usuário de sistema e coloque os arquivos nos locais abaixo. O usuário da API fica sem acesso de escrita aos executáveis.
 
    ~~~sh

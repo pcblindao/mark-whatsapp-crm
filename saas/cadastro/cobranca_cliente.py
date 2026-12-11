@@ -15,14 +15,18 @@ class Cobranca:
     def __init__(self, config):
         self.url = config.cobranca_url
         self.token = config.cobranca_token
+        self.simulacao = bool(config.simulacao_token)
         self.opener = build_opener(SemRedirecionar())
 
     def post(self, rota, dados):
         if not self.url:
             raise ErroCadastro(503, "A cobrança está temporariamente indisponível.")
+        headers = {"Content-Type": "application/json", "X-MarkCloud-Token": self.token}
+        if self.simulacao:
+            headers["X-MarkCloud-Simulacao"] = "1"
         requisicao = Request(
             f"{self.url}/interno/{rota}", data=json.dumps(dados).encode(),
-            headers={"Content-Type": "application/json", "X-MarkCloud-Token": self.token},
+            headers=headers,
         )
         try:
             with self.opener.open(requisicao, timeout=12) as resposta:

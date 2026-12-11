@@ -4,6 +4,7 @@ set -euo pipefail
 if [[ $# != 2 || ! "$2" =~ ^[a-z][a-z0-9-]{2,30}$ ]]; then
   exit 64
 fi
+export MARKCTL_TRAVA_COBRANCA_HERDADA=1
 
 case "$1" in
   suspender) exec /usr/local/bin/markctl suspender "$2" ;;

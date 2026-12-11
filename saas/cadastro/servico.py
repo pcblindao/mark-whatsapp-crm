@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from cobranca_cliente import Cobranca
-from configuracao import Mailer, Markctl
+from configuracao import CorreioSimulado, Mailer, Markctl
 from regras import ErroCadastro, TOKEN, texto, validar_dados, validar_slug
 
 MINUTO = 60
@@ -17,13 +17,16 @@ HORA = 60 * MINUTO
 DIA = 24 * HORA
 VIDA_CODIGO = 15 * MINUTO
 PENDENTE = "pendente"
+LOTADO = "Os testes estão ocupados agora. Fale com a gente pelo WhatsApp: 5511970530923."
 
 
 class Cadastro:
     def __init__(self, config, *, mailer=None, markctl=None, cobranca=None, clock=time.time):
         self.config = config
-        self.mailer = mailer if mailer is not None else Mailer(config.smtp)
-        self.markctl = markctl if markctl is not None else Markctl(config.markctl)
+        if mailer is None:
+            mailer = CorreioSimulado(config.dados / "correio") if config.simulacao_token else Mailer(config.smtp)
+        self.mailer = mailer
+        self.markctl = markctl if markctl is not None else Markctl(config.markctl, bool(config.trava_cobranca))
         self.cobranca = cobranca if cobranca is not None else Cobranca(config)
         self.clock = clock
         self.db = config.dados / "cadastro.sqlite3"
@@ -84,12 +87,24 @@ class Cadastro:
             conn.execute("DELETE FROM cadastros WHERE estado=? AND codigo_expira_em<=?", (PENDENTE, agora))
 
     def configuracao_publica(self):
-        return {
+        publico = {
             "checkout": "/api/cadastro/checkout" if self.config.cobranca_url else "",
             "prazo_exclusao_dias": self.config.prazo_exclusao_dias,
             "termos_versao": self.config.termos_versao,
             "privacidade_versao": self.config.privacidade_versao,
         }
+        if self.config.simulacao_token:
+            publico.update(simulacao=True, checkout="")
+        elif isinstance(self.mailer, Mailer) and not self.config.smtp.is_file():
+            publico.update(cadastro_abre_em_breve=True, checkout="")
+        return publico
+
+    def conferir_vaga(self, conn):
+        ativos = conn.execute(
+            "SELECT COUNT(*) FROM cadastros WHERE estado IN ('criando', 'teste')",
+        ).fetchone()[0]
+        if ativos >= self.config.max_testes:
+            raise ErroCadastro(409, LOTADO)
 
     def captcha(self, ip):
         self.limite("captcha", ip, 30, MINUTO)
@@ -123,6 +138,8 @@ class Cadastro:
     def iniciar(self, dados, ip):
         self.limite("iniciar", ip, 10, HORA)
         slug, empresa, nome, email, whatsapp, senha = validar_dados(dados)
+        if self.config.simulacao_token and not email.endswith(".invalid"):
+            raise ErroCadastro(400, "Use apenas e-mail fictício com final .invalid.", "email")
         legal = self.configuracao_publica()
         if any(dados.get(k) != legal[k] for k in ("termos_versao", "privacidade_versao")):
             raise ErroCadastro(409, "Os documentos foram atualizados. Recarregue a página e confira o aceite.", "aceite")
@@ -154,6 +171,7 @@ class Cadastro:
                 ).fetchone()
                 if usado:
                     raise ErroCadastro(409, msg, campo)
+            self.conferir_vaga(conn)
             conn.execute(
                 """INSERT INTO cadastros (
                     token_hash, slug, email, whatsapp_hash, empresa, nome, senha_hash, codigo_hash,
@@ -205,6 +223,7 @@ class Cadastro:
                 row["codigo_hash"], self.digest(row["token_hash"], codigo),
             )
             if certo:
+                self.conferir_vaga(conn)
                 conn.execute(
                     "UPDATE cadastros SET estado='criando', verificado_em=?, codigo_hash=NULL WHERE id=?",
                     (agora, row["id"]),
@@ -294,10 +313,16 @@ class Cadastro:
                 raise ErroCadastro(409, "Já existe um pedido com outros adicionais. Reabra com os mesmos valores ou fale com o suporte.")
         if row["pedido_preparado_em"] is None:
             return {"estado": "preparando"}
-        fatura = self.cobranca.checkout({
+        pedido = {
             "slug": slug, "plano": "essencial", "numeros": wa + 1, "armazenamento_extra": disco, "teste": True,
             "pagador": {"nome": nome, "cpf_cnpj": documento, "email": row["email"]},
-        })
+        }
+        if self.config.simulacao_token:
+            resultado = self.cobranca.post("checkout", pedido)
+            if resultado.get("simulacao") is not True:
+                raise ErroCadastro(503, "A cobrança local precisa estar em simulação.")
+            return {"estado": "simulacao"}
+        fatura = self.cobranca.checkout(pedido)
         return {"estado": "fatura", "url_pagamento": fatura} if fatura else {"estado": "pagamento_confirmado"}
 
     def acesso(self, slug):

@@ -1,4 +1,5 @@
 import argparse
+import hmac
 import ipaddress
 import json
 import logging
@@ -83,6 +84,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def chamar(self, action):
         try:
+            token = self.server.cadastro.config.simulacao_token
+            path = urlsplit(self.path).path
+            if (self.command == "POST" and path.startswith(API + "/")
+                    and self.server.cadastro.configuracao_publica().get("cadastro_abre_em_breve")):
+                raise ErroCadastro(503, "O cadastro abre em breve. Fale pelo WhatsApp: 5511970530923.")
+            if token and path.startswith(API + "/") and (self.command, path) != ("GET", API + "/config"):
+                recebido = (self.headers.get("X-MarkCloud-Homologacao") or "").encode()
+                if not hmac.compare_digest(recebido, token.encode()):
+                    raise ErroCadastro(403, "Cadastro em simulação. A abertura ao público será anunciada.")
             action()
         except ErroCadastro as error:
             result = {"erro": error.mensagem}

@@ -7,5 +7,5 @@ Wants=network-online.target
 Type=oneshot
 User=root
 Group=markcloud-cadastro
-UMask=0007
-ExecStart=/usr/bin/python3 /opt/markcloud/cadastro/main.py verificar
+UMask=0077
+ExecStart=/usr/bin/python3 -B /opt/markcloud/cadastro/main.py verificar
