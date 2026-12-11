@@ -536,7 +536,8 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     } else if (locais.length) {
       const limites = new maplibregl.LngLatBounds();
       locais.forEach(({item}) => limites.extend([item.lon,item.lat]));
-      mapa.fitBounds(limites,{padding:48,maxZoom:14,duration:0});
+      // Reserve espaço para o zoom à esquerda e os créditos no rodapé.
+      mapa.fitBounds(limites,{padding:{top:48,right:48,bottom:76,left:76},maxZoom:14,duration:0});
     } else if (parValido(centroRegiao) || !aplicada && parValido(ultimaRegiao?.centro)) {
       mapa.jumpTo({center:centroRegiao || ultimaRegiao.centro,zoom:12});
     } else if (!aplicada && centro) {
