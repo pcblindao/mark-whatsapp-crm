@@ -1,4 +1,6 @@
 [
+  {"id": "2026-12-11-saas-planos-ux", "data": "2026-12-11", "titulo": "Monte planos a partir de modelos",
+   "itens": ["Na matriz, escolha módulos e funções, acompanhe o preço mensal e compare os planos em cartões."]},
   {"id": "2026-12-11-crm-conversa-oportunidade", "data": "2026-12-11", "titulo": "Oportunidades direto da conversa",
    "itens": ["Abra o CRM da conversa para consultar uma oportunidade ou criar a primeira com o funil, a etapa e o responsável."]},
   {"id": "2026-12-11-api-oficial-conversas", "data": "2026-12-11", "titulo": "Atenda pelo WhatsApp oficial em Conversas",

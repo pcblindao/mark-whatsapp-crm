@@ -123,6 +123,48 @@
 #saas-form-comercial fieldset label{display:flex;align-items:center;gap:8px}
 #saas-form-comercial input[type=checkbox]{width:18px;min-height:18px;accent-color:var(--verde)}
 #saas-editor-comercial .acoes{margin-top:12px}
+/* Keep the management surface inside its grid track, including on menu/theme changes. */
+html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
+#app.modo-saas{width:100%;min-width:0}
+#app.modo-saas>.agenda-nav,#saas-painel>.saas-corpo{min-width:0}
+#saas-planos-area{--pc-gap:16px;--pc-pad:clamp(16px,2vw,26px);gap:var(--pc-gap);max-width:1200px;margin-inline:auto;padding-block:8px}
+#saas-planos-area>header h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.025em}
+#saas-planos-area>header p{margin-top:4px}
+#saas-planos-area summary{cursor:pointer;font-weight:650}
+#saas-estado-planos:empty{display:none}
+#saas-planos-area .planos-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--pc-gap)}
+#saas-planos-area .plano-cartao,#saas-planos-area .plano-vazio{padding:var(--pc-pad);display:grid;gap:14px;align-content:start;min-width:0;overflow-wrap:anywhere}
+#saas-planos-area .plano-cartao{grid-template-rows:auto auto 1fr auto auto;align-content:stretch}
+#saas-planos-area .plano-valor{font-size:26px;font-weight:700;letter-spacing:-.025em}
+#saas-planos-area .plano-valor small{font-size:13px;font-weight:500;letter-spacing:0}
+#saas-planos-area .plano-acoes{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--borda);padding-top:12px}
+#saas-planos-area .plano-vazio{grid-column:1/-1;background:linear-gradient(115deg,color-mix(in srgb,var(--verde) 9%,var(--painel)),var(--painel) 65%);border-top:3px solid var(--verde)}
+#saas-planos-area .plano-vazio h3{font-size:21px}
+#saas-planos-area .modelos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#saas-planos-area .modelo{background:var(--painel);border:1px solid var(--borda);border-radius:10px;padding:14px;display:grid;gap:7px;cursor:pointer}
+#saas-planos-area .modelo:has(:checked){border-color:var(--verde);background:color-mix(in srgb,var(--verde) 8%,var(--painel))}
+#saas-planos-area .modelo strong{display:flex;align-items:center;gap:8px}
+#saas-planos-area .modelo input{width:16px;height:16px;min-height:0;accent-color:var(--verde);margin:0}
+#saas-planos-area .plano-vazio>.botao{justify-self:start}
+#saas-biblioteca>summary small{font-weight:400;margin-left:8px}
+#saas-biblioteca .busca-catalogo{display:grid;gap:4px;max-width:420px;margin:16px 0}
+#saas-catalogo-planos summary span{float:right;color:var(--sub);font-weight:500}
+#saas-planos-area .plano-cartao details p{font-size:13px;color:var(--sub);margin-top:8px}
+#saas-planos-area .plano-acoes button:last-child{border-color:transparent;background:transparent;color:var(--sub)}
+#saas-planos-area .plano-acoes button:last-child:only-child{border-color:var(--borda)}
+#saas-editor-comercial .modulo-escolha>div{min-height:42px}
+#saas-editor-comercial:has(.plano-editor){width:min(640px,calc(100vw - 24px));padding:0}
+#saas-editor-comercial:has(.plano-editor)>h2,#saas-editor-comercial:has(.plano-editor)>.acoes{padding:14px 18px;background:var(--painel);margin:0}
+#saas-editor-comercial:has(.plano-editor)>.acoes{position:sticky;bottom:0;border-top:1px solid var(--borda)}
+#saas-editor-comercial:has(.plano-editor) #saas-erro-editor:not(:empty){padding-inline:18px;color:var(--err-txt)}
+#saas-form-comercial.plano-editor{padding:0 18px}
+#saas-form-comercial .modulo-escolha{border-bottom:1px solid var(--borda);padding:7px 0}
+#saas-form-comercial .modulo-escolha>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#saas-form-comercial .modulo-escolha label{display:flex;align-items:center;gap:8px;margin:0}
+#saas-form-comercial .funcoes-escolha{display:grid;gap:8px;padding:10px 4px 8px 20px}
+#saas-editor-comercial #saas-erro-editor{scroll-margin-bottom:76px}
+#saas-form-comercial .total-plano{display:flex;justify-content:space-between;gap:8px;position:sticky;top:0;z-index:1;background:var(--sel);padding:12px;border-radius:8px;margin-bottom:12px}
+@media(max-width:700px){#saas-planos-area .modelos{grid-template-columns:1fr;gap:6px}#saas-planos-area .modelo{padding:10px;gap:3px}}
 </style>
 <section id="saas-painel" aria-labelledby="saas-titulo" hidden>
   <header class="cab">
@@ -192,9 +234,13 @@
   </section>
   </section>
   <section id="saas-planos-area" role="tabpanel" aria-labelledby="saas-tab-planos" tabindex="0" hidden>
-    <div class="painel interior"><div class="linha"><h2>Planos comerciais</h2><button type="button" class="botao prim" id="saas-criar-plano" disabled>Criar plano</button></div>
-      <p id="saas-estado-planos" role="status"></p><div id="saas-lista-planos"></div></div>
-    <div class="painel interior"><h2>Catálogo de funções</h2><p class="muted">Preços mensais em reais. Abra um módulo para consultar ou editar.</p><div id="saas-catalogo-planos"></div></div>
+    <header class="linha"><div><h2>Planos comerciais</h2><p class="muted" id="saas-contagem-planos"></p></div>
+      <button type="button" class="botao prim" id="saas-criar-plano" disabled>Criar plano</button></header>
+    <p id="saas-estado-planos" role="status"></p>
+    <div id="saas-lista-planos" class="planos-grade"></div>
+    <details id="saas-arquivados" class="painel interior" hidden><summary>Planos arquivados</summary><div id="saas-lista-arquivados" class="planos-grade"></div></details>
+    <details id="saas-biblioteca" class="painel interior" hidden><summary>Catálogo de funções <small id="saas-tamanho-catalogo"></small></summary>
+      <label class="busca-catalogo">Buscar no catálogo<input type="search" id="saas-busca-catalogo" placeholder="Módulo, função ou adicional"></label><div id="saas-catalogo-planos"></div></details>
   </section>
   <section id="saas-suporte-area" class="painel" role="tabpanel" aria-labelledby="saas-tab-suporte" tabindex="0" hidden>
     <div class="interior">
@@ -511,8 +557,11 @@
   function formularioPlano(destino, titulo, montar) {
     const dialogo = $('editor-comercial'), form = $('form-comercial');
     form.replaceChildren();
+    form.classList.remove('plano-editor');
+    $('salvar-comercial').textContent = 'Salvar';
     $('titulo-editor').textContent = titulo;
     $('erro-editor').textContent = '';
+    $('erro-editor').tabIndex = -1;
     const coletar = montar(form);
     const salvar = $('salvar-comercial');
     form.onsubmit = async evento => {
@@ -540,6 +589,7 @@
         resumo(banco.dados);
       } catch (erro) {
         texto('erro-editor', erro.message || 'Falha ao salvar. Tente novamente.');
+        $('erro-editor').focus();
       } finally {
         salvar.disabled = false;
         $('cancelar-comercial').disabled = false;
@@ -563,28 +613,87 @@
       return () => ({acao:'precos', precos:Object.fromEntries(campos.map(([k,input]) => [k,emCentavos(input)]))});
     });
   }
-  function editarPlano(id=null) {
-    const dados = comercial(), plano = dados.planos[id];
-    formularioPlano('estado-planos', plano ? 'Editar plano' : 'Criar plano', form => {
+  function modelosPlano(dados) {
+    return [
+      {nome:'Básico', descricao:'Atendimento e cadastro de contatos.', modulos:['conversas','contatos']},
+      {nome:'Profissional', descricao:'Atendimento, funil de vendas e agenda.', modulos:['conversas','contatos','crm','agenda']},
+      {nome:'Completo', descricao:'Todas as funções do catálogo.', modulos:dados.catalogo.modulos.map(m=>m.id)}
+    ];
+  }
+  function editarPlano(id=null, modelo=null) {
+    const dados = comercial(), plano = dados.planos[id] || modelo;
+    formularioPlano('estado-planos', id ? 'Editar plano' : 'Criar plano', form => {
+      form.classList.add('plano-editor');
       const nome = campoPlano('Nome do plano', plano?.nome);
       nome.input.required = true;
       nome.input.maxLength = 80;
-      const fixo = campoPlano('Preço fixo mensal (R$)', plano?.fixo != null ? plano.fixo/100 : '', 'number');
-      fixo.input.placeholder = 'Somar funções incluídas';
-      form.append(nome.label, fixo.label);
-      const grupo = elemento('fieldset');
-      grupo.append(elemento('legend','Módulos incluídos'));
-      const campos = dados.catalogo.modulos.map(m => {
-        const label = elemento('label',m.nome), input = elemento('input');
-        input.type = 'checkbox';
-        input.checked = plano?.modulos.includes(m.id) || false;
-        label.prepend(input);
-        grupo.append(label);
-        return [m.id,input];
-      });
-      form.append(grupo);
-      return () => ({acao:'plano',id,nome:nome.input.value,fixo:fixo.input.value === '' ? null : emCentavos(fixo.input),
-        modulos:campos.filter(([,input])=>input.checked).map(([k])=>k)});
+      const fixo = campoPlano('Preço fixo mensal (opcional)', plano?.fixo != null ? plano.fixo/100 : '', 'number');
+      fixo.input.placeholder = 'Usar a soma das funções';
+      const barra = elemento('div',undefined,'total-plano');
+      const total = elemento('strong');
+      total.setAttribute('aria-live','polite');
+      barra.append(elemento('span','Mensalidade base'),total);
+      form.append(barra,nome.label,fixo.label,elemento('h3','Módulos e funções'));
+      const escolhas = [];
+      function atualizarTotal() {
+        let soma = 0;
+        for (const grupo of escolhas) {
+          const marcadas = grupo.itens.filter(i=>i.input.checked);
+          grupo.todos.checked = marcadas.length === grupo.itens.length;
+          grupo.todos.indeterminate = marcadas.length > 0 && !grupo.todos.checked;
+          grupo.abre.textContent = marcadas.length + '/' + grupo.itens.length + ' funções';
+          soma += marcadas.reduce((n,i)=>n+(dados.precos[i.id] || 0),0);
+        }
+        total.textContent = reais(fixo.input.value === '' ? soma : emCentavos(fixo.input));
+      }
+      for (const m of dados.catalogo.modulos) {
+        const box = elemento('section',undefined,'modulo-escolha'), linha = elemento('div');
+        const label = elemento('label',m.nome), todos = elemento('input');
+        todos.type = 'checkbox'; label.prepend(todos);
+        const lista = elemento('section',undefined,'funcoes-escolha');
+        lista.hidden = true; lista.id = 'saas-funcoes-' + m.id;
+        const abre = novoBotao('',()=>{lista.hidden=!lista.hidden; abre.setAttribute('aria-expanded',String(!lista.hidden));});
+        abre.setAttribute('aria-expanded','false'); abre.setAttribute('aria-controls',lista.id);
+        const itens = m.funcoes.map(f=>{
+          const l = elemento('label',f.nome + ' · ' + reais(dados.precos[f.id] || 0)), input = elemento('input');
+          input.type = 'checkbox'; input.checked = Boolean(plano?.modulos.includes(m.id) && !plano.excluidas?.includes(f.id));
+          l.prepend(input); lista.append(l);
+          return {id:f.id,input};
+        });
+        todos.onchange = ()=>{ for (const i of itens) i.input.checked=todos.checked; atualizarTotal(); };
+        lista.onchange = atualizarTotal;
+        escolhas.push({id:m.id,todos,itens,abre});
+        linha.append(label,abre); box.append(linha,lista); form.append(box);
+      }
+      if (!id && !modelo) {
+        const label = elemento('label','Começar com um modelo'), select = elemento('select');
+        select.add(new Option('Personalizado',''));
+        const modelos = modelosPlano(dados);
+        modelos.forEach((m,i)=>select.add(new Option(m.nome,String(i))));
+        select.onchange=()=>{
+          const base = modelos[select.value];
+          if (!nome.input.value || modelos.some(m=>m.nome===nome.input.value)) nome.input.value=base?.nome || '';
+          for (const g of escolhas) for (const i of g.itens) i.input.checked = Boolean(base?.modulos.includes(g.id));
+          atualizarTotal();
+        };
+        label.append(select); nome.label.before(label);
+      }
+      fixo.input.oninput = atualizarTotal;
+      atualizarTotal();
+      return () => {
+        const grupos = escolhas.filter(g=>g.itens.some(i=>i.input.checked));
+        return {acao:'plano',id,nome:nome.input.value,fixo:fixo.input.value === '' ? null : emCentavos(fixo.input),
+          modulos:grupos.map(g=>g.id),excluidas:grupos.flatMap(g=>g.itens.filter(i=>!i.input.checked).map(i=>i.id))};
+      };
+    });
+  }
+  function alternarArquivo(id,p) {
+    const acao = p.arquivado ? 'Restaurar' : 'Arquivar';
+    formularioPlano('estado-planos',acao + ' ' + p.nome + '?', form=>{
+      form.append(elemento('p',p.arquivado ? 'O plano voltará a aparecer ao escolher um plano para um cliente.'
+        : 'Os clientes atuais mantêm os módulos e os valores contratados. Você poderá restaurar o plano para novos clientes.'));
+      $('salvar-comercial').textContent = acao;
+      return ()=>({acao:'arquivar',id,arquivado:!p.arquivado});
     });
   }
   function editarVinculo(c) {
@@ -592,7 +701,9 @@
     formularioPlano('estado-vinculo','Plano de ' + nome(c), form => {
       const label = elemento('label','Plano comercial'), select = elemento('select');
       select.add(new Option('Sem plano',''));
-      for (const [id,p] of Object.entries(dados.planos)) select.add(new Option(p.nome,id));
+      for (const [id,p] of Object.entries(dados.planos)) {
+        if (!p.arquivado || id === atual?.plano) select.add(new Option(p.nome + (p.arquivado ? ' (arquivado)' : ''),id));
+      }
       select.value = atual?.plano || '';
       label.append(select);
       form.append(label);
@@ -615,41 +726,92 @@
     if (v) {
       box.append(elemento('strong', v.nome + ' · ' + reais(v.mensal) + '/mês'));
       const plano = dados.planos[v.plano];
-      box.append(elemento('p', dados.catalogo.modulos.filter(m=>plano.modulos.includes(m.id)).map(m=>m.nome).join(', ')));
+      for (const m of dados.catalogo.modulos.filter(m=>plano.modulos.includes(m.id))) {
+        const incluidas = m.funcoes.filter(f=>!plano.excluidas?.includes(f.id));
+        box.append(elemento('p',incluidas.length===m.funcoes.length ? m.nome : m.nome+' · '+incluidas.map(f=>f.nome).join(', ')));
+      }
       const extras = dados.catalogo.extras.filter(e=>v.extras[e.id]);
       box.append(elemento('small', extras.length ? extras.map(e=>e.nome + ': ' + v.extras[e.id] + ' × ' + reais(dados.precos[e.id] || 0)).join(' · ') : 'Sem adicionais.'));
     } else box.append(elemento('p','Sem plano'));
-    if (Object.keys(dados.planos).length) box.append(novoBotao('Escolher plano',()=>editarVinculo(c)));
+    if (v || Object.values(dados.planos).some(p=>!p.arquivado)) box.append(novoBotao('Escolher plano',()=>editarVinculo(c)));
     else box.append(elemento('small','Crie o primeiro plano na aba Planos.'));
   }
-  function mostrarPlanos() {
-    const dados = comercial(), lista = $('lista-planos'), catalogo = $('catalogo-planos');
-    lista.replaceChildren();
+  function desenharCatalogo(dados) {
+    const catalogo = $('catalogo-planos'), busca = normalizar($('busca-catalogo').value.trim());
     catalogo.replaceChildren();
-    $('criar-plano').disabled = !dados;
-    texto('estado-planos', dados ? '' : banco.dados?.erro_planos || (banco.carregando ? 'Carregando planos…' : 'Planos indisponíveis. Use Atualizar para tentar novamente.'));
-    if (!dados) return;
-    $('criar-plano').onclick = () => editarPlano();
-    for (const [id,p] of Object.entries(dados.planos)) {
-      const linha = elemento('div',undefined,'linha plano-linha'), desc = elemento('div');
-      desc.append(elemento('strong',p.nome),elemento('p',reais(p.mensal) + '/mês · ' + p.clientes + (p.clientes === 1 ? ' cliente' : ' clientes')));
-      linha.append(desc,novoBotao('Editar',()=>editarPlano(id)));
-      lista.append(linha);
-    }
-    if (!lista.childElementCount) lista.append(elemento('p','Nenhum plano criado.'));
     const grupos = [...dados.catalogo.modulos, {nome:'Adicionais por quantidade',funcoes:dados.catalogo.extras}];
     for (const m of grupos) {
-      const grupo = elemento('details'), tabela = elemento('table');
-      grupo.append(elemento('summary',m.nome),novoBotao('Editar preços',()=>editarPrecos(m.nome,m.funcoes)));
-      tabela.setAttribute('aria-label',m.nome);
-      for (const f of m.funcoes) {
+      const itens = m.funcoes.filter(f=>!busca || normalizar(m.nome+' '+f.nome+' '+(f.descricao || '')).includes(busca));
+      if (!itens.length) continue;
+      const grupo = elemento('details'), tabela = elemento('table'), resumo = elemento('summary',m.nome+' ');
+      const soma = m.funcoes.reduce((n,f)=>n+(dados.precos[f.id] || 0),0);
+      resumo.append(elemento('span',m.id ? reais(soma)+'/mês' : 'Por unidade'),elemento('small',m.funcoes.length+(m.id?' funções':' adicionais')));
+      grupo.append(resumo,novoBotao('Editar preços',()=>editarPrecos(m.nome,m.funcoes)));
+      grupo.open = Boolean(busca); tabela.setAttribute('aria-label',m.nome);
+      for (const f of itens) {
         const linha = tabela.insertRow(), celula = linha.insertCell();
-        celula.append(elemento('strong',f.nome),elemento('small',f.descricao || 'Preço mensal por ' + f.unidade));
+        celula.append(elemento('strong',f.nome),elemento('small',f.descricao || 'Preço mensal por '+f.unidade));
         linha.insertCell().textContent = reais(dados.precos[f.id] || 0);
       }
-      grupo.append(tabela);
-      catalogo.append(grupo);
+      grupo.append(tabela); catalogo.append(grupo);
     }
+    if (!catalogo.childElementCount) catalogo.append(elemento('p','Nenhum resultado. Tente outro nome.'));
+  }
+  function cartaoPlano(id,p,dados) {
+    const card = elemento('article',undefined,'painel plano-cartao'), preco = elemento('div',reais(p.mensal),'plano-valor');
+    preco.append(elemento('small',' / mês'));
+    const modulos = dados.catalogo.modulos.filter(m=>p.modulos.includes(m.id));
+    const linhas = modulos.map(m=>{
+      const quantidade = m.funcoes.filter(f=>!p.excluidas?.includes(f.id)).length;
+      return quantidade === m.funcoes.length ? m.nome : m.nome+' ('+quantidade+'/'+m.funcoes.length+')';
+    });
+    const conteudo = elemento('details');
+    conteudo.append(elemento('summary',linhas.slice(0,3).join(' · ')+(linhas.length>3?' +'+(linhas.length-3):'')));
+    for (const m of modulos) {
+      const incluidas = m.funcoes.filter(f=>!p.excluidas?.includes(f.id));
+      conteudo.append(elemento('p',m.nome+' · '+incluidas.map(f=>f.nome).join(', ')));
+    }
+    const acoes = elemento('div',undefined,'plano-acoes');
+    if (!p.arquivado) acoes.append(novoBotao('Editar',()=>editarPlano(id)),novoBotao('Duplicar',()=>editarPlano(null,{...p,nome:('Cópia de '+p.nome).slice(0,80)})));
+    acoes.append(novoBotao(p.arquivado?'Restaurar':'Arquivar',()=>alternarArquivo(id,p)));
+    card.append(elemento('h3',p.nome),preco,conteudo,elemento('small',p.clientes+(p.clientes===1?' cliente usando':' clientes usando')),acoes);
+    return card;
+  }
+  function mostrarModelos(lista,dados) {
+    const box = elemento('div',undefined,'painel plano-vazio'), modelos = modelosPlano(dados);
+    box.append(elemento('h3','Crie seu primeiro plano'),elemento('p','Um plano reúne as funções e o preço mensal que você oferece ao cliente. Escolha um modelo para começar.'));
+    const opcoes = elemento('div',undefined,'modelos');
+    let modelo = modelos[0];
+    for (const m of modelos) {
+      const label = elemento('label',undefined,'modelo'), titulo = elemento('strong',m.nome), input = elemento('input');
+      input.type='radio'; input.name='saas-modelo'; input.checked = m === modelo;
+      input.onchange=()=>{modelo=m;};
+      titulo.prepend(input);label.append(titulo,elemento('small',m.descricao)); opcoes.append(label);
+    }
+    const criar = novoBotao('Personalizar modelo',()=>editarPlano(null,modelo));
+    criar.classList.add('prim');
+    box.append(opcoes,criar); lista.append(box);
+  }
+  function mostrarPlanos() {
+    const dados = comercial(), lista = $('lista-planos'), arquivo = $('lista-arquivados');
+    lista.replaceChildren(); arquivo.replaceChildren();
+    $('criar-plano').disabled = !dados; $('criar-plano').hidden = !dados;
+    $('biblioteca').hidden = !dados; $('arquivados').hidden = true;
+    texto('contagem-planos','');
+    texto('estado-planos',dados ? '' : banco.dados?.erro_planos || (banco.carregando ? 'Carregando planos…' : 'Planos indisponíveis. Use Atualizar para tentar novamente.'));
+    if (!dados) return;
+    const planos = Object.entries(dados.planos);
+    const ativos = planos.filter(([,p])=>!p.arquivado);
+    texto('contagem-planos',ativos.length ? ativos.length+(ativos.length===1?' plano disponível':' planos disponíveis') : 'Defina o que oferecer a cada cliente.');
+    $('criar-plano').hidden = !ativos.length;
+    $('criar-plano').onclick = () => editarPlano();
+    for (const [id,p] of planos) (p.arquivado?arquivo:lista).append(cartaoPlano(id,p,dados));
+    $('arquivados').hidden = !arquivo.childElementCount;
+    if (!ativos.length) mostrarModelos(lista,dados);
+    const modulos = dados.catalogo.modulos;
+    texto('tamanho-catalogo',modulos.length+' módulos · '+modulos.reduce((n,m)=>n+m.funcoes.length,0)+' funções');
+    $('busca-catalogo').oninput = ()=>desenharCatalogo(dados);
+    desenharCatalogo(dados);
   }
   function abrirAlteracao(dados) {
     alvo = dados.slug;
@@ -744,6 +906,7 @@
   async function carregar() {
     if (banco.carregando) return false;
     banco.carregando = true; sincronizarAcoes();
+    if (areaAtual === 'planos') texto('estado-planos','Carregando planos…');
     if (!banco.dados) { $('estado').hidden = false; texto('estado','Carregando clientes…'); }
     try {
       const r = await fetch(api,{cache:'no-store'});

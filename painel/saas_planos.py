@@ -26,7 +26,9 @@ def valores(obj, permitidos, limite):
 def mensal(plano, precos, extras):
     base = plano["fixo"]
     if base is None:
-        base = sum(precos.get(f["id"], 0) for m in plano["modulos"] for f in MODULOS[m]["funcoes"])
+        excluidas = set(plano.get("excluidas", ()))
+        base = sum(precos.get(f["id"], 0) for m in plano["modulos"]
+                   for f in MODULOS[m]["funcoes"] if f["id"] not in excluidas)
     return base + sum(q * precos.get(k, 0) for k, q in extras.items())
 
 
@@ -67,9 +69,22 @@ def atualizar(arquivo, dados, clientes):
                 raise ValueError("Plano desconhecido.")
             if any(p["nome"].casefold() == nome.strip().casefold() for k, p in estado["planos"].items() if k != chave):
                 raise ValueError("Já existe um plano com esse nome.")
+            anterior = estado["planos"].get(chave, {})
+            permitidas = {f["id"] for m in modulos for f in MODULOS[m]["funcoes"]}
+            excluidas = dados.get("excluidas", [f for f in anterior.get("excluidas", []) if f in permitidas])
+            if not isinstance(excluidas, list) or not all(isinstance(f, str) and f in permitidas for f in excluidas):
+                raise ValueError("Confira as funções selecionadas.")
+            if any(all(f["id"] in excluidas for f in MODULOS[m]["funcoes"]) for m in modulos):
+                raise ValueError("Escolha ao menos uma função de cada módulo incluído.")
             estado["planos"][chave or uuid4().hex] = {
+                "arquivado": anterior.get("arquivado", False), "excluidas": sorted(set(excluidas)),
                 "nome": nome.strip(), "modulos": list(dict.fromkeys(modulos)),
                 "fixo": None if fixo is None else inteiro(fixo, 99999999)}
+        elif acao == "arquivar":
+            chave, arquivado = dados.get("id"), dados.get("arquivado")
+            if not isinstance(chave, str) or chave not in estado["planos"] or type(arquivado) is not bool:
+                raise ValueError("Confira o plano selecionado.")
+            estado["planos"][chave]["arquivado"] = arquivado
         elif acao == "vinculo":
             cliente = next((c for c in clientes if c["slug"] == dados.get("slug")), None)
             if not cliente or cliente.get("criado_em") != dados.get("criado_em"):
@@ -79,6 +94,9 @@ def atualizar(arquivo, dados, clientes):
             if plano is None and not any(extras.values()):
                 estado["vinculos"].pop(cliente["slug"], None)
             elif isinstance(plano, str) and plano in estado["planos"]:
+                atual = vinculo(estado, cliente)
+                if estado["planos"][plano].get("arquivado") and (not atual or atual["plano"] != plano):
+                    raise ValueError("Este plano está arquivado. Escolha um plano disponível.")
                 estado["vinculos"][cliente["slug"]] = {"plano": plano, "extras": extras, "criado_em": cliente.get("criado_em")}
             else:
                 raise ValueError("Selecione um plano para registrar adicionais.")
