@@ -98,3 +98,11 @@ mesmo conjunto de adicionais.
 O timer `markcloud-markcrm-metricas.timer` coleta os dados a cada cinco minutos. O arquivo privado `servidor.json` fica ao lado do catálogo e é montado somente na matriz. Ele inclui CPU, carga, memória, swap, disco, rede, uso por cliente e horário das cópias locais e externas. Horários usam Unix em segundos e medidas de tamanho usam bytes. O histórico contém pontos a cada 15 minutos nas últimas 24 horas e a cada hora nos últimos sete dias.
 
 A capacidade exibida respeita o limite de clientes da configuração. A estimativa usa 1 GiB de RAM por novo cliente e reserva 768 MiB livres para o sistema. Ela indica zero vagas quando o disco ou a CPU atinge 85%. O cálculo nunca eleva o limite configurado.
+
+## Ponte OAuth no domínio oficial
+
+1. Confirme no painel de cada provedor ativo que `https://crm.markcloud.com.br/marketing/oauth/retorno` está autorizado. Mantenha o endereço anterior autorizado durante a transição. Um login iniciado imediatamente antes da troca pode precisar ser aberto de novo.
+2. Guarde em diretório privado do host a imagem em uso, a configuração do Caddy e o arquivo `migracao-runtime/ambiente.json` da matriz, que contém segredos. Instale a imagem com o retorno para `/app/`. Prepare `../edge/ponte-oauth.caddy.template` com o upstream fixo do painel principal da matriz e o `Host` aceito por ele. Instale como `markcrm-http/ponte-oauth.caddy` fora do repositório. Confira a ordem antes de `zz-entrada.caddy` na configuração adaptada, valide e recarregue o Caddy.
+3. No arquivo de ambiente da migração, configure `MARK_PONTE_OAUTH_URL=https://crm.markcloud.com.br` em `painel` e em `painel-conta2`. Mantenha `MARK_PONTE_OAUTH=1` no painel principal, que atende a ponte. Reinicie somente esses dois processos se a imagem já estiver em uso.
+4. Confira o valor nos dois processos, a saúde dos painéis, `GET /ponte/oauth/status` com HTTP 200 e o retorno com um estado fictício `ponte.*` recusado com HTTP 400. `/app/` sem sessão deve redirecionar para `/entrar/`. Retornos que pertencem a uma conta seguem o roteamento da sessão. A rota legada continua disponível durante a transição.
+5. Para voltar, restaure a imagem e as configurações guardadas, recarregue o Caddy, reinicie os painéis afetados e confira a ponte no endereço anterior.

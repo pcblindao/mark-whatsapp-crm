@@ -132,6 +132,29 @@ class RotaDoPainelTest(unittest.TestCase):
             painel.assert_called_once_with(alvo, "/api/login", "192.0.2.7", {"email": email, "senha": "Ficticia123"})
             handler.concluir.assert_called_once_with("conta-ficticia", "sessao-ficticia")
             painel.reset_mock()
-            handler.login(dados | {"conta": "conta-ausente"}, "192.0.2.7")
+            handler.concluir.reset_mock()
+            for destino in ("conta-ausente", "Conta Invalida", "", None, []):
+                with self.subTest(destino=destino):
+                    handler.responder.reset_mock()
+                    handler.login(dados | {"conta": destino}, "192.0.2.7")
+                    handler.responder.assert_called_once_with(401, {"erro": "E-mail ou senha inválidos."})
+            with patch.dict(alvo, {"emails": []}):
+                handler.responder.reset_mock()
+                handler.login(dados, "192.0.2.7")
+                handler.responder.assert_called_once_with(401, {"erro": "E-mail ou senha inválidos."})
+            with patch("servico.teste_aberto", return_value=False) as aberto:
+                handler.responder.reset_mock()
+                handler.login(dados, "192.0.2.7")
+                aberto.assert_called_once_with("conta-ficticia", alvo)
+                handler.responder.assert_called_once_with(401, {"erro": "E-mail ou senha inválidos."})
             painel.assert_not_called()
-            handler.responder.assert_called_once_with(401, {"erro": "E-mail ou senha inválidos."})
+            handler.concluir.assert_not_called()
+
+            handler.responder.reset_mock()
+            controle.gravar.side_effect = ["escolha-outra", "escolha-alvo"]
+            handler.login({"email": email, "senha": dados["senha"]}, "192.0.2.7")
+            handler.responder.assert_called_once_with(200, {"contas": [
+                {"nome": outras["empresa"], "opcao": "escolha-outra"},
+                {"nome": alvo["empresa"], "opcao": "escolha-alvo"},
+            ]})
+            handler.concluir.assert_not_called()
