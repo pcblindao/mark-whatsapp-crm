@@ -860,11 +860,21 @@ saude_container() {
   docker inspect -f '{{.State.Status}}/{{if .State.Health}}{{.State.Health.Status}}{{else}}sem-checagem{{end}}' "$1" 2>/dev/null || echo ausente
 }
 
+verificar_rotacao() {
+  local nome="$1" config
+  config="$(docker inspect -f '{{.HostConfig.LogConfig.Type}} {{index .HostConfig.LogConfig.Config "max-size"}} {{index .HostConfig.LogConfig.Config "max-file"}}' "$nome")" || return 1
+  if [ "$config" != "json-file 10m 3" ]; then
+    echo "Atenção: $nome sem a rotação esperada de logs (10 MiB, 3 arquivos)."
+    return 1
+  fi
+}
+
 cmd_status() {
   local falha=0 c disco livre total disponivel swap_total swap_livre situacao nome
   c="$(saude_container caddy)"
   printf 'Caddy: %s\n' "$c"
   [[ "$c" == running/healthy ]] || falha=1
+  if [ "$c" != ausente ]; then verificar_rotacao caddy || falha=1; fi
 
   disco="$(df -P "$RAIZ" | awk 'END {gsub(/%/, "", $5); print $5}')"
   livre="$(df -hP "$RAIZ" | awk 'END {print $4}')"
@@ -890,6 +900,7 @@ cmd_status() {
       ativo:running/healthy|suspenso:exited/*|suspenso:created/*|suspenso:ausente) ;;
       *) falha=1 ;;
     esac
+    if [ "$c" != ausente ]; then verificar_rotacao "crm-$nome" || falha=1; fi
   done < <(awk -F'\t' 'NR>1 {print $1 "\t" $7}' "$REGISTRO")
   return "$falha"
 }
