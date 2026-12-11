@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 PANEL = ROOT / "painel"
 LAUNCHER = r'''\
-import json, os, sys, types
+import json, os, sys, time, types
 if os.name == "posix":
     import fcntl
 for name in ("pty", "fcntl", "termios"):
@@ -40,7 +40,8 @@ def fake_bridge(method, route, body=None, timeout=8):
     record("bridge", route, body)
     if route == "/api/me":
         connected = account == "synthetic-a"
-        data = {"connected":connected,"jid":number+"@s.whatsapp.net","push_name":"Synthetic "+account,
+        data = {"success":True,"connected":connected,"jid":number+"@s.whatsapp.net","push_name":"Synthetic "+account,
+                "oldest_pending_at":0,"last_activity_at":1700000000,"state_since":1699999999,
                 "state":"connected" if connected else "disconnected","pair_state":"idle"}
     elif route == "/api/pair/qr.png":
         return 200, b"\x89PNG\r\n\x1a\nsynthetic-qr-"+account.encode(), "image/png"
@@ -55,7 +56,8 @@ def fake_canais(aid, method, route, body=None, timeout=6):
         status, data, _ = fake_bridge(method, route, body, timeout)
         return status, data
     other_number = "15550000002"
-    return 200, json.dumps({"connected": False, "jid": "" if server.quota_plano.ARQUIVO.exists() else other_number + ":2@s.whatsapp.net"}).encode()
+    return 200, json.dumps({"success": True, "connected": False, "state_since": int(time.time()),
+                            "jid": "" if server.quota_plano.ARQUIVO.exists() else other_number + ":2@s.whatsapp.net"}).encode()
 server._cn_req = fake_canais
 server.jid_conhecido = lambda jid: True
 server.numero_liberado = lambda jid: True
@@ -144,6 +146,24 @@ class TestSinglePanelMultiAccountHTTP(unittest.TestCase):
         except urllib.error.HTTPError as exc:
             body = exc.read()
             return exc.code, json.loads(body or b"{}") if body.startswith((b"{", b"[")) else body
+
+    def test_prontidao_local_e_recusa_antes_do_repasse(self):
+        status, dados = self.request("/api/prontidao")
+        self.assertEqual(status, 200)
+        primeiro = dados["numeros"][0]
+        self.assertEqual((primeiro["estado"], primeiro["final"], primeiro["desde"]),
+                         ("conectado", "0001", 1699999999))
+        self.assertEqual(primeiro["ultimo_evento"], 1700000000)
+        self.assertEqual(primeiro["fila_bridge_s"], 0)
+        self.assertEqual(len(dados["numeros"]), 2)
+        self.assertNotIn(self.numbers[0], json.dumps(dados))
+        self.assertNotIn("push_name", json.dumps(dados))
+        req = urllib.request.Request(self.urls[0] + "/api/prontidao?account_id=synthetic-b",
+                                     headers={"X-Forwarded-For": "127.0.0.1"})
+        with self.assertRaises(urllib.error.HTTPError) as erro:
+            urllib.request.urlopen(req)
+        self.assertEqual(erro.exception.code, 403)
+        self.assertNotIn(b"numeros", erro.exception.read())
 
     def logs(self, i):
         path = self.log_paths[i]

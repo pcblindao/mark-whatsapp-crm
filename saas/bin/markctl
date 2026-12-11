@@ -44,6 +44,7 @@ Uso: markctl <comando> [args]
   backup <slug> [--deploy]                            gera uma cópia quente diária ou de publicação
   logs <slug> [-f] [-n N]                             logs do container
   uso                                                 consumo (docker stats + disco)
+  saude [--json]                                      prontidão por conta (0 ok, 1 atenção, 2 problema)
   status                                              saúde do Caddy, clientes, disco e memória
   atualizar <versao> <slug>|--todos                   troca a imagem (demo primeiro)
   email-teste <destino>                               testa o SMTP configurado
@@ -1119,6 +1120,7 @@ case "$c" in
   logs) cmd_logs "$@" ;;
   uso) cmd_uso ;;
   status) cmd_status "$@" ;;
+  saude) exec python3 /usr/local/lib/markcrm/saude.py "$REGISTRO" "$@" ;;
   atualizar) cmd_atualizar "$@" ;;
   email-teste) cmd_email_teste "$@" ;;
   sincronizar-rede) cmd_sincronizar_rede ;;

@@ -465,7 +465,7 @@ func guardLocal(h http.Handler) http.Handler {
 
 // ---------- REST endpoints ----------
 
-func registerExtensions(client *whatsmeow.Client, store *MessageStore) {
+func registerExtensions(client *whatsmeow.Client, store *MessageStore, queue *eventQueue) {
 	ctx := context.Background()
 	accountID := os.Getenv("BRIDGE_ACCOUNT_ID")
 
@@ -480,6 +480,8 @@ func registerExtensions(client *whatsmeow.Client, store *MessageStore) {
 		// additive fields: why the bridge is offline (replaced / banned / failed / disconnected)
 		state, reason, since := connStatus()
 		out["state"], out["state_since"] = state, since.Unix()
+		out["oldest_pending_at"] = queue.oldest.Load()
+		out["last_activity_at"] = queue.lastActivity.Load()
 		out["pair_state"], out["logged_in"] = pairState(), client.Store.ID != nil
 		if reason != "" {
 			out["state_reason"] = reason
