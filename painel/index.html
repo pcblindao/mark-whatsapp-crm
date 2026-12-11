@@ -1098,7 +1098,15 @@ kbd{background:var(--painel);border:1px solid var(--borda);border-bottom-width:2
 .cfg-lin small{color:var(--sub);display:block}
 #dlg2-corpo:has(#api-int-raiz){max-height:min(68dvh,640px);overflow:auto;padding-right:4px}
 #api-int-raiz .cfg-lin > span{min-width:0;overflow-wrap:anywhere}
-#api-int-raiz input:is([type="url"],[maxlength="80"]){max-width:100%}
+#api-int-raiz .api-int-campos{display:grid;gap:8px;margin:8px 0 10px}
+#api-int-raiz .api-int-campos label{display:grid;gap:4px;font-size:13px}
+#api-int-raiz .acesso-campo{box-sizing:border-box;min-width:0;margin:0;font-size:inherit}
+#api-int-raiz .acesso-campo::placeholder{color:var(--sub);opacity:1}
+#api-int-raiz .api-int-permissoes{margin-bottom:10px}
+#api-int-raiz .api-int-permissao{display:grid;grid-template-columns:minmax(0,1fr) 4rem 4.75rem;gap:8px}
+#api-int-raiz :is(.api-int-permissao,.api-int-eventos) label{display:flex;align-items:center;gap:8px;min-height:30px;cursor:pointer}
+#api-int-raiz input[type="checkbox"]{width:18px;height:18px;flex:none;margin:0;accent-color:var(--verde)}
+#api-int-raiz .api-int-eventos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5rem),1fr));gap:2px 12px;margin:0 0 10px}
 #api-int-falhas .cfg-lin{flex-wrap:wrap}
 #api-int-falhas .cfg-lin > span{flex:1 1 140px;overflow-wrap:anywhere}
 .cfg-lin select{padding:6px 8px;border:1px solid var(--borda);border-radius:8px;background:var(--sel);color:var(--texto);font:inherit}
@@ -4869,15 +4877,36 @@ async function configurarIntegracoesAPI(){
   const modulos = [["conversas","Conversas"],["crm","CRM"],["estoque","Produtos e serviços"],["financeiro","Financeiro"]];
   const eventos = ["conversas.sent","crm.updated","estoque.created","estoque.movement","financeiro.created","financeiro.settled"];
   const adminModules = new Set(atual.admin_modules || []);
-  const opcoes = modulos.filter(([m])=>adminModules.has(m)).map(([m,n]) => `<div class="cfg-lin"><span>${n}</span><label><input type="checkbox" data-api-scope="${m}:read"> Ler</label><label><input type="checkbox" data-api-scope="${m}:write"> Alterar</label></div>`).join("");
+  const opcoes = modulos.filter(([m])=>adminModules.has(m)).map(([m,n]) => `<div class="cfg-lin api-int-permissao">
+    <span>${n}</span>
+    <label><input type="checkbox" data-api-scope="${m}:read" aria-label="Ler em ${n}">Ler</label>
+    <label><input type="checkbox" data-api-scope="${m}:write" aria-label="Alterar em ${n}">Alterar</label>
+  </div>`).join("");
   const eventModule = e => e.startsWith("conversas.") ? "conversas" : e.startsWith("crm.") ? "crm" : e.startsWith("estoque.") ? "estoque" : "financeiro";
   const eventosPermitidos = eventos.filter(e=>adminModules.has(eventModule(e)));
   abrirDlg2("API e Webhooks", `<div id="api-int-raiz">
     <div class="cfg-sec"><h4>Avisos com falha definitiva</h4><div id="api-int-falhas">Carregando…</div><p id="api-int-retorno" role="status" tabindex="-1"></p></div>
     <p>Use chaves revogáveis com escopos por módulo. A chave aparece uma única vez.</p>
-    <div class="cfg-sec"><h4>Nova chave de API</h4><input id="api-int-key-label" maxlength="80" placeholder="Nome da integração"><div>${opcoes}</div><button type="button" class="pill" id="api-int-key-create">Criar chave</button><pre id="api-int-once" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><small>Exemplo: GET /api/v1/conversas ou /api/v1/estoque com Authorization: Bearer &lt;chave&gt;.</small></div>
+    <div class="cfg-sec">
+      <h4>Nova chave de API</h4>
+      <div class="api-int-campos"><label>Nome da integração<input class="acesso-campo" id="api-int-key-label" maxlength="80"></label></div>
+      <div class="api-int-permissoes">${opcoes}</div>
+      <button type="button" class="pill" id="api-int-key-create">Criar chave</button>
+      <pre id="api-int-once" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+      <small>Exemplo: GET /api/v1/conversas ou /api/v1/estoque com Authorization: Bearer &lt;chave&gt;.</small>
+    </div>
     <div class="cfg-sec"><h4>Chaves existentes</h4><div id="api-int-keys">Carregando…</div></div>
-    <div class="cfg-sec"><h4>Novo webhook</h4><input id="api-int-hook-label" maxlength="80" placeholder="Nome"><input id="api-int-hook-url" type="url" maxlength="2048" placeholder="https://seu-dominio/endpoint"><div>${eventosPermitidos.map((e,i)=>`<label style="display:inline-block;margin:5px"><input type="checkbox" data-hook-event="${e}" ${i===0?"checked":""}> ${e}</label>`).join("")}</div><button type="button" class="pill" id="api-int-hook-create">Criar webhook</button><pre id="api-int-hook-once" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><small>${atual.master_key_configured ? "Assinatura HMAC configurada." : "Falta configurar PANEL_WEBHOOK_MASTER_KEY no ambiente do serviço."} HTTPS público obrigatório; destinos locais e redirecionamentos são bloqueados.</small></div>
+    <div class="cfg-sec">
+      <h4>Novo webhook</h4>
+      <div class="api-int-campos">
+        <label>Nome<input class="acesso-campo" id="api-int-hook-label" maxlength="80"></label>
+        <label>URL<input class="acesso-campo" id="api-int-hook-url" type="url" maxlength="2048" placeholder="https://seu-dominio/endpoint"></label>
+      </div>
+      <div class="api-int-eventos">${eventosPermitidos.map((e,i)=>`<label><input type="checkbox" data-hook-event="${e}" ${i===0?"checked":""}> ${e}</label>`).join("")}</div>
+      <button type="button" class="pill" id="api-int-hook-create">Criar webhook</button>
+      <pre id="api-int-hook-once" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+      <small>${atual.master_key_configured ? "Assinatura HMAC configurada." : "Falta configurar PANEL_WEBHOOK_MASTER_KEY no ambiente do serviço."} HTTPS público obrigatório; destinos locais e redirecionamentos são bloqueados.</small>
+    </div>
     <div class="cfg-sec"><h4>Webhooks existentes</h4><div id="api-int-hooks">Carregando…</div><h4>Últimas tentativas</h4><div id="api-int-deliveries">Carregando…</div></div>
   </div>`, "Fechar", async () => {});
   const motivo = d => d.status == null ? "Em andamento" : d.status ? "HTTP " + d.status : "Sem confirmação";
