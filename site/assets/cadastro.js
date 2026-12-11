@@ -18,8 +18,14 @@ const repetirSenha = form.elements.confirmar_senha;
 const mensagemCadastro = document.getElementById("mensagem-cadastro");
 const mensagemConfirmar = document.getElementById("mensagem-confirmar");
 const mensagemProgresso = document.getElementById("mensagem-progresso");
+const etapaPreparo = document.getElementById("etapa-preparo");
+const entradaProgresso = document.getElementById("entrada-progresso");
 const sessao = "markcrm.cadastro.token";
+const sessaoEntrada = "markcrm.cadastro.entrada";
+const sessaoLink = "markcrm.cadastro.link";
 const tokenValido = /^[A-Za-z0-9_-]{43}$/;
+const limitePreparo = 100000;
+const intervaloPreparo = 4000;
 
 let token = "";
 let chave = "";
@@ -30,8 +36,8 @@ let confirmacaoOcupada = false;
 let reenvioLiberado = 0;
 let intervaloReenvio;
 
-async function api(caminho, dados) {
-  const opcoes = { signal: AbortSignal.timeout(dados ? 55000 : 8000) };
+async function api(caminho, dados, limite = dados ? 55000 : 8000) {
+  const opcoes = { signal: AbortSignal.timeout(limite) };
   if (dados) {
     opcoes.method = "POST";
     opcoes.headers = { "Content-Type": "application/json" };
@@ -56,14 +62,35 @@ function mostrar(id) {
   document.getElementById("titulo-" + id)?.focus();
 }
 
-function guardarToken(novo) {
-  token = novo;
+function guardarSessao(campo, valor) {
   try {
-    if (token) sessionStorage.setItem(sessao, token);
-    else sessionStorage.removeItem(sessao);
+    if (valor) sessionStorage.setItem(campo, valor);
+    else sessionStorage.removeItem(campo);
   } catch {
     // O cadastro continua se o navegador bloquear o armazenamento da sessão.
   }
+}
+
+function lerSessao(campo) {
+  try {
+    return sessionStorage.getItem(campo) || "";
+  } catch {
+    return "";
+  }
+}
+
+function guardarToken(novo) {
+  if (novo !== token) {
+    entradaCadastro = "";
+    guardarSessao(sessaoEntrada, "");
+  }
+  token = novo;
+  guardarSessao(sessao, novo);
+}
+
+function guardarLink(novo) {
+  chave = novo;
+  guardarSessao(sessaoLink, novo);
 }
 
 function erroCampo(campo, mensagem) {
@@ -262,20 +289,25 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-async function completar(situacao) {
+async function completar(situacao, tempo = 8000) {
   if (situacao.estado === "teste" || situacao.estado === "pago") {
     const url = new URL(situacao.url, location.origin);
     if (url.origin !== location.origin || url.pathname !== "/entrar/") return false;
     if (situacao.estado === "teste" && (chave || entradaCadastro)) {
+      etapaPreparo.value = 2;
+      const mensagem = "Seu painel está pronto. Estamos abrindo o acesso à sua conta.";
+      if (mensagemProgresso.textContent !== mensagem) mensagemProgresso.textContent = mensagem;
       try {
-        const acesso = await api("entrar", chave ? { chave } : { token, entrada: entradaCadastro });
+        const acesso = await api("entrar", chave ? { chave } : { token, entrada: entradaCadastro }, tempo);
         if (acesso.url === "/app/") {
+          etapaPreparo.value = 3;
+          guardarLink("");
           guardarToken("");
           location.replace("/app/");
           return true;
         }
       } catch (erro) {
-        if (erro.status === 425 || erro.status === 503) return false;
+        if (!erro.status || [425, 429].includes(erro.status) || erro.status >= 500) return false;
       }
     }
     document.getElementById("acessar").href = url;
@@ -292,12 +324,14 @@ async function completar(situacao) {
   }
   if (situacao.estado === "encerrando") {
     mostrar("progresso");
+    etapaPreparo.hidden = true;
     document.getElementById("titulo-progresso").textContent = "Conta em encerramento";
     mensagemProgresso.textContent = "O prazo para assinar terminou. A conta e os dados do painel serão excluídos.";
     return true;
   }
   if (situacao.estado === "bloqueado") {
     mostrar("progresso");
+    etapaPreparo.hidden = true;
     document.getElementById("titulo-progresso").textContent = "Seu teste terminou";
     mensagemProgresso.replaceChildren("Assine antes do prazo de exclusão informado por e-mail. ");
     const link = document.createElement("a");
@@ -309,28 +343,46 @@ async function completar(situacao) {
   return false;
 }
 
-async function acompanhar() {
+async function acompanhar(inicial) {
+  const dados = chave ? { chave } : { token };
+  const prazo = performance.now() + limitePreparo;
+  const restante = () => Math.max(0, Math.ceil(prazo - performance.now()));
+  document.getElementById("titulo-progresso").textContent = "Preparando sua conta…";
   mostrar("progresso");
-  consultar.hidden = true;
+  consultar.hidden = entradaProgresso.hidden = true;
+  etapaPreparo.hidden = false;
+  etapaPreparo.value = 1;
   mensagemProgresso.textContent = "Seu e-mail foi confirmado. Estamos preparando seu painel.";
   try {
-    for (let i = 0; i < 25; i += 1) {
-      const situacao = await api("status", chave ? { chave } : { token });
-      if (await completar(situacao)) return;
-      await new Promise((resolver) => setTimeout(resolver, 4000));
+    let situacao = inicial;
+    while (restante()) {
+      try {
+        situacao ??= await api("status", dados, Math.min(8000, restante()));
+        if (restante() && await completar(situacao, Math.min(8000, restante()))) return;
+      } catch (error) {
+        if (error.status && error.status !== 429 && error.status < 500) throw error;
+      }
+      situacao = null;
+      const espera = Math.min(intervaloPreparo, restante());
+      if (espera) await new Promise(resolver => setTimeout(resolver, espera));
     }
-    await api("link-acesso", chave ? { chave } : { token });
-    mensagemProgresso.textContent = "A preparação está demorando um pouco mais. Enviamos o link de acesso para o seu e-mail.";
+    etapaPreparo.hidden = true;
+    entradaProgresso.hidden = false;
+    mensagemProgresso.textContent = "A preparação está demorando. Você pode voltar à tela de entrada assim que o painel estiver pronto.";
+    const { enviado } = await api("link-acesso", dados, 12000);
+    if (enviado) mensagemProgresso.textContent = "A preparação está demorando. Enviamos o link de acesso para o seu e-mail.";
   } catch (error) {
     if (chave && error.status === 410) {
+      guardarLink("");
       exibirEtapaLink("Seu e-mail foi confirmado. Quando o painel estiver pronto, você receberá o endereço de acesso.", "entrar-link");
       return;
     }
+    etapaPreparo.hidden = true;
     mensagemProgresso.textContent = error.erro;
   }
-  consultar.hidden = false;
+  consultar.hidden = entradaProgresso.hidden = false;
 }
-consultar.addEventListener("click", acompanhar);
+consultar.addEventListener("click", () => acompanhar());
 
 function atualizarContagem() {
   const restante = Math.max(0, Math.ceil((reenvioLiberado - Date.now()) / 1000));
@@ -419,9 +471,12 @@ confirmar.addEventListener("submit", async (event) => {
   enviarCodigo.textContent = "Confirmando…";
   try {
     const situacao = await api("confirmar", { token, codigo: confirmar.elements.codigo.value });
-    entradaCadastro = situacao.entrada || "";
+    if (tokenValido.test(situacao.entrada || "")) {
+      entradaCadastro = situacao.entrada;
+      guardarSessao(sessaoEntrada, entradaCadastro);
+    }
     confirmar.elements.codigo.value = "";
-    if (!(await completar(situacao))) acompanhar();
+    acompanhar(situacao);
   } catch (error) {
     exibirErro(error, mensagemConfirmar);
   } finally {
@@ -467,10 +522,10 @@ async function confirmarPeloLink() {
   exibirEtapaLink("Confirmando seu cadastro…");
   try {
     const situacao = await api("confirmar-link", { chave });
-    if (!(await completar(situacao))) acompanhar();
+    acompanhar(situacao);
   } catch (error) {
     if (error.status === 410) {
-      chave = "";
+      guardarLink("");
       exibirEtapaLink(error.erro, "voltar-link");
     } else {
       exibirEtapaLink(error.erro, "tentar-link");
@@ -484,10 +539,18 @@ async function retomar() {
   mensagemCadastro.textContent = "";
   const fragmento = new URLSearchParams(location.hash.slice(1));
   if (fragmento.has("confirmar")) {
-    chave = fragmento.get("confirmar");
+    const recebido = fragmento.get("confirmar");
     history.replaceState(history.state, "", location.pathname + location.search);
-    if (tokenValido.test(chave)) await confirmarPeloLink();
-    else exibirEtapaLink("O link está incompleto. Volte ao cadastro para solicitar um novo e-mail.", "voltar-link");
+    if (tokenValido.test(recebido)) guardarLink(recebido);
+    else {
+      guardarLink("");
+      exibirEtapaLink("O link está incompleto. Volte ao cadastro para solicitar um novo e-mail.", "voltar-link");
+      return;
+    }
+  }
+  chave = chave || lerSessao(sessaoLink);
+  if (tokenValido.test(chave)) {
+    await confirmarPeloLink();
     return;
   }
   try {
@@ -502,18 +565,17 @@ async function retomar() {
     }
     if (!config.paises_whatsapp) throw { erro: "O cadastro está sendo atualizado. Tente novamente em instantes." };
     abrirFormulario();
-    let salvo;
-    try {
-      salvo = sessionStorage.getItem(sessao) || "";
-    } catch {
-      salvo = "";
-    }
+    const salvo = lerSessao(sessao);
     if (tokenValido.test(salvo)) {
+      const prova = lerSessao(sessaoEntrada);
       guardarToken(salvo);
+      if (tokenValido.test(prova)) {
+        entradaCadastro = prova;
+        guardarSessao(sessaoEntrada, prova);
+      }
       const situacao = await api("status", { token });
-      if (await completar(situacao)) return;
       if (situacao.estado === "pendente") mostrarConfirmacao(situacao);
-      else acompanhar();
+      else acompanhar(situacao);
       return;
     }
   } catch (error) {

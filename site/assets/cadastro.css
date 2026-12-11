@@ -102,6 +102,7 @@ input[aria-invalid=true] { border-color: var(--err-txt); }
 button:disabled { cursor: default; opacity: .68; }
 .texto-botao { display: block; padding: 7px 0; border: 0; background: none; color: var(--verde-txt); font: inherit; text-decoration: underline; cursor: pointer; }
 .rodape { margin: 16px auto 0; color: var(--sub); text-align: center; font-size: .94rem; }
+.progresso-cadastro { width: 100%; height: 12px; margin: 4px 0 12px; accent-color: #008069; }
 .aviso { padding: 12px; margin-bottom: 18px; background: var(--sel); color: var(--amb-txt); border-radius: var(--r); }
 .total { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-top: 1px solid var(--borda); padding: 16px 0; }
 .total output { color: var(--verde-txt); font-size: 1.45rem; font-weight: 700; text-align: right; }

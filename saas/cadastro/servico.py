@@ -11,7 +11,7 @@ from pathlib import Path
 
 from cobranca_cliente import Cobranca
 from configuracao import CorreioSimulado, Mailer, Markctl
-from emails import confirmacao
+from emails import confirmacao, enviar
 from politica_senha import BASES_COMUNS
 from regras import ErroCadastro, RESERVADOS, TOKEN, base_slug, texto, validar_dados, validar_email, validar_slug
 from telefones import PAISES_PUBLICOS
@@ -326,7 +326,10 @@ class Cadastro:
                 return self.situacao(row)
             if row["codigo_enviado_em"] is None:
                 raise ErroCadastro(409, "O envio ainda está sendo confirmado. Abra o link novamente em instantes.")
-            return self.verificar(conn, row)
+            situacao = self.verificar(conn, row)
+            conn.execute("UPDATE cadastros SET codigo_expira_em=? WHERE id=?",
+                         (self.agora() + VIDA_CODIGO, row["id"]))
+            return situacao
 
     def verificar(self, conn, row):
         self.conferir_vaga(conn)
@@ -388,24 +391,39 @@ class Cadastro:
                         or not row["entrada_hash"] or self.agora() >= row["verificado_em"] + VIDA_CODIGO
                         or not hmac.compare_digest(row["entrada_hash"], self.digest("entrada", entrada))):
                     return None
+            if row["estado"] == "criando" and row["verificado_em"]:
+                raise ErroCadastro(425, "Estamos preparando o acesso ao painel.")
             if row["estado"] == "teste" and row["verificado_em"] and self.agora() < row["trial_expira_em"]:
                 return {"slug": row["slug"], "pedido": row["token_hash"]}
 
     def enviar_link_acesso(self, dados, ip):
         self.limite("link_acesso", ip, 10, HORA)
+        agora = self.agora()
         with self.conexao(escrita=True) as conn:
             row = self.localizar_link(conn, dados) if dados.get("chave") else self.localizar(conn, dados)
-            if not row["verificado_em"] or row["link_acesso_em"] is not None:
-                return {}
-            conn.execute("UPDATE cadastros SET link_acesso_em=? WHERE id=?", (self.agora(), row["id"]))
+            if not row["verificado_em"] or self.situacao(row)["estado"] not in ("criando", "teste"):
+                return {"enviado": False}
+            envio = row["link_acesso_em"] or 0
+            if envio > 0:
+                return {"enviado": True}
+            if envio < 0 and agora + envio < 2 * MINUTO:
+                return {"enviado": False}
+            # Guarda o envio em curso antes de sair da transação para falar com o SMTP.
+            conn.execute("UPDATE cadastros SET link_acesso_em=? WHERE id=?", (-agora, row["id"]))
         try:
-            self.mailer.enviar(row["email"], "Como abrir seu painel do Mark CRM",
-                              f"Quando a preparação terminar, entre com seu e-mail e senha:\n{self.config.origem}/entrar/")
+            enviar(self.mailer, row["email"], "Como abrir seu painel do Mark CRM", [
+                "Seu e-mail já foi confirmado. Assim que o painel estiver pronto, entre com seu e-mail e senha.",
+                "O teste de 24 horas começa quando o painel estiver pronto.",
+            ], "Entrar no Mark CRM", f"{self.config.origem}/entrar/", suporte=True)
         except (OSError, ValueError, KeyError):
             with self.conexao(escrita=True) as conn:
-                conn.execute("UPDATE cadastros SET link_acesso_em=NULL WHERE id=?", (row["id"],))
+                conn.execute("UPDATE cadastros SET link_acesso_em=NULL WHERE id=? AND link_acesso_em=?",
+                             (row["id"], -agora))
             raise ErroCadastro(503, "Não foi possível enviar o link. Acesse /entrar/ quando seu painel estiver pronto.") from None
-        return {}
+        with self.conexao(escrita=True) as conn:
+            conn.execute("UPDATE cadastros SET link_acesso_em=? WHERE id=? AND link_acesso_em=?",
+                         (self.agora(), row["id"], -agora))
+        return {"enviado": True}
 
     def situacao(self, row):
         estado = row["estado"]
