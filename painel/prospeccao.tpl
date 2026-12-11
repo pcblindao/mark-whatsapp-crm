@@ -46,7 +46,7 @@ input,select,textarea { width:100%; padding:8px 12px; min-width:0 }
 input::placeholder,textarea::placeholder { color:var(--sub); opacity:1 }
 textarea { min-height:96px; resize:vertical }
 input[type=checkbox] { width:18px; min-height:18px; accent-color:var(--accent); margin:0 }
-summary { width:fit-content; min-height:var(--control); padding-block:11px; cursor:pointer; font-weight:650; color:var(--focus) }
+.detalhes-filtros summary,.ficha summary { width:fit-content; min-height:var(--control); padding-block:11px; cursor:pointer; font-weight:650; color:var(--focus) }
 label { font-size:14px; font-weight:650; display:grid; gap:4px; min-width:0 }
 label.check { display:flex; min-height:var(--control); align-items:center; gap:8px }
 .card { min-width:0; padding:var(--gap); border:1px solid var(--line); border-radius:var(--radius); background:var(--surface) }
