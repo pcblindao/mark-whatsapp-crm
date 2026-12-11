@@ -1,4 +1,7 @@
 [
+  {"id": "2026-12-10-cadastro", "data": "2026-12-10", "titulo": "Cadastro com acesso automático ao painel",
+   "itens": ["Após confirmar o e-mail por código ou link, acompanhe a preparação da conta e entre no painel automaticamente.",
+             "Se a preparação demorar, o cadastro envia por e-mail o link para entrar quando a conta estiver pronta."]},
   {"id": "2026-12-10-saas", "data": "2026-12-10", "titulo": "Página SaaS com clientes e métricas do servidor; política de senha forte",
    "itens": ["A conta matriz ganhou uma página para gerir clientes e acompanhar as métricas do servidor.",
              "No cadastro, a senha precisa ter pelo menos 10 caracteres e seguir as dicas na tela."]},
