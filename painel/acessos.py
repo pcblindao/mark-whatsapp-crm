@@ -107,6 +107,7 @@ _r("/crm /api/crm /api/orcamento-auto", "crm", 1, 2)
 _r("/mapas-mentais /api/mapas-mentais", "crm", 1, 1)
 _r("/social/retorno", LIVRE, 0, 0)
 _r("/conversas-sociais /api/social", "conversas", 1, 2)
+_r("/api/conversas-oficiais", "conversas", 1, 2)
 _r("/api/automacoes /api/cadencias", "automacoes", 1, 2)
 _r("/api/campanhas /marketing /api/marketing/conteudo", "campanhas", 1, 2)
 _r("/api/marketing/clientes /api/marketing/visao /api/relatorios", "campanhas", 1, 1)   # [marketing-relatorios] níveis finos no módulo
@@ -527,7 +528,7 @@ def _limpar_contas(v):
         return ["*"]
     if not isinstance(v, list) or len(v) > 20 or any(not isinstance(x, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", x) for x in v):
         raise ValueError("Números inválidos.")
-    if _CONTAS_OK is not None and any(x not in _CONTAS_OK for x in v):
+    if _CONTAS_OK is not None and any(x not in _CONTAS_OK() for x in v):
         raise ValueError("Número de WhatsApp desconhecido.")
     return sorted(set(v)) or ["*"]
 
@@ -655,7 +656,14 @@ RUIDO = ("/api/presenca", "/api/presence", "/api/lida", "/api/read", "/api/visto
 
 def instalar(Handler, g):
     global _CONTAS_OK
-    _CONTAS_OK = set(g.get("ACCOUNT_IDS") or ())
+    def ids_disponiveis():
+        oficial = g.get("_whatsapp_oficial")
+        ids = set(g.get("ACCOUNT_IDS") or ())
+        if oficial:
+            ids.update(n["id"] for n in oficial.numeros_conversas())
+        return ids
+
+    _CONTAS_OK = ids_disponiveis
     _chave, _sessoes, _lk = g["_chave"], g["_sessoes"], g["_acesso_lock"]
     sv0, tl0, gu0 = g["sessao_valida"], g["tentar_login"], Handler._gestao_user
     gm = g["gestao_mod"]
@@ -785,7 +793,9 @@ def instalar(Handler, g):
             auditar(pes["email"], "negado", caminho, ip, metodo=metodo)
             return negar(self, post, "Você não tem permissão para isso. Fale com o gestor.")
         contas = pes.get("contas") or ["*"]
-        if contas != ["*"] and caminho.startswith("/api/") and caminho != "/api/contas":
+        # As conversas oficiais conferem o número do destinatário no próprio módulo, sem delegar à conta QR da aba.
+        oficial = caminho == "/api/conversas-oficiais" or caminho.startswith("/api/conversas-oficiais/")
+        if contas != ["*"] and caminho.startswith("/api/") and caminho != "/api/contas" and not oficial:
             if _conta_pedida(self) not in contas:
                 auditar(pes["email"], "negado_numero", caminho, ip, conta=_conta_pedida(self))
                 return negar(self, post, "Você não tem acesso a este número de WhatsApp.")
@@ -880,7 +890,10 @@ def instalar(Handler, g):
                     g["_sessoes_gravar"]()
                 return self.json({"success": True})
             if caminho == "/api/acessos" and not post:
-                return self.json(estado(_contas()), extra=nc)
+                oficial = g.get("_whatsapp_oficial")
+                numeros = [] if oficial is None else [
+                    {"id": n["id"], "nome": n["nome"] + " (API oficial)"} for n in oficial.numeros_conversas()]
+                return self.json(estado(_contas() + numeros), extra=nc)
             if caminho == "/api/acessos" and post:
                 r = agir(_corpo(self), quem, self.client_address[0], email_dono())
                 return self.json(r, extra=nc)

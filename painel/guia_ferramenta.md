@@ -207,7 +207,7 @@ O símbolo ">" separa cada clique.
     - Microfone: tratamento da voz.
   - **Canais:**
     - Conexão e números: "Conectar com QR Code" e "Reconectar".
-    - API oficial do WhatsApp (Meta): ID do número de telefone, ID da conta WhatsApp Business, Token de acesso permanente, Chave secreta do app, depois "Verificar e salvar". O mesmo lugar tem o Webhook e "Onde pegar esses dados na Meta".
+    - API oficial do WhatsApp (Meta): ID do número de telefone, ID da conta WhatsApp Business, Token de acesso permanente e Chave secreta do app. Clique em "Salvar e testar". O cartão mostra o recebimento e "Onde pegar esses dados na Meta".
     - Sincronização do histórico: "Sincronizar agora" e "Puxar histórico antigo".
   - **Automações:** as mesmas abas do menu Automações.
   - **CRM:** Campos personalizados, Funis e colunas, e Dados da empresa nas propostas.
@@ -237,6 +237,17 @@ O símbolo ">" separa cada clique.
 2. Configurações > Canais > Conexão e números > "Conectar com QR Code".
 3. No celular: WhatsApp > Configurações > Aparelhos conectados > Conectar um aparelho. Depois, leia o QR Code.
 4. Em Acessos e funções, escolha quem pode ver esse número.
+
+### Como atender pelo WhatsApp oficial
+
+1. Em **Configurações > Canais > WhatsApp > API oficial**, cadastre o número e clique em **Salvar e testar**. Na Meta, o app precisa estar inscrito na conta WhatsApp Business e receber o campo **messages**, que inclui mensagens e confirmações de entrega.
+2. Abra **Recebimento de mensagens** no cartão. Use **Ligar para este número** para direcionar só os avisos dele. Em **Configurar para a conta inteira > Aplicar à conta inteira**, o endereço passa a valer para os números daquela conta. Endereços específicos têm prioridade. Se a conta é usada por outro sistema, escolha um número dedicado a este painel. O endereço padrão do app na Meta continua intacto.
+3. Confira no cartão qual endereço foi configurado para a conta e para o número. O endereço precisa ser público e usar HTTPS. Na entrada central do MarkCloud, o recebimento público é da matriz.
+4. Em **Acessos e funções**, escolha quem pode acessar o número oficial. O nível de leitura abre as conversas e mídias. Para responder, a pessoa precisa do nível de atendimento em Conversas.
+5. Em **Conversas**, abra uma conversa com o selo **API oficial**. O cartão identifica o número que recebeu a mensagem. Você pode ler textos, ver imagens, ouvir áudios e baixar documentos recebidos. O histórico mostra o estado das respostas enviadas.
+6. O painel mostra quanto tempo resta para responder com texto. A janela de 24 horas começa de novo quando o cliente manda uma mensagem. Depois do prazo, clique em **Escolher modelo**, selecione um modelo aprovado e o idioma, preencha os campos e use **Enviar modelo**. Modelos com anexos ou componentes especiais aparecem na lista com a disponibilidade indicada na prévia.
+
+Agentes de IA e automações usam os números conectados por QR Code.
 
 ## Pergunte à IA
 - Menu lateral > Pergunte à IA, ou o botão no topo das conversas.

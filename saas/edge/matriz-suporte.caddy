@@ -1,3 +1,18 @@
+@whatsapp_oficial_matriz {
+	method GET POST
+	path_regexp whatsapp_oficial_matriz "^/webhook/whatsapp/[0-9a-f]{32}$"
+}
+handle @whatsapp_oficial_matriz {
+	request_body {
+		max_size 512KB
+	}
+	reverse_proxy @@MATRIX_CONTAINER@@:8780 {
+		header_up Host @@MATRIX_DOMAIN@@
+		header_up -Cookie
+		header_down -Set-Cookie
+	}
+}
+
 @matriz_suporte path /api/saas/suporte/novo /api/saas/suporte/info
 handle @matriz_suporte {
 	request_body {

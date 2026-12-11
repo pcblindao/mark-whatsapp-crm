@@ -1,4 +1,6 @@
 [
+  {"id": "2026-12-11-api-oficial-conversas", "data": "2026-12-11", "titulo": "Atenda pelo WhatsApp oficial em Conversas",
+   "itens": ["Veja mensagens, fotos, áudios e documentos com o selo API oficial.", "Responda com texto por até 24 horas após a mensagem do cliente. Depois, escolha um modelo aprovado.", "Acompanhe se cada resposta foi enviada, entregue, lida ou falhou."]},
   {"id": "2026-12-11-conexoes-layout", "data": "2026-12-11", "titulo": "Conexões de anúncios mais fáceis de acompanhar",
    "itens": ["Os cartões mostram o estado de cada plataforma. Na Meta, o login e as etapas de escolha da conta e do pixel ficam em destaque."]},
   {"id": "2026-12-11-saas-planos", "data": "2026-12-11", "titulo": "Planos comerciais da matriz",
