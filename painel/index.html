@@ -10315,7 +10315,20 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 .crm-op-campos :is(input,select,textarea):focus-visible{outline:2px solid var(--verde);outline-offset:1px}
 .crm-op-largo{grid-column:1/-1}
 .crm-op-botoes{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-#crm-op-salvar{background:var(--verde);color:#fff;border-color:var(--verde)}
+#dlg2:has(.crm-conversa)>.caixa>.acoes{display:none!important}
+.crm-op-rodape{justify-content:flex-end;padding-top:4px}
+#dlg2:has(.crm-conversa)>.caixa{max-width:560px!important}
+#dlg2-corpo:has(.crm-conversa){max-height:68vh;overflow:auto}
+.crm-conversa,.crm-op-lista{display:grid;gap:8px;min-width:0}
+.crm-conversa :is(h3,h4,p){margin:0;overflow-wrap:anywhere}
+.crm-conversa h4{margin-top:6px}
+.crm-op-item{display:grid;gap:4px;text-decoration:none;padding:9px 12px;color:var(--texto);border:1px solid var(--borda);border-radius:8px}
+.crm-op-item:is(:hover,:focus-visible){background:var(--sel);border-color:var(--verde)}
+.crm-op-item span{color:var(--sub);font-size:13px;overflow-wrap:anywhere}
+.crm-op-acoes{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.crm-op-acoes .pill{display:inline-flex;align-items:center;text-decoration:none}
+.crm-conversa textarea{display:block;width:100%;min-height:62px}
+#crm-btn-criar-op,#crm-op-salvar{background:var(--verde);color:#fff;border-color:var(--verde)}
 #crm-op-err{margin:0;color:var(--err-txt);font-size:13px}
 #crm-op-err:empty{display:none}
 .crm-op-motivo{display:grid;gap:5px;min-width:0}.crm-op-motivo>.pill{justify-self:start}.crm-op-motivo [hidden]{display:none!important}
@@ -10350,8 +10363,9 @@ function avisarCRM(conta){
     const id = prefixo + nome, obrigatorio = nome === "nome" || nome === "titulo";
     const detalhes = (limite ? ` maxlength="${limite}"` : "") + (obrigatorio ? " required" : "") +
       (tipo === "number" ? ' min="0" max="1000000000" step="0.01"' : "");
-    if(nome === "responsavel"){ const us = usuariosCrm.includes(v) || !v ? usuariosCrm : [...usuariosCrm, v];
-      return `<label for="${id}">${rotulo}<select id="${id}" name="${id}"><option value="">Sem responsável</option>${us.map(u => `<option value="${esc(u)}"${u === v ? " selected" : ""}>${esc(u)}</option>`).join("")}</select></label>`; }
+    if(nome === "responsavel"){
+      return `<label for="${id}">${rotulo}<select id="${id}" name="${id}" required>${usuariosCrm.map(u => opcao(u,u,u === v)).join("")}</select></label>`;
+    }
     return `<label for="${id}">${rotulo}${obrigatorio ? " *" : ""}<input id="${id}" name="${id}" type="${tipo}" value="${esc(v ?? "")}"${detalhes}></label>`;
   }
   function camposCustomizados(campos, prefixo, valores = {}){
@@ -10380,11 +10394,11 @@ function avisarCRM(conta){
     const c = d.cliente, local = d.contato || {};
     const cliente = {nome:c?.nome || local.nome || chat.nome || jid, telefone:c?.telefone || local.telefone || chat.tel || "",
       email:c?.email || local.email || "", empresa:c?.empresa || local.empresa || "",
-      origem:c ? c.origem : "WhatsApp", responsavel:c?.responsavel || ""};
+      origem:c ? c.origem : "WhatsApp", responsavel:usuariosCrm.includes(c?.responsavel) ? c.responsavel : d.usuario_atual};
     const cliCampos = nomesCampos(d, "clientes"), opCampos = nomesCampos(d, "oportunidades");
     const funis = d.config.funis;
     const fn = funis.find(f => f.id === d.config.funil_padrao) || funis[0];
-    const op = {titulo:cliente.nome, responsavel:c?.responsavel || ""};
+    const op = {titulo:cliente.nome, responsavel:d.usuario_atual};
     $("#dlg2-tit").textContent = "Nova oportunidade";
     $("#dlg2-corpo").innerHTML = `<form id="crm-inline-op">
       <fieldset><legend>Cliente</legend><div class="crm-op-campos">
@@ -10402,7 +10416,6 @@ function avisarCRM(conta){
           <label id="crm-op-novo-motivo-campo" hidden>Novo motivo<input name="crm-op-motivo-novo" maxlength="80" disabled></label></div>
         <label class="crm-op-largo" for="crm-op-notas">Notas da oportunidade<textarea id="crm-op-notas" name="crm-op-notas" rows="3" maxlength="10000"></textarea></label>
       </div></fieldset>
-      <datalist id="crm-op-equipe">${(d.equipe || []).map(n => opcao(n,n,false)).join("")}</datalist>
       <p id="crm-op-err" role="alert"></p><div class="crm-op-botoes">
         <button type="button" class="pill" id="crm-op-cancelar">Cancelar</button>
         <button type="submit" class="pill" id="crm-op-salvar">Salvar oportunidade</button>
@@ -10428,6 +10441,7 @@ function avisarCRM(conta){
       const conta = window.__WA_ACCOUNT_ID;
       const dados = new FormData(form);
       const cli = lerCamposCRM(dados,"crm-cli-",dadosCliente,cliCampos);
+      if(c && cli.responsavel === c.responsavel) delete cli.responsavel;
       const nova = lerCamposCRM(dados,"crm-op-",dadosOportunidade,opCampos);
       nova.valor_centavos = Math.round(Number(nova.valor_centavos) * 100);
       Object.assign(nova,{funil_id:funil.value,etapa:etapa.value,notas:String(dados.get("crm-op-notas") || "").trim(),
@@ -10456,18 +10470,22 @@ function avisarCRM(conta){
       const c = d.cliente, corpo = $("#dlg2-corpo");
       const url = "/crm?jid=" + encodeURIComponent(c?.jid || jid) + "&nome=" + encodeURIComponent(chat.nome || "");
       if(!Object.hasOwn(d,"cliente")){ location.assign(url); return; }
-      const acao = '<p>As oportunidades são criadas pelas automações.</p>';
-      if(!c) corpo.innerHTML = '<p>Esta conversa ainda não tem oportunidade vinculada.</p>' + acao;
+      const ops = d.oportunidades || [];
+      const vazio = '<p>Esta conversa ainda não tem oportunidade vinculada.</p>';
+      if(!c) corpo.innerHTML = `<div class="crm-conversa">${vazio}</div>`;
       else {
-        const ops = d.oportunidades.map(o => {
-          const f = d.config.funis.length > 1 ? d.config.funis.find(fn => fn.id === o.funil_id)?.nome : "";
-          return `<p>${esc(o.titulo)} · ${esc(f ? f + " › " : "")}${esc(o.etapa)} · ${(o.valor_centavos / 100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p>`;
+        const lista = ops.map(o => {
+          const funil = d.config.funis.find(f => f.id === (o.funil_id || d.config.funil_padrao));
+          const valor = (o.valor_centavos / 100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+          return `<a class="crm-op-item" href="${esc(url + "&oportunidade=" + encodeURIComponent(o.id))}"><strong>${esc(o.titulo)}</strong>
+            <span>${esc(funil?.nome || "Funil indisponível")} › ${esc(o.etapa)}</span><span>${valor} · ${esc(o.responsavel || "Sem responsável")}</span></a>`;
         }).join("");
-        corpo.innerHTML = `<h3>${esc(c.nome)}</h3><p>${esc([c.empresa,c.email,c.responsavel].filter(Boolean).join(" · "))}</p>
-          <p style="white-space:pre-wrap">${esc(c.notas || "")}</p><h4>Oportunidades</h4>${ops || "<p>Nenhuma oportunidade.</p>"}
+        const detalhes = [c.empresa,c.email,c.responsavel].filter(Boolean).join(" · ");
+        corpo.innerHTML = `<div class="crm-conversa"><h3>${esc(c.nome)}</h3>${detalhes ? `<p>${esc(detalhes)}</p>` : ""}
+          ${c.notas ? `<p style="white-space:pre-wrap">${esc(c.notas)}</p>` : ""}${lista ? `<div class="crm-op-lista">${lista}</div>` : vazio}
           <h4>Próximos retornos</h4>${d.tarefas.map(t => `<p>${esc(t.titulo)} · ${esc(t.prazo || "Sem prazo")}</p>`).join("") || "<p>Nenhuma tarefa pendente.</p>"}
-          <div style="display:flex;gap:8px;flex-wrap:wrap">${acao}<a class="pill" href="${esc(url)}">Abrir ficha completa</a><a class="pill" href="${esc(url + "&acao=tarefas")}">Nova tarefa</a><a class="pill" href="${esc(url + "&acao=atividades")}">Registrar atividade</a></div>
-          <label style="display:block;margin-top:16px">Nota de acompanhamento<textarea id="crm-quick-note" maxlength="5000" style="display:block;width:100%;min-height:70px"></textarea></label><button class="pill" id="crm-save-note" type="button">Salvar nota</button><p id="crm-note-status" role="status"></p>`;
+          <div class="crm-op-acoes"><a class="pill" href="${esc(url)}">Abrir ficha completa</a><a class="pill" href="${esc(url + "&acao=tarefas")}">Nova tarefa</a><a class="pill" href="${esc(url + "&acao=atividades")}">Registrar atividade</a></div>
+          <label style="display:block;margin-top:16px">Nota de acompanhamento<textarea id="crm-quick-note" maxlength="5000" style="display:block;width:100%;min-height:70px"></textarea></label><div class="crm-op-acoes"><button class="pill" id="crm-save-note" type="button">Salvar nota</button><p id="crm-note-status" role="status"></p></div></div>`;
         $("#crm-save-note").onclick = async () => {
           const button = $("#crm-save-note"), campo = $("#crm-quick-note"), status = $("#crm-note-status"), text = campo.value.trim();
           if(!text) return; button.disabled = true;
@@ -10476,6 +10494,10 @@ function avisarCRM(conta){
           finally{ button.disabled = false; }
         };
       }
+      corpo.querySelector(".crm-conversa").insertAdjacentHTML("beforeend", `<div class="crm-op-acoes crm-op-rodape">
+        <button type="button" class="pill" id="crm-op-fechar">Fechar</button>
+        ${!ops.length && d.pode_criar ? '<button type="button" class="pill" id="crm-btn-criar-op">Criar oportunidade</button>' : ""}</div>`);
+      $("#crm-op-fechar").onclick = fecharDlg2;
       const criarOp = $("#crm-btn-criar-op"); if(criarOp) criarOp.onclick = () => abrirOportunidade(d,jid,chat);
     } catch(e){ if(mostrar()) $("#dlg2-corpo").textContent = "Não foi possível carregar a ficha: " + e.message; }
   });
