@@ -209,7 +209,18 @@ def travar():
         yield
 
 
+def validar_runtime(runtime):
+    for nome, esperado in RUNTIME_LEGADO.items():
+        conteudo = seguro(runtime, nome).read_bytes()
+        if hashlib.sha256(conteudo).hexdigest() == esperado:
+            continue
+        if nome == "iniciar.py" and conteudo == (AQUI / nome).read_bytes():
+            continue
+        raise RuntimeError(f"Runtime legado diferente da versão inspecionada: {nome}")
+
+
 def salvar(home, runtime, copia, nomes):
+    validar_runtime(runtime)
     for painel in LAYOUT:
         for nome in nomes:
             chave = f"{painel}/{nome}"
@@ -218,11 +229,8 @@ def salvar(home, runtime, copia, nomes):
                 if not origem.is_file():
                     raise RuntimeError(f"Arquivo de código irregular: {chave}")
                 trocar(copia / "painel" / chave, fonte=origem)
-    for nome, esperado in RUNTIME_LEGADO.items():
-        origem = seguro(runtime, nome)
-        if hashlib.sha256(origem.read_bytes()).hexdigest() != esperado:
-            raise RuntimeError(f"Runtime legado diferente da versão inspecionada: {nome}")
-        trocar(copia / "runtime" / nome, fonte=origem)
+    for nome in RUNTIME_LEGADO:
+        trocar(copia / "runtime" / nome, fonte=seguro(runtime, nome))
 
 
 def restaurar(slug, pasta, home, runtime, copia, dados):
@@ -241,10 +249,7 @@ def restaurar(slug, pasta, home, runtime, copia, dados):
             else:
                 destino.unlink(missing_ok=True)
     trocar(seguro(runtime, "worker.py"), fonte=copia / "runtime/worker.py")
-    # A inicialização legada copiava o painel da imagem antiga por cima do código restaurado.
-    trocar(seguro(runtime, "iniciar.py"), dados=(
-        b'import os\nos.execvp("supervisord", ["supervisord", "-c", "/opt/markcloud/migracao/supervisord.conf"])\n'
-    ))
+    trocar(seguro(runtime, "iniciar.py"), dados=(AQUI / "iniciar.py").read_bytes())
     versao_env(pasta, dados["anterior"])
     compose(slug, pasta, "up", "-d", "--pull", "never", "crm")
     aguardar(slug, dados["anterior_id"], dados["qr"])
@@ -312,9 +317,7 @@ def main():
     antiga = atual(slug)
     if imagem(args.versao) != args.id or imagem(versao_env(pasta)) != antiga or antiga == args.id:
         raise RuntimeError("As tags não correspondem às imagens esperadas para esta primeira troca.")
-    for nome, esperado in RUNTIME_LEGADO.items():
-        if hashlib.sha256(seguro(runtime, nome).read_bytes()).hexdigest() != esperado:
-            raise RuntimeError(f"Runtime legado diferente da versão inspecionada: {nome}")
+    validar_runtime(runtime)
     print(f"Imagem atual {antiga}. Imagem aprovada {args.id}.")
     if args.modo == "planejar":
         return

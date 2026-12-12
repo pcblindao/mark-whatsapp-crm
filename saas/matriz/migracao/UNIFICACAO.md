@@ -52,6 +52,17 @@ de cada conta são distintos.
 
 ## Roteiro de troca
 
+### Atualização dos painéis pelos volumes
+
+Na matriz que ainda usa a imagem legada, publique `iniciar.py` no
+diretório `migracao-runtime` após conferir os dois painéis persistidos.
+Substitua o arquivo atomicamente, preservando o dono e as permissões.
+O arquivo fica na montagem do contêiner e entra em uso na próxima
+inicialização. Os painéis continuam sendo publicados nos seus próprios
+volumes. Use o mesmo inicializador se precisar repor arquivos de painel.
+
+### Troca para a imagem unificada
+
 1. **Um artefato.** Após integrar as mudanças, gere a imagem uma vez para
    o commit aprovado. Use uma tag imutável e o rótulo
    `org.opencontainers.image.revision` com o commit completo. Registre o
@@ -90,7 +101,7 @@ sudo python3 "$FERRAMENTA" aplicar "$MATRIZ" --versao "$VERSAO" --id "$ID" --con
 sudo python3 "$FERRAMENTA" clientes "$MATRIZ" --cliente "$CLIENTE" --versao "$VERSAO" --id "$ID" --confirmar "$MATRIZ"
 ```
 
-Rode o script com os arquivos `worker.py` e `iniciar-unificado.py` do
+Rode o script com os arquivos `worker.py`, `iniciar.py` e `iniciar-unificado.py` do
 mesmo checkout, no mesmo diretório. A revisão de permissão e a aprovação da
 janela são responsabilidade de quem opera a publicação.
 

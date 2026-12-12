@@ -26,6 +26,22 @@ class UnificacaoTest(unittest.TestCase):
         self.assertFalse(self.modulo.sessoes_preservadas([com, {**sem, "sessao": None}], [com, sem]))
         self.assertFalse(self.modulo.sessoes_preservadas([{**com, "conectado": False}, sem], [com, sem]))
 
+    def test_runtime_aceita_inicializador_que_preserva_os_paineis(self):
+        m = self.modulo
+        with tempfile.TemporaryDirectory() as tmp:
+            runtime = Path(tmp).resolve()
+            for nome in m.RUNTIME_LEGADO:
+                (runtime / nome).write_bytes(b"runtime anterior")
+            hashes = dict.fromkeys(m.RUNTIME_LEGADO, hashlib.sha256(b"runtime anterior").hexdigest())
+            iniciar = runtime / "iniciar.py"
+            with patch.object(m, "RUNTIME_LEGADO", hashes):
+                m.validar_runtime(runtime)
+                iniciar.write_bytes((m.AQUI / "iniciar.py").read_bytes())
+                m.validar_runtime(runtime)
+                iniciar.write_bytes(b"arquivo inesperado")
+                with self.assertRaisesRegex(RuntimeError, "iniciar.py"):
+                    m.validar_runtime(runtime)
+
     def test_retorno_recoloca_codigo_e_nao_escreve_nas_sessoes(self):
         m = self.modulo
         with tempfile.TemporaryDirectory() as tmp:
@@ -56,7 +72,7 @@ class UnificacaoTest(unittest.TestCase):
                 m.restaurar("matriz", raiz, home, runtime, copia, dados)
             self.assertEqual((raiz / "tenant.env").read_bytes(), b"MARK_VERSION=antiga\r\nEXEMPLO=continua\r\n")
             self.assertEqual((runtime / "worker.py").read_bytes(), b"worker antigo")
-            self.assertIn(b"supervisord", (runtime / "iniciar.py").read_bytes())
+            self.assertEqual((runtime / "iniciar.py").read_bytes(), (m.AQUI / "iniciar.py").read_bytes())
             for i, painel in enumerate(m.LAYOUT):
                 self.assertEqual((home / painel / "server.py").read_bytes(), f"antigo-{i}".encode())
                 self.assertFalse((home / painel / "adicionado.py").exists())
