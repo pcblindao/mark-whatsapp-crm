@@ -24,7 +24,7 @@ EMAIL = "dono@example.invalid"
 SENHA = "SenhaFicticia45!"
 ROTA = "/api/saas/clientes"
 LAUNCHER = r'''
-import json, os, sys, types
+import json, os, sys, time, types
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import Mock
@@ -42,6 +42,10 @@ server.ip_local = lambda ip: False
 (pasta / "config.json").write_text(json.dumps({"email_login": "dono@example.invalid",
     "senha_hash": server._hash_senha("SenhaFicticia45!")}))
 acc = server._acessos_mod
+arquivo_sessao = pasta / "agora-sessao.txt"
+relogio_sessao = Mock(wraps=time)
+relogio_sessao.time.side_effect = lambda: int(arquivo_sessao.read_text()) if arquivo_sessao.exists() else time.time()
+server.time = acc.time = relogio_sessao
 estado = acc._ler()
 pessoa = {"id":"teste-equipe", "nome":"Pessoa Fictícia", "email":"equipe@example.invalid",
           "funcao":"__inexistente__", "ativo":True, "contas":["*"], "ultimo_acesso":0}
@@ -164,7 +168,8 @@ class PainelMfaHTTP(unittest.TestCase):
         corpo = None
         if dados is not None:
             corpo = json.dumps(dados).encode()
-            cabecalhos.update({"Content-Type": "application/json", "X-Painel": "1", "Origin": origem or self.url})
+            cabecalhos.update({"Content-Type": "application/json", "X-Painel": "1", "Origin": origem or self.url,
+                               "X-WhatsApp-Account-ID": "principal"})
         req = urllib.request.Request(self.url + rota, corpo, cabecalhos)
         try:
             resposta = urllib.request.urlopen(req, timeout=5)
@@ -255,6 +260,29 @@ class PainelMfaHTTP(unittest.TestCase):
         estado = self.pedir(mfa.ROTA_MFA, token=equipe)[1]
         self.assertTrue(estado["ativo"])
         self.assertFalse(estado["matriz"])
+
+    def test_pessoa_da_equipe_renova_sessao_e_expira_apos_inatividade(self):
+        dia = 86400
+        arquivo_sessao = self.painel / "agora-sessao.txt"
+        arquivo_sessao.write_text(str(INICIO))
+        status, _, equipe = self.login("equipe@example.invalid")
+        self.assertEqual(status, 200)
+        arquivo_sessao.write_text(str(INICIO + 20 * dia))
+        self.assertEqual(self.pedir("/api/sessao", token=equipe)[0], 200)
+        arquivo_sessao.write_text(str(INICIO + 49 * dia))
+        self.assertEqual(self.pedir("/api/sessao", token=equipe)[0], 200)
+        arquivo_sessao.write_text(str(INICIO + 79 * dia))
+        self.assertEqual(self.pedir("/api/sessao", token=equipe)[0], 401)
+
+    def test_pessoa_da_equipe_precisa_entrar_de_novo_ao_trocar_senha(self):
+        email = "equipe@example.invalid"
+        _, _, primeira = self.login(email)
+        _, _, outra = self.login(email)
+        nova = "NovaSenhaFicticia47!"
+        self.assertEqual(self.pedir("/api/acessos/minha-senha", {"atual": SENHA, "nova": nova}, primeira)[0], 200)
+        self.assertEqual(self.pedir("/api/sessao", token=primeira)[0], 401)
+        self.assertEqual(self.pedir("/api/sessao", token=outra)[0], 401)
+        self.assertEqual(self.login(email, senha=nova)[0], 200)
 
     def test_login_individual_da_gestao_exige_mfa_depois_de_ativar(self):
         login = {"username": "gestao-ficticia", "password": SENHA}

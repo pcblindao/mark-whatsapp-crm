@@ -203,12 +203,15 @@ label{font-weight:700;display:block;margin-bottom:8px}
 .cp span{min-width:0;max-width:52%;white-space:normal;overflow-wrap:anywhere;text-align:right;font-size:.67rem}
 .cp .mostrar-senha{background:transparent;border:0;padding:0 14px;color:var(--sub);cursor:pointer}
 .mostrar-senha:focus-visible{outline:2px solid var(--verde-txt);outline-offset:-3px}
+#entrada[data-verificando]{visibility:hidden}
+#entrada[data-verificando="aguardando"]{animation:exibir-entrada 0s 1s forwards!important}
+@keyframes exibir-entrada{to{visibility:visible}}
 </style></head><body>
 <main class="lg"><div class="cx">
 <a href="/" aria-label="Mark CRM, página inicial"><img src="../assets/logo.svg" alt="Mark CRM by MarkCloud" width="200" height="44"></a>
 <h1>Entrar no Mark CRM</h1>
 <p class="lead">Use o e-mail e a senha da sua conta.</p>
-<form id="entrada" method="post" action="/api/entrada/login">
+<form id="entrada" data-verificando="aguardando" method="post" action="/api/entrada/login">
  <label for="email">E-mail</label>
  <div class="cp"><input id="email" name="username" type="email" autocomplete="username" autocapitalize="none" required maxlength="254"></div>
  <label for="senha" style="margin-top:16px">Senha</label>
@@ -239,4 +242,4 @@ label{font-weight:700;display:block;margin-bottom:8px}
 <p class="ou">Ainda não é cliente? <a href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Fale com a gente</a></p>
 <p class="vt"><a href="/">← Voltar ao site</a></p>
 </div></main>
-<div class="support-space" aria-hidden="true"></div><script src="../assets/site.js"></script><script src="/assets/entrada.js"></script></body></html>
+<div class="support-space" aria-hidden="true"></div><script src="/assets/entrada.js?v=2"></script><script src="../assets/site.js"></script></body></html>

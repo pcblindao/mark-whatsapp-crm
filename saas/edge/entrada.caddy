@@ -1,7 +1,7 @@
 @login_anterior path /login /login/
 redir @login_anterior /entrar/ 303
 
-@entrada_api path /api/entrada/login /api/entrada/escolher /api/sair
+@entrada_api path /api/entrada/login /api/entrada/escolher /api/entrada/sessao /api/sair
 handle @entrada_api {
 	request_body {
 		max_size 4KB

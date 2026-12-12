@@ -16,13 +16,16 @@ from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler
 from ipaddress import IPv4Address, ip_address
 from pathlib import Path
+from typing import NamedTuple
 
 from indexar import ARQUIVO, DOMINIO, EMAIL, SLUG, email_id
 
 BASE = Path("/var/lib/markcloud-entrada")
 COOKIE = "__Host-markcloud"
 IDENTIFICADOR = re.compile(r"[A-Za-z0-9_-]{43}")
-SESSAO = 12 * 3600
+DIA = 86400
+SESSAO = 30 * DIA
+SESSAO_MAXIMA = 400 * DIA
 ESCOLHA = 120
 ORIGEM = f"https://{DOMINIO}"
 SOCKET = "/srv/markcloud/edge/entrada-run/entrada.sock"
@@ -39,6 +42,14 @@ class UnixHTTP(http.client.HTTPConnection):
         self.sock = socket.socket(socket.AF_UNIX)
         self.sock.settimeout(self.timeout)
         self.sock.connect(self.caminho)
+
+
+class Sessao(NamedTuple):
+    slug: str
+    nativa: str
+    nonce: str
+    expira: int
+    limite: int
 
 
 class Controle:
@@ -85,6 +96,7 @@ class Controle:
         idade = ESCOLHA if tipo == "escolha" else SESSAO
         agora = int(time.time())
         expira = agora + idade
+        limite = agora + (ESCOLHA if tipo == "escolha" else SESSAO_MAXIMA)
         with self.transacao() as sql:
             if concessao:
                 if concessao["expira"] <= agora:
@@ -93,7 +105,7 @@ class Controle:
                                    (concessao["pedido"], concessao["expira"])).rowcount:
                     return None
             sql.execute("INSERT INTO sessoes VALUES (?, ?, ?, ?, ?)", (nonce, slug, nativa, tipo, expira))
-        conteudo = f"{tipo}.{slug}.{nonce}.{expira}"
+        conteudo = f"{tipo}.{slug}.{nonce}.{limite}"
         return f"{conteudo}.{self.assinar(conteudo)}"
 
     def sessao(self, token, tipo, consumir=False):
@@ -106,16 +118,29 @@ class Controle:
         _, slug, nonce, expira = partes
         if not SLUG.fullmatch(slug) or not IDENTIFICADOR.fullmatch(nonce) or not re.fullmatch(r"[0-9]{1,12}", expira):
             return None
-        if int(expira) <= time.time():
+        limite = int(expira)
+        if limite <= time.time():
             return None
         with self.transacao() as sql:
             if consumir:
                 sql.execute("BEGIN IMMEDIATE")
-            row = sql.execute("SELECT nativa FROM sessoes WHERE id=? AND slug=? AND tipo=? AND expira=?",
-                              (nonce, slug, tipo, int(expira))).fetchone()
+            # O prazo assinado continua limitando inclusive as sessões antigas de 12 horas.
+            row = sql.execute(
+                "SELECT nativa, expira FROM sessoes WHERE id=? AND slug=? AND tipo=? AND expira>? AND expira<=?",
+                (nonce, slug, tipo, time.time(), limite),
+            ).fetchone()
             if row and consumir:
                 sql.execute("DELETE FROM sessoes WHERE id=?", (nonce,))
-        return (slug, row[0]) if row else None
+        return Sessao(slug, row[0], nonce, row[1], limite) if row else None
+
+    def renovar(self, sessao):
+        agora = int(time.time())
+        novo_prazo = min(agora + SESSAO, sessao.limite)
+        if sessao.expira > agora + SESSAO - DIA or novo_prazo <= sessao.expira:
+            return
+        with self.transacao() as sql:
+            sql.execute("UPDATE sessoes SET expira=? WHERE id=? AND tipo='sessao' AND expira=? AND expira>?",
+                        (novo_prazo, sessao.nonce, sessao.expira, agora))
 
 
 def teste_aberto(slug, conta):
@@ -152,15 +177,19 @@ def painel(conta, path, ip, dados, nativa=None):
         return None
 
 
-def painel_pronto(conta, nativa):
+def status_sessao_painel(conta, nativa):
     headers = {
         "Host": conta["host"], "X-Forwarded-For": "192.0.2.1",
         "X-Forwarded-Proto": "https", "Cookie": f"painel_sessao={nativa}",
     }
+    with closing(http.client.HTTPConnection(str(IPv4Address(conta["ip"])), 8780, timeout=3)) as conexao:
+        conexao.request("GET", "/api/sessao", headers=headers)
+        return conexao.getresponse().status
+
+
+def painel_pronto(conta, nativa):
     try:
-        with closing(http.client.HTTPConnection(str(IPv4Address(conta["ip"])), 8780, timeout=3)) as conexao:
-            conexao.request("GET", "/api/sessao", headers=headers)
-            return conexao.getresponse().status == 200
+        return status_sessao_painel(conta, nativa) == 200
     except (OSError, http.client.HTTPException):
         return False
 
@@ -210,18 +239,24 @@ class Handler(BaseHTTPRequestHandler):
         return dados
 
     def do_GET(self):
-        if self.path.split("?", 1)[0] != "/interno/rota":
+        caminho = self.path.split("?", 1)[0]
+        if caminho not in ("/interno/rota", "/api/entrada/sessao"):
             return self.responder(404)
         try:
-            sessao = self.server.controle.sessao(self.token(), "sessao")
+            controle = self.server.controle
+            token = self.token()
+            sessao = controle.sessao(token, "sessao")
+            if caminho == "/api/entrada/sessao":
+                return self.verificar_sessao(controle, token, sessao)
             if sessao:
-                slug, nativa = sessao
-                conta = self.server.controle.indice().get(slug)
+                slug, nativa = sessao.slug, sessao.nativa
+                conta = controle.indice().get(slug)
                 if conta and conta.get("bloqueado"):
                     if self.headers.get("X-MarkCloud-Caminho", "").startswith("/api/"):
                         return self.responder(403, {"erro": "Conta bloqueada. Fale com o suporte."})
                     return self.responder(303, headers={"Location": "/entrar/?aviso=bloqueio"})
                 if conta and teste_aberto(slug, conta):
+                    controle.renovar(sessao)
                     return self.responder(204, headers={
                         "X-MarkCloud-Upstream": f"crm-{slug}",
                         "X-MarkCloud-Host": conta["host"],
@@ -236,11 +271,29 @@ class Handler(BaseHTTPRequestHandler):
             return self.responder(401, {"erro": "Entre novamente para continuar."})
         return self.responder(303, headers={"Location": "/entrar/"})
 
+    def verificar_sessao(self, controle, token, sessao):
+        if not sessao:
+            return self.responder(401)
+        conta = controle.indice().get(sessao.slug)
+        if not conta or not teste_aberto(sessao.slug, conta):
+            return self.responder(401)
+        status = status_sessao_painel(conta, sessao.nativa)
+        if status == 401:
+            controle.sessao(token, "sessao", consumir=True)
+            return self.responder(401)
+        if status != 200:
+            return self.responder(503)
+        # A conferência no painel pode terminar depois de um logout em outra aba.
+        if not (atual := controle.sessao(token, "sessao")):
+            return self.responder(401)
+        controle.renovar(atual)
+        return self.responder(204)
+
     def concluir(self, slug, nativa):
         controle = self.server.controle
         controle.sessao(self.token(), "sessao", consumir=True)
         token = controle.gravar(slug, nativa)
-        return self.responder(200, {"url": "/app/"}, {"Set-Cookie": self.cookie(token, SESSAO)})
+        return self.responder(200, {"url": "/app/"}, {"Set-Cookie": self.cookie(token, SESSAO_MAXIMA)})
 
     @staticmethod
     def cookie(token, idade):
@@ -299,7 +352,7 @@ class Handler(BaseHTTPRequestHandler):
         controle = self.server.controle
         sessao = controle.sessao(self.token(), "sessao", consumir=True)
         if sessao:
-            slug, nativa = sessao
+            slug, nativa = sessao.slug, sessao.nativa
             try:
                 conta = controle.indice().get(slug)
                 if conta and not conta.get("bloqueado"):
@@ -334,7 +387,7 @@ class Handler(BaseHTTPRequestHandler):
         token = controle.gravar(slug, concessao["nativa"], concessao=concessao)
         if not token:
             return self.responder(410)
-        return self.responder(200, {"url": "/app/"}, {"Set-Cookie": self.cookie(token, SESSAO)})
+        return self.responder(200, {"url": "/app/"}, {"Set-Cookie": self.cookie(token, SESSAO_MAXIMA)})
 
     def do_POST(self):
         try:
@@ -355,7 +408,7 @@ class Handler(BaseHTTPRequestHandler):
                 opcao = dados.get("opcao")
                 sessao = controle.sessao(opcao, "escolha", consumir=True) if isinstance(opcao, str) else None
                 if sessao:
-                    return self.concluir(*sessao)
+                    return self.concluir(sessao.slug, sessao.nativa)
                 return self.responder(401, {"erro": "A escolha expirou. Entre novamente."})
             return self.responder(404)
         except (ValueError, TypeError):

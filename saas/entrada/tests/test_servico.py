@@ -2,6 +2,7 @@ import json
 import socketserver
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -10,7 +11,7 @@ from unittest.mock import Mock, patch
 from indexar import email_id
 with patch.object(socketserver, "UnixStreamServer", getattr(socketserver, "UnixStreamServer", socketserver.TCPServer),
                   create=True):
-    from servico import Controle, Handler
+    from servico import COOKIE, DIA, ESCOLHA, SESSAO, SESSAO_MAXIMA, Controle, Handler, Sessao
 
 
 class EntradaCadastroTest(unittest.TestCase):
@@ -102,7 +103,7 @@ class RotaDoPainelTest(unittest.TestCase):
         handler.server = SimpleNamespace(controle=controle)
         handler.token = Mock(return_value="sessao-ficticia")
         handler.responder = Mock()
-        controle.sessao.return_value = ("loja-ficticia", "sessao-nativa-ficticia")
+        controle.sessao.return_value = Sessao("loja-ficticia", "sessao-nativa-ficticia", "", 0, 0)
 
         handler.do_GET()
         handler.responder.assert_called_once_with(204, headers={
@@ -121,7 +122,7 @@ class RotaDoPainelTest(unittest.TestCase):
         handler.path = "/interno/rota"
         handler.token = Mock(return_value="sessao-ficticia")
         handler.server = SimpleNamespace(controle=Mock())
-        handler.server.controle.sessao.return_value = ("exemplo", "nativa")
+        handler.server.controle.sessao.return_value = Sessao("exemplo", "nativa", "", 0, 0)
         handler.server.controle.indice.return_value = {"exemplo": {"bloqueado": True}}
         handler.responder = Mock()
         handler.headers = {"X-MarkCloud-Caminho": "/app/"}
@@ -211,3 +212,164 @@ class RotaDoPainelTest(unittest.TestCase):
                 {"nome": alvo["empresa"], "opcao": "escolha-alvo"},
             ]})
             handler.concluir.assert_not_called()
+
+
+class SessaoPersistenteTest(unittest.TestCase):
+    inicio = 1_800_000_000
+    slug = "empresa-ficticia"
+
+    def setUp(self):
+        temporario = tempfile.TemporaryDirectory()
+        self.addCleanup(temporario.cleanup)
+        raiz = Path(temporario.name)
+        indice = raiz / "contas.json"
+        self.conta = {"host": "crm.example.invalid", "teste": False}
+        self.escrever_indice = lambda contas: indice.write_text(json.dumps(contas), encoding="utf-8")
+        self.escrever_indice({self.slug: self.conta})
+        self.controle = Controle(b"chave-exclusiva-do-teste", arquivo=indice, db=raiz / "sessoes.sqlite3")
+        relogio = patch("servico.time.time", return_value=self.inicio)
+        self.relogio = relogio.start()
+        self.addCleanup(relogio.stop)
+        self.token = self.controle.gravar(self.slug, "nativa-ficticia")
+
+    def aba(self, caminho, token=None):
+        handler = Handler.__new__(Handler)
+        handler.path = caminho
+        handler.headers = {"Cookie": f"{COOKIE}={self.token if token is None else token}",
+                           "X-MarkCloud-Caminho": "/app/"}
+        handler.server = SimpleNamespace(controle=self.controle)
+        handler.responder = Mock()
+        return handler
+
+    def validade(self):
+        return self.controle.sessao(self.token, "sessao").expira
+
+    def test_nova_aba_confirma_sessao_apos_12_horas_sem_expor_dados(self):
+        self.relogio.return_value += 13 * 3600
+        with patch("servico.status_sessao_painel", return_value=200) as painel:
+            aba = self.aba("/api/entrada/sessao")
+            aba.do_GET()
+        painel.assert_called_once_with(self.conta, "nativa-ficticia")
+        aba.responder.assert_called_once_with(204)
+        self.assertEqual(self.validade(), self.inicio + SESSAO)
+
+    def test_painel_renova_no_maximo_uma_vez_por_dia(self):
+        aba = self.aba("/interno/rota")
+        self.relogio.return_value += DIA
+        aba.do_GET()
+        self.assertEqual(aba.responder.call_args.args, (204,))
+        self.assertEqual(self.validade(), self.inicio + DIA + SESSAO)
+        self.relogio.return_value += DIA - 1
+        aba.do_GET()
+        self.assertEqual(self.validade(), self.inicio + DIA + SESSAO)
+        self.relogio.return_value += 1
+        aba.do_GET()
+        self.assertEqual(self.validade(), self.inicio + 2 * DIA + SESSAO)
+
+    def test_expira_apos_30_dias_sem_uso_desde_a_renovacao(self):
+        self.relogio.return_value += 10 * DIA
+        self.aba("/interno/rota").do_GET()
+        self.relogio.return_value += SESSAO - 1
+        self.assertIsNotNone(self.controle.sessao(self.token, "sessao"))
+        self.relogio.return_value += 1
+        aba = self.aba("/interno/rota")
+        aba.do_GET()
+        aba.responder.assert_called_once_with(303, headers={"Location": "/entrar/"})
+        self.assertIsNone(self.controle.sessao(self.token, "sessao"))
+
+    def test_teto_de_400_dias_mesmo_com_uso_continuo(self):
+        for dias in range(20, 400, 20):
+            self.relogio.return_value = self.inicio + dias * DIA
+            self.aba("/interno/rota").do_GET()
+        self.assertEqual(self.validade(), self.inicio + SESSAO_MAXIMA)
+        self.relogio.return_value = self.inicio + SESSAO_MAXIMA
+        self.assertIsNone(self.controle.sessao(self.token, "sessao"))
+
+    def test_logout_em_uma_aba_revoga_o_acesso_das_outras(self):
+        outra = self.aba("/api/entrada/sessao")
+        self.assertIn(f"Max-Age={SESSAO_MAXIMA}", Handler.cookie(self.token, SESSAO_MAXIMA))
+        with patch("servico.painel") as painel:
+            aba = self.aba("/api/sair")
+            aba.sair("192.0.2.2")
+        painel.assert_called_once_with(self.conta, "/api/sair", "192.0.2.2", {}, "nativa-ficticia")
+        self.assertIn("Max-Age=0", aba.responder.call_args.args[2]["Set-Cookie"])
+        with patch("servico.status_sessao_painel") as consulta:
+            outra.do_GET()
+        consulta.assert_not_called()
+        outra.responder.assert_called_once_with(401)
+
+    def test_conta_bloqueada_ou_suspensa_e_teste_expirado_nao_renovam(self):
+        self.relogio.return_value += DIA
+        for contas, acesso, esperado in (
+            ({self.slug: {"bloqueado": True}}, False, "/entrar/?aviso=bloqueio"),
+            ({}, False, "/entrar/"),
+            ({self.slug: self.conta | {"teste": True}}, False, "/entrar/"),
+        ):
+            with self.subTest(contas=contas):
+                self.escrever_indice(contas)
+                with patch("servico.teste_aberto", return_value=acesso), patch("servico.status_sessao_painel") as painel:
+                    rota = self.aba("/interno/rota")
+                    rota.do_GET()
+                    rota.responder.assert_called_once_with(303, headers={"Location": esperado})
+                    consulta = self.aba("/api/entrada/sessao")
+                    consulta.do_GET()
+                    consulta.responder.assert_called_once_with(401)
+                painel.assert_not_called()
+                self.assertEqual(self.validade(), self.inicio + SESSAO)
+
+    def test_sessao_nativa_revogada_encerra_central_e_evita_loop(self):
+        with patch("servico.status_sessao_painel", return_value=401) as painel:
+            primeira = self.aba("/api/entrada/sessao")
+            primeira.do_GET()
+            primeira.responder.assert_called_once_with(401)
+            rota = self.aba("/interno/rota")
+            rota.do_GET()
+            rota.responder.assert_called_once_with(303, headers={"Location": "/entrar/"})
+            segunda = self.aba("/api/entrada/sessao")
+            segunda.do_GET()
+            segunda.responder.assert_called_once_with(401)
+        painel.assert_called_once()
+
+    def test_indisponibilidade_do_painel_preserva_a_sessao(self):
+        self.relogio.return_value += DIA
+        with patch("servico.status_sessao_painel", side_effect=[503, TimeoutError]):
+            for _ in range(2):
+                aba = self.aba("/api/entrada/sessao")
+                aba.do_GET()
+                self.assertEqual(aba.responder.call_args.args[0], 503)
+        self.assertEqual(self.validade(), self.inicio + SESSAO)
+
+    def test_token_adulterado_ou_de_outro_tipo_nao_autoriza(self):
+        token = self.token
+        alterado = token[:-1] + ("0" if token[-1] != "0" else "1")
+        escolha = self.controle.gravar(self.slug, "nativa-ficticia", tipo="escolha")
+        for invalido in ("", alterado, escolha):
+            with patch("servico.status_sessao_painel") as painel:
+                aba = self.aba("/api/entrada/sessao", token=invalido)
+                aba.do_GET()
+            painel.assert_not_called()
+            aba.responder.assert_called_once_with(401)
+
+    def test_sessao_antiga_respeita_o_prazo_original(self):
+        nonce = "x" * 43
+        limite = self.inicio + 12 * 3600
+        conteudo = f"sessao.{self.slug}.{nonce}.{limite}"
+        self.token = f"{conteudo}.{self.controle.assinar(conteudo)}"
+        with self.controle.transacao() as sql:
+            sql.execute("INSERT INTO sessoes VALUES (?, ?, ?, 'sessao', ?)",
+                        (nonce, self.slug, "nativa-ficticia", limite))
+        self.relogio.return_value = limite - 1
+        self.aba("/interno/rota").do_GET()
+        self.assertEqual(self.validade(), limite)
+        self.relogio.return_value = limite
+        self.assertIsNone(self.controle.sessao(self.token, "sessao"))
+
+    def test_escolha_continua_com_120_segundos_e_consumo_unico_em_paralelo(self):
+        token = self.controle.gravar(self.slug, "nativa-ficticia", tipo="escolha")
+        self.relogio.return_value += ESCOLHA - 1
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            resultados = list(pool.map(lambda _: self.controle.sessao(token, "escolha", consumir=True), range(2)))
+        self.assertEqual(sum(sessao is not None for sessao in resultados), 1)
+        outro = self.controle.gravar(self.slug, "nativa-ficticia", tipo="escolha")
+        self.relogio.return_value += ESCOLHA
+        self.assertIsNone(self.controle.sessao(outro, "escolha", consumir=True))

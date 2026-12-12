@@ -564,9 +564,7 @@ def trocar_propria_senha(quem, dados, ip):
         q = next(x for x in d["pessoas"] if x["id"] == p["id"])
         _def_senha(q, nova, False)
         _gravar(d)
-        marca = marca_sessao(q)
     auditar(p["email"], "senha_propria", p["email"], ip)
-    return marca
 
 
 # ---- login ----
@@ -695,16 +693,24 @@ def instalar(Handler, g):
     def sessao_valida(token):
         if not token:
             return False
+        chave = _chave(token)
         with _lk:
-            s_ = _sessoes.get(_chave(token))
-        if s_ and str(s_[1]).startswith("u:"):
-            if s_[0] < time.time():
-                return False
-            p = sessao_pessoa(s_[1])
-            if p and mfa.sessao_atual("pessoa:" + p["id"], s_):
-                _tocar(p)
-                return True
-            return False
+            s_ = _sessoes.get(chave)
+            if s_ and str(s_[1]).startswith("u:"):
+                agora = time.time()
+                if s_[0] <= agora:
+                    return False
+                p = sessao_pessoa(s_[1])
+                if not p or not mfa.sessao_atual("pessoa:" + p["id"], s_):
+                    return False
+                if s_[0] - agora <= g["SESSAO_SEG"] - 86400:
+                    _sessoes[chave] = (agora + g["SESSAO_SEG"], *s_[1:])
+                    g["_sessoes_gravar"]()
+            else:
+                p = None
+        if p:
+            _tocar(p)
+            return True
         return sv0(token)
     g["sessao_valida"] = sessao_valida
 
@@ -901,13 +907,8 @@ def instalar(Handler, g):
                 if not (caminho == "/api/acessos/minha-senha" and post and quem):
                     return negar(self, post, "Só o gestor pode ver e mudar acessos.")
             if caminho == "/api/acessos/minha-senha" and post:
-                marca = trocar_propria_senha(quem, _corpo(self), self.client_address[0])
-                tok = self._token()
-                with _lk:
-                    anterior = _sessoes.get(_chave(tok))
-                    if anterior:
-                        _sessoes[_chave(tok)] = (time.time() + g["SESSAO_SEG"], marca, *anterior[2:])
-                    g["_sessoes_gravar"]()
+                trocar_propria_senha(quem, _corpo(self), self.client_address[0])
+                # A senha nova invalida a marca de todas as sessões anteriores.
                 return self.json({"success": True})
             if caminho == "/api/acessos" and not post:
                 oficial = g.get("_whatsapp_oficial")

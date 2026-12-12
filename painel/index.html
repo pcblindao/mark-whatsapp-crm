@@ -16330,7 +16330,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
       <button type="button" class="pill mfa-entrada" data-mfa-abrir>Configurar verificação em duas etapas</button></div>`; }
   document.addEventListener("click", async e => { const b = e.target.closest("[data-minha]"); if(!b) return; const raiz = b.closest(".acc-minha"), v = k => raiz.querySelector(`[data-m="${k}"]`).value, er = raiz.querySelector(".acc-erro"); er.textContent = "";
     if(v("nova") !== v("nova2")){ er.textContent = "As senhas novas não são iguais."; return; }
-    b.disabled = true; try { await post("/api/acessos/minha-senha", {atual: v("atual"), nova: v("nova")}); toast("Senha trocada", "ok"); raiz.querySelectorAll("input").forEach(i => i.value = ""); }
+    b.disabled = true; try { await post("/api/acessos/minha-senha", {atual: v("atual"), nova: v("nova")}); location.replace("/login"); }
     catch(err){ er.textContent = err.message; } finally { b.disabled = false; } });
   function pedirTroca(){
     if(document.getElementById("acc-troca")) return;
@@ -16344,7 +16344,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     f.addEventListener("submit", async e => { e.preventDefault(); const v = k => f.querySelector(`[data-t="${k}"]`).value; er.textContent = "";
       if(v("nova") !== v("nova2")){ er.textContent = "As senhas novas não são iguais."; return; }
       const bt = f.querySelector("button"); bt.disabled = true;
-      try { await post("/api/acessos/minha-senha", {atual: v("atual"), nova: v("nova")}); d.remove(); toast("Senha trocada. Bom trabalho!", "ok"); location.reload(); }
+      try { await post("/api/acessos/minha-senha", {atual: v("atual"), nova: v("nova")}); location.replace("/login"); }
       catch(err){ er.textContent = err.message; bt.disabled = false; } }); }
 
   // ---------- liga na tela de Configurações ----------

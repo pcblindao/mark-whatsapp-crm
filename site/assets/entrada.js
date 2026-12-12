@@ -3,7 +3,8 @@ const escolha = document.getElementById("escolha");
 const conta = document.getElementById("contas");
 const senha = document.getElementById("senha");
 const mostrarSenha = document.getElementById("mostrar-senha");
-const destino = new URLSearchParams(location.search).get("conta");
+const parametros = new URLSearchParams(location.search);
+const destino = parametros.get("conta");
 const etapaMfa = document.getElementById("etapa-mfa");
 const codigoMfa = document.getElementById("codigo-mfa");
 const contaMfa = document.getElementById("conta-mfa");
@@ -27,8 +28,29 @@ for (const campo of [document.getElementById("email"), senha]) {
   });
 }
 
-if (new URLSearchParams(location.search).get("aviso") === "bloqueio") {
+if (parametros.get("aviso") === "bloqueio") {
   document.getElementById("msg").textContent = "Conta bloqueada. Fale com o suporte para regularizar o acesso.";
+}
+
+async function abrirSessaoExistente() {
+  try {
+    if (destino === null && parametros.get("aviso") !== "bloqueio" && !location.hash
+        && getComputedStyle(entrada).visibility === "hidden") {
+      entrada.dataset.verificando = "consultando";
+      const resposta = await fetch("/api/entrada/sessao", {
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(750),
+      });
+      if (resposta.status === 204) {
+        location.replace("/app/");
+        return;
+      }
+    }
+  } catch {
+    // A indisponibilidade da checagem não impede o login.
+  }
+  delete entrada.dataset.verificando;
 }
 
 mostrarSenha.addEventListener("click", () => {
@@ -104,3 +126,5 @@ escolha.addEventListener("submit", (evento) => {
   evento.preventDefault();
   enviar(escolha, "/api/entrada/escolher", {opcao: conta.value}, document.getElementById("escolha-msg"));
 });
+
+abrirSessaoExistente();
