@@ -1,4 +1,4 @@
-# Estado atual do Mark CRM / MarkCloud (11/12/2026)
+# Estado atual do Mark CRM / MarkCloud (12/12/2026)
 
 Guia para continuar o trabalho de outra máquina.
 
@@ -28,6 +28,14 @@ Guia para continuar o trabalho de outra máquina.
 - Disco da VPS: com aprovação do Marcos, foi apagada só a cópia de deploy das 11:42. A cópia das 12:07 foi testada e continua guardada. Hoje há 18,2 GiB livres (62% de uso). Os backups novos 122115 e 122204 foram conferidos.
 - Meta: o endereço de retorno do CRM novo foi cadastrado no app MKT PAINEL e conferido. A página com a chave do app ficou aberta no navegador do OpenBot. Falta o Marcos copiar a chave e colar no CRM.
 - O Marcos vai continuar de outra máquina.
+
+## Sessão de 12/12 (publicado e conferido)
+- **Login persistente** (`baaf0e8`) na matriz: sessão de 30 dias renovada com o uso, limite de 400 dias. `/entrar/` com sessão ativa abre direto em `/app/`. Falta conferir no ar o botão Sair em várias abas.
+- **Número 2** atualizado para o mesmo código do painel principal. As bases foram preservadas, nenhuma mensagem saiu na partida e as pontes não reiniciaram. O `novidades.json` de lá tem duas notas próprias (menu escuro e conexão Meta Ads): preservar nas próximas publicações.
+- **Reinício da matriz** não troca mais o painel pelo código antigo da imagem. Recriar o contêiner ainda perde a biblioteca `qrcode`, necessária para o MFA.
+- **WhatsApp principal desconectado** às 12:07:15 (device_removed), antes da publicação. Reconectar pelo QR code.
+- **Backup diário** falhou em 12/12 por falta de espaço. O manual das 11:53 está verificado. É preciso liberar cerca de 3,5 GiB antes das 03:00 de 13/12.
+- **Antes de abrir o cadastro:** corrigir o `cadastro-verificar`, que falha com ValueError ao avisar uma conta bloqueada.
 
 ## Pendências
 1. Testes: confirmar o cadastro pelo link, o menu corrigido e o `/saas` como dono. Depois disso, abrir o cadastro.
