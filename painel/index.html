@@ -710,7 +710,8 @@ button[data-perfil]:focus-visible{outline:2px solid var(--verde);outline-offset:
 .b .legenda{margin:5px 4px 0}
 .b.so-midia .legenda{margin:6px 4px 2px}
 .b img.mid,.b video,.ph{border-radius:6px}
-.b img.mid{max-width:330px;max-height:330px}
+.b img.mid{max-width:min(100%,330px);max-height:330px;height:auto}
+.b img.mid:not(.fig){object-fit:contain}
 .b .fwd{font-style:italic}
 .b .cit{border-left-width:4px;border-radius:7px;background:var(--doc)}
 .b .apagada{font-style:italic;color:var(--sub)}
@@ -2758,7 +2759,13 @@ const encUrl = s => encodeURIComponent(s).replace(/[!'()*]/g, ch => "%" + ch.cha
 function urlMidia(m){ return window.__waApiUrl("/api/midia?id=" + encUrl(m.id) + "&jid=" + encUrl(chatDe(m))); }
 function carregarImg(ph){ return new Promise(res => { const img = new Image(); img.className = ph.classList.contains("fig") ? "mid fig" : "mid"; img.alt = "Imagem";
   if(ph.dataset.est) img.style.cssText = ph.dataset.est; img.decoding = "async";
-  img.onload = () => { const box = $("#msgs"), fim = R.preso; ph.replaceWith(img); if(fim) box.scrollTop = box.scrollHeight; res(); };
+  img.onload = () => {
+    if(!ph.dataset.est && !ph.classList.contains("fig") && img.naturalWidth > 0 && img.naturalHeight > 0){
+      const est = estiloMidia({dim: [img.naturalWidth, img.naturalHeight]}, 330);
+      if(est) img.style.cssText = est;
+    }
+    const box = $("#msgs"), fim = R.preso; ph.replaceWith(img); if(fim) box.scrollTop = box.scrollHeight; res();
+  };
   img.onerror = () => { ph.textContent = "Imagem indisponível (clique para tentar)"; ph.dataset.carregado = ""; res(); };
   img.src = ph.dataset.src; }); }
 function falhaMidia(el, tipo, src){ const n = document.createElement("div"); n.className = "ph" + (tipo === "audio" ? " aud" : "");
