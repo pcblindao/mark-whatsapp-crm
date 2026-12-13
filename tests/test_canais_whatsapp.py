@@ -22,7 +22,7 @@ STATUS = "status@broadcast"
 PESSOA = "5511900000000@s.whatsapp.net"
 GRUPO = "120363000000000003@g.us"
 
-FUNCOES = ("nome", "nome_chat", "nome_chat_especial", "tipo_chat", "oculto", "com_nomes", "nomes_mencionados", "_api_chats")
+FUNCOES = ("nome", "nome_chat", "nome_chat_especial", "tipo_chat", "oculto", "com_nomes", "nomes_mencionados", "_ids_mencoes", "_api_chats")
 
 
 def carregar(db):

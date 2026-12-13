@@ -316,7 +316,7 @@ body:has(#aviso-ponte:not([hidden])) #app{height:calc(100vh - 36px)}
 #oficial-status[data-erro]{color:var(--texto);font-weight:600}
 body:has(#app.oficial-aberta) #aviso-ponte{display:none!important}
 body:has(#app.oficial-aberta) #app{height:100dvh}
-#msgs{flex:1;overflow-y:auto;padding:12px 6%}
+#msgs{flex:1;overflow-y:auto;overflow-anchor:none;padding:12px 6%}   /* overflow-anchor:none: a âncora do navegador não disputa a rolagem com prependAte (Ver trecho / mensagens antigas) */
 .vazio{margin:auto;color:var(--sub);text-align:center;padding:40px}
 .dia{text-align:center;margin:10px 0;clear:both}
 .dia span{background:var(--painel);color:var(--sub);font-size:12px;padding:4px 10px;border-radius:8px}
@@ -561,6 +561,7 @@ body:has(#app.oficial-aberta) #app{height:100dvh}
 .toast.ok{background:var(--verde)}
 .toast.acao{cursor:pointer;display:flex;align-items:center;gap:12px;padding-right:14px;transition:background .18s ease,transform .18s ease,box-shadow .18s ease}
 .toast.acao::after{content:"Ver";flex:0 0 auto;font-size:12.5px;font-weight:600;color:#8fe3b0;border-left:1px solid rgba(255,255,255,.18);padding-left:12px}
+.toast.acao.sem-ver::after{content:none}   /* [rolagem-v4] aviso de Tentar de novo tem acao unica: sem "Ver" duplicado */
 .toast.acao:hover{background:#3d3d3d;transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.36)}
 .toast.acao:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.toast.acao{transition:none}.toast.acao:hover{transform:none}}
@@ -776,7 +777,7 @@ a.doc[aria-busy="true"] .doc-baixar{opacity:.5}
 #texto{border-radius:9px;padding:10px 14px;font-size:15px;line-height:20px;min-height:42px}
 #compositor .bt{width:42px;height:42px}
 /* pílula e busca */
-#pilula.so-seta{display:flex;align-items:center;justify-content:center}
+#pilula.so-seta:not([hidden]){display:flex;align-items:center;justify-content:center}   /* [rolagem-final] :not([hidden]): a seta some quando a conversa está no fim (hidden vence) */
 /* foco visível para teclado */
 button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--verde);outline-offset:1px}
 /* celular */
@@ -867,7 +868,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .gc-box .part:focus-visible{outline:2px solid var(--verde);outline-offset:-2px}
 .gc-box .part .av{width:40px;height:40px;flex:none}
 /* menções */
-#mencao-pop{position:absolute;left:12px;right:12px;bottom:64px;z-index:6;max-width:420px;background:var(--painel);border-radius:10px;box-shadow:var(--menu-sombra);padding:6px 0;max-height:320px;overflow-y:auto}
+#mencao-pop{position:absolute;left:12px;right:12px;bottom:calc(var(--comp-h, 64px) + 6px);z-index:6;max-width:420px;background:var(--painel);border-radius:10px;box-shadow:var(--menu-sombra);padding:6px 0;max-height:min(220px, 38dvh);overflow-y:auto}
 #mencao-pop[hidden]{display:none}
 #mencao-pop .mc{display:flex;gap:10px;align-items:center;padding:7px 14px;cursor:pointer}
 #mencao-pop .mc.on,#mencao-pop .mc:hover{background:var(--sel)}
@@ -883,6 +884,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .res .hora{color:var(--sub);font-size:12px}
 .res .prev{color:var(--sub);font-size:13px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .res mark{background:none;color:var(--verde);font-weight:600}
+.res:focus-visible{outline:2px solid var(--verde);outline-offset:-2px}
+.res-corpo:focus-visible,.res-trecho:focus-visible{outline:2px solid var(--verde);outline-offset:-2px}
+.res-trecho{margin-top:4px;font-size:12px;color:var(--sub);background:none;border:1px solid var(--borda);border-radius:8px;padding:2px 10px;cursor:pointer}
+.res-trecho:hover{color:var(--verde);border-color:var(--verde)}
+.res-corpo{cursor:pointer}
+@media (pointer:coarse){ .res-corpo{padding:6px 16px} .res-trecho{min-height:44px;padding:10px 16px} }   /* [grupos-fim] alvo de toque confortável no celular (só grupos) */
 
 /* aviso da ponte */
 #aviso-ponte{padding:8px 14px;font-size:13px;font-weight:500;text-align:center}
@@ -1538,20 +1545,51 @@ window.__WA_ACCOUNT_ID = window.__WA_PRIMARY_ACCOUNT_ID;
 const instanciaMarkCRM = "__MARK_TENANT_SLUG__";
 const chaveMarkCRM = chave => location.hostname === "crm.markcloud.com.br" &&
   /^[a-z][a-z0-9-]{1,29}[a-z0-9]$/.test(instanciaMarkCRM) ? "markcrm." + instanciaMarkCRM + "." + chave : chave;
-window.__WA_CONTAS_PRONTAS = fetch("/api/contas", {cache:"no-store", signal:AbortSignal.timeout(5000)})
-  .then(r => r.ok ? r.json() : null)
-  .then(d => {
-    if (!d) return null;
-    const ids = Object.keys(d.contas || {});
-    window.__WA_PRIMARY_ACCOUNT_ID = d.conta_atual;
-    window.__WA_ACCOUNT_IDS = ids;
-    let preferida = "";
-    try { preferida = localStorage.getItem(chaveMarkCRM("painel.conta_ativa")) || ""; } catch(e) {}
-    if (ids.includes(preferida)) window.__WA_ACCOUNT_ID = preferida;
-    else if (ids.includes(d.conta_atual)) window.__WA_ACCOUNT_ID = d.conta_atual;
-    else if (ids.length) window.__WA_ACCOUNT_ID = ids[0];
-    return d;
-  }).catch(() => null);
+// O seletor e as consultas aguardam a mesma conta, inclusive após falha de rede.
+window.__WA_CONTA_CERTA = false;
+let __waRepetirAgora = null, __waContasEmVoo = false, __waContasRepetirPend = false;
+window.__waRepetirContas = () => {
+  if(__waRepetirAgora){ const fn = __waRepetirAgora; __waRepetirAgora = null; fn(); return true; }
+  if(__waContasEmVoo){ __waContasRepetirPend = true; return true; }
+  return false;
+};
+addEventListener("online", () => { if(!window.__WA_CONTA_CERTA) window.__waRepetirContas(); });
+window.__WA_CONTAS_PRONTAS = (async function resolverConta(){
+  let atraso = 1000, tentativa = 0;
+  const limites = [12000, 25000, 40000];
+  for(;;){
+    const limite = limites[Math.min(tentativa, limites.length - 1)];
+    __waContasEmVoo = true;
+    __waContasRepetirPend = false;
+    try {
+      const resposta = await fetch("/api/contas", {cache:"no-store", signal:AbortSignal.timeout(limite)});
+      __waContasEmVoo = false;
+      if(resposta.status === 401){ location.href="/login"; return new Promise(()=>{}); }
+      if(!resposta.ok) throw Error("contas");
+      const d = await resposta.json(), ids = Object.keys(d.contas || {});
+      if(!ids.length) throw Error("contas");
+      let preferida = "";
+      try { preferida = localStorage.getItem(chaveMarkCRM("painel.conta_ativa")) || ""; } catch(e) {}
+      window.__WA_PRIMARY_ACCOUNT_ID = ids.includes(d.conta_atual) ? d.conta_atual : ids[0];
+      window.__WA_ACCOUNT_IDS = ids;
+      window.__WA_ACCOUNT_ID = ids.includes(preferida) ? preferida : window.__WA_PRIMARY_ACCOUNT_ID;
+      window.__WA_CONTA_CERTA = true;
+      return d;
+    } catch(e){
+      __waContasEmVoo = false;
+      tentativa++;
+      const status = document.getElementById("status");
+      if(status) status.textContent = "Erro ao carregar os números. Tentando novamente…";
+      if(!__waContasRepetirPend){
+        await new Promise(ok => {
+          const t = setTimeout(() => { __waRepetirAgora = null; ok(); }, atraso);
+          __waRepetirAgora = () => { clearTimeout(t); ok(); };
+        });
+      }
+      atraso = Math.min(atraso*2,15000);
+    }
+  }
+})();
 window.__WA_ACCOUNT_RUNTIME = {controller:new AbortController(), xhrs:new Set(), mutations:0};
 window.__waApiUrl = function(value, accountId){
   const u = new URL(value, location.href);
@@ -1900,12 +1938,7 @@ let contasRetry=0;
 async function carregarSeletorContas(){
   const s=$("#seletor-conta"), add=$("#adicionar-conta"); if(!s) return;
   try {
-    const response=await fetch("/api/contas",{cache:"no-store"}); if(!response.ok) throw Error("contas indisponíveis");
-    const d=await response.json(), accounts=d.contas||{}, ids=Object.keys(accounts);
-    window.__WA_PRIMARY_ACCOUNT_ID=d.conta_atual; window.__WA_ACCOUNT_IDS=ids;
-    if(!ids.length) return;
-    const saved=lsGet(chaveMarkCRM("painel.conta_ativa"),d.conta_atual);
-    if(ids.includes(saved)) window.__WA_ACCOUNT_ID=saved; else window.__WA_ACCOUNT_ID=d.conta_atual;
+    const d=await window.__WA_CONTAS_PRONTAS, accounts=d.contas, ids=window.__WA_ACCOUNT_IDS;
     const label=id=>(d.nomes&&d.nomes[id])||id;
     const statuses={};
     let rotulos={}; try{rotulos=JSON.parse(lsGet("painel.rotulos_conta","{}"))||{}}catch(e){}
@@ -1982,9 +2015,9 @@ function setTxt(el, t){ if(el && el.textContent !== t) el.textContent = t; }
 function iniciais(n){ const p = String(n||"?").replace(/[^\p{L}\p{N} ]/gu,"").trim().split(/\s+/); return ((p[0]||"?")[0] + (p[1]?p[1][0]:"")).toUpperCase(); }
 function tamanho(b){ return b < 1024 ? b + " B" : b < 1048576 ? (b/1024).toFixed(0) + " KB" : (b/1048576).toFixed(1) + " MB"; }
 function exigeLogin(r){ if(r.status === 401){ if(!window.__mfaGuardandoCodigos) location.href = "/login"; return true; } return false; }
-async function get(url){ const r = await fetch(url, {cache:"no-store"}); if(exigeLogin(r)) throw new Error("login"); if(!r.ok) throw new Error(r.status); return r.json(); }
-async function post(url, dados){
-  const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json", "X-Painel":"1"}, body: JSON.stringify(dados)});
+async function get(url, {signal} = {}){ const r = await fetch(url, {cache:"no-store", signal}); if(exigeLogin(r)) throw new Error("login"); if(!r.ok) throw new Error(r.status); return r.json(); }
+async function post(url, dados, {signal} = {}){
+  const r = await fetch(url, {method:"POST", signal, headers:{"Content-Type":"application/json", "X-Painel":"1"}, body: JSON.stringify(dados)});
   if(exigeLogin(r)) throw new Error("login");
   if(r.status === 429){ const s = Math.max(1, Math.min(300, parseInt(r.headers.get("Retry-After"), 10) || 30));
     const er = new Error("Muitas ações seguidas. Aguarde " + s + " s e tente de novo."); er.espera = s; throw er; }
@@ -1994,9 +2027,9 @@ async function post(url, dados){
 }
 function toast(msg, tipo, opc){ const box = $("#toasts"); while(box && box.children.length >= 2) box.firstElementChild.remove();
   const o = opc || {};
-  const t = document.createElement("div"); t.className = "toast " + (tipo || "") + (o.acao ? " acao" : "");
+  const t = document.createElement("div"); t.className = "toast " + (tipo || "") + (o.acao ? " acao" : "") + (o.semVer ? " sem-ver" : "");
   t.textContent = msg;
-  if(o.titulo) t.title = o.titulo;
+  if(o.titulo){ t.title = o.titulo; t.setAttribute("aria-label", o.titulo); }
   if(o.acao){ t.setAttribute("role", "button"); t.tabIndex = 0;
     const ir = e => { if(e) e.preventDefault(); t.remove(); o.acao(); };
     t.onclick = ir;
@@ -2004,15 +2037,16 @@ function toast(msg, tipo, opc){ const box = $("#toasts"); while(box && box.child
     t.onmouseenter = () => { clearTimeout(t._fim); };
     t.onmouseleave = () => { t._fim = setTimeout(() => t.remove(), 2500); }; }
   $("#toasts").appendChild(t);
-  t._fim = setTimeout(() => t.remove(), o.ms || (tipo === "erro" ? 7000 : 3500)); }
+  t._fim = setTimeout(() => t.remove(), o.ms || (tipo === "erro" ? 7000 : 3500));
+  return t; }   // [rolagem-v4] devolve o elemento para o aviso de Ver trecho poder sair da tela ao trocar de conversa
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch(e){ return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
 
 // ---------- ✏️ rascunhos: o que foi digitado e não enviado fica guardado por conversa ----------
 // Fica no navegador deste aparelho (localStorage), então sobrevive a recarregar a página e a fechar o painel.
-const RASC = {chave: "painel.rascunhos." + window.__WA_ACCOUNT_ID, max: 60, dias: 30, tam: 4000};
+const RASC = {chave: window.__WA_CONTA_CERTA ? "painel.rascunhos." + window.__WA_ACCOUNT_ID : null, max: 60, dias: 30, tam: 4000};
 const rascunhos = new Map();   // jid -> {t: texto, em: ms}
-(function rascCarregar(){      // lê o que ficou da sessão anterior, jogando fora o velho e o excesso
+(function rascCarregar(){ if(!rascContaPronta()) return;      // lê o que ficou da sessão anterior, jogando fora o velho e o excesso
   let d = {}; try { d = JSON.parse(lsGet(RASC.chave, "{}")) || {}; } catch(e){}
   const corte = Date.now() - RASC.dias * 86400000;
   Object.entries(d).filter(([jid, r]) => jid && r && typeof r.t === "string" && r.t.trim() && Number(r.em) > corte)
@@ -2021,34 +2055,168 @@ const rascunhos = new Map();   // jid -> {t: texto, em: ms}
 })();
 let rascTimer = null;
 function rascGravar(){ clearTimeout(rascTimer); rascTimer = setTimeout(rascGravarJa, 600); } // digitar não escreve a cada tecla
-function rascGravarJa(){ clearTimeout(rascTimer); rascTimer = null; const d = {};
+function rascGravarJa(){ if(!rascContaPronta()) return; clearTimeout(rascTimer); rascTimer = null; const d = {};
   [...rascunhos.entries()].sort((a, b) => b[1].em - a[1].em).slice(0, RASC.max).forEach(([jid, r]) => d[jid] = r);
-  lsSet(RASC.chave, JSON.stringify(d)); }
-function rascDe(jid){ const r = rascunhos.get(jid); return r ? r.t : ""; }
+  lsSet(RASC.chave, JSON.stringify(d)); try { mencaoGravarJa(); } catch(e) {} }
+function rascDe(jid){ if(!rascContaPronta()) return ""; const r = rascunhos.get(jid); return r ? r.t : ""; }
 function temRasc(jid){ return !!rascDe(jid).trim(); }
 // guarda (ou apaga) o rascunho da conversa; só redesenha a lista quando ele aparece ou desaparece em outra conversa
-function rascSet(jid, txt){ if(!jid) return; const antes = temRasc(jid), novo = String(txt == null ? "" : txt);
+function rascSet(jid, txt){ if(!jid || !rascContaPronta()) return; const antes = temRasc(jid), novo = String(txt == null ? "" : txt);
   if(novo.trim()) rascunhos.set(jid, {t: novo.slice(0, RASC.tam), em: Date.now()}); else rascunhos.delete(jid);
   rascGravar(); rascEnviar(jid); if(antes !== temRasc(jid) && jid !== st.jid) renderLista(); }
 function descartarRascunho(jid){ if(!rascunhos.delete(jid)) return; rascGravarJa(); rascEnviar(jid);
   if(jid === st.jid){ $("#texto").value = ""; ajustarTexto(); }
   renderLista(); toast("Rascunho descartado", "ok"); }
 // [rascsync] o mesmo rascunho nos dois aparelhos: sobe para o painel (com atraso) e desce ao abrir e no evento "estado"
-const rascPend = new Map(), rascSyncT = new Map();   // jid -> true / timer
-function rascEnviar(jid){ if(!jid) return; rascPend.set(jid, true); clearTimeout(rascSyncT.get(jid));
-  rascSyncT.set(jid, setTimeout(() => { rascSyncT.delete(jid); const r = rascunhos.get(jid);
-    post("/api/rascunho-chat", {jid, t: r ? r.t : "", em: r ? r.em : Date.now()}).then(() => { if(!rascSyncT.has(jid)) rascPend.delete(jid); }).catch(() => {}); }, 1500)); }
-let rascBuscando = false;
-async function rascSincronizar(){ if(rascBuscando) return; rascBuscando = true;
-  try { const r = await get("/api/rascunho-chat"), srv = (r && r.rascunhos) || {}; let mudou = false, atualizaCaixa = false;
-    for(const [jid, v] of Object.entries(srv)){ if(!v || typeof v.t !== "string" || !v.t.trim() || rascPend.has(jid)) continue;
+const rascPend = new Map(), rascSyncT = new Map();   // jid -> {t, em} / timer
+let rascGer = 0;
+function rascPendChave(){ return RASC.chave + ".pend"; }
+function rascPendGravar(){ if(!rascContaPronta()) return;
+  try {
+    const obj = {};
+    rascPend.forEach((v, k) => { obj[k] = v; });
+    lsSet(rascPendChave(), JSON.stringify(obj));
+  } catch(e){}
+}
+const rascUltimaMudanca = new Map(), rascEmVoo = new Map();
+function rascContaPronta(){ return window.__WA_CONTA_CERTA === true && RASC.chave === "painel.rascunhos." + window.__WA_ACCOUNT_ID; }
+function rascAgendarPost(jid, t, em, tentativa = 0, imediato = false){
+  if(!jid) return;
+  clearTimeout(rascSyncT.get(jid));
+  const ger = rascGer, pend = rascPend.get(jid);
+  const atraso = imediato ? 0 : (tentativa ? Math.min(30000, 2000 * Math.pow(2, tentativa - 1)) : 1500);
+  const timer = setTimeout(async () => {
+    if(rascSyncT.get(jid) !== timer) return;
+    rascSyncT.delete(jid);
+    if(rascEmVoo.has(jid)) return;
+    let tOut = null;
+    try {
+      await window.__WA_CONTAS_PRONTAS;
+      if(ger !== rascGer || rascPend.get(jid) !== pend || !rascContaPronta()) return;
+      rascEmVoo.set(jid, pend);
+      const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      if(ctrl) tOut = setTimeout(() => ctrl.abort(), 8000);
+      await post("/api/rascunho-chat", {jid, t, em}, ctrl ? {signal: ctrl.signal} : undefined);
+      if(ger === rascGer && rascPend.get(jid) === pend){ rascPend.delete(jid); rascPendGravar(); }
+    } catch(e){
+      if(ger === rascGer && rascPend.get(jid) === pend){
+        if(rascSyncT.get(jid) === timer) rascSyncT.delete(jid);
+        rascAgendarPost(jid, t, em, tentativa + 1, false);
+      }
+    }
+    finally {
+      clearTimeout(tOut);
+      if(rascEmVoo.get(jid) === pend) rascEmVoo.delete(jid);
+      const nova = rascPend.get(jid);
+      if(ger === rascGer && nova && nova !== pend && !rascSyncT.has(jid))
+        rascAgendarPost(jid,nova.t,nova.em,0,true);
+      if(rascSyncT.get(jid) === timer) rascSyncT.delete(jid);
+    }
+  }, atraso);
+  rascSyncT.set(jid, timer);
+}
+function rascPendCarregar(){ if(!rascContaPronta()) return;
+  rascPend.clear();
+  try {
+    const obj = JSON.parse(lsGet(rascPendChave(), "{}") || "{}");
+    if(obj && typeof obj === "object"){
+      for(const [j, v] of Object.entries(obj)){
+        if(j && v && typeof v.t === "string" && Number.isFinite(v.em) && v.em > Date.now()-RASC.dias*86400000){
+          const p = {t: typeof v.t === "string" ? v.t : "", em: v.em};
+          const local = rascunhos.get(j);
+          if(local && local.em > p.em) continue;
+          if(p.t) rascunhos.set(j,p); else rascunhos.delete(j);
+          rascUltimaMudanca.set(j, Math.max(rascUltimaMudanca.get(j) || 0, p.em));
+          rascPend.set(j, p);
+          rascAgendarPost(j, p.t, p.em);
+        }
+      }
+    }
+  } catch(e){}
+}
+rascPendCarregar();
+function rascEnviar(jid){ if(!jid || !rascContaPronta()) return; const r = rascunhos.get(jid); const em = r ? r.em : Date.now(); const t = r ? r.t : "";
+  const prev = rascUltimaMudanca.get(jid) || 0;
+  const emFinal = em > prev ? em : prev + 1;
+  rascUltimaMudanca.set(jid, emFinal);
+  rascPend.set(jid, {t, em: emFinal}); rascPendGravar(); rascAgendarPost(jid, t, emFinal); }
+let rascBuscando = false, rascGetAc = null;
+async function rascSincronizar(forcar = false){
+  if(!rascContaPronta()) return;
+  if(rascBuscando){
+    if(forcar && rascGetAc){ try { rascGetAc.abort(); } catch(e){} }
+    else return;
+  }
+  rascBuscando = true; const ger = rascGer; const antes = new Set(rascPend.keys()), inicio = new Map(rascUltimaMudanca);
+  const ac = typeof AbortController === "function" ? new AbortController() : null;
+  rascGetAc = ac;
+  const tGet = ac ? setTimeout(() => { try { ac.abort(); } catch(e){} }, 8000) : 0;
+  try { const r = await get("/api/rascunho-chat", ac ? {signal: ac.signal} : undefined); if(ger !== rascGer || (ac && ac.signal.aborted)) return;
+    const srv = (r && r.rascunhos) || {}; let mudou = false, atualizaCaixa = false;
+    for(const [jid, v] of Object.entries(srv)){
+      if(!v || typeof v.t !== "string" || !v.t.trim()) continue;
+      if(Number(v.em) <= (rascUltimaMudanca.get(jid) || 0)) continue;
+      const p = rascPend.get(jid);
+      if(p){
+        if(Number(v.em) >= p.em){ rascPend.delete(jid); rascPendGravar(); } else continue;
+      }
       const l = rascunhos.get(jid); if(!l || Number(v.em) > l.em){ rascunhos.set(jid, {t: v.t.slice(0, RASC.tam), em: Number(v.em)}); mudou = true; if(jid === st.jid) atualizaCaixa = true; } }
-    for(const jid of [...rascunhos.keys()]) if(!srv[jid] && !rascPend.has(jid)){ rascunhos.delete(jid); mudou = true; if(jid === st.jid) atualizaCaixa = true; }
+    for(const jid of [...rascunhos.keys()]){
+      if(rascPend.has(jid) || antes.has(jid) || inicio.get(jid) !== rascUltimaMudanca.get(jid)) continue;
+      if(!srv[jid]){ rascunhos.delete(jid); mudou = true; if(jid === st.jid) atualizaCaixa = true; }
+    }
     if(mudou){ rascGravarJa(); if(atualizaCaixa && document.activeElement !== $("#texto")){ $("#texto").value = rascDe(st.jid); ajustarTexto(); } renderLista(); }
-  } catch(e){} finally { rascBuscando = false; } }
-function rascApagarTudo(){ rascunhos.clear(); rascGravarJa(); }
+    for(const [jid,p] of rascPend) if(!rascEmVoo.has(jid)) rascAgendarPost(jid,p.t,p.em,0,true);
+  } catch(e){} finally { clearTimeout(tGet); if(rascGetAc === ac){ rascGetAc = null; if(ger === rascGer) rascBuscando = false; } } }
+addEventListener("online", () => rascSincronizar(true));
+function rascApagarTudo(){ rascGer++; rascunhos.clear(); rascPend.clear(); rascUltimaMudanca.clear(); rascEmVoo.clear(); for(const t of rascSyncT.values()) clearTimeout(t); rascSyncT.clear(); rascGravarJa(); rascPendGravar(); }
 addEventListener("pagehide", rascGravarJa);
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") rascGravarJa(); });
+// [mencoes-f5] vinculos de marcacao sobrevivem ao recarregar junto com o rascunho:
+// por conta e grupo, so para rascunho identico, sem inferir nomes, e morrem com o rascunho.
+// Ficam ao lado dos rascunhos no localStorage e sao reavaliados a cada gravacao.
+function mencaoChave(){ return "painel.mencoes-rascunho." + window.__WA_ACCOUNT_ID; }
+let mencaoSalvas = {};
+(function mencaoCarregar(){ if(!rascContaPronta()) return; try{ mencaoSalvas = JSON.parse(lsGet(mencaoChave(), "{}")) || {}; }catch(e){ mencaoSalvas = {}; } })();
+function mencaoGravarJa(){ if(!rascContaPronta()) return;
+  const conta = window.__WA_ACCOUNT_ID, d = {};
+  const add = m => { if(!m || !m.chat || !String(m.chat).endsWith("@g.us") || m.conta !== conta) return;
+    const r = rascunhos.get(m.chat);                    // nada persiste alem da vida do rascunho
+    if(r && r.t !== m.rascunho) return;                 // rascunho mudou: vinculo desatualizado
+    if(!r && (m.chat !== st.jid || $("#texto").value !== m.rascunho)) return;   // rascunho morto (fora do debounce da caixa aberta)
+    const l = d[m.chat] || (d[m.chat] = []);
+    let rec = l.find(x => x.texto === m.rascunho);
+    if(!rec){ rec = {texto: m.rascunho, itens: []}; l.push(rec); if(l.length > 10) l.shift(); }
+    if(!rec.itens.some(y => y.ini === m.ini && y.user === m.user && y.jid === m.jid))
+      rec.itens.push({ini: m.ini, rascunho: m.rascunho, conta: m.conta, nome: m.nome, jid: m.jid, user: m.user, chat: m.chat});
+  };
+  for(const m of mencoes) add(m);
+  for(const [jid, recs] of Object.entries(mencaoSalvas)){
+    const r = rascunhos.get(jid);
+    if(!r) continue;                                   // rascunho morreu: vinculo morre com ele
+    for(const rec of recs){ if(rec.texto !== r.t) continue;   // rascunho mudou: o vinculo nao acompanha
+      for(const it of rec.itens) add(it); }
+  }
+  lsSet(mencaoChave(), JSON.stringify(d));
+  mencaoSalvas = d;
+}
+function mencaoRestaurar(jid){
+  if(!jid || !String(jid).endsWith("@g.us")) return;
+  const t = $("#texto"), recs = mencaoSalvas[jid];
+  if(!recs || !t.value) return;
+  const conta = window.__WA_ACCOUNT_ID;
+  const rec = recs.find(x => x.texto === t.value);     // so rascunho identico
+  if(!rec) return;
+  mencoes = mencoes.filter(m => m.chat !== jid);
+  for(const it of rec.itens){
+    if(it.conta !== conta || it.rascunho !== t.value) continue;
+    // o texto de hoje ainda tem "@nome" exatamente onde o vinculo aponta (nada inferido)
+    if(!t.value.startsWith("@" + it.nome, it.ini)) continue;
+    if(it.ini && !/[\s*_~]/.test(t.value[it.ini - 1])) continue;
+    if(/^[\p{L}\p{N}]/u.test(t.value.slice(it.ini + it.nome.length + 1))) continue;
+    mencoes.push({ini: it.ini, rascunho: it.rascunho, conta: it.conta, nome: it.nome, jid: it.jid, user: it.user, chat: it.chat});
+  }
+}
 
 // ---------- lista ----------
 // ---------- não respondidas (caixa_entrada.json do notificador.py) ----------
@@ -2537,7 +2705,8 @@ $("#lista").addEventListener("click", e => { if(e.target.closest("#vz-favs")){ $
   if(e.target.closest(".lida")){ e.stopPropagation(); marcarLida(el.dataset.jid); return; }
   const jidAbrir = el.dataset.jid;
   if(st.filtro === "favoritas"){ // aba Favoritas: abre já na favorita mais recente da conversa (se falhar, abre normal)
-    get("/api/favoritas").then(fs => { const f = fs.find(x => x.conversa === jidAbrir && !x.apagada); if(f) st.irPara = f.id; }).catch(() => {}).finally(() => abrir(jidAbrir));
+    let f = null;
+    get("/api/favoritas").then(fs => { f = fs.find(x => x.conversa === jidAbrir && !x.apagada); }).catch(() => {}).finally(() => abrir(jidAbrir, f ? {alvo: f.id} : undefined));
     return; }
   abrir(jidAbrir); });
 $("#bt-lida").onclick = () => st.jid && marcarLida(st.jid);
@@ -3008,14 +3177,14 @@ function formatarWA(t){ // *negrito* _itálico_ ~riscado~ ```mono``` `código` (
     .replace(new RegExp(B + "_(?!\\s)([^_\\n]+?)(?<!\\s)_" + F, "g"), "$1<i>$2</i>")
     .replace(new RegExp(B + "~(?!\\s)([^~\\n]+?)(?<!\\s)~" + F, "g"), "$1<s>$2</s>")
     .replace(/`([^`\n]+)`/g, "<code>$1</code>"); }
-function realcarMencoes(t, mencoes, grupo = false){
+function realcarMencoes(t, mencoes, grupo = false, destinos = {}){
   if(!mencoes) return t;
   return t.replace(/(?<![\p{L}\p{N}_@])@(\d{8,20})(?!\d)/gu, (original, id) => {
     const nome = mencoes[id];
     if(!nome) return original;
     const texto = "@" + esc(nome);
     if(!grupo || nome === "Você") return '<span class="mencao">' + texto + '</span>';
-    return '<button type="button" class="mencao" data-mencao="' + id + '" title="Abrir conversa privada" aria-label="Abrir conversa privada com ' + esc(nome) + '">' + texto + '</button>';
+    return '<button type="button" class="mencao" data-mencao="' + id + '" data-jid-marcado="' + esc(destinos[id]?.jid || "") + '" data-tel-marcado="' + esc(destinos[id]?.telefone || "") + '" title="Abrir conversa privada" aria-label="Abrir conversa privada com ' + esc(nome) + '">' + texto + '</button>';
   });
 }
 async function conversarMencao(bt){
@@ -3026,19 +3195,32 @@ async function conversarMencao(bt){
   const telefone = p => String(p.phone || (p.jid?.endsWith("@s.whatsapp.net") ? usuario(p.jid) : "")).replace(/\D/g, "");
   bt.disabled = true;
   try {
-    const ps = await participantes(grupo);
-    if(!atual()) return;
-    const pessoa = ps.find(p => usuario(p.lid) === id || usuario(p.jid) === id || telefone(p) === id);
+    const jid = bt.dataset.jidMarcado, mapa = bt.dataset.telMarcado;
+    const lid = jid === id+"@lid", pn = jid === id+"@s.whatsapp.net";
+    const valido = n => /^[1-9]\d{7,14}$/.test(n || "");
+    const numero = pn && valido(id) ? id : lid && valido(mapa) ? mapa : "";
+    const direto = [numero && numero+"@s.whatsapp.net", lid && jid].find(j => j && chatInfo(j));
+    if(direto){ abrir(direto); return; }
+    if(numero){ await window.conversarNumero(numero, bt, (bt.textContent || "").replace(/^@/, ""), atual); return; }
+    const localizar = ps => ps.find(p => usuario(p.lid) === id || usuario(p.jid) === id || (!lid && telefone(p) === id));
+    let pessoa = localizar(infoGrupo.get(grupo)?.participants || []);
+    if(!pessoa || (!pessoa.me && !telefone(pessoa))){
+      const d = await get("/api/info?jid=" + encodeURIComponent(grupo));
+      if(!atual()) return;
+      if(d.success === false || !Array.isArray(d.participants)) throw Error();
+      infoGrupo.set(grupo,d);
+      pessoa = localizar(d.participants);
+    }
     if(pessoa?.me) return toast("Essa marcação é sua.", "");
-    const destinos = pessoa ? [pessoa.jid, pessoa.lid] : [id+"@lid", id+"@s.whatsapp.net"];
+    const num = pessoa && telefone(pessoa);
+    const destinos = pessoa ? [pessoa.jid, pessoa.lid, num && num+"@s.whatsapp.net"] : [];
     const chat = destinos.find(j => j && /^\d+@(lid|s\.whatsapp\.net)$/.test(j) && chatInfo(j));
     if(chat){ abrir(chat); return; }
-    const num = pessoa && telefone(pessoa);
-    if(!num || !/^[1-9]\d{7,14}$/.test(num)){
-      toast("Não foi possível identificar o número desse contato no grupo.", "erro"); return;
+    if(!valido(num) || (lid && num === id)){
+      toast("Sem telefone ou conversa anterior para abrir o privado deste contato.", "erro"); return;
     }
     await window.conversarNumero(num, bt, pessoa.name || "", atual);
-  } catch(e){ if(atual()) toast("Não foi possível abrir o contato. Tente novamente.", "erro"); }
+  } catch(e){ if(atual()) toast("Não foi possível consultar o contato. Tente novamente.", "erro"); }
   finally { bt.disabled = false; }
 }
 $("#msgs").addEventListener("click", e => {
@@ -3100,7 +3282,7 @@ async function mostrarConvite(convite, href){
 function htmlTexto(m, grupo = false){ // escapa, destaca @menções e links e aplica a formatação do WhatsApp
   let t = esc(m.texto).replace(/\u0001/g, "");
   const links = []; t = t.replace(/\b(?:https?:\/\/|www\.|chat\.whatsapp\.com\/|whatsapp\.com\/channel\/)[^\s<]+/gi, u => { let fim = ""; for(let p; (p = u.match(/(?:&quot;|&#39;|&gt;|[.,!?;:)])$/)); ){ if(p[0] === ")" && (u.match(/\(/g) || []).length >= (u.match(/\)/g) || []).length) break; fim = p[0] + fim; u = u.slice(0, -p[0].length); } return "\u0001" + (links.push(u) - 1) + "\u0001" + fim; });
-  t = realcarMencoes(formatarWA(t), m.mencoes, grupo);
+  t = realcarMencoes(formatarWA(t), m.mencoes, grupo, m.destinos_mencoes);
   return t.replace(/\u0001(\d+)\u0001/g, (_, i) => `<a href="${/^https?:/i.test(links[i]) ? links[i] : "https://" + links[i]}" target="_blank" rel="noopener noreferrer">${links[i]}</a>`);
 }
 function lerVCard(c){
@@ -3836,7 +4018,7 @@ async function verMidias(jid, tipo){ const box = $("#mdl-corpo"); if(!box) retur
     if(a && a.querySelector(".vd") || im.dataset.tentou){ a.classList.add("sem-mini"); im.remove(); return; } // vídeo sem miniatura: quadro escuro com play
     im.dataset.tentou = "1"; im.src = im.dataset.cheia; });
   box.onclick = e => { if(e.target.closest("a[href]")) return; const el = e.target.closest("[data-id]"); if(!el) return; const id = el.dataset.id;
-    fecharInfo(); if(!irPara(id)){ st.irPara = id; st.assinatura = ""; carregarConv(); }
+    fecharInfo(); if(!irPara(id)){ st.irPara = id; st.irParaDe = st.jid; st.assinatura = ""; carregarConv(); }
     if(tipo === "midia") setTimeout(() => abrirGaleria(id), 500); }; }
 for(const id of ["#titulo", "#av-cab", "#sub"]) $(id).addEventListener("click", abrirInfo);
 $("#info-x").onclick = fecharInfo;
@@ -4150,22 +4332,103 @@ function montarFicha(jid){ const box = document.getElementById("ficha-box"); if(
 let mencoes = [], popMenc = {lista: [], i: 0, ini: -1};
 async function participantes(jid){ if(!infoGrupo.has(jid)){ try { await carregarInfo(jid); } catch(e){} } const d = infoGrupo.get(jid); return d && d.participants || []; }
 function fecharMencoes(){ $("#mencao-pop").hidden = true; popMenc.ini = -1; }
+// Cada escolha pertence a um trecho exato do rascunho.
+let historicoMencao = null;
+function registrarMencoes(texto){
+  const conta = window.__WA_ACCOUNT_ID, chat = st.jid;
+  const itens = mencoes.filter(m => m.chat === chat && m.conta === conta && m.rascunho === texto);
+  let h = historicoMencao;
+  if(!h || h.conta !== conta || h.chat !== chat){
+    historicoMencao = null;
+    if(!itens.length) return;
+    h = historicoMencao = {conta, chat, lista:[], pos:-1};
+  }
+  if(h.lista[h.pos]?.texto !== texto){
+    h.lista.length = h.pos + 1;
+    if(h.lista.length >= 80) h.lista.shift();
+    h.pos = h.lista.length;
+  }
+  h.lista[h.pos] = {texto, itens:itens.map(m => ({...m}))};
+}
+function atualizarTrechosMencao(t, tipo){
+  const h = historicoMencao;
+  if(tipo === "historyUndo" || tipo === "historyRedo"){
+    // O navegador pode agrupar várias teclas em uma única edição.
+    const passo = tipo === "historyUndo" ? -1 : 1;
+    if(h && h.chat === st.jid && h.conta === window.__WA_ACCOUNT_ID){
+      for(let i=h.pos+passo; i>=0 && i<h.lista.length; i+=passo){
+        if(h.lista[i].texto !== t.value) continue;
+        h.pos = i;
+        mencoes = mencoes.filter(m => m.chat !== st.jid).concat(h.lista[i].itens.map(m => ({...m})));
+        return;
+      }
+    }
+    historicoMencao = null;
+  }
+  const fimNovo = t.selectionStart;
+  mencoes = mencoes.filter(mc => {
+    if(mc.chat !== st.jid) return true;
+    if(mc.conta !== window.__WA_ACCOUNT_ID) return false;
+    const antigo = mc.rascunho, novo = t.value;
+    if(antigo === novo) return true;
+    const delta = novo.length - antigo.length, fimAntigo = fimNovo - delta;
+    if(fimAntigo < 0 || antigo.slice(fimAntigo) !== novo.slice(fimNovo)) return false;
+    let inicio = 0;
+    while(inicio < Math.min(fimAntigo, fimNovo) && antigo[inicio] === novo[inicio]) inicio++;
+    if(mc.ini >= fimAntigo) mc.ini += delta;
+    else if(mc.ini + mc.nome.length + 1 > inicio) return false;
+    mc.rascunho = novo;
+    return true;
+  });
+  registrarMencoes(t.value);
+}
+// Em formatação ou correção, preserve a ocorrência escolhida, inclusive entre homônimos.
+// [grupos-fim] rascunho restaurado ao abrir vira o estado inicial do histórico (por conta e grupo; itens ligados por jid, não por nome)
+function historicoRascunhoAberto(jid){
+  if(!jid || !String(jid).endsWith("@g.us")) return;
+  const t = $("#texto"); if(!t.value) return;
+  const conta = window.__WA_ACCOUNT_ID, chat = st.jid;
+  const itens = mencoes.filter(m => m.chat === chat && m.conta === conta && m.rascunho === t.value);
+  historicoMencao = {conta, chat, lista: [{texto: t.value, itens: itens.map(m => ({...m}))}], pos: 0};
+}
+function prepararEdicaoMencoes(antes, depois){
+  const ativas = mencoes.filter(m => m.chat === st.jid && m.conta === window.__WA_ACCOUNT_ID && m.rascunho === antes);
+  if(!ativas.length) return true;
+  const posicoes = texto => Array.from(texto.matchAll(/@/g), m => m.index);
+  const orig = posicoes(antes), novas = posicoes(depois);
+  if(orig.length !== novas.length) return false;
+  const indices = ativas.map(m => novas[orig.indexOf(m.ini)]);
+  if(ativas.some((m,i) => {
+    const pos = indices[i], fim = pos + 1 + m.nome.length;
+    return pos == null || !depois.startsWith("@"+m.nome,pos) ||
+      (pos && !/[\s*_~]/.test(depois[pos-1])) || /^[\p{L}\p{N}]/u.test(depois.slice(fim));
+  })) return false;
+  registrarMencoes(antes);
+  ativas.forEach((m,i) => { m.ini = indices[i]; m.rascunho = depois; });
+  registrarMencoes(depois);
+  return true;
+}
+$("#texto").addEventListener("input", e => atualizarTrechosMencao(e.target,e.inputType));
 async function verMencao(){
   const t = $("#texto"), jid = st.jid; if(!jid || !jid.endsWith("@g.us")){ fecharMencoes(); return; }
   const antes = t.value.slice(0, t.selectionStart), m = antes.match(/(^|\s)@([\p{L}\p{N}_.\-]{0,30})$/u);
   if(!m){ fecharMencoes(); return; }
-  const q = normTxt(m[2]), ps = await participantes(jid); if(st.jid !== jid) return;
+  const conta = window.__WA_ACCOUNT_ID, q = normTxt(m[2]), ps = await participantes(jid);
+  if(st.jid !== jid || conta !== window.__WA_ACCOUNT_ID || t.value.slice(0,t.selectionStart) !== antes) return;
   const lista = ps.filter(p => !p.me && (!q || normTxt(p.name).includes(q) || String(p.phone || "").startsWith(m[2]))).slice(0, 8);
   if(!lista.length){ fecharMencoes(); return; }
-  popMenc = {lista, i: 0, ini: antes.length - m[2].length - 1};
+  popMenc = {lista, jid, conta, antes, i: 0, ini: antes.length - m[2].length - 1};
   const pop = $("#mencao-pop"); pop.hidden = false;
   pop.innerHTML = lista.map((p, i) => `<div class="mc${i === 0 ? " on" : ""}" data-i="${i}"><div class="av" data-av="${esc(p.jid)}">${(() => { const f = fotos.get(p.jid); return ehFoto(f) ? `<img src="${f}" alt="">` : esc(iniciais(p.name)); })()}</div><span><b>${esc(p.name || fmtTel(p.phone))}</b><small>${esc(fmtTel(p.phone))}</small></span></div>`).join("");
   pop.querySelectorAll(".av[data-av]").forEach(el => pedirFoto(el.dataset.av));
 }
 function escolherMencao(i){ const p = popMenc.lista[i]; if(!p) return; const t = $("#texto"), nomeM = (p.name || fmtTel(p.phone)).trim();
+  if(popMenc.ini < 0 || popMenc.jid !== st.jid || popMenc.conta !== window.__WA_ACCOUNT_ID ||
+     t.value.slice(0,t.selectionStart) !== popMenc.antes || !nomeM) return fecharMencoes();
   const fimSel = t.selectionStart; t.value = t.value.slice(0, popMenc.ini) + "@" + nomeM + " " + t.value.slice(fimSel);
   const pos = popMenc.ini + nomeM.length + 2; t.setSelectionRange(pos, pos); t.focus();
-  mencoes.push({nome: nomeM, jid: p.jid, user: String(p.jid).split("@")[0], chat: st.jid}); fecharMencoes(); ajustarTexto(); }
+  atualizarTrechosMencao(t);
+  mencoes.push({ini: popMenc.ini, rascunho: t.value, conta: popMenc.conta, nome: nomeM, jid: p.jid, user: String(p.jid).split("@")[0], chat: st.jid}); historicoMencao = null; registrarMencoes(t.value); fecharMencoes(); ajustarTexto(); }
 $("#texto").addEventListener("input", verMencao);
 $("#texto").addEventListener("keydown", e => { if($("#mencao-pop").hidden) return;
   if(e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); popMenc.i = (popMenc.i + (e.key === "ArrowDown" ? 1 : -1) + popMenc.lista.length) % popMenc.lista.length;
@@ -4175,7 +4438,16 @@ $("#texto").addEventListener("keydown", e => { if($("#mencao-pop").hidden) retur
 $("#mencao-pop").addEventListener("mousedown", e => { const el = e.target.closest(".mc"); if(el){ e.preventDefault(); escolherMencao(+el.dataset.i); } });
 // troca "@Nome" pelo "@número" que o WhatsApp entende e devolve a lista de JIDs mencionados
 function aplicarMencoes(texto){ const usadas = [];
-  for(const mc of mencoes.filter(x => x.chat === st.jid)){ const alvo = "@" + mc.nome; if(texto.includes(alvo)){ texto = texto.split(alvo).join("@" + mc.user); usadas.push(mc.jid); } }
+  let saida = "", pos = 0;
+  for(const mc of mencoes.filter(x => x.chat === st.jid && x.conta === window.__WA_ACCOUNT_ID).sort((a,b) => a.ini-b.ini)){
+    const fim = mc.ini + mc.nome.length + 1;
+    if(mc.ini < pos || mc.rascunho.trimEnd() !== texto.trimEnd() || !texto.startsWith("@"+mc.nome,mc.ini) ||
+       (mc.ini && !/[\s*_~]/.test(texto[mc.ini-1])) || /^[\p{L}\p{N}]/u.test(texto.slice(fim))) continue;
+    saida += texto.slice(pos,mc.ini) + "@" + mc.user;
+    pos = fim; usadas.push(mc.jid);
+  }
+  historicoMencao = null;
+  texto = saida + texto.slice(pos);
   mencoes = mencoes.filter(x => x.chat !== st.jid); return {texto, jids: [...new Set(usadas)]}; }
 
 // ---------- busca em todas as conversas ----------
@@ -4190,11 +4462,20 @@ async function buscarTudo(){ const q = $("#busca").value.trim(), box = $("#res-m
     const ini = Math.max(0, i - 40); return (ini ? "…" : "") + esc(t.slice(ini, i)) + "<mark>" + esc(t.slice(i, i + q.length)) + "</mark>" + esc(t.slice(i + q.length, i + q.length + 80)); };
   box.hidden = false;
   box.innerHTML = `<div class="res-tit">Mensagens <small>${res.length ? res.length + (res.length >= 60 ? "+" : "") : "nenhuma"}</small></div>` +
-    res.map(r => `<div class="res" data-jid="${esc(r.jid)}" data-id="${esc(r.id)}"><div class="linha"><span class="nome">${esc(r.nome)}</span><span class="hora">${esc(horaLista(r.hora))}</span></div>
-      <div class="prev">${r.quem ? esc(r.quem) + ": " : ""}${marcar(r.texto)}</div></div>`).join("");
+    res.map(r => { const corpo = `<div class="linha"><span class="nome">${esc(r.nome)}</span><span class="hora">${esc(horaLista(r.hora))}</span></div>
+      <div class="prev">${r.quem ? esc(r.quem) + ": " : ""}${marcar(r.texto)}</div>`;
+      if(!String(r.jid || "").endsWith("@g.us")) return `<div class="res" data-jid="${esc(r.jid)}" data-id="${esc(r.id)}">${corpo}</div>`;   // [grupos-fim] privado: HTML e clique de antes
+      return `<div class="res" data-jid="${esc(r.jid)}" data-id="${esc(r.id)}"><div class="res-corpo" role="button" tabindex="0" aria-label="Abrir o grupo ${esc(r.nome)} no fim">${corpo}</div><button type="button" class="res-trecho" data-jid="${esc(r.jid)}" data-id="${esc(r.id)}">Ver trecho</button></div>`; }).join("");
 }
-$("#res-msgs").addEventListener("click", e => { const el = e.target.closest(".res"); if(!el) return;
-  st.irPara = el.dataset.id; abrir(el.dataset.jid); });
+// [grupos-fim] grupo: corpo abre o fim, "Ver trecho" (ação irmã) abre na mensagem encontrada; privado: clique de antes
+$("#res-msgs").addEventListener("click", e => { const bt = e.target.closest(".res-trecho"); if(bt){ e.stopPropagation(); e.preventDefault();
+    abrir(bt.dataset.jid, {alvo: bt.dataset.id}); return; }
+  const corpo = e.target.closest(".res-corpo"); if(corpo){ const el = corpo.closest(".res"); abrir(el.dataset.jid); return; }
+  const el = e.target.closest(".res"); if(!el) return;
+  abrir(el.dataset.jid, el.dataset.jid.endsWith("@g.us") ? undefined : {alvo: el.dataset.id}); });
+$("#res-msgs").addEventListener("keydown", e => { if(e.key !== "Enter" && e.key !== " ") return;
+  const corpo = e.target.closest(".res-corpo"); if(!corpo) return; e.preventDefault();
+  const el = corpo.closest(".res"); abrir(el.dataset.jid); });
 
 // ---------- aviso quando o WhatsApp (ponte) cai ----------
 async function verSaude(){ let s; try { s = await get("/api/saude"); } catch(e){ s = null; }
@@ -4741,6 +5022,7 @@ for(const ev of ["touchend", "touchcancel"]) $("#msgs").addEventListener(ev, () 
 $("#texto").addEventListener("keydown", e => { if(!e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase(), marca = k === "b" ? "*" : k === "i" ? "_" : (k === "x" && e.shiftKey) ? "~" : ""; if(!marca) return;
   e.preventDefault(); const t = e.target, a = t.selectionStart, b = t.selectionEnd, sel = t.value.slice(a, b);
+  if(!prepararEdicaoMencoes(t.value,t.value.slice(0,a)+marca+sel+marca+t.value.slice(b))) return toast("Selecione a marcação inteira para formatar.", "erro");
   t.setRangeText(marca + sel + marca, a, b, sel ? "select" : "end"); if(!sel) t.setSelectionRange(a + 1, a + 1); ajustarTexto(); });
 // (colar imagem: tratado uma única vez no handler de "colar da área de transferência", mais abaixo)
 
@@ -4902,14 +5184,18 @@ function avisarLembretes(){ let vistos = {}; try { vistos = JSON.parse(lsGet("pa
   lsSet("painel.lembretesAvisados", JSON.stringify(vistos)); }
 
 // ---------- linha "mensagens não lidas" ao abrir a conversa ----------
-function marcarNaoLidas(){ const pend = st.naoLidasAoAbrir; if(!pend || pend.jid !== R.jid || !R.msgs.length) return;
+function marcarNaoLidas(fim){ const pend = st.naoLidasAoAbrir; if(!pend || pend.jid !== R.jid || !R.msgs.length) return;
   const recebidas = R.msgs.filter(m => !m.eu); if(!recebidas.length){ st.naoLidasAoAbrir = null; return; }
+  if(pend.n > recebidas.length){ st.naoLidasAoAbrir = null; if(fim && R.preso) rolarFim(); return; }   // [rolagem-fix] faltou histórico em qualquer conversa: faixa cairia no lugar errado; sem faixa (grupo vai ao fim se o usuário ainda está embaixo)
   const alvo = recebidas[Math.max(0, recebidas.length - pend.n)]; if(!alvo) return;
   const box = $("#msgs"); let b = box.querySelector(`.b[data-id="${CSS.escape(alvo.id)}"]`);
   if(!b){ const idx = R.msgs.findIndex(m => m.id === alvo.id); if(idx < 0) return; while(R.ini > idx && carregarAntigas()); b = box.querySelector(`.b[data-id="${CSS.escape(alvo.id)}"]`); if(!b) return; }
   st.naoLidasAoAbrir = null; box.querySelectorAll(".div-naolidas").forEach(x => x.remove());
   b.parentElement.insertAdjacentHTML("beforebegin", `<div class="div-naolidas"><span>${pend.n} ${pend.n === 1 ? "mensagem não lida" : "mensagens não lidas"}</span></div>`);
-  const d = box.querySelector(".div-naolidas"); box.scrollTop = Math.max(0, d.offsetTop - 70); R.preso = false; pilula(); }
+  const d = box.querySelector(".div-naolidas");
+  if(fim){ if(!R.preso){ st.naoLidasAoAbrir = null; pilula(); return; }   // [rolagem-fix] usuário rolou durante a carga: não puxa de volta
+    rolarFim(); return; }   // [grupos-fim] divisor fica, mas a rolagem vai ao fim
+  box.scrollTop = Math.max(0, d.offsetTop - 70); R.preso = false; pilula(); }
 
 // ---------- QR Code do WhatsApp quando ele desconecta ----------
 let qrTimer = 0;
@@ -5177,7 +5463,7 @@ $("#bt-favs").onclick = async () => { let fs = []; try { fs = await get("/api/fa
   lista.onkeydown = e => { if((e.key === "Enter" || e.key === " ") && e.target.classList.contains("fav-ir")){ e.preventDefault(); e.target.click(); } };
   lista.onclick = async e => { const f = e.target.closest(".fav"); if(!f) return;
     const bt = e.target.closest(".fav-tirar");
-    if(!bt){ if(!e.target.closest(".fav-ir")) return; fecharDlg2(); st.irPara = f.dataset.id; abrir(f.dataset.jid); return; }
+    if(!bt){ if(!e.target.closest(".fav-ir")) return; fecharDlg2(); abrir(f.dataset.jid, {alvo: f.dataset.id}); return; }
     if(bt.disabled) return; bt.disabled = true;
     const d = {jid: f.dataset.mjid, id: f.dataset.id, conversa: f.dataset.jid};
     const volta = {pos: [...lista.querySelectorAll(".fav")].indexOf(f), em: f.dataset.em};   // para o Desfazer devolver ao mesmo lugar
@@ -5202,12 +5488,44 @@ const cacheConv = new Map();       // jid -> última resposta de /api/mensagens 
 const vistas = new Map();          // jid -> {topo, noFim, qtd} (o rascunho fica em "rascunhos", que grava no navegador)
 const R = {jid: null, ini: 0, msgs: [], sig: new Map(), grupo: false, novas: 0, preso: true, antigas: false};
 function assinaturaMsg(m){ return JSON.stringify([m.link && m.link.url, m.favorita, m.texto, m.apagada, m.editada, m.status, m.reacoes, m.transcricao, m.citacao && m.citacao.texto, m.extra, m.dim, m.mini, m.remetente, m.mencoes, m.botoes]); }
+// o servidor devolve os nomes novos e esta assinatura deixa aplicarDados trocar as bolhas afetadas,
+// sem recriar a janela nem puxar a rolagem
+function sigNomes(msgs){ let h = 5381;
+  for(const m of msgs){ const s = String(m.remetente || ""); for(let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    const mc = m.mencoes; if(mc) for(const k in mc){ const v = String(mc[k] || "");
+      for(let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+      for(let i = 0; i < v.length; i++) h = (h * 31 + v.charCodeAt(i)) >>> 0; } }
+  return h; }
 function diaDe(m){ const d = m && parseTs(m.hora); return d ? d.toDateString() : ""; }
 function htmlLista(lista, diaAnt, grupo, ant0){ let h = "", dia = diaAnt, ant = ant0 || null;
   for(const m of lista){ const k = diaDe(m); if(k && k !== dia){ dia = k; ant = null; h += `<div class="dia" data-dia="${esc(k)}"><span>${esc(rotuloDia(parseTs(m.hora)))}</span></div>`; } h += htmlMsg(m, grupo, ant); ant = m; }
   return h; }
 function fragmento(html){ const t = document.createElement("template"); t.innerHTML = html; return t.content; }
 function noFimDe(box){ return box.scrollHeight - box.scrollTop - box.clientHeight < 80; }
+// [rolagem-fix2] âncora de leitura: a primeira mensagem visível, pelo id e pelo deslocamento do topo da área.
+// Altura total mente quando a mudança é abaixo (ou na própria visível); o id dá o ponto exato antes/depois.
+function ancoraRolagem(box){
+  const rc = box.getBoundingClientRect();
+  const vistos = box.querySelectorAll(".b[data-id]");
+  let dentro = null, parcial = null;
+  for(let i = 0; i < vistos.length; i++){ const elV = vistos[i]; if(!elV || !elV.getBoundingClientRect) continue; const r = elV.getBoundingClientRect();
+    if(r.bottom <= rc.top + 1) continue;
+    // [rolagem-final] primeira INTEIRAMENTE vis\u00edvel: a cortada no topo desloca a leitura quando a bolha cresce/encolhe.
+    // [rolagem-v4] sem nenhuma inteira: preferir a que COME\u00c7A dentro da tela (o texto segue na tela) antes
+    // da parcial cortada no topo; a cortada no topo fica como \u00faltimo fallback (bolha maior que a tela).
+    if(r.top >= rc.top - 1 && r.bottom <= rc.bottom + 1) return { id: elV.dataset.id, off: r.top - rc.top };
+    if(!dentro && r.top >= rc.top - 1 && r.top < rc.bottom) dentro = { id: elV.dataset.id, off: r.top - rc.top };   // [leitura-v5 R1] só mensagem que começa DENTRO da tela (a seguinte, abaixo do fim da tela, não vale)
+    if(!parcial) parcial = { id: elV.dataset.id, off: r.top - rc.top }; }
+  return dentro || parcial;
+}
+function aplicarAncoraRolagem(box, a){
+  if(!a) return false;
+  const el = box.querySelector(`.b[data-id="${CSS.escape(a.id)}"]`);
+  if(!el) return false;
+  const off = el.getBoundingClientRect().top - box.getBoundingClientRect().top;
+  if(off !== a.off) box.scrollTop += off - a.off;
+  return true;
+}
 function guardarCache(jid, c){ cacheConv.delete(jid); cacheConv.set(jid, c); while(cacheConv.size > 40) cacheConv.delete(cacheConv.keys().next().value); }
 function salvarVista(){ if(!R.jid) return; const box = $("#msgs");
   rascSet(R.jid, $("#texto").value);
@@ -5275,8 +5593,15 @@ function aplicarDados(c){
   if(R.jid !== st.jid || !R.msgs.length || !box.querySelector(".b[data-id]")){ renderJanela(c, vistas.get(st.jid)); return; }
   const idIni = R.msgs[R.ini].id, idFim = R.msgs[R.msgs.length - 1].id;
   const ni = c.mensagens.findIndex(m => m.id === idIni), nu = c.mensagens.findIndex(m => m.id === idFim);
-  if(ni < 0 || nu < 0){ renderJanela(c, {noFim: noFimDe(box), topo: box.scrollTop, qtd: R.msgs.length - R.ini}); return; }
+  if(ni < 0 || nu < 0){
+    const noFim0 = noFimDe(box), ancora0 = noFim0 ? null : ancoraRolagem(box), novas0 = R.novas;   // [rolagem-fix2] janela que desliza: ancora por mensagem e não zera o contador
+    renderJanela(c, {noFim: noFim0, topo: box.scrollTop, qtd: R.msgs.length - R.ini});
+    if(!noFim0) aplicarAncoraRolagem(box, ancora0);
+    R.novas = novas0; pilula();
+    return; }
   const noFim = noFimDe(box);
+  const ancora = noFim ? null : ancoraRolagem(box);   // [rolagem-fix2] leitura antes de mexer no DOM
+  const altEstavel = box.scrollHeight, posEstavel = box.scrollTop;
   for(let i = ni; i <= nu; i++){ const m = c.mensagens[i], sg = assinaturaMsg(m);
     if(R.sig.get(m.id) === sg) continue;
     if(!R.sig.has(m.id)){ // mensagem que entrou no meio (sincronização de histórico)
@@ -5284,6 +5609,7 @@ function aplicarDados(c){
       if(ant){ const fr = fragmento(htmlMsg(m, R.grupo, c.mensagens[i - 1])), phs = [...fr.querySelectorAll(".ph")]; ant.parentElement.after(fr); phs.forEach(p => obs.observe(p)); }
     } else trocarBolha(m, c.mensagens[i - 1]);
     R.sig.set(m.id, sg); }
+  if(!noFim && !aplicarAncoraRolagem(box, ancora)) box.scrollTop = posEstavel + (box.scrollHeight - altEstavel);   // [rolagem-fix2] âncora por mensagem; altura total só se a âncora sumir
   const novas = c.mensagens.slice(nu + 1);
   R.msgs = c.mensagens; R.ini = ni;
   if(novas.length){
@@ -5298,7 +5624,7 @@ function aplicarDados(c){
   } else if(noFim) box.scrollTop = box.scrollHeight;
   atualizarTopo(); pilula();
 }
-function rolarFim(suave){ const box = $("#msgs"); R.preso = true; R.novas = 0;
+function rolarFim(suave){ const box = $("#msgs"); R.preso = true; R.novas = 0; st.fixar = null;   // [rolagem-fix2] ir ao fim solta o trecho fixado
   if(suave && box.scrollHeight - box.scrollTop - box.clientHeight < 1500) box.scrollTo({top: box.scrollHeight, behavior: "smooth"}); else box.scrollTop = box.scrollHeight;
   pilula(); }
 // pílula "↓ novas mensagens"
@@ -5310,7 +5636,7 @@ function pilula(){ const p = $("#pilula"), box = $("#msgs"); if(!p) return;
   const bt = Math.max(12, $("#conv").getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 14) + "px"; if(p.style.bottom !== bt) p.style.bottom = bt; }
 let rafRolagem = 0;
 $("#msgs").addEventListener("scroll", () => { if(rafRolagem) return; rafRolagem = requestAnimationFrame(() => { rafRolagem = 0;
-  const box = $("#msgs"); R.preso = noFimDe(box); if(R.preso) R.novas = 0;
+  const box = $("#msgs"); R.preso = noFimDe(box); if(R.preso){ R.novas = 0; if(R.jid === st.jid) st.fixar = null; }
   if(box.scrollTop < 400 && R.jid) carregarAntigas();
   pilula(); }); }, {passive: true});
 $("#msgs").addEventListener("click", e => { if(e.target.id === "mais") carregarAntigas();
@@ -5355,19 +5681,40 @@ async function buscarNoCelular(bt){
 // mantém o fim da conversa visível quando a área muda de tamanho (caixa de texto crescendo, barra de resposta, janela)
 new ResizeObserver(() => { const box = $("#msgs"); if(R.preso) box.scrollTop = box.scrollHeight; pilula(); }).observe($("#msgs"));
 let seqConv = 0; // só a resposta do pedido mais recente é desenhada (uma antiga chegando depois não "volta no tempo")
+let aberturaTrecho = 0, toastTrecho = null;   // [rolagem-v4] geracao de abertura: o "Tentar de novo" so reabre na abertura em que falhou
 async function carregarConv(){
   const jid = st.jid; if(!jid) return; const seq = ++seqConv;
   try {
-    const c = await get("/api/mensagens?jid=" + encodeURIComponent(jid) + "&limite=" + st.limite + (st.irPara ? "&incluir=" + encodeURIComponent(st.irPara) : ""));
+    const c = await get("/api/mensagens?jid=" + encodeURIComponent(jid) + "&limite=" + st.limite + (st.irPara || st.fixar ? "&incluir=" + encodeURIComponent(st.irPara || st.fixar) : ""));   // [rolagem-fix2] trecho fixado continua vindo nas atualizações
     if(jid !== st.jid || seq !== seqConv) return;
     guardarCache(jid, c); cabecalho(c);
+    st.limite = Math.max(st.limite, c.mensagens.length);   // [rolagem-fix] o servidor devolveu a janela do Ver trecho: as atualizações seguintes não podem pedir menos e derrubar o histórico (pulo à ~729)
     conciliar(c.mensagens); st.porId = new Map(c.mensagens.map(m => [m.id, m])); st.tipoConv = c.tipo; st.ids = c.mensagens.map(m => m.id);
     const ult = c.mensagens.length ? c.mensagens[c.mensagens.length - 1] : {};
-    const assin = c.mensagens.length + "|" + c.total + "|" + (ult.id || "") + "|" + c.mensagens.filter(m => m.transcricao).length + "|" + (c.versao || 0);
+    const assin = c.mensagens.length + "|" + c.total + "|" + (ult.id || "") + "|" + c.mensagens.filter(m => m.transcricao).length + "|" + (c.versao || 0) + "|" + sigNomes(c.mensagens);
     if(assin === st.assinatura && R.jid === jid) return;
-    st.assinatura = assin; aplicarDados(c); marcarNaoLidas();
-    if(st.irPara){ const alvo = st.irPara; st.irPara = null; if(!irPara(alvo)) toast("Mensagem não encontrada nesta conversa", ""); else { const b = $("#msgs").querySelector(`.b[data-id="${CSS.escape(alvo)}"]`); if(b) b.classList.add("achada"); } }
-  } catch(e){ if(jid === st.jid && seq === seqConv && R.jid !== jid) $("#msgs").innerHTML = `<div class="vazio">Erro ao carregar a conversa: ${esc(e.message)}</div>`; }
+    st.assinatura = assin; aplicarDados(c); const gf = st.grupoFim === true; marcarNaoLidas(gf);
+    if(st.irPara){ const alvo = st.irPara; st.irPara = null; st.irParaDe = null; st.fixar = irPara(alvo) ? alvo : null; if(!st.fixar) toast("Mensagem não encontrada nesta conversa", ""); else { const b = $("#msgs").querySelector(`.b[data-id="${CSS.escape(alvo)}"]`); if(b) b.classList.add("achada"); } }
+    st.grupoFim = null;
+  } catch(e){ if(jid !== st.jid || seq !== seqConv) return;
+    // [rolagem-v4] Ver trecho com falha: o alvo sai de st.irPara NA HORA (sem nova mensagem ou poll puxar
+    // a leitura sozinho). Reabrir fica so no clique explicito de "Tentar de novo", na mesma abertura
+    // (geracao), conta e conversa; trocar de conversa/conta ou reabrir descarta e tira o aviso.
+    if(st.irPara){
+      const alvo = st.irPara;
+      st.irPara = null; st.irParaDe = null;
+      st.reverTrecho = {alvo, jid, conta: window.__WA_ACCOUNT_ID, ger: aberturaTrecho};
+      toastTrecho = toast("N\u00e3o foi poss\u00edvel abrir o trecho. Tentar de novo", "erro", {
+        semVer: true,
+        acao: () => {
+          const r = st.reverTrecho;
+          if(!r || r.alvo !== alvo || r.ger !== aberturaTrecho || st.jid !== r.jid || window.__WA_ACCOUNT_ID !== r.conta) return;
+          st.reverTrecho = null; toastTrecho = null;
+          st.irPara = alvo; st.irParaDe = jid;
+          carregarConv();
+        }, titulo: "Tentar de novo", ms: 9000 });
+    }
+    if(jid === st.jid && seq === seqConv && R.jid !== jid) $("#msgs").innerHTML = `<div class="vazio">Erro ao carregar a conversa: ${esc(e.message)}</div>`; }   // [rolagem-fix] grupoFim sobrevive a falha temporária: o retry continua indo ao fim
 }
 // pré-carrega a conversa quando o mouse para sobre ela na lista (abre instantâneo)
 let preTimer = 0, preJid = "";
@@ -5375,8 +5722,18 @@ $("#lista").addEventListener("mouseover", e => { const el = e.target.closest(".c
   if(jid === preJid || cacheConv.has(jid) || jid === st.jid) return; preJid = jid; clearTimeout(preTimer);
   preTimer = setTimeout(() => get("/api/mensagens?jid=" + encodeURIComponent(jid) + "&limite=200").then(c => { if(!cacheConv.has(jid)) guardarCache(jid, c); }).catch(() => {}), 120); });
 function esqueleto(){ return `<div class="esqueleto">${[60, 35, 70, 45, 55, 30].map((w, i) => `<div class="sk${i % 2 ? " eu" : ""}" style="width:${w}%"></div>`).join("")}</div>`; }
-function abrir(jid){
+function abrir(jid, opts){
   oficialFechar();
+  aberturaTrecho++;                                  // [rolagem-v4] nova abertura invalida retry pendente de Ver trecho
+  if(toastTrecho){ toastTrecho.remove(); toastTrecho = null; }   // aviso antigo sai da tela ao trocar de conversa/conta ou reabrir
+  st.reverTrecho = null;
+  // [grupos-fim] o alvo de mensagem só vale quando o clique pede um (opts.alvo); alvo pendente global não vaza na troca ou reabertura
+  if(opts && opts.alvo){ st.irPara = String(opts.alvo); st.irParaDe = jid; }
+  else if(st.irPara){ st.irPara = null; st.irParaDe = null; }
+  st.fixar = null;   // [rolagem-fix2] abertura normal não carrega o trecho fixado de outra leitura
+  // [grupos-fim] grupo aberto sem mensagem-alvo (lista, reabrir, cache frio/quente, clique normal na busca) vai sempre ao fim
+  const grupoFim = String(jid || "").endsWith("@g.us") && !st.irPara;
+  st.grupoFim = grupoFim;
   if(st.jid !== jid){
     briefingSeq++; briefingUltima = 0; clearTimeout(briefingTimer);
     $("#briefing-conteudo").replaceChildren();
@@ -5390,15 +5747,19 @@ function abrir(jid){
   if(st.jid && st.jid !== jid){ salvarVista(); guardarAnexos(st.jid); setTimeout(renderLista, 0); }
   if(gravador) cancelarGravacao();
   cancelarResposta(); fecharBusca(); if(typeof sairSelecao === "function") sairSelecao();
+  historicoMencao = null;
   st.jid = jid; st.assinatura = ""; fila.length = 0; pintarFila();
   { const v = vistas.get(jid); st.anexos = (v && v.anexos) || []; if(v) delete v.anexos; renderAnexos(); }
   const c = cacheConv.get(jid), v = vistas.get(jid);
+  if(grupoFim && v) v.noFim = true;   // [grupos-fim] vista salva de grupo vale só a partir do fim
   st.limite = Math.max(200, c ? c.mensagens.length : 0);
   $("#app").classList.add("aberta"); $("#voltar").style.display = window.innerWidth <= 700 ? "inline-flex" : "none";
   $("#compositor").hidden = false; $("#bt-lida").hidden = false; $("#bt-agendadas").hidden = false;
   $("#lista").querySelectorAll(".chat.sel").forEach(el => el.classList.remove("sel"));
   const linha = linhasLista.get(jid); if(linha) linha.el.classList.add("sel"); else renderLista();
   $("#texto").value = rascDe(jid); ajustarTexto();   // volta o rascunho desta conversa, mesmo depois de recarregar
+  mencaoRestaurar(jid);           // [mencoes-f5] vinculos de marcacao voltam com o rascunho identico (por conta e grupo)
+  historicoRascunhoAberto(jid);   // [grupos-fim] rascunho restaurado vira estado inicial do histórico de menções (Ctrl+Z volta texto e marcação)
   if(c){ cabecalho(c); st.porId = new Map(c.mensagens.map(m => [m.id, m])); st.tipoConv = c.tipo; st.ids = c.mensagens.map(m => m.id); renderJanela(c, v); }
   else { R.jid = null; R.msgs = []; const ch = st.chats.find(x => x.jid === jid);
     if(ch){ $("#titulo").textContent = ch.nome; const ac = $("#av-cab"); ac.dataset.av = jid; ac.hidden = false; const ti = avTipo(ch); ac.innerHTML = ti ? luc(ti === true ? "users" : ti, 22) : esc(iniciais(ch.nome)); pintarFoto(jid); $("#sub").textContent = ""; }
@@ -5639,8 +6000,9 @@ $("#texto").addEventListener("paste", e => { const fs = [...(e.clipboardData && 
 
 // ---------- texto ----------
 // todo caminho que mexe na caixa (digitar, enviar, menção, resposta rápida, rascunho da IA) passa por aqui
-function ajustarTexto(){ const t = $("#texto"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 160) + "px"; botoesCompositor();
+function ajustarTexto(){ const t = $("#texto"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 160) + "px"; const c = t.closest && t.closest("#compositor"); if(c && c.offsetHeight) document.documentElement.style.setProperty("--comp-h", c.offsetHeight + "px"); botoesCompositor();
   if(st.jid) rascSet(st.jid, t.value); }
+addEventListener("resize", () => { if($("#texto")) ajustarTexto(); });
 // com anexo e sem texto aparecem os dois: Enviar manda só o anexo; o microfone grava um áudio que vai logo depois do anexo
 function botoesCompositor(){ const txt = !!$("#texto").value.trim(), anx = st.anexos.length > 0;
   $("#bt-enviar").hidden = !txt && !anx; $("#bt-mic").hidden = txt;
@@ -6108,22 +6470,27 @@ async function atualizar(){
   try { await Promise.all([carregarChats(), carregarConv(false)]); } finally { rodando = false; if(pendente){ pendente = false; atualizar(); } }
 }
 function rascCarregarContaNova(accountId){
-  rascGravarJa();
+  if(!window.__WA_CONTA_CERTA || accountId !== window.__WA_ACCOUNT_ID) return;
+  if(rascContaPronta()) rascGravarJa();
+  rascGer++;
   for(const timer of rascSyncT.values()) clearTimeout(timer);
-  rascSyncT.clear(); rascPend.clear(); rascBuscando=false; rascunhos.clear();
+  rascSyncT.clear(); rascPend.clear(); rascUltimaMudanca.clear(); rascEmVoo.clear(); rascBuscando=false; rascunhos.clear();
   RASC.chave="painel.rascunhos."+accountId;
   let saved={}; try{saved=JSON.parse(lsGet(RASC.chave,"{}"))||{}}catch(e){}
   const cutoff=Date.now()-RASC.dias*86400000;
   Object.entries(saved).filter(([jid,r])=>jid&&r&&typeof r.t==="string"&&r.t.trim()&&Number(r.em)>cutoff)
     .sort((a,b)=>Number(b[1].em)-Number(a[1].em)).slice(0,RASC.max)
     .forEach(([jid,r])=>rascunhos.set(jid,{t:r.t.slice(0,RASC.tam),em:Number(r.em)}));
+  rascPendCarregar();
 }
 window.__waSelectAccount=async function(accountId,options){
   const opts=options||{},runtime=window.__WA_ACCOUNT_RUNTIME;
   if(!window.__WA_ACCOUNT_IDS||!window.__WA_ACCOUNT_IDS.includes(accountId)) return false;
   if(accountId===window.__WA_ACCOUNT_ID){if(opts.pair&&window.mostrarQR)window.mostrarQR();return true;}
-  if(runtime.mutations||(st.pend||[]).some(p=>p.status==="enviando")||(st.anexos||[]).length||(typeof gravador!=="undefined"&&gravador)){
-    toast("Aguarde o envio ou remova os anexos antes de trocar de número.","erro");
+  const enviandoMsg = (st.pend||[]).some(p=>p.status==="enviando")||(st.anexos||[]).length||(typeof gravador!=="undefined"&&gravador);
+  if(runtime.mutations||enviandoMsg){
+    const msg = enviandoMsg ? "Aguarde o envio ou remova os anexos antes de trocar de número." : (typeof rascEmVoo!=="undefined"&&rascEmVoo.size ? "Salvando rascunho… Aguarde um instante antes de trocar de número." : "Salvando alterações… Aguarde um instante antes de trocar de número.");
+    toast(msg,"erro");
     const selector=$("#seletor-conta");if(selector)selector.value=window.__WA_ACCOUNT_ID;return false;
   }
   // A fresh page clears all account-specific home cards, caches and pending reads.
@@ -6151,7 +6518,12 @@ function conectar(){
   es.onerror = () => indicador(false);
 }
 /* [desempenho2] a 1a lista so e desenhada quando todos os blocos (e embrulhos de renderLista) ja existem; carregarDemandas(): o bloco desempenho2 chama com o painel lateral visivel (fallback: tick de 30 s abaixo) */
-{ const iniciar = () => window.__WA_CONTAS_PRONTAS.then(() => { carregarChats(); conectar(); rascSincronizar(); }); document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", iniciar, {once: true}) : iniciar(); }
+{ const iniciar = () => window.__WA_CONTAS_PRONTAS.then(() => {
+  if(RASC.chave !== "painel.rascunhos."+window.__WA_ACCOUNT_ID){
+    rascCarregarContaNova(window.__WA_ACCOUNT_ID);
+    try { mencaoSalvas = JSON.parse(lsGet(mencaoChave(), "{}")) || {}; } catch(e){ mencaoSalvas = {}; }
+  }
+  carregarChats(); conectar(); rascSincronizar(); }); document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", iniciar, {once: true}) : iniciar(); }
 let tick = 0;
 setInterval(() => { tick++; if(!aoVivo || tick % 15 === 0){ atualizar(); } }, 2000);
 </script>
@@ -7732,7 +8104,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
   function erroLista(det){ st.listaModo = "erro"; linhasLista.clear();
     const ms = ESPERAS[Math.min(errTent, ESPERAS.length - 1)]; errTent++;
     lista.innerHTML = `<div class="vazio lista-erro" role="alert">${luc("wifi-off", 40)}<b>Não deu para carregar as conversas</b><small>${esc(det)}. Nova tentativa automática em ${Math.round(ms / 1000)} s.</small><button type="button" class="pill lista-erro-bt">${luc("refresh-cw", 16)}Tentar de novo</button></div>`;
-    lista.querySelector(".lista-erro-bt").addEventListener("click", () => { clearTimeout(errTimer); errTent = 0; const s = lista.querySelector(".lista-erro small"); if(s) s.textContent = "Tentando de novo…"; carregarChats(); });
+    lista.querySelector(".lista-erro-bt").addEventListener("click", () => { clearTimeout(errTimer); errTent = 0; const s = lista.querySelector(".lista-erro small"); if(s) s.textContent = "Tentando de novo…"; if(!window.__WA_CONTA_CERTA && window.__waRepetirContas) window.__waRepetirContas(); carregarChats(); });
     clearTimeout(errTimer); errTimer = setTimeout(() => carregarChats(), ms); }
   embrulharAsync("carregarChats", () => { const stx = ($("#status") || {}).textContent || "";
     const erro = /^Erro ao carregar conversas/.test(stx);
@@ -9320,9 +9692,13 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
         requestAnimationFrame(passo); } }
     window.__estenderAte = estender;
     if(typeof mn0 === "function") window.marcarNaoLidas = function(){
-      try { const pend = st.naoLidasAoAbrir;
-        if(pend && pend.jid === R.jid && R.msgs.length){ const rec = R.msgs.filter(m => !m.eu);
-          const alvo = rec[Math.max(0, rec.length - pend.n)]; if(alvo){ const idx = R.msgs.findIndex(m => m.id === alvo.id); if(idx >= 0) estender(idx); } } } catch(e){}
+      try { const pend = st.naoLidasAoAbrir, fim = arguments[0] === true;
+        if(pend && pend.jid === R.jid && R.msgs.length){
+          const rec = R.msgs.filter(m => !m.eu);
+          const semHistorico = pend.n > rec.length;              // [rolagem-fix2] faltou histórico: estender sem compensar desloca a leitura (privado de 350)
+          const usuarioRolou = fim && !R.preso;                  // [rolagem-fix2] leitura manual durante a resposta lenta
+          if(!semHistorico && !usuarioRolou){
+            const alvo = rec[Math.max(0, rec.length - pend.n)]; if(alvo){ const idx = R.msgs.findIndex(m => m.id === alvo.id); if(idx >= 0) estender(idx); } } } } catch(e){}
       return mn0.apply(this, arguments); };
     if(typeof ip0 === "function") window.irPara = function(id){
       try { if(id){ const idx = R.msgs.findIndex(m => m.id === id); if(idx >= 0 && idx < R.ini) estender(idx); } } catch(e){}
@@ -10321,8 +10697,8 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
   let pend = null, ocupado = false;
   const fechar = () => { caixa.hidden = true; caixa.innerHTML = ""; pend = null; };
   const ajustar = () => { try { if(typeof ajustarTexto === "function") ajustarTexto(); } catch(e){} tx.dispatchEvent(new Event("input", {bubbles: true})); };
-  function aplicar(){ if(!pend) return; const antes = tx.value; tx.value = pend.texto; ajustar(); fechar(); tx.focus();
-    toast("Texto corrigido. Clique para desfazer", "", {acao: () => { tx.value = antes; ajustar(); tx.focus(); }}); }
+  function aplicar(){ if(!pend) return; const antes = tx.value; if(!prepararEdicaoMencoes(antes,pend.texto)) return toast("A correção alteraria uma marcação. Mantive seu texto.", "erro"); tx.value = pend.texto; ajustar(); fechar(); tx.focus();
+    toast("Texto corrigido. Clique para desfazer", "", {acao: () => { if(!prepararEdicaoMencoes(tx.value,antes)) return; tx.value = antes; ajustar(); tx.focus(); }}); }
   async function corrigir(){
     const t = tx.value; if(ocupado || t.trim().length < 3) return;
     ocupado = true; bt.classList.add("girando"); bt.disabled = true;
@@ -10459,7 +10835,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
   chip.addEventListener("click", e => { if(!e.target.closest(".ac-desf") || !ultima) return; const u = ultima; ultima = null; chip.hidden = true;
     mexendo = true;
     if(u.tipo === "palavra"){ if(tx.value.slice(u.ini, u.ini + u.para.length) === u.para){ trocar(u.ini, u.ini + u.para.length, u.de); ignorar.add(u.de.toLowerCase()); } }
-    else if(u.tipo === "ia"){ if(tx.value === u.depois){ trocar(0, tx.value.length, u.antes); iaIgnorarAte = u.antes; } }
+    else if(u.tipo === "ia"){ if(tx.value === u.depois && prepararEdicaoMencoes(tx.value,u.antes)){ trocar(0, tx.value.length, u.antes); iaIgnorarAte = u.antes; } }
     mexendo = false; tx.focus(); });
 
   // ---- 2) pausa de 1,5 s: IA (acento, concordância, pontuação) ----
@@ -10479,6 +10855,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       return; }
     if(tx.value !== t || r.igual || r.aviso || !r.texto) return;      // continuou digitando ou nada a mudar: não mexe
     const pos = tx.selectionStart, noFim = pos >= t.length;
+    if(!prepararEdicaoMencoes(t,r.texto)) return;
     mexendo = true; trocar(0, t.length, r.texto); mexendo = false;
     const c = noFim ? r.texto.length : Math.min(pos + (r.texto.length - t.length), r.texto.length); tx.setSelectionRange(c, c);
     iaUltTexto = r.texto;
@@ -11150,7 +11527,7 @@ function avisarCRM(conta){
     } catch(e){ if(mostrar()) $("#dlg2-corpo").textContent = "Não foi possível carregar a ficha: " + e.message; }
   });
   const original=abrir;
-  abrir=function(jid){const r=original(jid),a=document.getElementById('crm-contact'),c=st.chats.find(x=>x.jid===jid);if(a)a.href='/?modulo=crm&jid='+encodeURIComponent(jid)+'&nome='+encodeURIComponent(c?.nome||'');selecionarSecaoPainel('aba-conversas');return r;};
+  abrir=function(jid){const r=original.apply(this,arguments),a=document.getElementById('crm-contact'),c=st.chats.find(x=>x.jid===jid);if(a)a.href='/?modulo=crm&jid='+encodeURIComponent(jid)+'&nome='+encodeURIComponent(c?.nome||'');selecionarSecaoPainel('aba-conversas');return r;};
   const target=new URLSearchParams(location.search).get('crm_chat');
   if(target&&/^[0-9]{5,25}@(s\.whatsapp\.net|lid|g\.us)$/.test(target)){let attempts=0;const timer=setInterval(()=>{if(st.chats.some(c=>c.jid===target)){clearInterval(timer);abrir(target);history.replaceState(null,'',location.pathname);}else if(++attempts>=60){clearInterval(timer);toast('Conversa ainda não encontrada. Atualize o WhatsApp.');}},500);}
 })();

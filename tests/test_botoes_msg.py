@@ -167,7 +167,7 @@ with tempfile.TemporaryDirectory() as pasta:
          patch.object(server, "estado_ler_cache", return_value={"favoritas": []}), \\
          patch.object(server, "_colunas", {"ok": True, "t": time.time()}), \\
          patch.object(server, "TRANS_DB", str(Path(pasta) / "sem-transcricoes.db")), \\
-         patch.object(server, "nome", side_effect=lambda snd, nomes, lid2pn: snd.split("@")[0]):
+         patch.object(server, "nome", side_effect=lambda snd, nomes, lid2pn, *, participante=False: snd.split("@")[0]):
         res = server._api_mensagens(JID, 50)
     print(json.dumps(res))
 """)

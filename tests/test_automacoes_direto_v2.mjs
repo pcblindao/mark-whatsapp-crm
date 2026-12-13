@@ -99,6 +99,8 @@ windowStub.window = windowStub; windowStub.globalThis = windowStub; windowStub.s
 
 let redeLista = { modo: "ok", atraso: 0 };   // mutável: o wrapper interno captura esta função na carga
 windowStub.fetch = url => {
+  if(String(url).includes("/api/pendentes")||String(url).includes("/api/chats")) return Promise.resolve({ok:true,json:async()=>[],text:async()=>"[]"});
+  if(String(url)==="/api/contas") return Promise.resolve({ok:true,status:200,json:async()=>({contas:{principal:{}},conta_atual:"principal"})});
   const u = String(url);
   const responder = body => ({ ok: true, status: 200, headers: { get: () => null }, json: () => Promise.resolve(body), text: () => Promise.resolve(JSON.stringify(body)) });
   const dadosAuto = { fluxos: [{ id: "f1", nome: "Fluxo Fictício", ativo: false, gatilhos: [], nos: [], pastas: [] }], pastas: [], migrado: {}, rascunhos_fila: 0 };

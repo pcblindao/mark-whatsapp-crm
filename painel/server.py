@@ -1338,11 +1338,88 @@ def carregar_nomes():
         return nomes, lid2pn
 
 
-def nome(jid, nomes, lid2pn):
+def nome(jid, nomes, lid2pn, *, participante=False):
     u = (jid or "").split("@")[0].split(":")[0]
     if not u:
         return ""
-    return nomes.get(u) or (("+" + lid2pn[u]) if u in lid2pn else ("+" + u if u.isdigit() else u))
+    if not u.isdigit():
+        return nomes.get(u) or u
+    # evidência de tipo (não por tamanho): @lid = LID; sufixo de contato = telefone; dígitos sem sufixo (Sender.User)
+    # usam a evidência local (lista de participantes já consultada e menções tipadas); sem evidência, telefone real não salvo
+    j = jid or ""
+    eh_lid = j.endswith("@lid")
+    sem_sufixo = "@" not in j
+    if j.endswith("@s.whatsapp.net"):
+        return nomes.get(u) or "+" + u
+    if sem_sufixo and not participante:
+        return nomes.get(u) or (("+" + lid2pn[u]) if lid2pn.get(u) else "Participante")
+    lid_por_evidencia = False
+    if sem_sufixo:
+        ev = _ev_ids()
+        lid_por_evidencia = u in ev["lids"] and u not in ev["telefones"]
+    if u in nomes:
+        v = nomes[u]
+        if v and v not in (u, "+" + u):   # nome placeholder (igual ao id) não identifica
+            return v
+    if eh_lid or u in lid2pn or lid_por_evidencia:
+        pn = str(lid2pn.get(u) or "")
+        if re.fullmatch(r"[1-9][0-9]{7,14}", pn):
+            return nomes.get(pn) or ("+" + pn)
+        return "Participante"   # LID conhecido sem telefone válido no mapa
+    if sem_sufixo:
+        # sem evidência de tipo, dígitos sem sufixo podem ser telefone OU código interno: não inventar
+        # telefone (aparece como link falso); queda neutra até a lista do grupo/menção tipada dar a resposta
+        if u not in _ev_ids()["telefones"]:
+            return "Participante"
+    return "+" + u              # telefone confirmado (sufixo de contato ou lista de participantes)
+
+
+# evidência de tipo local, por conta: preenchida pela lista de participantes já consultada (/api/group) e pelas
+# menções tipadas gravadas na conversa (ids com @lid/@s.whatsapp.net). Nunca consulta rede por mensagem.
+_evidencia_ids = {}
+
+
+def _ev_ids():
+    return _evidencia_ids.setdefault(CONTA_ID, {"telefones": set(), "lids": set(), "t": 0.0})
+
+
+def _marca_evidencia():
+    """Carimbo que muda quando a evidência de tipo muda (lista do grupo, menções tipadas):
+    os caches curtos de mensagens/chats passam a recomputar, e os nomes que dependem dela
+    chegam na tela na primeira consulta depois da evidência - sem nova consulta por mensagem."""
+    return _evidencia_ids.get(CONTA_ID, {}).get("t", 0)
+
+
+def registrar_evidencia_ids(jid, tipo):
+    u = str(jid or "").split("@")[0].split(":")[0]
+    if not u.isdigit():
+        return
+    ev = _ev_ids()
+    if tipo == "lid":
+        if u not in ev["lids"]:
+            ev["lids"].add(u)
+            ev["t"] = time.time()
+    elif tipo == "telefone":
+        if u not in ev["telefones"]:
+            ev["telefones"].add(u)
+            ev["lids"].discard(u)
+            ev["t"] = time.time()
+
+
+def registrar_evidencia_participantes(participants):
+    """Registra o tipo de cada participante da lista já consultada da ponte (campos jid/lid/phone)."""
+    for p in participants or []:
+        if not isinstance(p, dict):
+            continue
+        if str(p.get("lid") or "").strip():
+            registrar_evidencia_ids(p["lid"], "lid")
+        j = str(p.get("jid") or "")
+        if j.endswith("@lid"):
+            registrar_evidencia_ids(j, "lid")
+        elif j.endswith("@s.whatsapp.net"):
+            registrar_evidencia_ids(j, "telefone")
+        if str(p.get("phone") or "").strip():
+            registrar_evidencia_ids(p["phone"], "telefone")
 
 
 # ---------- marcações: o WhatsApp grava "@número" (ou "@lid") no texto; o painel mostra o nome ----------
@@ -1359,8 +1436,33 @@ def nomes_mencionados(texto, nomes, lid2pn, listados=()):
             for u in achados if u in eu or u in nomes or u in lid2pn or u in listados}
 
 
-def com_nomes(texto, nomes, lid2pn):
-    mapa = nomes_mencionados(texto, nomes, lid2pn)
+def destinos_mencionados(texto, dados, nomes, lid2pn):
+    try:
+        lista = json.loads(dados) if dados else []
+    except (TypeError, ValueError):
+        lista = []
+    ids = {j.split("@")[0]: j for j in (lista if isinstance(lista, list) else [])
+           if isinstance(j, str) and re.fullmatch(r"[0-9]{8,20}@(lid|s[.]whatsapp[.]net)", j)}
+    for j in ids.values():   # menções tipadas gravadas são evidência local do tipo do id
+        registrar_evidencia_ids(j, "lid" if j.endswith("@lid") else "telefone")
+    marcados = nomes_mencionados(texto, nomes, lid2pn, ids)
+    destinos = {}
+    for u in _RE_MENCAO.findall(texto or ""):
+        jid = ids.get(u)
+        if not jid or marcados.get(u) == "Você":
+            continue
+        destinos[u] = {"jid": jid}
+        if jid.endswith("@lid"):
+            pn = str(lid2pn.get(u) or "")
+            if re.fullmatch(r"[1-9][0-9]{7,14}", pn):
+                destinos[u]["telefone"] = pn
+            elif marcados.get(u) == "+" + u:
+                marcados[u] = "Participante"
+    return marcados, destinos
+
+
+def com_nomes(texto, nomes, lid2pn, listados=()):
+    mapa = nomes_mencionados(texto, nomes, lid2pn, listados)
     if not mapa:
         return texto or ""
     return _RE_MENCAO.sub(lambda m: "@" + mapa[m.group(1)] if m.group(1) in mapa else m.group(0), texto)
@@ -1538,14 +1640,25 @@ def rascunho_chat_salvar(dados):
     with _estado_lock:
         e = estado_ler()
         r = e.setdefault("rascunhos_chat", {})
+        apagados = e.setdefault("rascunhos_chat_apagados", {})
         atual = r.get(jid)
         if atual and int(atual.get("em") or 0) > em:  # outro aparelho escreveu depois: vale o mais novo
             return {"success": True, "t": atual.get("t", ""), "em": atual.get("em")}
+        apagado_em = int(apagados.get(jid) or 0)
         if t.strip():
+            if apagado_em >= em:  # POST antigo chegou após exclusão: não recriar texto apagado
+                return {"success": True, "t": "", "em": apagado_em}
             r[jid] = {"t": t, "em": em}
+            apagados.pop(jid, None)
         else:
             r.pop(jid, None)
+            apagados[jid] = max(apagado_em, em)
         corte = int(time.time() * 1000) - 30 * 86400000
+        for k in [k for k, v in apagados.items() if int(v or 0) < corte]:
+            apagados.pop(k, None)
+        if len(apagados) > 200:
+            for k, _ in sorted(apagados.items(), key=lambda kv: int(kv[1] or 0))[:-200]:
+                apagados.pop(k, None)
         for k in [k for k, v in r.items() if int((v or {}).get("em") or 0) < corte]:
             r.pop(k, None)
         for k in sorted(r, key=lambda k: int(r[k].get("em") or 0), reverse=True)[60:]:
@@ -1725,9 +1838,10 @@ def api_info(jid, grupo="", mensagem=""):
     try:
         if jid.endswith("@g.us"):
             d = ponte_get("/api/group?jid=" + quote(jid))
+            registrar_evidencia_participantes(d.get("participants"))
             for pa in d.get("participants") or []:
                 if not pa.get("name") or pa.get("name", "").isdigit():
-                    pa["name"] = nome(pa.get("phone") or pa.get("jid") or "", nomes, lid2pn)
+                    pa["name"] = nome(pa.get("phone") or pa.get("jid") or "", nomes, lid2pn, participante=not pa.get("phone"))
             return d
         return ponte_get("/api/contact?jid=" + quote(jid))
     except Exception as e:
@@ -1781,6 +1895,7 @@ def _montar_indice_grupos():
             except Exception:
                 d = None
             if d and d.get("success") is not False and d.get("participants"):
+                registrar_evidencia_participantes(d["participants"])
                 info[gj] = {"jid": gj, "nome": gn or d.get("name") or gj, "membros": len(d["participants"]), "ordem": pos}
                 for p in d["participants"]:
                     if p.get("me"):
@@ -4093,7 +4208,8 @@ _chats_mem_lock = threading.Lock()
 def api_chats():
     """[perf-patch v1] Mesmo resultado de _api_chats(), reaproveitado por até CACHE_TTL s enquanto o banco, o estado e a
     configuração não mudarem (vários aparelhos/abas pedindo ao mesmo tempo depois do mesmo aviso do /api/stream)."""
-    chave = (_marca_db(), _marca_wa_db(), _marca_arq(ESTADO), _marca_arq(CONFIG), _nomes_cache["t"], _alias_cache["t"])
+    chave = (_marca_db(), _marca_wa_db(), _marca_arq(ESTADO), _marca_arq(CONFIG), _nomes_cache["t"], _alias_cache["t"],
+             _marca_evidencia())
     with _chats_mem_lock:  # quem chega enquanto outro calcula espera e reaproveita
         if not (_chats_mem["chave"] == chave and time.monotonic() - _chats_mem["t"] < CACHE_TTL):
             _chats_mem.update(chave=chave, t=time.monotonic(), v=_api_chats())
@@ -4110,19 +4226,40 @@ def api_chats():
     return out
 
 
+def _ids_mencoes(men):
+    """Dígitos das menções tipadas gravadas pelo WhatsApp (coluna mentions, JSON de jids).
+    Só ids com evidência de menção real ganham fallback neutro; '@número' escrito à mão continua cru."""
+    try:
+        return {j.split("@")[0].split(":")[0] for j in json.loads(men or "[]")
+                if isinstance(j, str) and re.fullmatch(r"[0-9]{1,32}(:[0-9]{1,6})?@(lid|s[.]whatsapp[.]net)", j)}
+    except (ValueError, TypeError):
+        return set()
+
+
 def _api_chats():
     nomes, lid2pn = carregar_nomes()
     cfg = config()
     db = ro(MSG_DB)
     chats = db.execute("select jid, name, last_message_time from chats").fetchall()
     ultimas = {}
-    for cj, content, mt, me, sender, ts, rev in db.execute("""
+    mencoes_coluna = True
+    try:
+        ultimas_rows = db.execute("""
+            select m.chat_jid, m.content, m.media_type, m.is_from_me, m.sender, m.timestamp, coalesce(m.revoked, 0), m.mentions
+            from messages m join (select chat_jid, max(timestamp) t from messages group by chat_jid) x
+              on m.chat_jid = x.chat_jid and m.timestamp = x.t""").fetchall()
+    except sqlite3.Error:
+        mencoes_coluna = False
+        ultimas_rows = db.execute("""
             select m.chat_jid, m.content, m.media_type, m.is_from_me, m.sender, m.timestamp, coalesce(m.revoked, 0)
             from messages m join (select chat_jid, max(timestamp) t from messages group by chat_jid) x
-              on m.chat_jid = x.chat_jid and m.timestamp = x.t"""):
+              on m.chat_jid = x.chat_jid and m.timestamp = x.t""").fetchall()
+    for row in ultimas_rows:
+        cj, content, mt, me, sender, ts, rev = row[:7]
+        men = row[7] if mencoes_coluna else ""
         if rev:
             content, mt = "🚫 Mensagem apagada", ""
-        ultimas[cj] = (content, mt, me, sender, ts)
+        ultimas[cj] = (content, mt, me, sender, ts, men)
     try:
         naolidas = contar_naolidas(db)
     except sqlite3.Error:
@@ -4148,8 +4285,8 @@ def _api_chats():
         u = ultimas.get(jid)
         prev, ts = "", lmt
         if u:
-            content, mt, me, sender, ts = u
-            prev = com_nomes(content, nomes, lid2pn)
+            content, mt, me, sender, ts, men = u
+            prev = com_nomes(content, nomes, lid2pn, _ids_mencoes(men))
             if mt == "call":
                 pass  # [chamadas] o texto já vem pronto da ponte ("Chamada de voz perdida")
             elif mt:
@@ -4342,7 +4479,7 @@ def api_mensagens(jid, limite, incluir="", antes=""):
     """[perf-patch v1] Mesmo resultado de _api_mensagens(); reaproveita por até CACHE_TTL s se nada mudou (ex.: a pré-carga
     ao passar o mouse e a abertura logo depois, ou dois aparelhos na mesma conversa). Não alterar o objeto devolvido."""
     chave = (jid, limite, incluir, antes, _marca_db(), _marca_arq(TRANS_DB), _marca_arq(TRANS_DB + "-wal"), _marca_arq(ESTADO),
-             _nomes_cache["t"], _alias_cache["t"], _eu["t"])
+             _nomes_cache["t"], _alias_cache["t"], _eu["t"], _marca_evidencia())
     agora = time.monotonic()
     with _msgs_mem_lock:
         c = _msgs_mem.get(chave)
@@ -4416,7 +4553,7 @@ def _api_mensagens(jid, limite, incluir="", antes=""):
             continue
         ja.add(r[0])
         mid, sender, content, ts, me, mt, fn = r[:7]
-        m = {"id": mid, "eu": bool(me), "remetente": "" if me else nome(sender, nomes, lid2pn),
+        m = {"id": mid, "eu": bool(me), "remetente": "",
              "remetente_jid": "" if me else (sender or ""),
              "texto": (content or "") if (content or "").strip() else "",
              "hora": str(ts or ""), "midia": mt or "", "arquivo": fn or "", "transcricao": limpar_transcricao(trans.get(mid)) or None}
@@ -4449,13 +4586,11 @@ def _api_mensagens(jid, limite, incluir="", antes=""):
                 marcados = nomes_mencionados(qtxt, nomes, lid2pn)
                 if marcados:
                     m["citacao"]["mencoes"] = marcados
-            try:
-                listados = [j.split("@")[0] for j in json.loads(mencoes)] if mencoes else []
-            except (ValueError, TypeError, AttributeError):
-                listados = []
-            marcados = nomes_mencionados(content, nomes, lid2pn, listados)  # vale também sem a lista (histórico antigo)
+            marcados, destinos = destinos_mencionados(content, mencoes, nomes, lid2pn)
             if marcados:
                 m["mencoes"] = marcados
+            if destinos:
+                m["destinos_mencoes"] = destinos
             if fwd:
                 m["encaminhada"] = True
             if edt:
@@ -4473,6 +4608,11 @@ def _api_mensagens(jid, limite, incluir="", antes=""):
             if mid in reacoes:
                 m["reacoes"] = reacoes[mid]
         msgs.append(m)
+    # Uma mensagem posterior pode identificar o autor de uma anterior no mesmo lote.
+    grupo = jid.endswith("@g.us")
+    for m in msgs:
+        if not m["eu"]:
+            m["remetente"] = nome(m["remetente_jid"], nomes, lid2pn, participante=grupo)
     _res = {"jid": jid, "nome": titulo, "tipo": tipo_chat(jid), "total": total, "versao": versao, "mensagens": msgs}
     if antes:
         _res["antes"] = antes

@@ -98,6 +98,8 @@ windowStub.window = windowStub; windowStub.globalThis = windowStub; windowStub.s
     if (typeof sample[k] === "function") windowStub.Element.prototype[k] = sample[k]; } }
 
 windowStub.fetch = url => {
+  if(String(url).includes("/api/pendentes")||String(url).includes("/api/chats")) return Promise.resolve({ok:true,json:async()=>[],text:async()=>"[]"});
+  if(String(url)==="/api/contas") return Promise.resolve({ok:true,status:200,json:async()=>({contas:{principal:{}},conta_atual:"principal"})});
   const u = String(url);
   const body = u.includes("/api/automacoes") && !u.includes("avisos") ? { fluxos: [{ id: "f1", nome: "Fluxo Fictício", ativo: false, gatilhos: [], nos: [], pastas: [] }], pastas: [], migrado: {}, rascunhos_fila: 0 }
     : u.includes("/api/config-painel") ? { local: false, enderecos: [], aparelhos: 0 }

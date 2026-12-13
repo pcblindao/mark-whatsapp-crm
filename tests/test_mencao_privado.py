@@ -16,7 +16,7 @@ const grupo = '10@g.us', st = {jid:grupo}, lid='123456789012345', num='120255501
 const membro = {jid:lid+'@lid',phone:num,name:'Teste'};
 const bt = {dataset:{mencao:lid},isConnected:true};
 let ps=[membro], chats=[], selAtiva=false, abertos=[], erros=[];
-const participantes = async()=>ps, chatInfo=j=>chats.includes(j);
+const infoGrupo=new Map(), get=async()=>({participants:ps}), chatInfo=j=>chats.includes(j);
 const abrir=j=>abertos.push(j), toast=t=>erros.push(t);
 const window={__WA_ACCOUNT_ID:'A',conversarNumero:n=>abertos.push(n)};
 const m={texto:'*@'+lid+'* @'+num+' @'+lid+'9 https://example.test/@'+num,
@@ -32,7 +32,7 @@ assert.ok(!realcarMencoes('x@'+lid,m.mencoes,true).includes('button'));
  assert.deepEqual(abertos,[num]);
  chats=[membro.jid]; await conversarMencao(bt);
  assert.deepEqual(abertos,[num,membro.jid]);
- chats=[]; ps=[{jid:membro.jid}]; await conversarMencao(bt);
+ chats=[]; infoGrupo.clear(); ps=[{jid:membro.jid}]; await conversarMencao(bt);
  assert.equal(erros.length,1); assert.equal(bt.disabled,false);
  ps=[membro]; const p=conversarMencao(bt); window.__WA_ACCOUNT_ID='B'; await p;
  selAtiva=true; await conversarMencao(bt);

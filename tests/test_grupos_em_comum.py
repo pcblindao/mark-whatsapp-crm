@@ -9,14 +9,15 @@ from urllib.parse import quote
 
 PAINEL = Path(__file__).resolve().parents[1] / "painel"
 FONTE = (PAINEL / "server.py").read_text(encoding="utf-8-sig")
-FUNCOES = {"_usuario_jid", "_chaves_pessoa", "_montar_indice_grupos", "grupos_em_comum"}
+FUNCOES = {"_ev_ids", "registrar_evidencia_ids", "registrar_evidencia_participantes", "_usuario_jid", "_chaves_pessoa", "_montar_indice_grupos", "grupos_em_comum"}
 
 
 def carregar(g):
+    g["CONTA_ID"] = "teste"
     arvore = ast.parse(FONTE)
     nos = [n for n in arvore.body if isinstance(n, ast.FunctionDef) and n.name in FUNCOES]
     nos += [n for n in arvore.body if isinstance(n, ast.Assign) and any(
-        isinstance(t, ast.Name) and t.id in {"GRUPOS_TTL", "_grupos_estado", "_grupos_lock"} for t in n.targets)]
+        isinstance(t, ast.Name) and t.id in {"_evidencia_ids", "GRUPOS_TTL", "_grupos_estado", "_grupos_lock"} for t in n.targets)]
     exec(compile(ast.Module(body=nos, type_ignores=[]), "server.py", "exec"), g)
     return g
 
