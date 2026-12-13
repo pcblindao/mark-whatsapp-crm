@@ -242,7 +242,8 @@ form.addEventListener("input", (event) => {
   if (event.target.name) erroCampo(event.target.name, "");
   if ([senha, repetirSenha, form.elements.empresa, form.elements.email].includes(event.target)) atualizarSenha();
   if (event.target === whatsapp) mascaraWhatsApp(event);
-  mensagemCadastro.textContent = "";
+  // Uma falha de conexão só se resolve ao carregar a configuração.
+  if (tentarConfig.hidden) mensagemCadastro.textContent = "";
 });
 
 function abrirFormulario() {
@@ -255,6 +256,7 @@ function abrirFormulario() {
   }
   montarPaises();
   atualizarSenha();
+  tentarConfig.hidden = true;
   enviar.disabled = false;
 }
 paisWhatsApp.addEventListener("change", () => {
