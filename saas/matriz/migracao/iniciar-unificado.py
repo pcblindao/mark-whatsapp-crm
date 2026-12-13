@@ -26,14 +26,17 @@ def sincronizar(origem, destino):
         arquivo.parent.mkdir(parents=True, exist_ok=True)
         if arquivo.is_symlink() or not arquivo.parent.resolve().is_relative_to(destino):
             raise RuntimeError(f"Destino de código inesperado: {relativo}")
-        with NamedTemporaryFile(dir=arquivo.parent, delete=False) as temporario:
-            parcial = Path(temporario.name)
-            try:
+        parcial = None
+        try:
+            with NamedTemporaryFile(dir=arquivo.parent, delete=False) as temporario:
+                parcial = Path(temporario.name)
                 with item.open("rb") as dado:
                     shutil.copyfileobj(dado, temporario)
                 temporario.flush()
-                parcial.replace(arquivo)
-            finally:
+            # O Windows exige que o arquivo esteja fechado antes da troca.
+            parcial.replace(arquivo)
+        finally:
+            if parcial is not None:
                 parcial.unlink(missing_ok=True)
 
 

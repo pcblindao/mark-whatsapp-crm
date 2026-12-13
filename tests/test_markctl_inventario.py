@@ -98,3 +98,72 @@ class InventarioTest(unittest.TestCase):
                 self.assertEqual((destino / "server.py").read_bytes(), b"codigo novo")
                 self.assertEqual((destino / "assets/index.html").read_bytes(), b"html")
                 self.assertEqual((destino / "config.json").read_bytes(), nome.encode())
+
+    def test_replace_so_ocorre_com_temporario_fechado(self):
+        """Regressao WinError 32: o replace precisa vir depois de fechar o temporario."""
+        with tempfile.TemporaryDirectory() as pasta:
+            raiz = Path(pasta).resolve()
+            fonte = raiz / "imagem"
+            fonte.mkdir()
+            (fonte / "server.py").write_bytes(b"codigo novo")
+            destino = raiz / "matriz"
+            destino.mkdir()
+            (destino / "server.py").write_bytes(b"codigo antigo")
+
+            estado = {}
+            temporario_real = launcher.NamedTemporaryFile
+            replace_real = Path.replace
+
+            class TemporarioObservado:
+                def __init__(self, *args, **kwargs):
+                    self._real = temporario_real(*args, **kwargs)
+
+                def __enter__(self):
+                    self._real.__enter__()
+                    return self
+
+                def __exit__(self, *args):
+                    resultado = self._real.__exit__(*args)
+                    estado["fechado"] = True
+                    return resultado
+
+                def flush(self):
+                    self._real.flush()
+
+                def write(self, *args):
+                    return self._real.write(*args)
+
+                @property
+                def name(self):
+                    return self._real.name
+
+            def fabrica(*args, **kwargs):
+                return TemporarioObservado(*args, **kwargs)
+
+            def replace_observado(caminho, alvo):
+                estado["replace_com_fechado"] = estado.get("fechado", False)
+                return replace_real(caminho, alvo)
+
+            with patch.object(launcher, "NamedTemporaryFile", fabrica), patch.object(
+                launcher.Path, "replace", replace_observado
+            ):
+                launcher.sincronizar(fonte, destino)
+
+            self.assertIs(estado["replace_com_fechado"], True)
+            self.assertEqual((destino / "server.py").read_bytes(), b"codigo novo")
+            self.assertEqual(list(destino.rglob("tmp*")), [])
+
+    def test_falha_na_copia_preserva_destino_e_remove_temporario(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            raiz = Path(pasta).resolve()
+            fonte, destino = raiz / "imagem", raiz / "matriz"
+            fonte.mkdir()
+            destino.mkdir()
+            (fonte / "server.py").write_bytes(b"novo")
+            alvo = destino / "server.py"
+            alvo.write_bytes(b"original")
+            with patch.object(launcher.shutil, "copyfileobj", side_effect=OSError("falha simulada")):
+                with self.assertRaisesRegex(OSError, "falha simulada"):
+                    launcher.sincronizar(fonte, destino)
+            self.assertEqual(alvo.read_bytes(), b"original")
+            self.assertEqual(list(destino.iterdir()), [alvo])
