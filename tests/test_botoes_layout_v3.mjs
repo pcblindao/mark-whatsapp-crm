@@ -5,11 +5,11 @@ import vm from "node:vm";
 
 const html = fs.readFileSync("painel/index.html", "utf8");
 
-// 1. Regra CSS: object-fit:contain apenas em .b img.mid:not(.fig) (sem cover, sem figurinhas, sem vídeos)
+// 1. Regra CSS: object-fit:contain apenas em .b img.mid (sem cover, com figurinhas, sem vídeos)
 assert.match(
   html,
-  /\.b img\.mid:not\(\.fig\)\{object-fit:contain\}/,
-  "regra .b img.mid:not(.fig){object-fit:contain} ausente"
+  /\.b img\.mid\{object-fit:contain\}/,
+  "regra .b img.mid{object-fit:contain} ausente"
 );
 
 // 2. Comportamento de carregarImg + estiloMidia para foto muito alta (120x1600) e foto larga (1200x800)
@@ -53,7 +53,7 @@ vm.runInContext(fnEstiloMatch[0] + "\n" + fnCarregarStr, ctx);
     replaceWith: el => { trocado = el; },
   });
   assert.match(trocado.style.cssText, /aspect-ratio:120\/1600/, "deve manter aspect-ratio 120/1600");
-  assert.equal(trocado.className, "mid", "deve receber classe mid (alvo de :not(.fig))");
+  assert.equal(trocado.className, "mid", "deve receber classe mid");
 }
 
 // Foto larga 1200x800 sem data-est continua com width:330px (sem faixa vazia)

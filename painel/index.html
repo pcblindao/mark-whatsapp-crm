@@ -350,7 +350,7 @@ body:has(#app.oficial-aberta) #app{height:100dvh}
 #topo-conv{height:44px;display:flex;justify-content:center;align-items:center}
 #topo-conv #mais{margin:0}
 .carregando-antigas,.inicio-conv{color:var(--sub);font-size:12px;padding:8px}
-.ph.dim{height:auto;max-width:100%}
+.ph.dim{height:auto;max-width:100%;max-height:330px}
 .b img.mid[style],.b video[style]{max-width:100%;height:auto}
 .ph.mini{background-size:cover;background-position:center;color:#fff;font-size:30px;text-shadow:0 1px 4px rgba(0,0,0,.7)}
 #pilula{position:absolute;right:22px;bottom:80px;z-index:5;border:0;border-radius:18px;padding:7px 14px;background:var(--painel);color:var(--verde);font-weight:600;font-size:13px;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;animation:surge .15s ease-out}
@@ -701,7 +701,7 @@ button[data-perfil]:focus-visible{outline:2px solid var(--verde);outline-offset:
 .b .h{position:absolute;right:7px;bottom:3px;margin:0;font-size:11px;line-height:15px;color:var(--sub);display:flex;align-items:center;gap:3px;white-space:nowrap}
 .b.h-linha .h,.b.pend .h{position:static;justify-content:flex-end;margin-top:2px}
 .b.so-midia{padding:3px}
-.b.so-midia .h{right:9px;bottom:7px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);padding:2px 4px;border-radius:6px;background:linear-gradient(to top,rgba(0,0,0,.35),rgba(0,0,0,0))}
+.b.so-midia .h{right:9px;bottom:7px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6);padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.62)}
 .b.so-midia .tk,.b.so-midia .tk.lido{color:#fff}
 .b.sem-fundo .h{background:var(--painel);color:var(--sub);text-shadow:none;border-radius:8px;padding:1px 6px;box-shadow:var(--sombra)}
 .b .tk{letter-spacing:0;margin:0;display:inline-flex;color:var(--sub)}
@@ -711,7 +711,7 @@ button[data-perfil]:focus-visible{outline:2px solid var(--verde);outline-offset:
 .b.so-midia .legenda{margin:6px 4px 2px}
 .b img.mid,.b video,.ph{border-radius:6px}
 .b img.mid{max-width:min(100%,330px);max-height:330px;height:auto}
-.b img.mid:not(.fig){object-fit:contain}
+.b img.mid{object-fit:contain}
 .b .fwd{font-style:italic}
 .b .cit{border-left-width:4px;border-radius:7px;background:var(--doc)}
 .b .apagada{font-style:italic;color:var(--sub)}
