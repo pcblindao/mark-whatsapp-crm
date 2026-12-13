@@ -334,6 +334,10 @@ body:has(#app.oficial-aberta) #app{height:100dvh}
 .ph{display:flex;align-items:center;justify-content:center;width:240px;height:140px;border-radius:6px;background:var(--sel);color:var(--sub);font-size:13px;cursor:pointer;white-space:normal;text-align:center;padding:6px}
 .ph.aud{height:40px;width:280px}
 .trans{margin-top:4px;padding:4px 6px;border-left:3px solid var(--verde);font-size:13px;color:var(--sub);font-style:italic}
+/* [botoes-fix] opções de resposta rápida: chips só visuais, sem aparência de botão (nada é enviado pelo painel) */
+.botoes-msg{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.botoes-msg span{display:inline-block;max-width:100%;padding:3px 9px;box-sizing:border-box;overflow-wrap:anywhere;border:1px dashed color-mix(in srgb,var(--sub) 65%,var(--borda));border-radius:8px;background:rgba(128,128,128,.06);color:var(--sub);font-size:12.5px;white-space:normal;word-break:break-word;cursor:default;user-select:text}
+.botoes-msg-aviso{font-size:11px;line-height:1.3;color:var(--sub);margin-top:4px}
 .doc{display:inline-block;padding:8px 10px;border-radius:6px;background:var(--sel);color:var(--link);text-decoration:none}
 .legenda{margin-top:4px}
 .pend .h{display:flex;gap:6px;justify-content:flex-end;align-items:center;white-space:normal}
@@ -3346,6 +3350,9 @@ function htmlMsg(m, grupo, ant){ if(m.midia === "call") return htmlChamada(m, gr
     const ex = htmlExtra(m);
     if(ex){ corpo += ex; fim = "bloco"; }
     else if(m.texto){ corpo += (m.midia ? `<div class="legenda">${htmlTexto(m, grupo)}</div>` : htmlTexto(m, grupo)); fim = "texto"; }
+    if(m.botoes && m.botoes.length){   // [botoes-fix] opções de resposta rápida: só visual, estruturadas pelo servidor; responder continua pelo WhatsApp
+      corpo += `<div class="botoes-msg" role="list" aria-label="Opções da mensagem">${m.botoes.map(b => `<span role="listitem">${esc(String(b))}</span>`).join("")}</div><div class="botoes-msg-aviso">Responda a estas opções pelo WhatsApp</div>`;
+      fim = "bloco"; }
   }
   if(!corpo) corpo = `<span style="color:var(--sub)">(mensagem sem conteúdo)</span>`;
   const d = parseTs(m.hora);
@@ -5186,7 +5193,7 @@ const JANELA = 60;                 // mensagens desenhadas de cada vez (as anter
 const cacheConv = new Map();       // jid -> última resposta de /api/mensagens (abre a conversa na hora)
 const vistas = new Map();          // jid -> {topo, noFim, qtd} (o rascunho fica em "rascunhos", que grava no navegador)
 const R = {jid: null, ini: 0, msgs: [], sig: new Map(), grupo: false, novas: 0, preso: true, antigas: false};
-function assinaturaMsg(m){ return JSON.stringify([m.link && m.link.url, m.favorita, m.texto, m.apagada, m.editada, m.status, m.reacoes, m.transcricao, m.citacao && m.citacao.texto, m.extra, m.dim, m.mini, m.remetente, m.mencoes]); }
+function assinaturaMsg(m){ return JSON.stringify([m.link && m.link.url, m.favorita, m.texto, m.apagada, m.editada, m.status, m.reacoes, m.transcricao, m.citacao && m.citacao.texto, m.extra, m.dim, m.mini, m.remetente, m.mencoes, m.botoes]); }
 function diaDe(m){ const d = m && parseTs(m.hora); return d ? d.toDateString() : ""; }
 function htmlLista(lista, diaAnt, grupo, ant0){ let h = "", dia = diaAnt, ant = ant0 || null;
   for(const m of lista){ const k = diaDe(m); if(k && k !== dia){ dia = k; ant = null; h += `<div class="dia" data-dia="${esc(k)}"><span>${esc(rotuloDia(parseTs(m.hora)))}</span></div>`; } h += htmlMsg(m, grupo, ant); ant = m; }

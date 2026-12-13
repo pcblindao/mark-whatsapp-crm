@@ -4240,6 +4240,12 @@ def info_midia_raw(raw):
     """(largura, altura, miniatura_jpeg|None) a partir do proto bruto guardado pela ponte."""
     try:
         for campo, v in _pb_campos(bytes(raw)):
+            if campo == 42 and isinstance(v, bytes):
+                # ButtonsMessage: imagem (3) ou video (4) dentro do cabecalho.
+                for tipo, cab in _pb_campos(v):
+                    if tipo in (3, 4) and isinstance(cab, bytes):
+                        campo, v = (3 if tipo == 3 else 9), cab
+                        break
             if campo in _PB_MIDIA and isinstance(v, (bytes, bytearray)):
                 fh, fw = _PB_MIDIA[campo]
                 w = h = 0
@@ -4273,6 +4279,47 @@ def info_link_raw(raw):
     except (IndexError, ValueError):
         pass
     return None, None
+
+
+def _texto_e_botoes_raw(raw):
+    """[botoes-fix] devolve os rótulos dos botões lidos do ButtonsMessage gravado pela ponte (até 3); None se não for
+    esse formato. Campos (proto waE2E): Message.buttonsMessage = 42; buttons = 9; buttonText = 2; displayText = 1.
+    Preserva rótulos repetidos; o raw nunca sai do servidor."""
+    if not raw or len(raw) > 65536:
+        return None
+    try:
+        rotulos = []
+        for campo, v in _pb_campos(bytes(raw)):
+            if campo != 42 or not isinstance(v, (bytes, bytearray)):
+                continue
+            for c2, v2 in _pb_campos(v):
+                if c2 == 9 and isinstance(v2, (bytes, bytearray)):
+                    for c3, v3 in _pb_campos(v2):
+                        if c3 == 2 and isinstance(v3, (bytes, bytearray)):
+                            for c4, v4 in _pb_campos(v3):
+                                if c4 == 1 and isinstance(v4, (bytes, bytearray)):
+                                    t = bytes(v4).decode("utf-8", "ignore").strip()
+                                    if t:
+                                        rotulos.append(t)
+        if not rotulos:
+            return None
+        return rotulos[:3]
+    except (IndexError, ValueError, TypeError):
+        return None
+
+
+def _texto_sem_botoes(texto, rotulos):
+    """[botoes-fix] remove do texto apenas o sufixo exato das linhas dos botões acrescentadas ao fim pela ponte,
+    preservando eventuais repetições legítimas no corpo da mensagem."""
+    if not rotulos:
+        return (texto or "").strip()
+    linhas = (texto or "").split("\n")
+    while linhas and not linhas[-1].strip():
+        linhas.pop()
+    n = len(rotulos)
+    if len(linhas) >= n and [l.strip() for l in linhas[-n:]] == rotulos:
+        return "\n".join(linhas[:-n]).strip()
+    return (texto or "").strip()
 
 
 def miniatura(jid, mid):
@@ -4336,7 +4383,8 @@ def _api_mensagens(jid, limite, incluir="", antes=""):
             _cond_antes, _par_antes = " and timestamp < ?", (antes,)
     novas = colunas_novas(db)
     extras = (", quoted_id, quoted_sender, quoted_text, mentions, forwarded, edited, revoked, status, extra,"
-              " case when media_type in ('image','video','sticker') or (media_type = '' and content like '%http%') then raw end") if novas else ""
+              " case when media_type in ('image','video','sticker') then raw"
+              " when media_type = '' and (content like '%http%' or (length(raw) <= 65536 and instr(raw, X'D202') > 0)) then raw end") if novas else ""   # [botoes-fix] texto preserva prévias http grandes e limita só botões sem link
     rows = db.execute(f"""select id, sender, content, timestamp, is_from_me, media_type, filename{extras}, chat_jid
                          from messages where chat_jid in ({marc}){_cond_antes} order by timestamp desc limit ?""", (*jids, *_par_antes, limite)).fetchall()
     reacoes, versao = {}, 0
@@ -4389,6 +4437,11 @@ def _api_mensagens(jid, limite, incluir="", antes=""):
                     m["dim"] = [w, h]
                 if mini:
                     m["mini"] = True
+            if not rev and raw and (not mt or mt in ("image", "video")):
+                bot = _texto_e_botoes_raw(raw)   # [botoes-fix] botões de resposta rápida em texto, imagem ou vídeo
+                if bot:
+                    m["botoes"] = bot
+                    m["texto"] = _texto_sem_botoes(m["texto"], bot)
             if qid:
                 eu_q = bool(qsnd) and qsnd.split("@")[0].split(":")[0] in meus_ids()
                 m["citacao"] = {"id": qid, "texto": qtxt or "", "eu": eu_q,

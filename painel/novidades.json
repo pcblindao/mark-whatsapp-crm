@@ -1,4 +1,5 @@
 [
+  {"id":"2026-12-13-opcoes-mensagem","data":"2026-12-13","titulo":"Opções nas mensagens do WhatsApp","itens":["Nas mensagens com respostas rápidas, as opções aparecem separadas do texto, inclusive em fotos e vídeos. Para responder, abra o WhatsApp."]},
   {"id":"2026-12-13-cadastro-rede","data":"2026-12-13","titulo":"Cadastro com aviso de conexão","itens":["Se o formulário não carregar, use Tentar novamente sem perder o que já preencheu. A opção só aparece quando há uma falha."]},
   {"id":"2026-12-13-mencao-grupo","data":"2026-12-13","titulo":"Abra o privado pela marcação no grupo","itens":["Clique no @nome ou @número de uma pessoa marcada no grupo para abrir a conversa privada. Você escolhe o que escrever e quando enviar."]},
   {"id":"2026-12-12-login-persistente","data":"2026-12-12","titulo":"Continue no CRM ao abrir outra aba","itens":["A página Entrar abre direto no painel enquanto sua sessão estiver ativa. O acesso expira após 30 dias sem uso, com limite de 400 dias por login."]},
