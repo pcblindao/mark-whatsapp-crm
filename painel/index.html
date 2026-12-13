@@ -4936,7 +4936,14 @@ document.addEventListener("keydown", e => {
      && !$("#resp").classList.contains("on") && !$("#texto").value.trim() && $("#busca-conv").hidden){ if(st.filaModo) sairFila(); else fecharConversa(); } }, true); // captura: decide antes dos outros Esc fecharem menus
 
 // ---------- ⚙️ configurações do painel ----------
-$("#bt-cfg").onclick = async () => { let c = {local: false, enderecos: [], aparelhos: 0}; try { c = await get("/api/config-painel"); } catch(e){}
+window.__cfgAbrirSeq = window.__cfgAbrirSeq || 0;
+document.addEventListener("click", e => {
+  if(e.target.closest(".agenda-nav button") && !e.target.closest("#bt-cfg")){
+    window.__cfgAbrirSeq++;
+  }
+}, true);
+$("#bt-cfg").onclick = async () => { const seqCfg = ++window.__cfgAbrirSeq; let c = {local: false, enderecos: [], aparelhos: 0}; try { c = await get("/api/config-painel"); } catch(e){}
+  if(seqCfg !== window.__cfgAbrirSeq) return;
   const limite = lsGet("painel.alertaEspera", "120"), perm = window.Notification ? Notification.permission : "indisponível";
   abrirDlg2("Configurações", `
     <div class="cfg-sec"><h4>Aparência</h4>
@@ -12038,7 +12045,7 @@ function avisarCRM(conta){
 .tl-voltar{display:inline-flex;align-items:center;gap:6px;flex:none;border:1px solid var(--borda);background:var(--painel);color:var(--texto);font:inherit;font-size:13.5px;font-weight:600;padding:7px 14px 7px 10px;border-radius:999px;cursor:pointer}
 .tl-voltar:hover{background:var(--sel)}
 .tl-voltar svg.ic{color:var(--verde)}
-#dlg2.cfg-full:has(.cfg-app) .acoes{display:none!important}
+#dlg2.cfg-full:has(.cfg-app) > .caixa > .acoes,#dlg2.fx-direto > .caixa > .acoes{display:none!important}
 #dlg2.cfg-full .cfg-menu{top:72px}
 @media(max-width:760px){#dlg2.cfg-full .cfg-menu{top:62px;margin:0 calc(-1 * clamp(16px,3.5%,44px));padding-inline:clamp(16px,3.5%,44px)}}
 /* [telas-visual 03/12] Configurações e Gestão com a mesma cara da tela principal:
@@ -12521,7 +12528,7 @@ function avisarCRM(conta){
     const hub=document.createElement('div');hub.className='cfg-hub';hub.innerHTML='<button type="button" class="pill" data-cfg="acessos"><strong>Acessos e permissões</strong><small>Usuários e níveis de Estoque e Financeiro</small></button><button type="button" class="pill" data-cfg="ia"><strong>Integrações de IA</strong><small>Conectar e testar a IA deste painel</small></button><button type="button" class="pill" data-cfg="estoque"><strong>Produtos e serviços</strong><small>Catálogo, preços, estoque e movimentações</small></button><button type="button" class="pill" data-cfg="financeiro"><strong>Financeiro</strong><small>Contas, baixas e fluxo de caixa</small></button>';
     body.prepend(hub);hub.onclick=e=>{const key=e.target.closest('[data-cfg]')?.dataset.cfg;if(!key)return;fecharDlg2();
       if(key==='ia')document.getElementById('bt-integracoes').click();else if(window.abrirGestao)window.abrirGestao(key);};};
-  new MutationObserver(()=>{if(document.getElementById('dlg2-tit').textContent!=='Configurações')document.getElementById('dlg2').classList.remove('cfg-full');}).observe(document.getElementById('dlg2-tit'),{childList:true,characterData:true,subtree:true});
+  new MutationObserver(()=>{const d=document.getElementById('dlg2');if(document.getElementById('dlg2-tit').textContent!=='Configurações'&&!d.classList.contains('fx-direto'))d.classList.remove('cfg-full');}).observe(document.getElementById('dlg2-tit'),{childList:true,characterData:true,subtree:true});
 
   // [cfg-crm 03/12] Configurações > CRM: campos personalizados, colunas do funil, dados da empresa e padrões das propostas.
   // Usa o que o CRM já guarda (/api/crm, ação "configurar" com versão); as mesmas regras de crm.py valem aqui.
@@ -14133,6 +14140,10 @@ function avisarCRM(conta){
     const abaAuto = document.getElementById('aba-automacoes');
     if(abaAuto){
       abaAuto.addEventListener('click', () => {
+        const eu = window.__acc;   // [automacoes-fix] guarda de permissão no acesso direto (a barreira de verdade segue no servidor)
+        const pode = !eu || !eu.success || eu.gestor || (eu.niveis && eu.niveis.automacoes >= 1);
+        if(!pode){ if(typeof toast === "function") toast("Você não tem acesso às automações", "erro"); return; }
+        document.body.dataset.fxDir = '1';   // [automacoes-fix] acesso direto pela barra principal: sem coluna Configurações e Voltar fecha
         try { localStorage.setItem('painel.cfgArea', 'automacoes'); } catch {}
         const app = document.querySelector('#dlg2-corpo > .cfg-app');
         if(app) app.dataset.escolhido = 'automacoes';
@@ -14269,6 +14280,17 @@ function avisarCRM(conta){
     if(navRail){
       navRail.addEventListener('click', e => {
         const alvo = e.target.closest('button'); if(!alvo) return;
+        if(window.fxExigeConfirmacao?.()){
+          e.preventDefault(); e.stopImmediatePropagation();
+          if(!navRail.dataset.fxConfirmando){
+            navRail.dataset.fxConfirmando = "1";
+            window.saidaFxConfirmada().then(ok => {
+              delete navRail.dataset.fxConfirmando;
+              if(ok && alvo.isConnected) alvo.click();
+            }, () => { delete navRail.dataset.fxConfirmando; });
+          }
+          return;
+        }
         if(alvo.id !== 'aba-crm') fecharCrm();
         if(alvo.id !== 'aba-prospeccao') fecharProspeccao();
         if(alvo.id !== 'aba-agenda') fecharAgenda();
@@ -14612,6 +14634,14 @@ button.fx-ag-lin:hover{background:var(--sel)}
 .fx-ag-passos{margin:4px 0 6px;padding-left:18px;color:var(--sub)}.fx-ag-passos b{color:var(--texto);font-weight:600}
 .fx-ag-ev{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 4px;border-bottom:1px solid var(--borda);font-size:13.5px}.fx-ag-ev span{color:var(--sub);font-size:12.5px}
 /* espaço de trabalho das automações (03/12): cabeçalho cinza, abas, fundo com textura, cartões brancos */
+/* [automacoes-fix] acesso direto pela barra principal: sem o menu das Configurações ao lado (Automações não duplica; destaque único) */
+#dlg2.fx-direto .cfg-menu{display:none}
+#dlg2.cfg-full.fx-direto #dlg2-corpo>.cfg-app{grid-template-columns:minmax(0,1fr)}
+#dlg2.fx-direto.fx-direto-espera #dlg2-corpo>.cfg-app{display:none}
+#dlg2.fx-direto #dlg2-corpo>.fx-carregando-box,#dlg2.fx-direto #dlg2-corpo>.fx-erro-abrir{grid-column:1/-1;width:100%;box-sizing:border-box}
+#dlg2.fx-direto.fx-direto-espera .cfg-sec:not(.fx-cfg):not(.fx-erro-abrir):not(.fx-carregando-box){display:none}
+.fx-carregando-box,.fx-erro-abrir{padding:24px 16px;text-align:center}
+.fx-erro-abrir p{margin:8px 0 14px;color:var(--err-txt,#b91c1c)}
 .fx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .fx-ws{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 .fx-ws-cab{flex:none;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 24px;box-sizing:border-box;background:var(--painel);border-bottom:1px solid var(--borda)}
@@ -14852,7 +14882,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
    esperar) ligados por linhas, com "+" em cada saída, arrastar, zoom e rolagem; no celular vira lista vertical.
    Servidor: /api/automacoes. Nada é enviado ao cliente sem autorização explícita no fluxo (o padrão é rascunho). */
 (function(){
-  const FX = {d: null, view: "lista", ed: null, histFluxo: "", seq: null, sel: "inicio", cam: {x: 30, y: 20, z: 1}, marcas: null, marcasTit: "", sujo: false, dim: {}, menu: null, ladoOn: true, gav: ""};
+  const FX = {d: null, view: "lista", ed: null, histFluxo: "", seq: null, sel: "inicio", cam: {x: 30, y: 20, z: 1}, marcas: null, marcasTit: "", sujo: false, dim: {}, menu: null, ladoOn: true, gav: "", gerDireto: 0};
   const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
   const ICO = {"plus": '<path d="M5 12h14"/><path d="M12 5v14"/>', "minus": '<path d="M5 12h14"/>',
     "flask": '<path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/>',
@@ -15126,12 +15156,13 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   const lsS = (k, v) => { try { localStorage.setItem("fx." + k, JSON.stringify(v)); } catch(e){} };
   function htmlWs(){ const n = (FX.d.fluxos || []).length;
     return `<div class="fx-ws"><header class="fx-ws-cab">
-        <button type="button" class="fx-ws-sair" data-fx="sair" title="Fechar Automações" aria-label="Fechar Automações">${luc("arrow-left", 20)}<span class="fx-sr">Configurações</span></button>
+        <button type="button" class="fx-ws-sair" data-fx="sair" title="Fechar Automações" aria-label="Fechar Automações">${luc("arrow-left", 20)}<span class="fx-sr">${FX.direto ? "Sair" : "Configurações"}</span></button>
         <div class="fx-ws-tit"><h3>Automações</h3></div></header>
       <nav class="fx-abas" role="tablist" aria-label="Partes das automações">${ABAS.map(([k, t, ic]) => `<button type="button" role="tab" data-aba="${k}" aria-selected="${FX.view === k}"${FX.view === k ? "" : ' tabindex="-1"'}>${luc(ic, 15)}${t}${k === "lista" ? `<small>${n}</small>` : ""}</button>`).join("")}</nav>
       <div class="fx-aba" role="tabpanel"><div class="fx-vazio">Carregando…</div></div></div>`; }
   function ligarWs(){ const s = sec(), ws = s.querySelector(".fx-ws"); try { if(window.CADENCIAS && window.CADENCIAS.selo) window.CADENCIAS.selo(); } catch(e){}
-    ws.querySelector('[data-fx="sair"]').onclick = () => { FX.fora = true; pintar(); };
+    ws.querySelector('[data-fx="sair"]').onclick = () => { if(FX.direto){ fecharDlg2(); return; }   // [automacoes-fix] no acesso direto, Voltar fecha o Automações em vez de abrir Configurações
+      FX.fora = true; pintar(); };
     const abas = [...ws.querySelectorAll("[data-aba]")];
     abas.forEach((b, i) => { b.onclick = () => irAba(b.dataset.aba);
       b.onkeydown = e => { const k = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if(!k) return; e.preventDefault(); const nb = abas[(i + k + abas.length) % abas.length]; nb.focus(); irAba(nb.dataset.aba); }; }); }
@@ -15297,13 +15328,16 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   function confirmarFluxo(titulo, texto, acao, cancelar = "Cancelar"){
     if(document.querySelector(".fx-form-dialog[open]")) return Promise.resolve(false);
     return new Promise(resolve => {
-      let aceito = false;
+      let aceito = false, resolvido = false;
+      const fim = v => { if(!resolvido){ resolvido = true; resolve(v); } };
       const dlg = formularioFluxo(titulo, `<p class="fx-texto-confirmacao">${esc(texto)}</p>`, acao,
-        () => { aceito = true; }, form => {
+        () => { aceito = true; fim(true); }, form => {
           const voltar = form.querySelector("[data-sair]");
           voltar.textContent = cancelar; voltar.focus();
+          voltar.addEventListener("click", () => fim(false), {once:true});
         });
-      dlg.addEventListener("close", () => resolve(aceito), {once:true});
+      dlg.addEventListener("cancel", () => fim(false), {once:true});
+      dlg.addEventListener("close", () => fim(aceito), {once:true});
     });
   }
   function confirmarSaidaFluxo(){
@@ -15568,12 +15602,17 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     if(!on){ ["left", "top", "width", "height"].forEach(k => s.style[k] = ""); return; }
     const d = document.getElementById("dlg2"), r = d && !celular() ? d.getBoundingClientRect() : null;
     // [10/12] ocupa só a área de conteúdo: o menu das Configurações continua visível à esquerda
-    if(r && r.width > 400){ const m = d.querySelector(".cfg-menu"), mr = m && m.offsetParent ? m.getBoundingClientRect() : null;
+    // [automacoes-fix] no acesso direto (botão da barra principal) o espaço cobre a janela toda, sem coluna ao lado
+    if(r && r.width > 400){ const m = !FX.direto ? d.querySelector(".cfg-menu") : null, mr = m && m.offsetParent ? m.getBoundingClientRect() : null;
       const esq = mr && mr.width > 0 && mr.right < r.left + r.width / 2 ? Math.round(mr.right + 16) : r.left;
       FX.tentaPos = 0; s.style.left = esq + "px"; s.style.top = r.top + "px"; s.style.width = (r.right - esq) + "px"; s.style.height = r.height + "px"; }
     else if(!celular() && d && d.classList.contains("on") && (FX.tentaPos = (FX.tentaPos || 0) + 1) < 30){ requestAnimationFrame(() => { if(sec() && !FX.fora) posCheio(); }); return; }
     else { s.style.left = "0px"; s.style.top = "0px"; s.style.width = "100%"; s.style.height = "100%"; } }
   async function voltar(){ if(FX.sujo && pode() && !(await confirmarSaidaFluxo())) return false; FX.view = FX.volta || "lista"; FX.proxPor = null; FX.ed = null; FX.marcas = null; pintar(); return true; }
+  // [automacoes-fix2] sair/trocar de módulo com editor alterado pergunta uma vez; cancelar mantém a edição e o destaque
+  window.fxExigeConfirmacao = () => !!(document.getElementById("dlg2").classList.contains("on") && sec() && FX.view === "editar" && FX.sujo && pode());
+  window.saidaFxConfirmada = async function(){ if(!sec() || FX.view !== "editar" || !FX.sujo || !pode()) return true;
+    const ok = await confirmarSaidaFluxo(); if(ok) FX.sujo = false; return ok; };
   function mostrarLado(on){ FX.ladoOn = on; const s = sec(); if(!s) return; const l = s.querySelector(".fx-lado"); if(l) l.hidden = !on && !celular();
     s.classList.toggle("lado-on", on || celular()); const b = s.querySelector('[data-fx="lado"]'); if(b) b.setAttribute("aria-pressed", String(on)); }
   function gaveta(aba){ const s = sec(); if(!s) return; const g = s.querySelector(".fx-gaveta"); if(!g) return; FX.gav = aba || "";
@@ -16078,14 +16117,113 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
 
   // ---- Configurações: o bloco entra na área Automações ----
   const cfgFx = document.getElementById("bt-cfg").onclick;
-  document.getElementById("bt-cfg").onclick = async function(){ const pend = FX.pend; FX.pend = null; if(cfgFx) await cfgFx.apply(this, arguments);
-    const corpo = document.getElementById("dlg2-corpo"); if(!corpo || document.getElementById("dlg2-tit").textContent !== "Configurações" || corpo.querySelector(".fx-cfg")) return;
-    try { await carregar(); } catch(e){ return; }
-    FX.view = pend ? pend.aba : "lista"; FX.ed = null; FX.fora = false; FX.antigoEl = null; FX.proxPor = null;
-    const el = document.createElement("div"); el.className = "cfg-sec fx-cfg"; el.innerHTML = `<h4>Automações</h4><div class="fx-corpo"></div>`;
-    corpo.appendChild(el);   // o menu lateral leva para a área Automações
-    setTimeout(() => { const p = el.closest(".cfg-pag"); if(p){ const pri = p.querySelector(":scope > .cfg-sec"); if(pri && pri !== el) p.insertBefore(el, pri); } }, 0);
-    pintar(); if(pend){ setTimeout(mostrarAbaAtual, 0); if(pend.depois) pend.depois(); } };
+  // [automacoes-fix] ao fechar vindo do acesso direto (Voltar, Esc ou X), o modo direto acaba e a barra volta a marcar Conversas
+  const fecharFx0 = window.fecharDlg2;
+  function aoFecharFx(fechar){
+    return function(){
+      if(window.fxExigeConfirmacao()){   // [automacoes-fix2] troca de módulo não descarta alteração sem perguntar
+        window.saidaFxConfirmada().then(ok => { if(ok) window.fecharDlg2(); });
+        return;
+      }
+      const direto = FX.direto, d = document.getElementById("dlg2");
+      const r = fechar.apply(this, arguments);
+      if(!d.classList.contains("on")){
+        FX.direto = false;
+        FX.gerDireto++;   // [automacoes-fix2] fechar invalida a abertura em curso: a resposta atrasada não religa nem reabre
+        d.classList.remove("fx-direto");
+        d.classList.remove("fx-direto-espera");
+        if(direto && typeof selecionarSecaoPainel === "function") selecionarSecaoPainel("aba-conversas");
+      }
+      return r;
+    };
+  }
+  window.fecharDlg2 = aoFecharFx(fecharFx0);
+  if(fecharFx0.real) window.fecharDlg2.real = aoFecharFx(fecharFx0.real);
+  document.getElementById("bt-cfg").onclick = async function(){ const pend = FX.pend; FX.pend = null;
+    const direto = document.body.dataset.fxDir === "1"; delete document.body.dataset.fxDir;   // [automacoes-fix] veio do botão Automações da barra principal
+    if(window.fxExigeConfirmacao() && !(await window.saidaFxConfirmada())) return;
+    const ger = ++FX.gerDireto;   // [automacoes-fix2] geração da abertura: resposta atrasada de uma abertura descartada não religa o modo
+    FX.direto = direto;   // [automacoes-fix2] modo direto antes de qualquer espera: a coluna já some no clique
+    const dlg0 = document.getElementById("dlg2");
+    dlg0.classList.toggle("fx-direto", !!direto);
+    dlg0.classList.toggle("fx-direto-espera", !!direto);
+    if(direto){
+      dlg0.classList.add("cfg-full");
+      abrirDlg2("Automa\u00e7\u00f5es", "", "", null);
+      document.getElementById("dlg2-corpo").scrollTop = 0;
+    } else if(cfgFx){
+      await cfgFx.apply(this, arguments);
+    }
+    let d = document.getElementById("dlg2");
+    if(ger !== FX.gerDireto || !d || !d.classList.contains("on")) return;   // fechou durante a espera (Esc cedo, troca de módulo ou reabertura)
+    const titEl = document.getElementById("dlg2-tit");
+    if(direto && titEl) titEl.textContent = "Automações";
+    const corpo = document.getElementById("dlg2-corpo"); if(!corpo || (!direto && titEl && titEl.textContent !== "Configurações") || corpo.querySelector(".fx-cfg")) return;
+    const pag = direto ? corpo : (corpo.querySelector('.cfg-pag[data-pag="automacoes"]') || corpo);
+    const seqAuto = dlg2Seq;
+    const carregarListaAuto = async () => {
+      const c0 = pag.querySelector(".fx-carregando-box"); if(c0) c0.remove();
+      const mini0 = pag.querySelector(".fx-tentar-de-novo-mini"); if(mini0) mini0.remove();
+      const avAnt = pag.querySelector(".fx-erro-abrir"); if(avAnt) avAnt.remove();
+      const cxCar = document.createElement("div");
+      cxCar.className = "cfg-sec fx-carregando-box";
+      cxCar.innerHTML = `<h4>Automações</h4><p role="status" aria-live="polite">Carregando automações…</p>`;
+      pag.prepend(cxCar);
+      let dados;
+      try { dados = await get("/api/automacoes"); }
+      catch(e){
+        if(cxCar) cxCar.remove();
+        if(seqAuto !== dlg2Seq || ger !== FX.gerDireto || !d.classList.contains("on")) return null;
+        const av0 = pag.querySelector(".fx-erro-abrir"); if(av0) av0.remove();
+        const av = document.createElement("div"); av.className = "cfg-sec fx-erro-abrir";
+        av.innerHTML = `<h4>Automações</h4><p role="alert">Não foi possível carregar as automações. Verifique sua conexão e tente novamente.</p>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button type="button" class="pill fx-prim" data-fx-erro="de-novo">Tentar de novo</button><button type="button" class="pill" data-fx-erro="voltar">Voltar</button></div>`;
+        pag.prepend(av);
+        const btNovo = av.querySelector('[data-fx-erro="de-novo"]');
+        btNovo.onclick = carregarListaAuto;
+        av.querySelector('[data-fx-erro="voltar"]').onclick = () => {
+          if(direto){ fecharDlg2(); return; }
+          av.remove();
+          if(!pag.querySelector(".fx-tentar-de-novo-mini")){
+            const mini = document.createElement("div");
+            mini.className = "cfg-sec fx-tentar-de-novo-mini";
+            mini.innerHTML = `<h4>Automações</h4><button type="button" class="pill fx-prim" data-fx-erro="de-novo-mini">Tentar carregar automações novamente</button>`;
+            mini.querySelector('[data-fx-erro="de-novo-mini"]').onclick = carregarListaAuto;
+            pag.prepend(mini);
+          }
+        };
+        if(direto) corpo.scrollTop = 0;
+        const ae = document.activeElement;
+        const digitandoCfg = !direto && ae && d.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+        if(!digitandoCfg && btNovo.focus && !pag.hidden) btNovo.focus();
+        return null;
+      }
+      if(cxCar) cxCar.remove();
+      if(seqAuto !== dlg2Seq || ger !== FX.gerDireto || !d.classList.contains("on")) return;   // [automacoes-fix2] re-checagem depois da espera
+      d.classList.remove("fx-direto-espera");
+      FX.d = dados;
+      FX.direto = direto;
+      d.classList.toggle("fx-direto", !!direto);   // [automacoes-fix] sem coluna do menu: largura toda, destaque único
+      FX.view = pend ? pend.aba : "lista"; FX.ed = null; FX.fora = false; FX.antigoEl = null; FX.proxPor = null;
+      const el = document.createElement("div"); el.className = "cfg-sec fx-cfg"; el.innerHTML = `<h4>Automações</h4><div class="fx-corpo"></div>`;
+      const ae = document.activeElement;
+      const manterFoco = ae && d.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
+      const s0 = manterFoco && typeof ae.selectionStart === "number" ? ae.selectionStart : null;
+      const s1 = manterFoco && typeof ae.selectionEnd === "number" ? ae.selectionEnd : null;
+      corpo.appendChild(el);   // o menu lateral leva para a área Automações
+      setTimeout(() => {
+        if(seqAuto !== dlg2Seq || ger !== FX.gerDireto || !el.isConnected) return;
+        const p = el.closest(".cfg-pag");
+        if(p){ const pri = p.querySelector(":scope > .cfg-sec"); if(pri && pri !== el) p.insertBefore(el, pri); }
+        if(manterFoco && ae.isConnected && document.activeElement === document.body){
+          try { ae.focus({preventScroll: true}); if(s0 !== null && s1 !== null && ae.setSelectionRange) ae.setSelectionRange(s0, s1); } catch(e){}
+        }
+      }, 0);
+      pintar(); if(pend){ setTimeout(mostrarAbaAtual, 0); if(pend.depois) pend.depois(); } };
+    // Configuracoes pode montar as outras areas sem esperar pela lista.
+    if(direto) await carregarListaAuto();
+    else void carregarListaAuto();
+  };
   document.addEventListener("click", e => { if(!e.target.closest('[data-cfg-grupo="automacoes"]') || !sec() || !FX.fora) return; FX.fora = false; FX.view = "lista"; pintar(); });
   let tCel = 0, eraCel = celular();
   window.addEventListener("resize", () => { clearTimeout(tCel); tCel = setTimeout(() => { if(!sec()) return; posCheio(); if(FX.view !== "editar") return; const c = celular();
@@ -16353,6 +16491,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     esconde("#aba-agentes", !g);
     esconde("#bt-canais-sociais", !g && n.conversas < 1);
     esconde("#aba-estoque", n.estoque < 1); esconde("#aba-financeiro", n.financeiro < 1 && n.nota_fiscal < 1); esconde("#aba-contatos", n.contatos < 1);
+    esconde("#aba-automacoes", !g && n.automacoes < 1);   // [automacoes-fix] o botão da barra principal também obedece a permissão
     esconde("#bt-pergunte-ia", !g); esconde("#aba-conversas", n.conversas < 1); esconde("#dlg2-corpo>.aprov-cfg", !g);
     esconde('[data-cfg-gestao="estoque"]', n.estoque < 1); esconde('[data-cfg-gestao="financeiro"]', n.financeiro < 1); esconde('[data-cfg-gestao="fiscal"]', n.financeiro < 1);
     esconde('[data-cfg-gestao="consulta"]', n.estoque < 1 && n.financeiro < 1);
