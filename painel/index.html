@@ -1547,13 +1547,19 @@ const chaveMarkCRM = chave => location.hostname === "crm.markcloud.com.br" &&
   /^[a-z][a-z0-9-]{1,29}[a-z0-9]$/.test(instanciaMarkCRM) ? "markcrm." + instanciaMarkCRM + "." + chave : chave;
 // O seletor e as consultas aguardam a mesma conta, inclusive após falha de rede.
 window.__WA_CONTA_CERTA = false;
-let __waRepetirAgora = null, __waContasEmVoo = false, __waContasRepetirPend = false;
-window.__waRepetirContas = () => {
+let __waRepetirAgora = null, __waContasEmVoo = false, __waContasRepetirPend = false, __waContasAc = null, __waContasInicioMs = 0;
+window.__waRepetirContas = (porClique = false) => {
   if(__waRepetirAgora){ const fn = __waRepetirAgora; __waRepetirAgora = null; fn(); return true; }
-  if(__waContasEmVoo){ __waContasRepetirPend = true; return true; }
+  if(__waContasEmVoo){
+    __waContasRepetirPend = true;
+    if(porClique && __waContasAc && (Date.now() - __waContasInicioMs) >= 15000){
+      try { __waContasAc.abort(); } catch(e){}
+    }
+    return true;
+  }
   return false;
 };
-addEventListener("online", () => { if(!window.__WA_CONTA_CERTA) window.__waRepetirContas(); });
+addEventListener("online", () => { if(!window.__WA_CONTA_CERTA) window.__waRepetirContas(false); });
 window.__WA_CONTAS_PRONTAS = (async function resolverConta(){
   let atraso = 1000, tentativa = 0;
   const limites = [12000, 25000, 40000];
@@ -1561,8 +1567,12 @@ window.__WA_CONTAS_PRONTAS = (async function resolverConta(){
     const limite = limites[Math.min(tentativa, limites.length - 1)];
     __waContasEmVoo = true;
     __waContasRepetirPend = false;
+    __waContasInicioMs = Date.now();
+    const ac = typeof AbortController === "function" ? new AbortController() : null;
+    __waContasAc = ac;
+    const tLim = ac ? setTimeout(() => { try { ac.abort(); } catch(e){} }, limite) : 0;
     try {
-      const resposta = await fetch("/api/contas", {cache:"no-store", signal:AbortSignal.timeout(limite)});
+      const resposta = await fetch("/api/contas", {cache:"no-store", signal: ac ? ac.signal : AbortSignal.timeout(limite)});
       __waContasEmVoo = false;
       if(resposta.status === 401){ location.href="/login"; return new Promise(()=>{}); }
       if(!resposta.ok) throw Error("contas");
@@ -1587,7 +1597,7 @@ window.__WA_CONTAS_PRONTAS = (async function resolverConta(){
         });
       }
       atraso = Math.min(atraso*2,15000);
-    }
+    } finally { clearTimeout(tLim); if(__waContasAc === ac) __waContasAc = null; }
   }
 })();
 window.__WA_ACCOUNT_RUNTIME = {controller:new AbortController(), xhrs:new Set(), mutations:0};
@@ -2141,7 +2151,7 @@ function rascEnviar(jid){ if(!jid || !rascContaPronta()) return; const r = rascu
   rascUltimaMudanca.set(jid, emFinal);
   rascPend.set(jid, {t, em: emFinal}); rascPendGravar(); rascAgendarPost(jid, t, emFinal); }
 let rascBuscando = false, rascGetAc = null;
-async function rascSincronizar(forcar = false){
+async function rascSincronizar(forcar = false, tent = 0){
   if(!rascContaPronta()) return;
   if(rascBuscando){
     if(forcar && rascGetAc){ try { rascGetAc.abort(); } catch(e){} }
@@ -2150,7 +2160,8 @@ async function rascSincronizar(forcar = false){
   rascBuscando = true; const ger = rascGer; const antes = new Set(rascPend.keys()), inicio = new Map(rascUltimaMudanca);
   const ac = typeof AbortController === "function" ? new AbortController() : null;
   rascGetAc = ac;
-  const tGet = ac ? setTimeout(() => { try { ac.abort(); } catch(e){} }, 8000) : 0;
+  let deuTimeout = false;
+  const tGet = ac ? setTimeout(() => { deuTimeout = true; try { ac.abort(); } catch(e){} }, 8000) : 0;
   try { const r = await get("/api/rascunho-chat", ac ? {signal: ac.signal} : undefined); if(ger !== rascGer || (ac && ac.signal.aborted)) return;
     const srv = (r && r.rascunhos) || {}; let mudou = false, atualizaCaixa = false;
     for(const [jid, v] of Object.entries(srv)){
@@ -2167,7 +2178,7 @@ async function rascSincronizar(forcar = false){
     }
     if(mudou){ rascGravarJa(); if(atualizaCaixa && document.activeElement !== $("#texto")){ $("#texto").value = rascDe(st.jid); ajustarTexto(); } renderLista(); }
     for(const [jid,p] of rascPend) if(!rascEmVoo.has(jid)) rascAgendarPost(jid,p.t,p.em,0,true);
-  } catch(e){} finally { clearTimeout(tGet); if(rascGetAc === ac){ rascGetAc = null; if(ger === rascGer) rascBuscando = false; } } }
+  } catch(e){} finally { clearTimeout(tGet); if(rascGetAc === ac){ rascGetAc = null; if(ger === rascGer) rascBuscando = false; } if(deuTimeout && tent === 0 && ger === rascGer && rascContaPronta()) setTimeout(() => rascSincronizar(false, 1), 0); } }
 addEventListener("online", () => rascSincronizar(true));
 function rascApagarTudo(){ rascGer++; rascunhos.clear(); rascPend.clear(); rascUltimaMudanca.clear(); rascEmVoo.clear(); for(const t of rascSyncT.values()) clearTimeout(t); rascSyncT.clear(); rascGravarJa(); rascPendGravar(); }
 addEventListener("pagehide", rascGravarJa);
@@ -8104,7 +8115,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
   function erroLista(det){ st.listaModo = "erro"; linhasLista.clear();
     const ms = ESPERAS[Math.min(errTent, ESPERAS.length - 1)]; errTent++;
     lista.innerHTML = `<div class="vazio lista-erro" role="alert">${luc("wifi-off", 40)}<b>Não deu para carregar as conversas</b><small>${esc(det)}. Nova tentativa automática em ${Math.round(ms / 1000)} s.</small><button type="button" class="pill lista-erro-bt">${luc("refresh-cw", 16)}Tentar de novo</button></div>`;
-    lista.querySelector(".lista-erro-bt").addEventListener("click", () => { clearTimeout(errTimer); errTent = 0; const s = lista.querySelector(".lista-erro small"); if(s) s.textContent = "Tentando de novo…"; if(!window.__WA_CONTA_CERTA && window.__waRepetirContas) window.__waRepetirContas(); carregarChats(); });
+    lista.querySelector(".lista-erro-bt").addEventListener("click", () => { clearTimeout(errTimer); errTent = 0; const s = lista.querySelector(".lista-erro small"); if(s) s.textContent = "Tentando de novo…"; if(!window.__WA_CONTA_CERTA){ if(window.__waRepetirContas) window.__waRepetirContas(true); return; } carregarChats(); });
     clearTimeout(errTimer); errTimer = setTimeout(() => carregarChats(), ms); }
   embrulharAsync("carregarChats", () => { const stx = ($("#status") || {}).textContent || "";
     const erro = /^Erro ao carregar conversas/.test(stx);

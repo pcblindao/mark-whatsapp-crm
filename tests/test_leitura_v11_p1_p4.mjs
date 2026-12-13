@@ -10,7 +10,7 @@ assert.ok(blocoRasc, "bloco de rascunhos não encontrado");
 
 // P1 e P2: limites progressivos (12s, 25s, 40s) e __waRepetirContas sem concorrência
 assert.match(html, /const limites = \[12000, 25000, 40000\];/, "P1: limites progressivos ausentes");
-assert.match(html, /window\.__waRepetirContas = \(\) =>/, "P2: __waRepetirContas ausente");
+assert.match(html, /window\.__waRepetirContas = \(porClique = false\) =>/, "P2: __waRepetirContas ausente");
 
 // P3: GET /api/rascunho-chat com AbortController e retomada em rascSincronizar(true)
 {

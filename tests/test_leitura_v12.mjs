@@ -12,12 +12,25 @@ const fnGetMatch = blocoRasc.match(/async function get\([^)]*\)\s*\{[\s\S]*?\n\}
 const fnExigeMatch = blocoRasc.match(/function exigeLogin\([^)]*\)\s*\{[\s\S]*?\n\}/);
 assert.ok(fnGetMatch && fnExigeMatch, "funções get/exigeLogin não encontradas");
 
-// 1. P2: .lista-erro-bt chama __waRepetirContas() quando !__WA_CONTA_CERTA, sem duplicar consulta em voo
-assert.match(
-  html,
-  /lista\.querySelector\("\.lista-erro-bt"\)\.addEventListener\("click",[\s\S]*?if\(!window\.__WA_CONTA_CERTA && window\.__waRepetirContas\) window\.__waRepetirContas\(\);[\s\S]*?carregarChats\(\)/,
-  "P2: .lista-erro-bt não chama __waRepetirContas()"
-);
+// P2: executar o clique real antes e depois da resolução da conta.
+{
+  const inicio = html.indexOf('lista.querySelector(".lista-erro-bt").addEventListener("click"');
+  assert.ok(inicio >= 0);
+  const fim = html.indexOf('clearTimeout(errTimer); errTimer = setTimeout', inicio);
+  assert.ok(fim > inicio);
+  let clique, chats = 0;
+  const tentativas = [];
+  const window = {__WA_CONTA_CERTA:false, __waRepetirContas:v=>tentativas.push(v)};
+  const lista = {querySelector:sel=>sel===".lista-erro-bt" ? {addEventListener:(_,fn)=>clique=fn} : null};
+  vm.runInNewContext(html.slice(inicio,fim),{window,lista,clearTimeout,errTimer:0,errTent:0,carregarChats:()=>chats++});
+  clique();
+  assert.deepEqual(tentativas,[true]);
+  assert.equal(chats,0);
+  window.__WA_CONTA_CERTA=true;
+  clique();
+  assert.equal(chats,1);
+  assert.deepEqual(tentativas,[true]);
+}
 
 // 2. P3: get() real com fetch pendurado recebendo signal; retomada com segunda consulta ainda ativa
 {
