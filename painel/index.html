@@ -575,6 +575,9 @@ body:has(#app.oficial-aberta) #app{height:100dvh}
 .b .cit div{color:var(--sub);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .b .apagada{color:var(--sub);font-style:italic}
 .b .mencao{color:var(--link);font-weight:600}
+.b button.mencao{display:inline;background:none;border:0;padding:0;min-height:0;font:inherit;font-weight:600;color:var(--link);cursor:pointer;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;text-align:inherit}
+.b button.mencao:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.b button.mencao:disabled{cursor:progress;opacity:.7}
 button.nome-editar{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:none;border-style:solid;border-color:var(--borda);border-width:0 0 1px;cursor:pointer}
 button.nome-editar:hover,button.nome-editar:focus-visible{background:var(--sel)}
 button.nome-editar>small:first-child{grid-column:1/-1}
@@ -3000,9 +3003,43 @@ function formatarWA(t){ // *negrito* _itálico_ ~riscado~ ```mono``` `código` (
     .replace(new RegExp(B + "_(?!\\s)([^_\\n]+?)(?<!\\s)_" + F, "g"), "$1<i>$2</i>")
     .replace(new RegExp(B + "~(?!\\s)([^~\\n]+?)(?<!\\s)~" + F, "g"), "$1<s>$2</s>")
     .replace(/`([^`\n]+)`/g, "<code>$1</code>"); }
-function realcarMencoes(t, mencoes){ // t já escapado: troca "@número" pelo nome, em destaque
-  for(const [num, nm] of Object.entries(mencoes || {})) t = t.split("@" + esc(num)).join(`<span class="mencao">@${esc(nm)}</span>`);
-  return t; }
+function realcarMencoes(t, mencoes, grupo = false){
+  if(!mencoes) return t;
+  return t.replace(/(?<![\p{L}\p{N}_@])@(\d{8,20})(?!\d)/gu, (original, id) => {
+    const nome = mencoes[id];
+    if(!nome) return original;
+    const texto = "@" + esc(nome);
+    if(!grupo || nome === "Você") return '<span class="mencao">' + texto + '</span>';
+    return '<button type="button" class="mencao" data-mencao="' + id + '" title="Abrir conversa privada" aria-label="Abrir conversa privada com ' + esc(nome) + '">' + texto + '</button>';
+  });
+}
+async function conversarMencao(bt){
+  const grupo = st.jid, conta = window.__WA_ACCOUNT_ID, id = bt.dataset.mencao;
+  if(!grupo?.endsWith("@g.us") || bt.disabled || selAtiva || !/^\d{8,20}$/.test(id)) return;
+  const atual = () => bt.isConnected && st.jid === grupo && window.__WA_ACCOUNT_ID === conta && !selAtiva;
+  const usuario = jid => String(jid || "").split("@")[0].split(":")[0];
+  const telefone = p => String(p.phone || (p.jid?.endsWith("@s.whatsapp.net") ? usuario(p.jid) : "")).replace(/\D/g, "");
+  bt.disabled = true;
+  try {
+    const ps = await participantes(grupo);
+    if(!atual()) return;
+    const pessoa = ps.find(p => usuario(p.lid) === id || usuario(p.jid) === id || telefone(p) === id);
+    if(pessoa?.me) return toast("Essa marcação é sua.", "");
+    const destinos = pessoa ? [pessoa.jid, pessoa.lid] : [id+"@lid", id+"@s.whatsapp.net"];
+    const chat = destinos.find(j => j && /^\d+@(lid|s\.whatsapp\.net)$/.test(j) && chatInfo(j));
+    if(chat){ abrir(chat); return; }
+    const num = pessoa && telefone(pessoa);
+    if(!num || !/^[1-9]\d{7,14}$/.test(num)){
+      toast("Não foi possível identificar o número desse contato no grupo.", "erro"); return;
+    }
+    await window.conversarNumero(num, bt, pessoa.name || "", atual);
+  } catch(e){ if(atual()) toast("Não foi possível abrir o contato. Tente novamente.", "erro"); }
+  finally { bt.disabled = false; }
+}
+$("#msgs").addEventListener("click", e => {
+  const bt = e.target.closest("button[data-mencao]");
+  if(bt && !selAtiva){ e.preventDefault(); conversarMencao(bt); }
+});
 function nomearMencoes(t, mencoes){ for(const [num, nm] of Object.entries(mencoes || {})) t = (t || "").split("@" + num).join("@" + nm); return t; }
 function lerConvite(href){
   let u; try { u = new URL(href); } catch { return null; }
@@ -3055,10 +3092,10 @@ async function mostrarConvite(convite, href){
     });
   }catch(err){ if(atual()) tela(esc(err.message)); }
 }
-function htmlTexto(m){ // escapa, destaca @menções e links e aplica a formatação do WhatsApp
-  let t = realcarMencoes(esc(m.texto), m.mencoes).replace(/\u0001/g, "");
+function htmlTexto(m, grupo = false){ // escapa, destaca @menções e links e aplica a formatação do WhatsApp
+  let t = esc(m.texto).replace(/\u0001/g, "");
   const links = []; t = t.replace(/\b(?:https?:\/\/|www\.|chat\.whatsapp\.com\/|whatsapp\.com\/channel\/)[^\s<]+/gi, u => { let fim = ""; for(let p; (p = u.match(/(?:&quot;|&#39;|&gt;|[.,!?;:)])$/)); ){ if(p[0] === ")" && (u.match(/\(/g) || []).length >= (u.match(/\)/g) || []).length) break; fim = p[0] + fim; u = u.slice(0, -p[0].length); } return "\u0001" + (links.push(u) - 1) + "\u0001" + fim; });
-  t = formatarWA(t);
+  t = realcarMencoes(formatarWA(t), m.mencoes, grupo);
   return t.replace(/\u0001(\d+)\u0001/g, (_, i) => `<a href="${/^https?:/i.test(links[i]) ? links[i] : "https://" + links[i]}" target="_blank" rel="noopener noreferrer">${links[i]}</a>`);
 }
 function lerVCard(c){
@@ -3308,7 +3345,7 @@ function htmlMsg(m, grupo, ant){ if(m.midia === "call") return htmlChamada(m, gr
   if(!m.apagada){
     const ex = htmlExtra(m);
     if(ex){ corpo += ex; fim = "bloco"; }
-    else if(m.texto){ corpo += (m.midia ? `<div class="legenda">${htmlTexto(m)}</div>` : htmlTexto(m)); fim = "texto"; }
+    else if(m.texto){ corpo += (m.midia ? `<div class="legenda">${htmlTexto(m, grupo)}</div>` : htmlTexto(m, grupo)); fim = "texto"; }
   }
   if(!corpo) corpo = `<span style="color:var(--sub)">(mensagem sem conteúdo)</span>`;
   const d = parseTs(m.hora);
@@ -5149,7 +5186,7 @@ const JANELA = 60;                 // mensagens desenhadas de cada vez (as anter
 const cacheConv = new Map();       // jid -> última resposta de /api/mensagens (abre a conversa na hora)
 const vistas = new Map();          // jid -> {topo, noFim, qtd} (o rascunho fica em "rascunhos", que grava no navegador)
 const R = {jid: null, ini: 0, msgs: [], sig: new Map(), grupo: false, novas: 0, preso: true, antigas: false};
-function assinaturaMsg(m){ return JSON.stringify([m.link && m.link.url, m.favorita, m.texto, m.apagada, m.editada, m.status, m.reacoes, m.transcricao, m.citacao && m.citacao.texto, m.extra, m.dim, m.mini, m.remetente]); }
+function assinaturaMsg(m){ return JSON.stringify([m.link && m.link.url, m.favorita, m.texto, m.apagada, m.editada, m.status, m.reacoes, m.transcricao, m.citacao && m.citacao.texto, m.extra, m.dim, m.mini, m.remetente, m.mencoes]); }
 function diaDe(m){ const d = m && parseTs(m.hora); return d ? d.toDateString() : ""; }
 function htmlLista(lista, diaAnt, grupo, ant0){ let h = "", dia = diaAnt, ant = ant0 || null;
   for(const m of lista){ const k = diaDe(m); if(k && k !== dia){ dia = k; ant = null; h += `<div class="dia" data-dia="${esc(k)}"><span>${esc(rotuloDia(parseTs(m.hora)))}</span></div>`; } h += htmlMsg(m, grupo, ant); ant = m; }
@@ -8554,17 +8591,18 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
   const novas = new Map(); // jid -> {numero, nome, t}
   async function consultar(d){ const r = await get("/api/numero?n=" + encodeURIComponent("+" + d));
     if(r.success === false) throw new Error(r.erro || "não foi possível consultar o número"); return r; }
-  async function conversar(d, bt, daBusca, nome){
+  async function conversar(d, bt, daBusca, nome, atual = () => true){
     const c = chatDoNumero(d); if(c){ fecharMenu(); if(daBusca) limparBusca(true); abrir(c.jid); return true; }
     if(bt){ bt.disabled = true; bt.classList.add("carregando"); }
     try { const r = await consultar(d);
+      if(!atual()) return false;
       if(!r.existe){ toast(`O número ${fmtNum(d)} não está no WhatsApp`, "erro"); return false; }
       if(!r.conhecido) novas.set(r.jid, {numero: r.numero || d, nome: r.nome || nome || "", t: Date.now()});
       fecharMenu(); if(daBusca) limparBusca(true); abrir(r.jid); return true;
     } catch(e){ toast("Não foi possível abrir a conversa: " + e.message, "erro"); return false; }
     finally { if(bt){ bt.disabled = false; bt.classList.remove("carregando"); } }
   }
-  window.conversarNumero = (d, el, nome) => { if(el.classList.contains("carregando")) return; return conversar(d, el, false, nome); };
+  window.conversarNumero = (d, el, nome, atual) => { if(el.classList.contains("carregando")) return; return conversar(d, el, false, nome, atual); };
   const ehNova = jid => novas.has(jid) && !chatInfo(jid);
   function notaNova(){ const n = novas.get(st.jid); if(!n || !ehNova(st.jid)) return; const box = $("#msgs"), v = box.querySelector(".vazio");
     if(!v || v.classList.contains("num-nova")) return;

@@ -1,4 +1,5 @@
 [
+  {"id":"2026-12-13-mencao-grupo","data":"2026-12-13","titulo":"Abra o privado pela marcação no grupo","itens":["Clique no @nome ou @número de uma pessoa marcada no grupo para abrir a conversa privada. Você escolhe o que escrever e quando enviar."]},
   {"id":"2026-12-12-login-persistente","data":"2026-12-12","titulo":"Continue no CRM ao abrir outra aba","itens":["A página Entrar abre direto no painel enquanto sua sessão estiver ativa. O acesso expira após 30 dias sem uso, com limite de 400 dias por login."]},
   {"id":"2026-12-11-prospeccao-kimi","data":"2026-12-11","titulo":"Kimi disponível em Integrações de IA","itens":["Conecte uma chave do Kimi para gerar textos e pesquisar empresas na web pela Prospecção.","Acompanhe a busca e confira o link da fonte em cada empresa encontrada."]},
   {"id":"2026-12-11-prospeccao-pesquisa-ia","data":"2026-12-11","titulo":"Pesquise empresas com IA na Prospecção","itens":["Acompanhe a pesquisa por etapas e veja os pinos entrarem no mapa. Reabra pesquisas salvas sem repetir a consulta à IA.","Confira a fonte de cada empresa encontrada na web antes de contatar."]},
