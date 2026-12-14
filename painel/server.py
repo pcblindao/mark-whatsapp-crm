@@ -4236,6 +4236,36 @@ def _ids_mencoes(men):
         return set()
 
 
+_AVISOS_PROTEGIDOS = (
+    "Mensagem de um tipo que o painel ainda não mostra (conditionalRevealMessage). Abra no celular.",
+    "Mensagem com conteúdo protegido. Abra no celular.",
+)
+_AVISO_CELULAR = "Conteúdo protegido. Abra no celular."
+
+
+def _aviso_protegido(texto, extra):
+    if texto not in _AVISOS_PROTEGIDOS or not extra:
+        return False
+    try:
+        dados = json.loads(extra)
+        return isinstance(dados, dict) and dados.get("aviso_formato") is True
+    except (ValueError, TypeError):
+        return False
+
+
+def _citacoes_protegidas(db, rows):
+    # A original pode estar fora da página. Nunca decidir só pelo texto da citação.
+    pares = {(r[-1], r[7]) for r in rows if r[7] and r[9] in _AVISOS_PROTEGIDOS}
+    protegidas = set()
+    for chat, mid in pares:
+        original = db.execute(
+            "select content, extra from messages where chat_jid=? and id=? "
+            "and coalesce(revoked,0)=0 and coalesce(media_type,'')=''", (chat, mid)).fetchone()
+        if original and _aviso_protegido(*original):
+            protegidas.add((chat, mid))
+    return protegidas
+
+
 def _api_chats():
     nomes, lid2pn = carregar_nomes()
     cfg = config()
@@ -4243,9 +4273,10 @@ def _api_chats():
     chats = db.execute("select jid, name, last_message_time from chats").fetchall()
     ultimas = {}
     mencoes_coluna = True
+    coluna_extra = ", m.extra" if colunas_novas(db) else ""
     try:
-        ultimas_rows = db.execute("""
-            select m.chat_jid, m.content, m.media_type, m.is_from_me, m.sender, m.timestamp, coalesce(m.revoked, 0), m.mentions
+        ultimas_rows = db.execute(f"""
+            select m.chat_jid, m.content, m.media_type, m.is_from_me, m.sender, m.timestamp, coalesce(m.revoked, 0), m.mentions{coluna_extra}
             from messages m join (select chat_jid, max(timestamp) t from messages group by chat_jid) x
               on m.chat_jid = x.chat_jid and m.timestamp = x.t""").fetchall()
     except sqlite3.Error:
@@ -4259,6 +4290,8 @@ def _api_chats():
         men = row[7] if mencoes_coluna else ""
         if rev:
             content, mt = "🚫 Mensagem apagada", ""
+        elif not mt and len(row) > 8 and _aviso_protegido(content, row[8]):
+            content = _AVISO_CELULAR
         ultimas[cj] = (content, mt, me, sender, ts, men)
     try:
         naolidas = contar_naolidas(db)
@@ -4524,6 +4557,7 @@ def _api_mensagens(jid, limite, incluir="", antes=""):
               " when media_type = '' and (content like '%http%' or (length(raw) <= 65536 and instr(raw, X'D202') > 0)) then raw end") if novas else ""   # [botoes-fix] texto preserva prévias http grandes e limita só botões sem link
     rows = db.execute(f"""select id, sender, content, timestamp, is_from_me, media_type, filename{extras}, chat_jid
                          from messages where chat_jid in ({marc}){_cond_antes} order by timestamp desc limit ?""", (*jids, *_par_antes, limite)).fetchall()
+    citacoes_protegidas = _citacoes_protegidas(db, rows) if novas else set()
     reacoes, versao = {}, 0
     try:
         versao = (db.execute("select seq from panel_changes where id=1").fetchone() or [0])[0]
@@ -4580,6 +4614,8 @@ def _api_mensagens(jid, limite, incluir="", antes=""):
                     m["botoes"] = bot
                     m["texto"] = _texto_sem_botoes(m["texto"], bot)
             if qid:
+                if (r[-1], qid) in citacoes_protegidas:
+                    qtxt = _AVISO_CELULAR
                 eu_q = bool(qsnd) and qsnd.split("@")[0].split(":")[0] in meus_ids()
                 m["citacao"] = {"id": qid, "texto": qtxt or "", "eu": eu_q,
                                 "quem": "Você" if eu_q else (nome(qsnd, nomes, lid2pn) if qsnd else "")}

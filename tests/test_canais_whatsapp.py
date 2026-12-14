@@ -22,13 +22,14 @@ STATUS = "status@broadcast"
 PESSOA = "5511900000000@s.whatsapp.net"
 GRUPO = "120363000000000003@g.us"
 
-FUNCOES = ("nome", "nome_chat", "nome_chat_especial", "tipo_chat", "oculto", "com_nomes", "nomes_mencionados", "_ids_mencoes", "_api_chats")
+FUNCOES = ("nome", "nome_chat", "nome_chat_especial", "tipo_chat", "oculto", "com_nomes", "nomes_mencionados", "_ids_mencoes", "_api_chats",
+           "colunas_novas", "_aviso_protegido", "_citacoes_protegidas")
 
 
 def carregar(db):
     partes = [n for n in ast.parse(FONTE).body
               if (isinstance(n, ast.FunctionDef) and n.name in FUNCOES)
-              or (isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "_RE_MENCAO")]
+              or (isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") in ("_RE_MENCAO", "_colunas", "_AVISOS_PROTEGIDOS", "_AVISO_CELULAR"))]
     achadas = {n.name for n in partes if isinstance(n, ast.FunctionDef)}
     assert achadas == set(FUNCOES), set(FUNCOES) - achadas
 
@@ -100,6 +101,23 @@ class NomeDosChats(unittest.TestCase):
 
 
 class ApiChats(unittest.TestCase):
+    def test_aviso_protegido_previa_e_citacao_isolada(self):
+        db = banco()
+        for coluna in ("mentions", "extra", "quoted_id", "status"):
+            db.execute("alter table messages add column " + coluna + " text")
+        g = carregar(db)
+        antigo = g["_AVISOS_PROTEGIDOS"][0]
+        db.execute("update messages set content=?, id='repetido' where chat_jid in (?,?)", (antigo, PESSOA, GRUPO))
+        db.execute("update messages set extra=? where chat_jid=?", (json.dumps({"aviso_formato": True}), GRUPO))
+        por = {c["jid"]: c["previa"] for c in g["_api_chats"]()}
+        self.assertIn("Conteúdo protegido. Abra no celular.", por[GRUPO])
+        self.assertEqual(por[PESSOA], antigo)
+        linhas = [(None,) * 7 + ("repetido", None, antigo, jid) for jid in (PESSOA, GRUPO)]
+        self.assertEqual(g["_citacoes_protegidas"](db, linhas), {(GRUPO, "repetido")})
+        db.execute("update messages set extra='invalido'")
+        self.assertFalse(g["_citacoes_protegidas"](db, linhas))
+        db.close()
+
     def test_lista_de_conversas(self):
         g = carregar(banco())
         por = {c["jid"]: c for c in g["_api_chats"]()}
