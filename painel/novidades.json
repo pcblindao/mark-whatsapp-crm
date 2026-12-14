@@ -1,4 +1,5 @@
 [
+  {"id":"2026-12-13-hotel","data":"2026-12-13","titulo":"Novo módulo Hotel","itens":["Abra Hotel para configurar quartos e tarifas, consultar vagas e acompanhar reservas e pedidos da estadia.","Você pode conectar calendários por quarto e criar lembretes em Automações. A confirmação do sinal por Pix continua manual."]},
   {"id":"2026-12-13-automacoes-edicao","data":"2026-12-13","titulo":"Digite sem interrupções em Automações","itens":["Se a lista terminar de carregar enquanto você digita, o campo fica no lugar. Use Abrir automações para ver a lista sem perder o texto.","Ao fechar Configurações, o menu volta a destacar a seção anterior."]},
   {"id":"2026-12-13-aviso-foto","data":"2026-12-13","titulo":"Aviso de erro nas imagens","itens":["Quando uma imagem não carrega, o horário fica abaixo do aviso e você pode clicar para tentar de novo."]},
   {"id":"2026-12-13-hora-e-figurinhas","data":"2026-12-13","titulo":"Horário mais legível nas fotos","itens":["O horário ganhou contraste. Figurinhas mantêm a proporção e fotos altas ocupam menos espaço enquanto carregam."]},

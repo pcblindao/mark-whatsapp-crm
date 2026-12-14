@@ -59,6 +59,8 @@ AREAS = [
      ["Ver a saúde", "—", "Fazer e testar backup"]),
     ("perfil", "Perfil", "Meu perfil e trocar a própria senha.",
      ["Ver", "Alterar", "—"]),
+    ("hotel", "Hotel", "Quartos, reservas, tarifas e cadastro do hotel.",
+     ["Consultar", "Reservar e atender", "Configurar, tarifas e estornos"]),
 ]
 CHAVES = [a[0] for a in AREAS]
 
@@ -115,6 +117,7 @@ _r("/api/etiquetas/gerenciar /api/exportar /api/apagar-tudo", "conversas", 3, 3)
 _r("/api/contatos /api/crm/contatos /api/ficha", "contatos", 1, 2)
 _r("/crm /crm.html /modulos/funil /api/crm /api/orcamento-auto", "crm", 1, 2)
 _r("/modulos/prospeccao /api/prospeccao", "prospeccao", 1, 1)
+_r("/modulos/hotel /api/hotel /api/hotel/foto", "hotel", 1, 2)   # [hotel] ações de configurar e estornar exigem nível 3 em hotel.py
 _r("/api/prospeccao/buscar", "prospeccao", 1, 1)
 _r("/mapas-mentais /api/mapas-mentais", "crm", 1, 1)
 _r("/social/retorno", LIVRE, 0, 0)

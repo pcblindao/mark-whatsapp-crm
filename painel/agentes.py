@@ -69,6 +69,11 @@ def validar(dados, modelos, *, rascunho=False):
                ('base', MAX_BASE, False), ('limites', 4000, False), ('transferencia', 1000, False),
                ('aviso', 600, False), ('provedor', 40, False), ('modelo', 140, False),
                ('modo', 15, True), ('numeros', 1000, False), ('inicio', 5, False), ('fim', 5, False))}
+    for nome in ('hotel_consultar', 'hotel_audio', 'hotel_idiomas'):
+        valor = dados.get(nome, False)
+        if type(valor) is not bool:
+            raise ValueError('Opção do módulo Hotel inválida.')
+        cfg[nome] = valor
     canais = dados['canais'] if 'canais' in dados else [campo(dados, 'canal', 20) or CANAL_WHATSAPP]
     if (not isinstance(canais, list) or not 1 <= len(canais) <= len(CANAIS)
             or any(not isinstance(c, str) or c not in CANAIS for c in canais)):
@@ -123,6 +128,9 @@ class Agentes:
                 CREATE TABLE IF NOT EXISTS atendimento (
                     jid TEXT PRIMARY KEY, agente TEXT NOT NULL, alterado REAL NOT NULL,
                     motivo TEXT NOT NULL DEFAULT ''
+                );
+                CREATE TABLE IF NOT EXISTS hotel_conversas (
+                    jid TEXT PRIMARY KEY, mensagem TEXT NOT NULL, cotacao TEXT NOT NULL, criado REAL NOT NULL
                 );
             """)
 
@@ -262,6 +270,125 @@ def responder(g, cfg, conversa, *, canal=None):
     raise FalhaIA('O modelo devolveu uma ação inválida.')
 
 
+def responder_hotel(g, cfg, conversa, *, jid, mid, loja, quote=None):
+    """Atendimento Hotel com até duas ações e resposta final separada."""
+    from hotel_agente import acao as executar, instrucoes, texto_instrucoes, valor_monetario_valido, _aceite, resposta_pre_reserva
+    hotel = g.get('_hotel')
+    if not cfg.get('hotel_consultar') or not _hotel_ativo(g):
+        acao_, texto = responder(g, cfg, conversa)
+        return acao_, texto, None
+    if conversa and conversa[-1].get('origem') == 'cliente' and quote and quote.get('mensagem') != mid:
+        texto_cliente = conversa[-1].get('texto', '')
+        if quote.get('cotacao_apresentada') and _aceite(texto_cliente):
+            if cfg.get('modo') == 'revisao':
+                return 'responder', 'Rascunho para a equipe: revisar e concluir a pré-reserva solicitada. Nenhuma pré-reserva foi criada.', None
+            telefone, nome = _dados_conversa(g, jid)
+            opcoes_cotadas = quote.get('opcoes') or []
+            if len(opcoes_cotadas) != 1:
+                return 'humano', cfg.get('aviso', ''), None
+            dados = dict(acao='pre_reservar', tipo_id=opcoes_cotadas[0].get('tipo_id'))
+            try:
+                resultado = executar(hotel, dados, jid=jid, mid=mid, texto=texto_cliente, enviar=None,
+                                     modo=cfg.get('modo'), quote=quote, telefone=telefone, nome_hospede=nome)
+            except Exception as exc:
+                return 'humano', cfg.get('aviso', ''), None
+            return 'responder', resposta_pre_reserva(resultado), resultado
+    instrucao_base = INSTRUCAO
+    if not cfg.get('hotel_idiomas'):
+        instrucao_base = instrucao_base.replace('Responda no idioma do cliente.', '')
+    sistema_base = instrucao_base + '\n\n' + instrucoes(hotel, g.get('CAD_TZ'), idiomas=cfg.get('hotel_idiomas', False))
+    sistema_base += '\n\nConfiguração da empresa:\n' + json.dumps(
+        {k: cfg[k] for k in ('nome', 'objetivo', 'tom', 'base', 'limites', 'transferencia')}, ensure_ascii=False)
+    resultado = None
+    dados_conversa = json.dumps(dict(mensagens=conversa,
+                                     cotacao_anterior=_hotel_resultado_publico(quote)), ensure_ascii=False)
+    for tentativa in range(3):
+        try:
+            with g.get('_ia_uso_recurso', lambda _: nullcontext())('agentes_atendimento'):
+                bruto = g['ia_chamar_modelo'](cfg['provedor'], cfg['modelo'],
+                    lambda: g['ia_chamar']('Classifique e responda à última mensagem.', dados_conversa, 900),
+                    sistema=sistema_base + texto_instrucoes(resultado))
+            resposta = json.loads(bruto.strip().removeprefix('```json').removeprefix('```').removesuffix('```').strip())
+            if not isinstance(resposta, dict):
+                raise ValueError('JSON inválido')
+        except Exception as exc:
+            raise FalhaIA('O modelo não devolveu uma resposta utilizável.') from exc
+        if resposta.get('acao') in ('humano', 'responder'):
+            if resultado and resultado.get('tipo') == 'pre_reserva':
+                return 'responder', resposta_pre_reserva(resultado), resultado
+            texto = campo(resposta, 'texto', 2200, True) if resposta['acao'] == 'responder' else ''
+            if (re.search(r'\b(desconto|cortesia|gratuito|grátis)\b', texto, re.I)
+                    or re.search(r'\bpagamento\b.{0,30}\b(confirmad[oa]|aprovad[oa]|recebid[oa])\b', texto, re.I)
+                    or re.search(r'\breserva\b.{0,30}\bconfirmad[oa]\b', texto, re.I)):
+                return 'humano', cfg.get('aviso', ''), None
+            if not valor_monetario_valido(texto, resultado, cfg.get('base', '')):
+                return 'humano', cfg.get('aviso', ''), None
+            if resultado and resultado.get('tipo') == 'cotacao' and cfg.get('modo') == 'automatico':
+                resultado['cotacao_apresentada'] = True
+                resultado['mensagem'] = mid
+            return resposta['acao'], texto if resposta['acao'] == 'responder' else cfg.get('aviso', ''), resultado
+        if resposta.get('acao') not in ('consultar_quartos', 'enviar_fotos', 'pre_reservar'):
+            return 'humano', cfg.get('aviso', ''), None
+        if tentativa >= 2:
+            return 'humano', cfg.get('aviso', ''), None
+        if resposta['acao'] == 'pre_reservar' and cfg.get('modo') == 'revisao':
+            return 'responder', 'Rascunho para a equipe: falta revisar e concluir esta solicitação do Hotel. Nenhuma pré-reserva foi criada.', None
+        if resposta['acao'] == 'enviar_fotos' and cfg.get('modo') == 'revisao':
+            return 'responder', 'Rascunho para a equipe: falta selecionar e enviar as fotos do quarto. Nenhuma foto foi enviada.', None
+        if resposta['acao'] == 'consultar_quartos' and any(not resposta.get(k) for k in ('entrada', 'saida', 'adultos')):
+            resultado = {'tipo': 'dados_faltando', 'faltam': [k for k in ('entrada', 'saida', 'adultos') if not resposta.get(k)]}
+            dados_conversa = json.dumps(dict(mensagens=conversa, resultado=resultado), ensure_ascii=False)
+            continue
+        telefone, nome = _dados_conversa(g, jid)
+        try:
+            resultado = executar(hotel, resposta, jid=jid, mid=mid,
+                texto=(conversa[-1].get('texto', '') if conversa else ''), enviar=g.get('enviar_mensagem'),
+                modo=cfg.get('modo'), uploads=g.get('UPLOADS'), raiz=g.get('AQUI'), quote=quote,
+                telefone=telefone, nome_hospede=nome, zona=g.get('CAD_TZ'))
+        except Exception:
+            return 'humano', cfg.get('aviso', ''), None
+        dados_conversa = json.dumps(dict(mensagens=conversa, resultado=resultado), ensure_ascii=False)
+    return 'humano', cfg.get('aviso', ''), None
+
+
+def _dados_conversa(g, jid):
+    for conversa in g.get('api_chats', lambda: [])():
+        if conversa.get('jid') == jid and conversa.get('tipo') == 'individual' and not conversa.get('oculto'):
+            return re.sub(r'\D', '', str(conversa.get('tel') or '')), str(conversa.get('nome') or '')[:100]
+    return '', ''
+
+
+def _hotel_ativo(g):
+    hotel = g.get('_hotel')
+    try:
+        return bool(hotel and hotel.ativo())
+    except Exception:
+        return False
+
+
+def _hotel_resultado_publico(quote):
+    if quote and quote.get('tipo') == 'pre_reserva':
+        return {k: v for k, v in quote.items() if k != 'pix_copia_cola'}
+    return quote
+
+
+def _hotel_quote(loja, jid):
+    with closing(loja.db()) as db:
+        row = db.execute('SELECT cotacao,criado FROM hotel_conversas WHERE jid=?', (jid,)).fetchone()
+        if row and time.time() - row['criado'] <= VALIDADE:
+            return json.loads(row['cotacao'])
+        if row:
+            db.execute('DELETE FROM hotel_conversas WHERE jid=?', (jid,))
+    return None
+
+
+def _hotel_guardar_quote(loja, jid, mensagem, quote):
+    with closing(loja.db()) as db, db:
+        db.execute('INSERT INTO hotel_conversas(jid,mensagem,cotacao,criado) VALUES(?,?,?,?) '
+                   'ON CONFLICT(jid) DO UPDATE SET mensagem=excluded.mensagem,cotacao=excluded.cotacao,criado=excluded.criado',
+                   (jid, mensagem, json.dumps(dict(quote, mensagem=mensagem, cotacao_apresentada=True), ensure_ascii=False), time.time()))
+
+
 def humano(g, cfg, texto, midia=''):
     normal = g['_norm_auto']
     termos = [normal(t.strip()) for t in re.split(r'[,;\n]+', cfg['transferencia']) if t.strip()]
@@ -392,11 +519,26 @@ def tratar(loja, g, cfg, jid, mid, ts):
                        (status, motivo, enviado, jid, mid))
 
     texto, mt = recentes[0][1:3]
+    contexto = contexto_texto(recentes)
+    if (mt == 'audio' and cfg.get('hotel_audio') and time.time() - ts <= VALIDADE):
+        transcrever = g.get('_ler_transcricao_audio')
+        try:
+            transcricao = transcrever(jid, mid) if callable(transcrever) else ''
+        except Exception:
+            transcricao = ''
+        if transcricao:
+            texto, mt = transcricao[:4000], ''
+            contexto.append(dict(origem='cliente', texto=texto))
     motivo = 'Atendente respondeu recentemente' if atendente else humano(g, cfg, texto or '', mt)
     resposta = '' if atendente else cfg['aviso']
+    cotacao_apresentada = None
     if not motivo:
         try:
-            acao, resposta = responder(g, cfg, contexto_texto(recentes))
+            if cfg.get('hotel_consultar') and _hotel_ativo(g):
+                acao, resposta, cotacao_apresentada = responder_hotel(
+                    g, cfg, contexto, jid=jid, mid=mid, loja=loja, quote=_hotel_quote(loja, jid))
+            else:
+                acao, resposta = responder(g, cfg, contexto)
             if acao == 'humano':
                 motivo = 'O agente solicitou atendimento humano'
         except FalhaIA:
@@ -427,6 +569,8 @@ def tratar(loja, g, cfg, jid, mid, ts):
                 resultado = g['enviar_mensagem'](dict(jid=jid, texto=resposta, responder=mid, sem_ler=True))
                 if not resultado.get('success') or resultado.get('dry_run'):
                     raise RuntimeError('Envio sem confirmação')
+                if cotacao_apresentada and cotacao_apresentada.get('tipo') == 'cotacao':
+                    _hotel_guardar_quote(loja, jid, mid, cotacao_apresentada)
                 concluir('humano' if motivo else 'enviado', motivo, resultado.get('id') or '')
         except Exception:
             concluir('erro', 'Confira a conversa. O agente não repetirá esta tentativa.')
@@ -563,6 +707,7 @@ def instalar(Handler, g):
             banco = armazenar()
             return json_req(req, dict(success=True, conta=g['CONTA_ID'], agentes=banco.listar(),
                                       modelos=modelos_conectados(g), canais=CANAIS,
+                                      hotel_ativo=_hotel_ativo(g),
                                       **banco.atividade()))
         except (OSError, ValueError, sqlite3.Error) as exc:
             return erro(req, exc)

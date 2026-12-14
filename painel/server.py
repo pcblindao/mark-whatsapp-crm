@@ -13213,7 +13213,10 @@ FX_GATILHOS = {
     "comprovante": "Comprovante detectado", "etapa_crm": "Etapa do CRM mudou",
     "vencimento": "Vencimento da cobrança do cliente", "vencida": "Cobrança vencida (sem baixa)",
     "pagamento": "Pagamento recebido (baixa no Financeiro)", "webhook": "Webhook recebido",
-    "orcamento": "Cliente pediu tempo após orçamento"}
+    "orcamento": "Cliente pediu tempo após orçamento",
+    "hotel_pre_reserva": "Hotel: pré-reserva criada", "hotel_confirmada": "Hotel: reserva confirmada",
+    "hotel_vespera": "Hotel: véspera da chegada", "hotel_saida": "Hotel: dia da saída",
+    "hotel_pos_saida": "Hotel: dias após a saída"}
 FX_CONDICOES = {"etiqueta": "Etiqueta da conversa", "tipo_chat": "Contato ou grupo", "horario": "Horário de atendimento",
                 "ficha_status": "Situação da ficha", "valor": "Valor", "crm": "Campo do CRM", "texto": "Texto da mensagem"}
 FX_ACOES = {"etiqueta_por": "Pôr etiqueta", "etiqueta_tirar": "Tirar etiqueta", "rascunho": "Criar rascunho para aprovar",
@@ -13432,6 +13435,8 @@ def _fx_limpar_gatilho(g, antigo=None):
         tok = str(g.get("token") or "")
         velhos = {x.get("token") for x in ((antigo or {}).get("gatilhos") or []) if x.get("tipo") == "webhook"}
         o["token"] = tok if re.fullmatch(r"[0-9a-f]{32}", tok) and tok in velhos else secrets.token_hex(16)
+    elif t == "hotel_pos_saida":
+        o["dias"] = _fx_int(g.get("dias"), 1, 365, "gatilho: dias após a saída", 1)
     return o
 
 
@@ -13740,7 +13745,11 @@ def _fx_render(modelo, ctx):
             "telefone": jid.split("@")[0] if jid.endswith("@s.whatsapp.net") else "", "empresa": str(ctx.get("empresa") or ""),
             "valor": str(ctx.get("valor") or ""), "vencimento": str(ctx.get("vencimento") or ""), "etapa": str(ctx.get("etapa_para") or ""),
             "cliente": cliente, "contato": _fx_primeiro(ctx.get("_dest_nome")) or primeiro,
-            "descricao": str(ctx.get("descricao") or ""),
+            "descricao": str(ctx.get("descricao") or ""), "codigo_reserva": str(ctx.get("hotel_codigo") or ""),
+            "codigo": str(ctx.get("hotel_codigo") or ""), "entrada": str(ctx.get("hotel_entrada") or ""),
+            "saida": str(ctx.get("hotel_saida") or ""), "checkin": str(ctx.get("hotel_checkin") or ""),
+            "checkout": str(ctx.get("hotel_checkout") or ""), "total": str(ctx.get("hotel_total") or ""),
+            "link_avaliacao": str(ctx.get("hotel_avaliacao_url") or ""), "avaliacao_url": str(ctx.get("hotel_avaliacao_url") or ""),
             "data": agora.strftime("%d/%m/%Y"), "hora": agora.strftime("%H:%M"),
             "dia_semana": CAMP_DIAS_NOME[_camp_dow(agora)]}
     t = re.sub(r"\{(\w+)\}", lambda m: vals.get(m.group(1).lower(), m.group(0)), str(modelo or ""))
@@ -14304,7 +14313,8 @@ def _fx_resultado(passos, esperando=False):
 
 
 _FX_CTX_GUARDA = ("jid", "nome", "texto", "evento", "mid", "hora", "ts", "empresa", "valor", "valor_num", "vencimento", "descricao",
-                  "etapa_de", "etapa_para", "gatilho_tipo", "pago_item", "_ficha_ok")
+                  "etapa_de", "etapa_para", "gatilho_tipo", "pago_item", "_ficha_ok", "hotel_codigo", "hotel_entrada", "hotel_saida",
+                  "hotel_checkin", "hotel_checkout", "hotel_total", "hotel_avaliacao_url")
 
 
 def _fx_acao_segura(f, a, ctx, chave):
@@ -15060,7 +15070,8 @@ def fx_testar(d):
 # ---- próximos disparos (agenda calculada, só leitura) e "pular este" ----
 FX_PULO_RE = re.compile(r"(v|vv|h|pend):[^|\s]{1,200}")
 FX_PULOS_MAX = 2000
-FX_POR_EVENTO = ("mensagem", "etiqueta", "novo_contato", "comprovante", "sem_resposta", "etapa_crm", "webhook", "pagamento", "orcamento")
+FX_POR_EVENTO = ("mensagem", "etiqueta", "novo_contato", "comprovante", "sem_resposta", "etapa_crm", "webhook", "pagamento", "orcamento",
+                 "hotel_pre_reserva", "hotel_confirmada", "hotel_vespera", "hotel_saida", "hotel_pos_saida")
 
 
 def _fx_marcar_pulado(f, ctx, chave, p):
@@ -16509,6 +16520,11 @@ _metricas_spec = _crm_import.spec_from_file_location("mark_metricas", os.path.jo
 _metricas_mod = _crm_import.module_from_spec(_metricas_spec)
 _metricas_spec.loader.exec_module(_metricas_mod)
 _metricas_mod.instalar(Handler, globals())   # antes do multiconta: as rotas da empresa ficam no painel central
+
+# O módulo Hotel fica desligado até a pessoa ligá-lo em Configurações do hotel.
+# Vem antes do multiconta: o gateway repassa /api/hotel e /modulos/hotel à conta certa (hotel.py: autorizar).
+import hotel as _hotel_mod
+_hotel_mod.instalar(Handler, globals())
 
 _multi_spec = _crm_import.spec_from_file_location("mark_multiconta", os.path.join(AQUI, "multiconta.py"))
 _multi_mod = _crm_import.module_from_spec(_multi_spec)

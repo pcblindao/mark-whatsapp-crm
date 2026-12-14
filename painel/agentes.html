@@ -156,6 +156,14 @@ dialog::backdrop{background:#152a355c}dialog p{margin:10px 0 16px}dialog .action
             <small class="wide">Mensagens com mídia vão para a equipe.</small>
             <label>Quando chamar uma pessoa<textarea name="transferencia" maxlength="1000" placeholder="Ex.: cancelamento, reembolso, falar com gerente"></textarea><small>Separe as expressões por vírgula ou quebra de linha.</small></label>
             <label>Mensagem de transferência<textarea name="aviso" maxlength="600" placeholder="Ex.: Vou passar sua conversa para a equipe."></textarea><small>Deixe vazio para encaminhar sem avisar o cliente.</small></label>
+            <fieldset class="wide" id="hotel-opcoes" hidden><legend>Atendimento do Hotel</legend>
+              <div class="fields">
+                <label class="wide days"><input type="checkbox" name="hotel_consultar"> Consultar quartos e preços</label>
+                <small class="wide">A disponibilidade e os valores vêm do cadastro do Hotel.</small>
+                <label class="wide days"><input type="checkbox" name="hotel_audio"> Usar transcrição de áudio disponível</label>
+                <label class="wide days"><input type="checkbox" name="hotel_idiomas"> Responder no idioma do hóspede</label>
+              </div>
+            </fieldset>
           </div>
         </fieldset>
         <section class="test" id="teste" data-pane="3" hidden>
@@ -278,6 +286,7 @@ function ler() {
     cfg.numero_whatsapp = numero.numero;
   }
   [cfg.provedor, cfg.modelo] = JSON.parse(field('modelo').value || '["",""]');
+  for (const nome of ['hotel_consultar','hotel_audio','hotel_idiomas']) cfg[nome] = field(nome).checked;
   const personalizada = field('disponibilidade').value === 'personalizada';
   cfg.dias = personalizada ? [...$('#dias').querySelectorAll(':checked')].map(c => Number(c.value)) : [];
   if (!personalizada) cfg.inicio = cfg.fim = '';
@@ -546,6 +555,7 @@ function selecionar(item, passo = 0, manterTeste = false) {
   $('#estado').classList.toggle('on', !!item?.ativo);
   const iniciais = {modo:'revisao'};
   for (const nome of campos) field(nome).value = item?.[nome] ?? iniciais[nome] ?? '';
+  for (const nome of ['hotel_consultar','hotel_audio','hotel_idiomas']) field(nome).checked = !!item?.[nome];
   const canais = item?.canais || [$('#filtro-canal').value || 'whatsapp'];
   $('#canais').querySelectorAll('input').forEach(c => { c.checked = canais.includes(c.value); });
   const opcoes = opcoesNumero();
@@ -615,6 +625,7 @@ async function atualizar() {
       .map(a => ({...a, conta:principal.conta})));
   }
   estado = {...local, agentes};
+  $('#hotel-opcoes').hidden = !local.hotel_ativo;
   lista();
   listarAtividade();
 }

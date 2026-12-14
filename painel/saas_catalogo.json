@@ -618,6 +618,28 @@
           "descricao": "Consultar a conexão do TikTok e as conversas disponíveis."
         }
       ]
+    },
+    {
+      "id": "hotel",
+      "nome": "Hotel",
+      "fonte": "painel/hotel.tpl",
+      "funcoes": [
+        {
+          "id": "hotel.reservas",
+          "nome": "Reservas e disponibilidade",
+          "descricao": "Ver o mapa de quartos, cotar datas e fazer pré-reservas com prazo para o sinal."
+        },
+        {
+          "id": "hotel.cadastro",
+          "nome": "Quartos, tarifas e fotos",
+          "descricao": "Cadastrar tipos de quarto, quartos, tarifas por período e fotos."
+        },
+        {
+          "id": "hotel.pagamentos",
+          "nome": "Sinal e pagamentos",
+          "descricao": "Registrar pagamentos, gerar Pix do sinal e estornar quando preciso."
+        }
+      ]
     }
   ],
   "extras": [

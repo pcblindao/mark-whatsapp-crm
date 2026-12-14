@@ -48,6 +48,8 @@ def install(handler_class, context):
                 conn.putheader("X-WhatsApp-Account-ID", account_id)
                 conn.putheader("X-Painel-Repasse", "1")  # [log-atividades] o central já anotou a ação
                 conn.putheader("Content-Length", self.headers.get("Content-Length") or "0")
+            for nome, valor in (getattr(self, "_repasse_cabecalhos", None) or {}).items():
+                conn.putheader(nome, valor)  # [hotel] nível e autor já conferidos pelo central
             conn.endheaders()
             if self.command == "POST":
                 remaining = int(self.headers.get("Content-Length") or "0")
@@ -103,7 +105,10 @@ def install(handler_class, context):
         central_metricas = context.get("_metricas_central")
         if central_metricas and path.startswith("/api/metricas/") and central_metricas(path):
             return original[method](self)
-        if path in ("/api/login", "/api/contas", "/api/saas/clientes", "/api/agentes/numeros", "/api/agentes/mover") or not path.startswith("/api/"):
+        # Página de módulo que guarda dados por conta (ex.: /modulos/hotel) também vai para a conta pedida.
+        por_conta = context.get("_rota_por_conta")
+        escopo_conta = bool(por_conta and por_conta(path))
+        if not escopo_conta and (path in ("/api/login", "/api/contas", "/api/saas/clientes", "/api/agentes/numeros", "/api/agentes/mover") or not path.startswith("/api/")):
             return original[method](self)
         query_ids = parse_qs(urlsplit(self.path).query).get("account_id", [])
         header_id = self.headers.get("X-WhatsApp-Account-ID", "").strip()
@@ -137,6 +142,10 @@ def install(handler_class, context):
             return fail(self, 404, "Esta conta não está configurada.")
         if not self.portaria(post=(method == "POST")):
             return
+        # Módulo com dados por conta confere nível e número aqui, antes do repasse: o worker trata o repasse como dono.
+        for autorizar in context.get("_autorizadores_repasse", ()):
+            if not autorizar(self, method, path, account_id):
+                return
         if iniciar_remoto and aplicar:
             return context["_pa_do_POST"](self, conta_qr=account_id)
         return proxy(self, backend, account_id)

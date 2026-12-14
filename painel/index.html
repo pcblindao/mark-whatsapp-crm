@@ -1673,6 +1673,7 @@ window.__waTrocaTela = function(nome){
     <button type="button" class="pill" id="aba-conversas" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Conversas</span></button>
     <button type="button" class="pill" id="aba-crm" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg><span>CRM</span></button>
     <button type="button" class="pill" id="aba-prospeccao" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><span>Prospecção</span></button>
+    <button type="button" class="pill" id="aba-hotel" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg><span>Hotel</span></button>
     <button type="button" class="pill" id="aba-contatos" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Contatos</span></button>
     <button type="button" class="pill" id="aba-agenda" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Agenda</span></button>
     <button type="button" class="pill" id="aba-estoque" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Produtos e serviços</span></button>
@@ -12402,9 +12403,9 @@ function avisarCRM(conta){
   #dlg2.cfg-full .cfg-pag>.cfg-sec{padding:14px}
 }
 /* [telas-encaixadas 03/12] Configurações e Gestão na área da direita, coluna da esquerda à vista, Voltar fixo no topo */
-#crm-modal,#agenda-modal,#mapas-modal,#social-modal,#marketing-modal,#relatorios-modal,#agentes-modal,#prospeccao-modal{position:fixed;inset:0;z-index:45;display:none}
+#crm-modal,#agenda-modal,#mapas-modal,#social-modal,#marketing-modal,#relatorios-modal,#agentes-modal,#prospeccao-modal,#hotel-modal{position:fixed;inset:0;z-index:45;display:none}
 #dlg2:not(.cfg-full){z-index:80!important}
-#crm-modal.on,#agenda-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#relatorios-modal.on,#agentes-modal.on,#prospeccao-modal.on{display:flex;left:var(--nav-w,96px);top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
+#crm-modal.on,#agenda-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#relatorios-modal.on,#agentes-modal.on,#prospeccao-modal.on,#hotel-modal.on{display:flex;left:var(--nav-w,96px);top:var(--app-topo,0px);right:0;bottom:0;background:var(--fundo-conv,var(--painel,#fff));align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 #mapas-modal.on,#social-modal.on,#marketing-modal.on,#relatorios-modal.on,#agentes-modal.on{flex-direction:column}
 #mapas-modal>header,#social-modal>header,#marketing-modal>header,#relatorios-modal>header,#agentes-modal>header{display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--painel);border-bottom:1px solid var(--borda)}
 #mapas-modal>header{gap:12px;padding:6px 14px}
@@ -12435,7 +12436,7 @@ function avisarCRM(conta){
 .cab-canais-sociais{display:flex}.cab-canais-sociais button{font-size:12px;padding:4px 9px;max-width:100%;white-space:normal;text-align:left}#esq.modo-agenda .cab-canais-sociais{display:none}
 #gestao-modal.on,#dlg2.cfg-full.on{left:var(--nav-w,96px);top:var(--app-topo,0px);background:var(--painel);align-items:stretch;justify-content:flex-start;border-left:1px solid var(--borda)}
 @media (max-width:700px){
-  #agenda-modal.on,#crm-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#relatorios-modal.on,#agentes-modal.on,#prospeccao-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}
+  #agenda-modal.on,#crm-modal.on,#mapas-modal.on,#social-modal.on,#marketing-modal.on,#relatorios-modal.on,#agentes-modal.on,#prospeccao-modal.on,#hotel-modal.on,#gestao-modal.on,#dlg2.cfg-full.on{left:0}
   #crm-modal.on{top:calc(var(--app-topo,0px) + var(--crm-nav-altura,0px))}
   #agenda-modal header{flex-wrap:wrap;padding:10px 12px!important}
   #agenda-modal #ag-seletor{padding:8px 12px 0!important}
@@ -14689,6 +14690,43 @@ function avisarCRM(conta){
         } finally { abrindoProspeccao = false; }
       }
     });
+    const abaHotel = document.getElementById('aba-hotel');
+    const hotelModal = document.createElement('section');
+    hotelModal.id = 'hotel-modal';
+    hotelModal.className = 'g-modal';
+    hotelModal.setAttribute('aria-label', 'Hotel');
+    hotelModal.setAttribute('aria-hidden', 'true');
+    hotelModal.innerHTML = '<div class="g-box" style="width:100%;height:100%;max-width:none;max-height:none;border-radius:0;display:flex;flex-direction:column"><header style="display:flex;padding:8px 16px;border-bottom:1px solid var(--borda)"></header><iframe title="Hotel" style="flex:1;min-height:0;width:100%;border:0;background:var(--fundo,#fff)"></iframe></div>';
+    document.body.appendChild(hotelModal);
+    const hotelFrame = hotelModal.querySelector('iframe');
+    let hotelAntes;
+    function fecharHotel(){
+      if(!hotelModal.classList.contains('on')) return;
+      hotelModal.classList.remove('on');
+      hotelModal.setAttribute('aria-hidden','true');
+      if(abaAtiva() === 'aba-hotel') selecionarSecaoPainel(hotelAntes || 'aba-conversas');
+      const rota = new URL(location.href);
+      if(rota.searchParams.get('modulo') === 'hotel'){
+        rota.searchParams.delete('modulo');
+        window.history.replaceState(window.history.state,'',rota.pathname+rota.search+rota.hash);
+      }
+    }
+    botaoVoltar(hotelModal.querySelector('header'),'hotel-voltar',fecharHotel);
+    abaHotel.addEventListener('click', () => {
+      if(hotelModal.classList.contains('on')) return;
+      hotelAntes = abaDeRetorno();
+      // Recarrega a tela se a conta ativa mudou desde a última abertura (nunca mostra dados de outra conta).
+      if(hotelFrame.dataset.conta !== window.__WA_ACCOUNT_ID){ hotelFrame.dataset.conta = window.__WA_ACCOUNT_ID; hotelFrame.src = '/modulos/hotel?account_id=' + encodeURIComponent(window.__WA_ACCOUNT_ID); }
+      hotelModal.classList.add('on');
+      hotelModal.setAttribute('aria-hidden','false');
+      selecionarSecaoPainel('aba-hotel');
+      window.history.replaceState(window.history.state,'','/?modulo=hotel');
+    });
+    if(new URL(location.href).searchParams.get('modulo') === 'hotel')
+      window.__WA_CONTAS_PRONTAS.then(()=>abaHotel.click());
+    document.addEventListener('keydown', e => {
+      if(e.key === 'Escape' && hotelModal.classList.contains('on')) fecharHotel();
+    });
     const navRail = document.querySelector('.agenda-nav');
     if(navRail){
       navRail.addEventListener('click', e => {
@@ -14706,6 +14744,7 @@ function avisarCRM(conta){
         }
         if(alvo.id !== 'aba-crm') fecharCrm();
         if(alvo.id !== 'aba-prospeccao') fecharProspeccao();
+        if(alvo.id !== 'aba-hotel') fecharHotel();
         if(alvo.id !== 'aba-agenda') fecharAgenda();
         if(alvo.id !== 'aba-mapas') fecharMapas();
         if(alvo.id !== 'aba-agentes') fecharAgentes();
@@ -15352,13 +15391,14 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   function etapasDo(funil){ return funil ? ((FX.d.funis || []).find(f => f.id === funil) || {etapas: []}).etapas : (FX.d.etapas || []); }
   const nomeFunil = id => ((FX.d.funis || []).find(f => f.id === id) || {nome: "funil apagado"}).nome;
   const variosFunis = () => (FX.d.funis || []).length > 1;
-  const VARS = "Variáveis: {nome} (primeiro nome), {cliente}, {empresa}, {valor}, {vencimento}, {contato} (quem recebe), {mensagem}, {telefone}, {data}, {hora}";
+  const VARS = "Variáveis: {nome} (primeiro nome), {nome_completo}, {cliente}, {empresa}, {valor}, {vencimento}, {contato} (quem recebe), {mensagem}, {telefone}, {data}, {hora}, {codigo_reserva}, {entrada}, {saida}, {checkin}, {checkout}, {total}, {link_avaliacao}";
 
   // ---- padrões e formulários de cada tipo ----
   const PADRAO = {
     g: {mensagem: {palavras: []}, novo_contato: {}, etiqueta: {etiqueta: "Lead"}, sem_resposta: {horas: 4}, horario: {hora: "09:00", modo: "semana", dias: [1, 2, 3, 4, 5], dias_mes: [5], etiqueta: ""},
         comprovante: {palavras: ["comprovante", "pix", "paguei", "pagamento", "pago", "transferência", "transferi"]}, etapa_crm: {de: "", para: "", funil: ""},
-        vencimento: {dias_antes: 0, hora: "09:00", fonte: "ambos"}, vencida: {dias_depois: 1, hora: "09:00"}, pagamento: {so_ligados: true}, webhook: {token: ""}, orcamento: {}},
+        vencimento: {dias_antes: 0, hora: "09:00", fonte: "ambos"}, vencida: {dias_depois: 1, hora: "09:00"}, pagamento: {so_ligados: true}, webhook: {token: ""}, orcamento: {},
+        hotel_pre_reserva: {}, hotel_confirmada: {}, hotel_vespera: {}, hotel_saida: {}, hotel_pos_saida: {dias: 1}},
     c: {etiqueta: {modo: "nao_tem", etiquetas: ["Pessoal", "Família"]}, tipo_chat: {valor: "individual"}, horario: {modo: "dentro", dias: [1, 2, 3, 4, 5], inicio: "08:00", fim: "18:00"},
         ficha_status: {status: ["Ativo", "Inadimplente"]}, valor: {fonte: "evento", op: "maior_igual", valor: 0},
         crm: {campo: "cliente", op: "preenchido", valor: ""}, texto: {modo: "tem", palavras: []}},
@@ -15369,6 +15409,11 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   function formGat(g){ const t = g.tipo;
     if(t === "mensagem") return campo("Palavras-chave", C.area("palavras", lista(g.palavras), "pix, boleto, orçamento", 1500, 2), "Separe por vírgula. Vazio = qualquer mensagem recebida. Não diferencia acento nem maiúscula.", 1);
     if(t === "novo_contato") return `<p class="fx-nota">Roda na primeira mensagem de alguém que nunca tinha escrito para este número.</p>`;
+    if(t === "hotel_pre_reserva") return `<p class="fx-nota">Roda uma vez quando a equipe ou a recepção cria uma pré-reserva com contato de WhatsApp.</p>`;
+    if(t === "hotel_confirmada") return `<p class="fx-nota">Roda uma vez quando uma pessoa confirma a reserva.</p>`;
+    if(t === "hotel_vespera") return `<p class="fx-nota">Roda na véspera da chegada, a partir das 9h no fuso do painel.</p>`;
+    if(t === "hotel_saida") return `<p class="fx-nota">Roda no dia da saída, no horário de checkout configurado no Hotel.</p>`;
+    if(t === "hotel_pos_saida") return campo("Dias depois da saída", C.num("dias", g.dias, 1, 365), "Roda às 9h no fuso do painel. Uma vez por reserva.", 1);
     if(t === "etiqueta") return campo("Quando esta etiqueta for posta", C.etq("etiqueta", g.etiqueta), "Vale para etiqueta posta por você ou por outra automação.", 1);
     if(t === "sem_resposta") return campo("Horas esperando", C.num("horas", g.horas, 1, 720), "A última mensagem é do cliente e ninguém respondeu nesse tempo. Uma vez por mensagem.", 1) + `<p class="fx-nota">Só contatos (não grupos).</p>`;
     if(t === "horario"){ const mes = g.modo === "mes";
@@ -15558,7 +15603,8 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   // ---- espaço de trabalho: cabeçalho, abas e lista de fluxos ----
   const ABAS = [["lista", "Fluxos", "list-checks"], ...(window.CADENCIAS ? [["cadencias", "Cadências", "calendar-clock"]] : []), ...(window.CAMPANHAS ? [["campanhas", "Programação em grupos", "megaphone"]] : []), ["lembretes", "Lembretes de reunião", "bell"], ["visao", "Visão geral", "zap"], ["agenda", "Próximos disparos", "calendar"], ["hist", "Histórico", "history"], ["modelos", "Modelos", "sparkles"]];
   const GAT_ICO = {mensagem: "message-circle", novo_contato: "user-round", etiqueta: "tag", sem_resposta: "hourglass", horario: "clock", vencimento: "calendar",
-    vencida: "triangle-alert", pagamento: "wallet", comprovante: "file-check", orcamento: "file-text", etapa_crm: "git-branch", webhook: "link"};
+    vencida: "triangle-alert", pagamento: "wallet", comprovante: "file-check", orcamento: "file-text", etapa_crm: "git-branch", webhook: "link",
+    hotel_pre_reserva: "bed-double", hotel_confirmada: "bed-double", hotel_vespera: "calendar", hotel_saida: "calendar", hotel_pos_saida: "calendar"};
   const ACAO_ICO = {etiqueta_por: "tag", etiqueta_tirar: "tag", rascunho: "file-pen", enviar: "send", aviso: "bell", tarefa: "check", oportunidade: "briefcase",
     retorno_orcamento: "send", webhook: "link", comprovante_lista: "file-check"};
   const ico = (mapa, t) => LUC[mapa[t]] ? mapa[t] : "zap";
@@ -16086,7 +16132,8 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     ["CRM e vendas", "briefcase", ["etapa_crm", "orcamento"]],
     ["Financeiro", "wallet", ["comprovante", "vencimento", "vencida", "pagamento"]],
     ["Horários", "clock", ["horario"]],
-    ["Integrações", "link", ["webhook"]]
+    ["Integrações", "link", ["webhook"]],
+    ["Hotel", "bed-double", ["hotel_pre_reserva", "hotel_confirmada", "hotel_vespera", "hotel_saida", "hotel_pos_saida"]]
   ];
   const CATEGORIAS_ACOES = [
     ["Conversas", "message-circle", ["rascunho", "etiqueta_por", "etiqueta_tirar"]],
@@ -16948,6 +16995,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     esconde("#aba-marketing", !g && n.campanhas < 1);
     esconde("#aba-relatorios", !g && n.campanhas < 1);
     esconde("#aba-prospeccao", !g && !(n.prospeccao >= 1));
+    esconde("#aba-hotel", !g && !(n.hotel >= 1));
     esconde("#dlg2-corpo .mkc-sec", !g && n.configuracoes < 1 && n.campanhas < 1);
     esconde("#aba-agentes", !g);
     esconde("#bt-canais-sociais", !g && n.conversas < 1);

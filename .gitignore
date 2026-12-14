@@ -18,3 +18,6 @@ ACESSO.txt
 certificado/
 uploads/
 cache/
+hotel_chave.key*
+hotel_canais.key*
+hotel_fotos/
