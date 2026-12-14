@@ -2686,7 +2686,7 @@ function vazioLista(){
     (st.chats.some(c => (c.favs || 0) > 0) ? `<button type="button" class="pill" id="vz-favs">${luc("star", 15)}Ver mensagens favoritas</button>` : "") + `</div>`;
   if(st.filtro === "naolidas") return `<div class="vazio">Nenhuma conversa não lida. ✔</div>`;
   if(st.filtro === "canal" && !st.busca) return `<div class="vazio">Nenhum canal, Status ou lista de transmissão.</div>`;
-  if(st.busca) return `<div class="vazio">Nenhum nome, número ou prévia com “${esc(st.busca.slice(0, 40))}”.</div>`;
+  if(st.busca) return $("#res-msgs:not([hidden]) .res") ? '<div class="vazio" hidden></div>' : `<div class="vazio">Nenhum nome, número ou prévia com “${esc(st.busca.slice(0, 40))}”.</div>`;
   return `<div class="vazio">Nenhuma conversa.</div>`;
 }
 // rótulo de aba com número: troca só o texto do <span> (refazer o botão inteiro piscava o ícone por um quadro).
@@ -4579,7 +4579,7 @@ $("#busca").addEventListener("input", () => { clearTimeout(timerBusca); timerBus
 async function buscarTudo(){ const q = $("#busca").value.trim(), box = $("#res-msgs");
   const seq = ++sequenciaBusca;
   box.hidden = true;
-  if(q.length < 3){ box.hidden = true; box.innerHTML = ""; return; }
+  if(q.length < 3){ box.innerHTML = ""; if($("#lista")?.dataset?.vazio) renderLista(); return; }
   let res = []; try { res = await get("/api/buscar?q=" + encodeURIComponent(q) + "&ocultos=1&filtro=" + encodeURIComponent(st.filtro || "todas")); }
   catch(e){
     if(seq === sequenciaBusca && $("#busca").value.trim() === q){
@@ -4598,6 +4598,7 @@ async function buscarTudo(){ const q = $("#busca").value.trim(), box = $("#res-m
       <div class="prev">${r.quem ? esc(r.quem) + ": " : ""}${marcar(r.texto)}</div>`;
       if(!String(r.jid || "").endsWith("@g.us")) return `<div class="res" data-jid="${esc(r.jid)}" data-id="${esc(r.id)}">${corpo}</div>`;   // [grupos-fim] privado: HTML e clique de antes
       return `<div class="res" data-jid="${esc(r.jid)}" data-id="${esc(r.id)}"><div class="res-corpo" role="button" tabindex="0" aria-label="Abrir o grupo ${esc(r.nome)} no fim">${corpo}</div><button type="button" class="res-trecho" data-jid="${esc(r.jid)}" data-id="${esc(r.id)}">Ver trecho</button></div>`; }).join("");
+  if($("#lista")?.dataset?.vazio) renderLista();
 }
 // [grupos-fim] grupo: corpo abre o fim, "Ver trecho" (ação irmã) abre na mensagem encontrada; privado: clique de antes
 $("#res-msgs").addEventListener("click", e => { const bt = e.target.closest(".res-trecho"); if(bt){ e.stopPropagation(); e.preventDefault();

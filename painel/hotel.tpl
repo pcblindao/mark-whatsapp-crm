@@ -1339,10 +1339,10 @@ dialog::backdrop { background:#0009 }
 
   function renderFicha(d) {
     const r = d.reserva || d;
-    const pags = d.pagamentos || [];
-    const hosp = d.hospedes || [];
-    const peds = d.pedidos || [];
-    const hist = d.historico || [];
+    const pags = r.pagamentos || d.pagamentos || [];
+    const hosp = r.hospedes || d.hospedes || [];
+    const peds = r.pedidos || d.pedidos || [];
+    const hist = r.historico || d.historico || [];
     const editar = S.perm.editar;
     const gerir = S.perm.gerir;
     const st = r.status;
