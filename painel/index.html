@@ -847,6 +847,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 #sub-ficha i{flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:var(--c)}
 @media (max-width:700px){#sub-ficha{font-size:11px;padding:1px 6px}}
 .info-topo{background:var(--painel);text-align:center;padding:26px 20px 18px;margin-bottom:8px;box-shadow:var(--sombra)}
+.info-topo .av:not(.grande){width:72px;height:72px;margin:0 auto 12px;font-size:24px;flex:none}
 .av.grande{width:180px;height:180px;margin:0 auto 14px;font-size:54px;flex:none}
 .info-topo h3{margin:0;font-size:22px;font-weight:400}
 .info-topo p{margin:4px 0 0;color:var(--sub);font-size:15px}
@@ -4313,7 +4314,7 @@ setInterval(() => { if(agendaAberta() && !document.hidden) carregarAgenda(); }, 
 
 function perfilAgenda(c){
   if(!c) return;
-  const foto = c.wa_jid ? avHtml(c.wa_jid,c.nome,false) : "";
+  const foto = avHtml(c.wa_jid || "", c.nome, false);
   abrirDlg2(c.nome, `<div class="info-topo">${foto}<p>${esc([fmtTel(c.telefone),origemContato(c)].filter(Boolean).join(" · "))}</p></div>
     ${c.nome_whatsapp && c.nome_whatsapp !== c.nome ? linhaInfo("Nome no WhatsApp",esc(c.nome_whatsapp)) : ""}
     ${linhaInfo("E-mail",esc(c.email))}${linhaInfo("Empresa",esc(c.empresa))}${linhaInfo("Notas",esc(c.notas))}
