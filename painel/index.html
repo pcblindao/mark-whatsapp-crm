@@ -1558,7 +1558,11 @@ body:has(.modal.on) #toasts,body:has(#info:not([hidden])) #toasts{top:16px;botto
 body:has(#info:not([hidden])) #toasts,body:has(#lightbox.on) #toasts{top:72px} /* não cobre o ✕ do painel de dados / da foto */
 .bt[hidden],.rbt[hidden]{display:none!important}
 </style>
-<style id="mark-crm-menu">#menu-crm{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:32px;padding:5px 14px;font-size:13.5px;border-radius:16px;background:var(--sel);color:var(--sub);text-decoration:none}#menu-crm:hover{background:var(--verde);color:#fff}@media(max-width:700px){#menu-crm{min-height:36px}}</style><style id="mark-crm-menu">#adicionar-conta{min-height:32px;padding:5px 12px;border:0;border-radius:16px;background:var(--verde);color:#fff;font:inherit;font-size:12px;cursor:pointer}#adicionar-conta[hidden]{display:none}#seletor-conta{max-width:170px;min-height:32px;padding:4px 8px;border:1px solid var(--borda);border-radius:16px;background:var(--painel);color:var(--texto);font:inherit;font-size:12px}#menu-crm{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:32px;padding:5px 14px;font-size:13.5px;border-radius:16px;background:var(--sel);color:var(--sub);text-decoration:none}#menu-crm:hover{background:var(--verde);color:#fff}@media(max-width:700px){#menu-crm{min-height:36px}}</style></head>
+<style id="mark-crm-menu">#menu-crm{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:32px;padding:5px 14px;font-size:13.5px;border-radius:16px;background:var(--sel);color:var(--sub);text-decoration:none}#menu-crm:hover{background:var(--verde);color:#fff}@media(max-width:700px){#menu-crm{min-height:36px}}</style><style id="mark-crm-menu">#adicionar-conta{min-height:32px;padding:5px 12px;border:0;border-radius:16px;background:var(--verde);color:#fff;font:inherit;font-size:12px;cursor:pointer}#adicionar-conta[hidden]{display:none}#seletor-conta{max-width:170px;min-height:32px;padding:4px 8px;border:1px solid var(--borda);border-radius:16px;background:var(--painel);color:var(--texto);font:inherit;font-size:12px}#menu-crm{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:32px;padding:5px 14px;font-size:13.5px;border-radius:16px;background:var(--sel);color:var(--sub);text-decoration:none}#menu-crm:hover{background:var(--verde);color:#fff}@media(max-width:700px){#menu-crm{min-height:36px}}</style><style>#msgs .wrap.aviso-recolhido{display:none}
+#msgs .avisos-toggle{display:block;background:transparent;border:0;color:inherit;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;min-height:36px;padding:0}
+#msgs .avisos-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+</style>
+</head>
 <body><script id="conta-request-guard">
 // All API calls carry the active account context; the browser never navigates to a worker.
 window.__WA_PRIMARY_ACCOUNT_ID = "__WA_ACCOUNT_ID__";
@@ -3129,7 +3133,7 @@ window.addEventListener("keydown", e => { if(!selAtiva || e.key !== "Escape") re
   if($("#dlg2").classList.contains("on") || $("#dialogo").classList.contains("on") || $("#lightbox").classList.contains("on")) return;
   e.preventDefault(); e.stopPropagation(); if(selAjudaAberta()){ selAjuda(false, true); return; } sairSelecao(); }, true);
 // [seltecl] teclado na seleção: ↑/↓ move o cursor, Espaço/Enter marca, Shift+↑/↓ estende (e encolhe) a partir da âncora
-function selLinhas(){ return [...$("#msgs").querySelectorAll(".wrap:not(.pendw) .b[data-id]")].filter(b => b.closest(".wrap") && selPode(selMsg(b.dataset.id))).map(b => b.dataset.id); }
+function selLinhas(){ return [...$("#msgs").querySelectorAll(".wrap:not(.pendw):not(.aviso-recolhido) .b[data-id]")].filter(b => b.closest(".wrap") && selPode(selMsg(b.dataset.id))).map(b => b.dataset.id); }
 window.addEventListener("keydown", e => { if(!selAtiva || e.ctrlKey || e.metaKey || e.altKey) return;
   if(!["ArrowUp", "ArrowDown", " ", "Enter", "Home", "End"].includes(e.key)) return;
   if($("#dlg2").classList.contains("on") || $("#dialogo").classList.contains("on") || $("#lightbox").classList.contains("on")) return;
@@ -3178,7 +3182,7 @@ window.addEventListener("keydown", e => { if(!selAtiva || e.key !== "?" || e.ctr
   e.preventDefault(); e.stopPropagation(); selAjuda(); }, true);
 // [selatalho] Ctrl/⌘+A marca (ou desmarca) as mensagens visíveis; C copia e F encaminha, fora de campos de texto
 function selVisiveis(){ const r = $("#msgs").getBoundingClientRect();
-  return [...$("#msgs").querySelectorAll(".wrap:not(.pendw) .b[data-id]")].filter(b => { const w = b.closest(".wrap"), q = w && w.getBoundingClientRect();
+  return [...$("#msgs").querySelectorAll(".wrap:not(.pendw):not(.aviso-recolhido) .b[data-id]")].filter(b => { const w = b.closest(".wrap"), q = w && w.getBoundingClientRect();
     return q && q.height && q.bottom > r.top + 4 && q.top < r.bottom - 4 && selPode(selMsg(b.dataset.id)); }).map(b => b.dataset.id); }
 window.addEventListener("keydown", e => { if(!selAtiva || e.altKey || e.repeat || e.isComposing) return;
   const k = (e.key || "").toLowerCase(), mod = e.ctrlKey || e.metaKey;
@@ -3557,6 +3561,50 @@ function htmlPrevia(c){ const p = c.previa || "", mm = p.match(/^(.{0,60}?: )?(C
   const t = mm[2], perd = /perdida|recusada/.test(t), vid = mm[3] === "vídeo", saiu = /não atendida|chamando/.test(t) || /^Você: /.test(p);
   const ic = vid ? (perd ? "video-off" : "video") : perd ? "phone-missed" : saiu ? "phone-outgoing" : "phone-incoming";
   return esc(mm[1] || "") + `<span class="prev-ch${perd ? " perdida" : ""}">${luc(ic, 15)}</span>` + esc(t); }
+function avisoProtegido(m){
+  return m.extra?.aviso_formato === true && !m.apagada && !m.midia &&
+    (m.texto === "Mensagem de um tipo que o painel ainda não mostra (conditionalRevealMessage). Abra no celular." ||
+     m.texto === "Mensagem com conteúdo protegido. Abra no celular.");
+}
+function agruparAvisos(){
+  const box = $("#msgs");
+  if(!R.grupo || !box.querySelector(".aviso-protegido[data-autor]:not([data-autor=''])")?.dataset.autor) return;
+  let inicio, lote = [], anterior;
+  function fecharLote(){
+    if(!inicio) return;
+    let bt = inicio.querySelector(".avisos-toggle");
+    if(lote.length === 1){ bt?.remove(); return; }
+    if(!bt){
+      bt = document.createElement("button");
+      bt.type = "button"; bt.className = "avisos-toggle";
+      inicio.querySelector(".aviso-protegido").after(bt);
+    }
+    const itens = lote;
+    function mostrar(aberto){
+      bt.setAttribute("aria-expanded", String(aberto));
+      bt.textContent = aberto ? "Recolher avisos" : "Ver os " + itens.length + " avisos";
+      for(const w of itens.slice(1)){
+        w.classList.toggle("aviso-recolhido", !aberto);
+        w._abrirAvisos = () => mostrar(true);
+      }
+    }
+    bt.onclick = e => { e.stopPropagation(); mostrar(bt.getAttribute("aria-expanded") !== "true"); };
+    mostrar(bt.getAttribute("aria-expanded") === "true");
+  }
+  for(const w of box.children){
+    const el = w.querySelector(".aviso-protegido");
+    const autor = el?.dataset.autor;
+    if(!autor || autor !== anterior){
+      fecharLote(); inicio = el ? w : null; lote = [];
+    }
+    anterior = autor;
+    if(!el) continue;
+    if(w === inicio){ w.classList.remove("aviso-recolhido"); w._abrirAvisos = null; }
+    else w.querySelector(".avisos-toggle")?.remove();
+    lote.push(w);
+  }
+  fecharLote();
+}
 function htmlMsg(m, grupo, ant){ if(m.midia === "call") return htmlChamada(m, grupo);
   let corpo = "";
   const src = esc(urlMidia(m)), seq = emSequencia(m, ant);
@@ -3582,6 +3630,10 @@ function htmlMsg(m, grupo, ant){ if(m.midia === "call") return htmlChamada(m, gr
   if(!m.apagada){
     const ex = htmlExtra(m);
     if(ex){ corpo += ex; fim = "bloco"; }
+    else if(avisoProtegido(m)){
+      const autor = m.eu ? "eu" : m.remetente_jid || "";
+      corpo += `<span class="aviso-protegido" data-autor="${esc(autor)}">Conteúdo protegido. Abra no celular.</span>`;
+    }
     else if(m.texto){ corpo += (m.midia ? `<div class="legenda">${htmlTexto(m, grupo)}</div>` : htmlTexto(m, grupo)); fim = "texto"; }
     if(m.botoes && m.botoes.length){   // [botoes-fix] opções de resposta rápida: só visual, estruturadas pelo servidor; responder continua pelo WhatsApp
       corpo += `<div class="botoes-msg" role="list" aria-label="Opções da mensagem">${m.botoes.map(b => `<span role="listitem">${esc(String(b))}</span>`).join("")}</div><div class="botoes-msg-aviso">Responda a estas opções pelo WhatsApp</div>`;
@@ -5251,6 +5303,7 @@ function marcarNaoLidas(fim){ const pend = st.naoLidasAoAbrir; if(!pend || pend.
   if(!b){ const idx = R.msgs.findIndex(m => m.id === alvo.id); if(idx < 0) return; while(R.ini > idx && carregarAntigas()); b = box.querySelector(`.b[data-id="${CSS.escape(alvo.id)}"]`); if(!b) return; }
   st.naoLidasAoAbrir = null; box.querySelectorAll(".div-naolidas").forEach(x => x.remove());
   b.parentElement.insertAdjacentHTML("beforebegin", `<div class="div-naolidas"><span>${pend.n} ${pend.n === 1 ? "mensagem não lida" : "mensagens não lidas"}</span></div>`);
+  agruparAvisos();
   const d = box.querySelector(".div-naolidas");
   if(fim){ if(!R.preso){ st.naoLidasAoAbrir = null; pilula(); return; }   // [rolagem-fix] usuário rolou durante a carga: não puxa de volta
     rolarFim(); return; }   // [grupos-fim] divisor fica, mas a rolagem vai ao fim
@@ -5628,7 +5681,7 @@ function renderJanela(c, v){
   R.ini = Math.max(0, c.mensagens.length - Math.max(JANELA, (v && v.qtd) || 0));
   R.sig = new Map(c.mensagens.map(m => [m.id, assinaturaMsg(m)]));
   box.innerHTML = c.mensagens.length ? `<div id="topo-conv"></div>` + htmlLista(c.mensagens.slice(R.ini), "", R.grupo) : `<div class="vazio">Sem mensagens.</div>`;
-  atualizarTopo(); box.querySelectorAll(".ph").forEach(p => obs.observe(p)); renderPendentes();
+  agruparAvisos(); atualizarTopo(); box.querySelectorAll(".ph").forEach(p => obs.observe(p)); renderPendentes();
   if(!v || v.noFim) box.scrollTop = box.scrollHeight; else box.scrollTop = v.topo;
   R.preso = noFimDe(box); R.novas = 0; pilula();
 }
@@ -5644,7 +5697,7 @@ function carregarAntigas(){
     const iniAnt = R.ini; topo.after(fr); R.ini = ini;
     trocarBolha(R.msgs[iniAnt], R.msgs[iniAnt - 1]); // a antiga primeira pode virar continuação
     box.scrollTop = pos + (box.scrollHeight - alt);
-    phs.forEach(p => obs.observe(p)); atualizarTopo(); return true;
+    agruparAvisos(); phs.forEach(p => obs.observe(p)); atualizarTopo(); return true;
   }
   const c = cacheConv.get(R.jid);
   if(c && c.total > R.msgs.length){ R.antigas = true; atualizarTopo(); st.limite = R.msgs.length + 300; const jid = R.jid;
@@ -5671,11 +5724,13 @@ function aplicarDados(c){
     if(!noFim0) aplicarAncoraRolagem(box, ancora0);
     R.novas = novas0; pilula();
     return; }
+  let mudouAviso = false;
   const noFim = noFimDe(box);
   const ancora = noFim ? null : ancoraRolagem(box);   // [rolagem-fix2] leitura antes de mexer no DOM
   const altEstavel = box.scrollHeight, posEstavel = box.scrollTop;
   for(let i = ni; i <= nu; i++){ const m = c.mensagens[i], sg = assinaturaMsg(m);
     if(R.sig.get(m.id) === sg) continue;
+    mudouAviso = true;
     if(!R.sig.has(m.id)){ // mensagem que entrou no meio (sincronização de histórico)
       const ant = i > 0 && box.querySelector(`.b[data-id="${CSS.escape(c.mensagens[i - 1].id)}"]`);
       if(ant){ const fr = fragmento(htmlMsg(m, R.grupo, c.mensagens[i - 1])), phs = [...fr.querySelectorAll(".ph")]; ant.parentElement.after(fr); phs.forEach(p => obs.observe(p)); }
@@ -5690,10 +5745,11 @@ function aplicarDados(c){
     const vazio = box.querySelector(".vazio"); if(vazio) vazio.remove();
     const pend = box.querySelector(".wrap.pendw"); if(pend) pend.before(fr); else box.append(fr);
     novas.forEach(m => R.sig.set(m.id, assinaturaMsg(m))); phs.forEach(p => obs.observe(p));
+    agruparAvisos();
     if(telaAtiva() && novas.some(m => !m.eu)) marcarVisto(R.jid);
     if(noFim || novas.some(m => m.eu)) rolarFim(true);
     else R.novas += novas.filter(m => !m.eu).length;
-  } else if(noFim) box.scrollTop = box.scrollHeight;
+  } else { if(mudouAviso) agruparAvisos(); if(noFim) box.scrollTop = box.scrollHeight; }
   atualizarTopo(); pilula();
 }
 function rolarFim(suave){ const box = $("#msgs"); R.preso = true; R.novas = 0; st.fixar = null;   // [rolagem-fix2] ir ao fim solta o trecho fixado
@@ -5851,6 +5907,7 @@ function irPara(id){
   const box = $("#msgs"); let b = box.querySelector(`.b[data-id="${CSS.escape(id)}"]`);
   if(!b){ const idx = R.msgs.findIndex(m => m.id === id); if(idx < 0) return false;
     while(R.ini > idx && carregarAntigas()); b = box.querySelector(`.b[data-id="${CSS.escape(id)}"]`); if(!b) return false; }
+  b.parentElement?._abrirAvisos?.();
   b.scrollIntoView({block: "center"}); b.classList.remove("piscar"); void b.offsetWidth; b.classList.add("piscar"); return true;
 }
 // ---------- Ctrl+F: pesquisar nesta conversa ----------
@@ -9752,7 +9809,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       const iniAnt = R.ini; topo.after(fr); R.ini = ini;
       trocarBolha(R.msgs[iniAnt], R.msgs[iniAnt - 1]);
       if(!semRolagem) box.scrollTop = pos + (ref && ref.isConnected ? ref.getBoundingClientRect().top - y0 : box.scrollHeight - alt);   // única leitura forçada (deslocamento exato, sem arredondar scrollHeight)
-      phs.forEach(p => obs.observe(p)); atualizarTopo(); return true; }
+      agruparAvisos(); phs.forEach(p => obs.observe(p)); atualizarTopo(); return true; }
     // Abrir numa mensagem antiga (não lida / citação / busca): o original fazia while(carregarAntigas()) = 2-3 janelas de 60 com layout forçado em cada.
     // Agora: desenha de uma vez só até um pouco antes do alvo (o que aparece na tela) e completa as janelas que faltam em quadros
     // seguintes, com a rolagem compensada. O DOM final é o mesmo do original (mesmas janelas de JANELA).

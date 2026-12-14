@@ -103,6 +103,8 @@ windowStub.fetch = url => {
   carregarConvFetches++;
   const u = String(url);
   const body = u.includes("/api/mensagens") ? dadosServidor(u)
+    : u.includes("/api/vivo") ? {digitando:{}, presenca:{}}
+    : u.includes("/api/cadencias") ? {resumo:{ativas:0}, cadencias:[], avisos:[]}
     : u.includes("/api/tempo-resposta") ? {d7:{}, d30:{}, atendimento:[8,18]}
     : u.includes("/api/campanhas") ? { campanhas:[], grupos:[], hoje:[], resumo:{ativas:0,total:0,enviados_hoje:0} }
     : u.includes("/api/buscar") ? [
@@ -650,6 +652,13 @@ await testeA("[rolagem-v4] Ver trecho com falha: alvo sai de st.irPara na hora, 
 });
 
 // relatório
+teste("aviso protegido exige marca e preserva texto digitado, midia e outro formato", () => {
+  const protegido = vm.runInContext("avisoProtegido", ctx);
+  const texto = "Mensagem de um tipo que o painel ainda n\u00e3o mostra (conditionalRevealMessage). Abra no celular.";
+  const m = {texto, extra:{aviso_formato:true}};
+  return !!protegido(m) && !protegido({texto}) && !protegido({...m, apagada:true}) &&
+    !protegido({...m, midia:"image"}) && !protegido({...m, texto:texto.replace("conditionalRevealMessage","orderMessage")});
+});
 let falhas = 0;
 for (const [st2, nome] of resultados) { console.log((st2 === "ok" ? "✓" : "✗") + " " + nome); if (st2 !== "ok") falhas++; }
 console.log(falhas ? "\n" + falhas + " teste(s) falharam" : "\nTodos os testes passaram");
