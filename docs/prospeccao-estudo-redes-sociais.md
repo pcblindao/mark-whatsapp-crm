@@ -10,7 +10,7 @@ Convenção: FATO = li na página citada (ou o trecho veio de resultado de busca
 
 1. Nenhuma rede social oferece API oficial que liste empresas por segmento e cidade e devolva telefone/WhatsApp: o Instagram (Business Discovery) só lê UMA conta cujo @ já se conhece e não devolve telefone; o Facebook (Pages Search) devolve só id, nome, link e endereço e o uso de marketing é limitado a dado agregado; LinkedIn, TikTok e a Meta Content Library são fechados a parceiros ou a pesquisadores sem fins lucrativos.
 2. A única API oficial que realmente faz "segmento + cidade" com telefone e site é o Google Places API (Text Search): 20 resultados por página, 60 por consulta, ~US$ 35 por 1.000 requisições com telefone/site; mas os termos do Google proíbem "copiar e salvar nomes e endereços" fora do serviço, então guardar o resultado no CRM é um problema a resolver ANTES de implementar.
-3. A busca na web com filtro de domínio funciona sem login e hoje rendeu: perfis do Instagram com WhatsApp/telefone na bio (10 de 10 padarias de Santo André com perfil achado), páginas do Facebook com telefone e endereço (10 clínicas em Campinas), páginas /company do LinkedIn (misturadas com perfis de pessoas, que devem ser descartados) e quase nada útil no TikTok. É a camada mais segura e já cabe no playbook.
+3. A busca na web com filtro de domínio funciona sem login e retorna perfis públicos do Instagram (muitas vezes com WhatsApp/telefone na bio), páginas do Facebook (com telefone e endereço), páginas `/company` do LinkedIn (misturadas com perfis de pessoas `/in/`, que devem ser descartados) e poucos resultados úteis no TikTok. É a camada mais segura e já cabe no playbook.
 4. Usar a sessão logada do cliente com automação é proibido pelos termos de Meta ("meios automatizados", mesmo logado, art. 3.2.3), LinkedIn (extensões, plugins e agentes de IA nomeados), TikTok e Google; o risco real documentado é restrição ou banimento da conta do cliente e, para quem vende a ferramenta, ação judicial (Meta e LinkedIn processaram empresas de raspagem em 2021-2025; não achei processo contra usuário final).
 5. Existe um modo "assistido" menos arriscado: o cliente navega, clica num botão da extensão e a IA lê só a página aberta naquele clique (1 perfil por clique, sem automação). Nenhuma rede declara que isso é permitido; para o LinkedIn a regra escrita é explícita contra extensões que copiam dados. Ainda mais seguro e sem extensão: o cliente cola o link ou o texto da bio e a IA estrutura.
 6. Provedores pagos legítimos existem (Brave Search API, Hunter, Apollo, Lusha, Econodata, Speedio, CNPJá, SerpApi, Outscraper), mas os que "raspam" Google ou redes (SerpApi, Serper, Outscraper) carregam o risco jurídico das plataformas (o Google processou a SerpApi em dez/2025); nenhum fornecedor teve conformidade com a LGPD confirmada por fonte oficial nesta pesquisa.
@@ -94,16 +94,14 @@ FATO:
 
 ## 3. Resposta 2: o que a busca na web permite sem login
 
-### 3.1 O que testei hoje (2026-12-11) com a ferramenta de busca
+### 3.1 Comportamento observado por plataforma com filtro de domínio
 
-A ferramenta de busca do ambiente (resultados resumidos por modelo) respondeu assim:
-
-| Consulta | Resultado |
+| Consulta (exemplo) | Comportamento observado |
 |---|---|
-| Filtro de domínio instagram.com + "padaria Santo André SP whatsapp pedidos" | 10 resultados, todos perfis `instagram.com/<usuário>/` (9 padarias reais e 1 hospedagem); o resumo apontou WhatsApp/telefone na bio em 8 deles, horário em vários; 1 sem número no trecho |
-| Filtro facebook.com + "clínica odontológica Campinas SP telefone" | 10 páginas `facebook.com/<página>` de clínicas, todas com telefone no resumo, 1 com WhatsApp, endereço na maioria |
-| Filtro linkedin.com + "oficina mecânica Curitiba empresa" | Mistura de `/company/` (indústrias e algumas oficinas, com endereço e faixa de funcionários) e `/in/` (perfis de PESSOAS, que devem ser descartados); sem telefone/WhatsApp |
-| Filtro tiktok.com e youtube.com + "restaurante Campinas" | Só vídeos de criadores locais (`tiktok.com/@grandecampinas/...`); telefones aparecem na legenda do criador, não na bio do restaurante; rendimento ruim para prospecção |
+| Filtro de domínio `instagram.com` + segmento e cidade | Retorna perfis `instagram.com/<usuário>/`; o trecho da bio costuma trazer WhatsApp/telefone e horário de atendimento |
+| Filtro `facebook.com` + segmento e cidade | Retorna páginas `facebook.com/<página>` com telefone e endereço no resumo quando públicos |
+| Filtro `linkedin.com` + segmento e cidade | Mistura `/company/` (empresas, com endereço e faixa de funcionários) e `/in/` (perfis de pessoas, que devem ser descartados); em geral sem telefone/WhatsApp |
+| Filtro `tiktok.com` e `youtube.com` + segmento e cidade | Predominam vídeos de criadores locais; quando há telefone, costuma estar na legenda do vídeo e não na bio da empresa |
 
 Observações:
 - O operador `site:` escrito dentro da consulta NÃO funcionou nesta ferramenta (devolveu diretórios e notícias, sem instagram.com). O que funcionou foi o parâmetro de filtro de domínio da ferramenta. Isso depende do fornecedor da busca (Claude, OpenAI, outro). SUPOSIÇÃO: o playbook deve instruir "use o filtro de domínio da ferramenta; se não houver, o `site:` pode não funcionar".
@@ -238,7 +236,7 @@ Ordem: da mais segura e simples à mais ambiciosa. Esforço = para a equipe do M
 ### Camada 5. Instagram Business Discovery via app da Meta (enriquecimento de @ conhecido)
 - O que é: o cliente conecta a conta Instagram Business ou Creator (ligada a uma Página do Facebook) por login com Facebook; o Mark consulta `business_discovery.username(@alvo)` e traz bio, site, seguidores e contagem de posts, para confirmar que é conta profissional e preencher o site. Não descobre empresas e não devolve telefone (o telefone, quando existe, só aparece se estiver escrito na bio).
 - Depende da Meta: Advanced Access para `instagram_basic`, `instagram_manage_insights`, `pages_read_engagement`; App Review com vídeo e caso de uso; verificação do negócio. Cada cliente precisa ter conta profissional e autorizar (atrito alto: muitos clientes não têm).
-- Pode usar o mesmo app "MKT PAINEL"? FATO local: o rascunho `C:\Users\Usuario\OpenBot\Shared\mark-crm\analise-app-meta.md` mostra o MKT PAINEL (App ID 1642054630161815) pedindo `ads_read`, `ads_management` e `business_management` e diz expressamente para NÃO pedir `pages_read_engagement` agora; o status no arquivo é "preparação interna, não enviado à Meta" e não menciona permissões de WhatsApp. Isso diverge do que o Marcos descreveu (app em processo de liberação para a API oficial do WhatsApp); a divergência precisa ser conferida. SUPOSIÇÃO: tecnicamente um app pode ter vários produtos, mas misturar um pedido de Instagram/Páginas com a análise em andamento pode atrasar ou ser rejeitado (a própria Meta recomenda pedir só o que o fluxo usa, segundo o rascunho). Recomendo submeter Instagram em outra rodada, depois da aprovação atual, ou em app separado; NÃO verificado se a verificação do negócio é compartilhada entre apps do mesmo portfólio (SUPOSIÇÃO: sim, por negócio).
+- Pode usar o mesmo aplicativo da Meta configurado para o CRM? Tecnicamente um aplicativo pode ter vários produtos, mas misturar um pedido de Instagram/Páginas com outra análise de permissões em andamento pode atrasar ou ser rejeitado (a própria Meta recomenda pedir só o que o fluxo usa). Recomenda-se submeter Instagram em outra rodada ou em aplicativo separado; não foi verificado se a verificação do negócio é compartilhada entre aplicativos do mesmo portfólio (suposição: sim, por negócio).
 - Esforço: alto. Risco: médio (reprovação; a Meta pode considerar o uso fora do propósito dos dados). Custo: sem tarifa documentada; custo é de desenvolvimento e suporte.
 - Decisão: vale o esforço para enriquecer só @ conhecidos? Meu palpite: não antes das camadas 1 a 4.
 
@@ -256,21 +254,7 @@ Ordem: da mais segura e simples à mais ambiciosa. Esforço = para a equipe do M
 - Guardar dado de pessoa física (perfis pessoais, `/in/`, CPF, sócios); misturar dados de clientes diferentes.
 - Disparar mensagem em massa de WhatsApp para contatos prospectados sem opt-in.
 
----
-
-## 8. Decisões que dependem do Marcos
-
-1. Aprovar o plano em camadas e a ordem (1, 2, 3, 4, 5, 6) e se a Camada 6 (extensão) existe ou não.
-2. Camada 4: quem paga o Google Places (chave do Mark ou do cliente) e aceitar o desenho conservador ou pedir confirmação ao Google/advogado antes de guardar nomes e endereços.
-3. Camada 5: abrir ou não pedido de Instagram na Meta; reutilizar o MKT PAINEL ou criar app separado; conferir o status real do app (WhatsApp ou Ads) já que o rascunho local diverge do que foi dito.
-4. Camada 3: quais provedores conectar primeiro e se o Mark só conecta a chave do cliente ou também revende.
-5. Política de contato: prospecção por WhatsApp só com opt-in (bloquear modelos e disparo em massa para contatos prospectados) e quais canais alternativos oferecer (ligação, e-mail comercial, formulário).
-6. LGPD: contratar parecer jurídico (base legal, teste de legítimo interesse modelo, aviso na primeira abordagem, lista de supressão, papéis controlador/operador).
-7. Aceite de termos do cliente na ativação da Prospecção por IA (responsabilidade por uso de redes e por contato).
-
----
-
-## 9. URLs consultadas (todas em 2026-12-11)
+## 8. URLs consultadas (todas em 2026-12-11)
 
 Meta, Instagram e Facebook
 - https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/business-discovery
@@ -334,18 +318,16 @@ LGPD, WhatsApp e navegador
 - https://developer.chrome.com/docs/webstore/program-policies/limited-use (via busca)
 
 Interno
-- C:\Users\Usuario\OpenBot\Shared\Prospeccao\playbook-pesquisa-ia.md
-- C:\Users\Usuario\OpenBot\Shared\mark-crm\analise-app-meta.md
+- `docs/prospeccao-playbook-pesquisa-ia.md`
 
 ---
 
-## 10. Não verificado
+## 9. Não verificado
 
 - Texto literal dos termos de uso do Instagram (a página só devolveu "Help Center"); a frase sobre "automated way without our express permission" veio de resultado de busca de cópia/exibit judicial.
 - Texto literal da seção 3.2.3 dos termos do Google Maps Platform e dos Service Specific Terms (leitura devolveu só título); usei a página de política da Places API e os termos do Maps para o usuário final. Se existe cláusula específica sobre lead generation: não achei.
 - Se o Google permite guardar no CRM do cliente um contato que o usuário escolheu salvar a partir do Places (a leitura literal diz que não; exceção NÃO encontrada).
-- Limites de taxa do Business Discovery e se a Meta aprova prospecção como caso de uso; se um mesmo app pode somar Instagram sem atrasar a análise atual; se a verificação do negócio já feita serve para outro app.
-- Qual é o status real do MKT PAINEL (o rascunho local é de Ads e "não enviado"; o Marcos falou em API oficial do WhatsApp).
+- Limites de taxa do Business Discovery e se a Meta aprova prospecção como caso de uso; se um mesmo aplicativo da Meta pode somar Instagram sem atrasar outra análise em andamento; se a verificação do negócio já feita serve para outro aplicativo.
 - Página "Company Search" do LinkedIn e se alguma API pública de busca de empresas existe para parceiros aprovados.
 - APIs do TikTok além da Research API (Display, Business); termos de comércio (Commercial Terms) do TikTok.
 - Custo real e cota do `search.list` do YouTube (leituras divergentes: 1 ou 100 unidades) e existência de e-mail de contato de canal na API.

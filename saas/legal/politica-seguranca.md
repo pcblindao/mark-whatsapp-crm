@@ -12,7 +12,7 @@ Cada Cliente recebe uma instância própria do Mark CRM, com container, rede e d
 
 As conexões públicas do serviço usam HTTPS, que protege os dados enquanto trafegam entre o navegador e o serviço. O acesso administrativo à infraestrutura é restrito a pessoas autorizadas e a tarefas que precisam desse acesso. No painel, o Cliente pode criar usuários, atribuir permissões por função e revogar acessos da própria equipe.
 
-As senhas são guardadas como hashes com salt, não como texto legível. Cópias de segurança são produzidas diariamente e mantidas separadas por Cliente. A retenção local padrão é de sete dias. Se uma conta for excluída, cópias ou snapshots remanescentes que contenham seus dados são removidos em até 30 dias após a exclusão. O envio para um destino externo de backup é opcional e só ocorre quando configurado.
+As senhas são guardadas como hashes com salt, não como texto legível. Cópias de segurança são produzidas diariamente e mantidas separadas por Cliente. A retenção local padrão é de três dias. Se uma conta for excluída, cópias ou snapshots remanescentes que contenham seus dados são removidos em até 30 dias após a exclusão. O envio para um destino externo de backup é opcional e só ocorre quando configurado.
 
 ## 3. Registros, atualizações e monitoramento
 

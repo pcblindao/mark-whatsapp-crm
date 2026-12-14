@@ -245,7 +245,7 @@ docker compose exec -w /data/WhatsApp-Assistente/painel crm \
 
 O comando pede uma senha de pelo menos 12 caracteres. Permissões disponíveis: `read`, `write` e `admin`. O usuário entra em `/gestao`.
 
-O CRM e o WhatsApp usam o acesso principal, compartilhado pela equipe.
+Para o restante do painel (WhatsApp, contatos, CRM, estoque, financeiro e demais áreas), o gestor também pode criar usuários individuais com login próprio e escolher uma função (como Gestor, Atendente, Vendedor, Financeiro, Estoque ou Somente leitura), definindo o nível de acesso por área, se a pessoa vê apenas os próprios clientes no CRM e quais números de WhatsApp pode usar.
 
 ## Métricas do Início
 
@@ -255,7 +255,7 @@ As métricas só usam dados que já estão no painel e respeitam as permissões 
 
 ## Inteligência artificial
 
-Opcional. Serve para sugerir respostas, resumir e corrigir mensagens e responder perguntas sobre o seu atendimento. A IA **não envia mensagens sozinha**.
+Opcional. Serve para sugerir respostas, resumir e corrigir mensagens e responder perguntas sobre o seu atendimento. Nos agentes de atendimento, você escolhe entre o modo **revisão** (a IA cria um rascunho para alguém da equipe aprovar antes de enviar) e o modo **automático** (a IA envia a resposta diretamente na conversa quando o agente está ativo).
 
 No painel, abra as integrações de IA e conecte um provedor com a **sua chave de API**: Claude (Anthropic), OpenAI ou Qwen (Alibaba). Cada provedor cobra pelo uso.
 
@@ -321,13 +321,12 @@ docker compose exec crm tail -n 60 /data/bridge.log
 
 ## Limitações atuais
 
-- Uma empresa por instalação. Usuários individuais existem para estoque e financeiro; CRM e WhatsApp compartilham o acesso principal.
+- Uma empresa por instalação. Já existem usuários individuais com funções e permissões separadas por área (WhatsApp, CRM, estoque, financeiro e demais módulos), além de limite por número de WhatsApp.
 - Estoque com um depósito por produto e quantidades inteiras; sem estorno de movimento nem ligação automática entre estoque e financeiro.
 - Financeiro sem edição de lançamento, estorno de baixa, contas bancárias, recorrência ou exportação. Não substitui contabilidade nem emite nota fiscal.
 - Webhooks de estoque e financeiro disparam para operações feitas pela API, não pelas telas.
 - Números da API oficial da Meta permitem atendimento manual em Conversas. Texto livre fica disponível por 24 horas após a última mensagem do cliente. Depois desse prazo, use um modelo aprovado com campos de texto. Agentes de IA e automações usam os números conectados por QR Code.
 - A instalação Docker configura **um** número. O uso de [vários números](docs/MULTI-CONTA.md) está em homologação e exige configuração manual.
-- O cadastro de agentes de atendimento automático ainda não existe.
 - A instalação foi testada com Docker em Linux x86_64. Outras arquiteturas não foram verificadas.
 
 ## Segurança e uso responsável
