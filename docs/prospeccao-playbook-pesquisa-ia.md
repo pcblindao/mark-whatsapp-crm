@@ -262,7 +262,7 @@ Regras do formato:
 1. Baixar Cnaes, Municipios, Empresas0..9 e Estabelecimentos0..9 da pasta do mês (não baixar Socios).
 2. Filtrar Estabelecimentos: situação cadastral = 2, município = lista pedida, CNAE principal ou secundário em lista de CNAEs do segmento.
 3. Juntar com Empresas por CNPJ básico (razão social, porte, natureza). Descartar a razão social quando terminar em 11 dígitos (MEI).
-4. Gravar numa base SQLite (já existe `catalogo-cnpj.db` em `C:\Users\Usuario\OpenBot\Shared\Prospeccao`, hoje só Campinas) com a coluna `edicao = AAAA-MM` e sem nenhuma coluna de sócio.
+4. Gravar numa base SQLite (`catalogo-cnpj.db`, com coluna `edicao = AAAA-MM` e sem nenhuma coluna de sócio).
 5. Geocodificar com CNEFE/IBGE (já no produto), não com Nominatim em massa.
 
 ### 9.3 Como combinar com a pesquisa web
@@ -401,4 +401,4 @@ Termos de plataformas e geocodificação:
 - https://www.fbm.com/business-litigation/publications/major-decision-affects-law-of-scraping-and-online-data-collection-meta-platforms-v-bright-data/
 - https://cloud.google.com/maps-platform/terms/maps-service-terms
 - https://operations.osmfoundation.org/policies/nominatim/
-- Plano interno do produto: C:\Users\Usuario\OpenBot\Shared\Arquitetura\prospeccao-plano.md
+- Documentação de prospecção: `docs/prospeccao.md`
