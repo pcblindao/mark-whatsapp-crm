@@ -2868,11 +2868,17 @@ function cancelarResposta(){ resposta = null; $("#resp").classList.remove("on");
 $("#resp-x").onclick = cancelarResposta;
 // diálogo genérico (editar / encaminhar)
 let dlg2Acao = null, dlg2Seq = 0, dlg2Bloqueio = 0;
-function abrirDlg2(titulo, html, botao, acao){ dlg2Seq++; $("#dlg2-tit").textContent = titulo; $("#dlg2-corpo").innerHTML = html; $("#dlg2-ok").textContent = botao;
+function abrirDlg2(titulo, html, botao, acao){ dlg2Seq++; document.getElementById("dlg2")?.querySelector?.(".fx-abrir-cab")?.remove(); $("#dlg2-tit").textContent = titulo; $("#dlg2-corpo").innerHTML = html; $("#dlg2-ok").textContent = botao;
   $("#dlg2-cancelar").textContent = "Cancelar"; $("#dlg2-cancelar").disabled = false;
   $("#dlg2-ok").disabled = false; dlg2Acao = acao; $("#dlg2").classList.add("on"); }
 function fecharDlg2(){ if(dlg2Bloqueio && dlg2Bloqueio === dlg2Seq) return;
-  $("#dlg2").classList.remove("on"); dlg2Acao = null; }
+  $("#dlg2").classList.remove("on"); dlg2Acao = null;
+  const ant = window.__cfgAnteriorId;
+  const ativo = document.querySelector(".agenda-nav > button.on")?.id;
+  if(ant && (ativo === "aba-configuracoes" || ativo === "bt-cfg") && typeof selecionarSecaoPainel === "function"){
+    selecionarSecaoPainel(ant);
+  }
+}
 $("#dlg2-cancelar").onclick = fecharDlg2;
 $("#dlg2").addEventListener("click", e => { if(e.target.id === "dlg2") fecharDlg2(); });
 $("#dlg2-ok").onclick = async () => { const bt = $("#dlg2-ok"); if(!dlg2Acao || bt.disabled) return;
@@ -4047,6 +4053,11 @@ const agendaTela = {pagina:1, seq:0, dados:[], assinatura:"", timer:null};
 const agendaAberta = () => !$("#agenda").hidden;
 
 function selecionarSecaoPainel(id){
+  if(id !== "bt-cfg" && id !== "aba-configuracoes") window.__cfgAbrirSeq = (window.__cfgAbrirSeq || 0) + 1;
+  if(id === "aba-configuracoes" || id === "bt-cfg"){
+    const atual = document.querySelector(".agenda-nav > button.on");
+    if(atual && atual.id !== "aba-configuracoes" && atual.id !== "bt-cfg") window.__cfgAnteriorId = atual.id;
+  }
   if(id !== "aba-conversas") oficialFechar();
   const saas = $("#saas-painel");
   if(saas){
@@ -5247,8 +5258,14 @@ document.addEventListener("click", e => {
     window.__cfgAbrirSeq++;
   }
 }, true);
-$("#bt-cfg").onclick = async () => { const seqCfg = ++window.__cfgAbrirSeq; let c = {local: false, enderecos: [], aparelhos: 0}; try { c = await get("/api/config-painel"); } catch(e){}
-  if(seqCfg !== window.__cfgAbrirSeq) return;
+$("#bt-cfg").onclick = async () => { const seqCfg = ++window.__cfgAbrirSeq; window.__cfgUltimoPedido = seqCfg; let c = {local: false, enderecos: [], aparelhos: 0}; try { c = await get("/api/config-painel"); } catch(e){}
+  if(seqCfg !== window.__cfgAbrirSeq){
+    if(seqCfg !== window.__cfgUltimoPedido) return;
+    const ant = window.__cfgAnteriorId;
+    const ativo = document.querySelector(".agenda-nav > button.on")?.id;
+    if(ant && (ativo === "aba-configuracoes" || ativo === "bt-cfg") && typeof selecionarSecaoPainel === "function") selecionarSecaoPainel(ant);
+    return;
+  }
   const limite = lsGet("painel.alertaEspera", "120"), perm = window.Notification ? Notification.permission : "indisponível";
   abrirDlg2("Configurações", `
     <div class="cfg-sec"><h4>Aparência</h4>
@@ -15037,6 +15054,9 @@ button.fx-ag-lin:hover{background:var(--sel)}
 #dlg2.fx-direto #dlg2-corpo>.fx-carregando-box,#dlg2.fx-direto #dlg2-corpo>.fx-erro-abrir{grid-column:1/-1;width:100%;box-sizing:border-box}
 #dlg2.fx-direto.fx-direto-espera .cfg-sec:not(.fx-cfg):not(.fx-erro-abrir):not(.fx-carregando-box){display:none}
 .fx-carregando-box,.fx-erro-abrir{padding:24px 16px;text-align:center}
+#dlg2 .fx-aviso-pronto{box-sizing:border-box}
+#dlg2:not(:has(.cfg-pag:not([hidden]) .fx-aviso-pronto)) .fx-abrir-cab{display:none}
+@media(max-width:480px){#dlg2 .fx-abrir-cab span{display:none}}
 .fx-erro-abrir p{margin:8px 0 14px;color:var(--err-txt,#b91c1c)}
 .fx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .fx-ws{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
@@ -16525,6 +16545,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
       const r = fechar.apply(this, arguments);
       if(!d.classList.contains("on")){
         FX.direto = false;
+        d.querySelector?.(".fx-abrir-cab")?.remove();
         FX.gerDireto++;   // [automacoes-fix2] fechar invalida a abertura em curso: a resposta atrasada não religa nem reabre
         d.classList.remove("fx-direto");
         d.classList.remove("fx-direto-espera");
@@ -16583,7 +16604,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
           if(!pag.querySelector(".fx-tentar-de-novo-mini")){
             const mini = document.createElement("div");
             mini.className = "cfg-sec fx-tentar-de-novo-mini";
-            mini.innerHTML = `<h4>Automações</h4><button type="button" class="pill fx-prim" data-fx-erro="de-novo-mini">Tentar carregar automações novamente</button>`;
+            mini.innerHTML = `<h4>Automações</h4><button type="button" class="pill fx-prim" data-fx-erro="de-novo-mini" style="max-width:100%;white-space:normal;text-align:center">Carregar automações</button>`;
             mini.querySelector('[data-fx-erro="de-novo-mini"]').onclick = carregarListaAuto;
             pag.prepend(mini);
           }
@@ -16594,8 +16615,10 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
         if(!digitandoCfg && btNovo.focus && !pag.hidden) btNovo.focus();
         return null;
       }
-      if(cxCar) cxCar.remove();
-      if(seqAuto !== dlg2Seq || ger !== FX.gerDireto || !d.classList.contains("on")) return;   // [automacoes-fix2] re-checagem depois da espera
+      const ae0 = document.activeElement;
+      const manterFoco0 = !direto && ae0 && d.contains(ae0) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae0.tagName);
+      if(cxCar && !manterFoco0) cxCar.remove();
+      if(seqAuto !== dlg2Seq || ger !== FX.gerDireto || !d.classList.contains("on")){ if(cxCar) cxCar.remove(); return; }   // [automacoes-fix2] re-checagem depois da espera
       d.classList.remove("fx-direto-espera");
       FX.d = dados;
       FX.direto = direto;
@@ -16606,6 +16629,48 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
       const manterFoco = ae && d.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
       const s0 = manterFoco && typeof ae.selectionStart === "number" ? ae.selectionStart : null;
       const s1 = manterFoco && typeof ae.selectionEnd === "number" ? ae.selectionEnd : null;
+      const montarLista = () => {
+        if(seqAuto !== dlg2Seq || ger !== FX.gerDireto) return;
+        corpo.appendChild(el);
+        const p = el.closest(".cfg-pag");
+        if(p){ const pri = p.querySelector(":scope > .cfg-sec"); if(pri && pri !== el) p.insertBefore(el, pri); }
+        pintar(); if(pend){ setTimeout(mostrarAbaAtual, 0); if(pend.depois) pend.depois(); }
+      };
+      if(manterFoco && !direto){
+        const abrirLista = () => {
+          if(seqAuto !== dlg2Seq || ger !== FX.gerDireto || !d.classList.contains("on") || pag.hidden) return;
+          const cabBt = d.querySelector(".fx-abrir-cab"); if(cabBt) cabBt.remove();
+          if(cxCar && cxCar.isConnected) cxCar.remove();
+          const av0 = pag.querySelector(".fx-aviso-pronto"); if(av0) av0.remove();
+          montarLista();
+        };
+        if(cxCar && cxCar.isConnected){
+          const h0 = cxCar.offsetHeight;
+          if(h0) cxCar.style.minHeight = h0 + "px";
+          cxCar.className = "cfg-sec fx-aviso-pronto";
+          cxCar.innerHTML = `<span>Automações carregadas.</span> <button type="button" class="pill fx-prim" data-fx-abrir-pronto="1">Abrir</button>`;
+          cxCar.querySelector('[data-fx-abrir-pronto]').onclick = abrirLista;
+        } else if(!pag.querySelector(".fx-aviso-pronto")){
+          const avPronto = document.createElement("div");
+          avPronto.className = "cfg-sec fx-aviso-pronto";
+          avPronto.innerHTML = `<span>Automações carregadas.</span> <button type="button" class="pill fx-prim" data-fx-abrir-pronto="1">Abrir</button>`;
+          avPronto.querySelector('[data-fx-abrir-pronto]').onclick = abrirLista;
+          pag.prepend(avPronto);
+        }
+        const topoCab = d.querySelector("#tl-cfg-topo") || d.querySelector("#dlg2-tit")?.parentElement;
+        if(topoCab && !topoCab.querySelector(".fx-abrir-cab")){
+          const btCab = document.createElement("button");
+          btCab.type = "button";
+          btCab.className = "pill fx-prim fx-abrir-cab";
+          btCab.style.cssText = "margin-left:auto;padding:4px 10px;font-size:12px;white-space:nowrap";
+          btCab.setAttribute("aria-label", "Abrir automações");
+          btCab.innerHTML = "Abrir<span> automações</span>";
+          btCab.onclick = abrirLista;
+          topoCab.appendChild(btCab);
+        }
+        try { ae.focus({preventScroll: true}); if(s0 !== null && s1 !== null && ae.setSelectionRange) ae.setSelectionRange(s0, s1); } catch(e){}
+        return;
+      }
       corpo.appendChild(el);   // o menu lateral leva para a área Automações
       setTimeout(() => {
         if(seqAuto !== dlg2Seq || ger !== FX.gerDireto || !el.isConnected) return;

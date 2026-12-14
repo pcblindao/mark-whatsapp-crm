@@ -7,7 +7,7 @@ const html = fs.readFileSync("painel/index.html", "utf8");
 // P1: abertura atrasada de Configurações invalidada ao navegar (inclusive CRM)
 assert.match(
   html,
-  /window\.__cfgAbrirSeq\+\+[\s\S]*?#bt-cfg"\)\.onclick\s*=\s*async\s*\(\)\s*=>\s*\{\s*const seqCfg\s*=\s*\+\+window\.__cfgAbrirSeq;[\s\S]*?if\(seqCfg\s*!==\s*window\.__cfgAbrirSeq\)\s*return;/,
+  /window\.__cfgAbrirSeq\+\+[\s\S]*?#bt-cfg"\)\.onclick\s*=\s*async\s*\(\)\s*=>\s*\{\s*const seqCfg\s*=\s*\+\+window\.__cfgAbrirSeq;[\s\S]*?if\(seqCfg\s*!==\s*window\.__cfgAbrirSeq\)\s*\{\s*if\(seqCfg !== window\.__cfgUltimoPedido\) return;/,
   "P1: guarda de geração em #bt-cfg ausente"
 );
 
@@ -44,8 +44,8 @@ console.log("✓ [automacoes-direto-v5] P1-P5 validados");
 import vm from "node:vm";
 const botao={}, ouvintes={};
 let liberar, abriu=false;
-const ctx=vm.createContext({window:{}, document:{addEventListener:(k,f)=>ouvintes[k]=f}, $:()=>botao, lsGet:()=>0, get:()=>new Promise(r=>liberar=r),abrirDlg2:()=>{abriu=true}});
-const ini=html.indexOf("window.__cfgAbrirSeq =");
+const ctx=vm.createContext({window:{}, document:{querySelector:()=>null,addEventListener:(k,f)=>ouvintes[k]=f}, $:()=>botao, lsGet:()=>0, get:()=>new Promise(r=>liberar=r),abrirDlg2:()=>{abriu=true}});
+const ini=html.indexOf("window.__cfgAbrirSeq = window.__cfgAbrirSeq || 0;");
 const fim=html.indexOf('  abrirDlg2("Configura',ini);
 assert.ok(ini>0 && fim>ini);
 vm.runInContext(html.slice(ini,fim)+'  abrirDlg2(); };',ctx);
@@ -55,6 +55,14 @@ for(const id of ['aba-crm','aba-automacoes','aba-agenda']){
  ouvintes.click({target:{closest:sel=>sel==='.agenda-nav button'?{id}:null}});
  liberar({}); await job; assert.equal(abriu,false);
 }
-const job=botao.onclick(); liberar({});await job;assert.equal(abriu,true);
+let restaurou=false;
+ctx.window.__cfgAnteriorId="aba-conversas";
+ctx.document.querySelector=()=>({id:"aba-configuracoes"});
+ctx.selecionarSecaoPainel=()=>{restaurou=true;};
+const atrasada=botao.onclick(), primeira=liberar;
+const job=botao.onclick();
+primeira({}); await atrasada;
+assert.equal(restaurou,false); assert.equal(abriu,false);
+liberar({});await job;assert.equal(abriu,true);
 assert.match(html,/id="dlg2" class="modal"><div class="caixa"[^>]*>[\s\S]*?<div class="acoes"[^>]*><button id="dlg2-cancelar"/);
 console.log("OK respostas tardias e abertura normal");
