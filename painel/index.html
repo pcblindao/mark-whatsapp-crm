@@ -2686,7 +2686,7 @@ function vazioLista(){
     (st.chats.some(c => (c.favs || 0) > 0) ? `<button type="button" class="pill" id="vz-favs">${luc("star", 15)}Ver mensagens favoritas</button>` : "") + `</div>`;
   if(st.filtro === "naolidas") return `<div class="vazio">Nenhuma conversa não lida. ✔</div>`;
   if(st.filtro === "canal" && !st.busca) return `<div class="vazio">Nenhum canal, Status ou lista de transmissão.</div>`;
-  if(st.busca) return `<div class="vazio">Nenhuma conversa com “${esc(st.busca.slice(0, 40))}”.</div>`;
+  if(st.busca) return `<div class="vazio">Nenhum nome, número ou prévia com “${esc(st.busca.slice(0, 40))}”.</div>`;
   return `<div class="vazio">Nenhuma conversa.</div>`;
 }
 // rótulo de aba com número: troca só o texto do <span> (refazer o botão inteiro piscava o ícone por um quadro).
@@ -2767,6 +2767,7 @@ function fadeAbas(){ const a = document.querySelector(".abas"); if(!a) return;
 document.querySelectorAll(".abas button").forEach(bt => bt.onclick = () => {
   document.querySelectorAll(".abas button").forEach(x => x.classList.remove("ativo")); bt.classList.add("ativo");
   st.filtro = bt.dataset.f;
+  clearTimeout(timerBusca); buscarTudo();
   if(st.filtro === "arquivadas"){ st.etiq = ""; $("#f-etiq").value = ""; $("#f-etiq").classList.remove("ativo"); }
   pintarAbaFavs(); renderLista();
   /* [ux] depois do render (que mexe no layout e abortava a rolagem suave) */
@@ -4573,12 +4574,21 @@ function aplicarMencoes(texto){ const usadas = [];
   mencoes = mencoes.filter(x => x.chat !== st.jid); return {texto, jids: [...new Set(usadas)]}; }
 
 // ---------- busca em todas as conversas ----------
-let timerBusca = 0;
+let timerBusca = 0, sequenciaBusca = 0;
 $("#busca").addEventListener("input", () => { clearTimeout(timerBusca); timerBusca = setTimeout(buscarTudo, 300); });
 async function buscarTudo(){ const q = $("#busca").value.trim(), box = $("#res-msgs");
+  const seq = ++sequenciaBusca;
+  box.hidden = true;
   if(q.length < 3){ box.hidden = true; box.innerHTML = ""; return; }
-  let res = []; try { res = await get("/api/buscar?q=" + encodeURIComponent(q) + "&ocultos=1"); } catch(e){ return; }
-  if($("#busca").value.trim() !== q) return;
+  let res = []; try { res = await get("/api/buscar?q=" + encodeURIComponent(q) + "&ocultos=1&filtro=" + encodeURIComponent(st.filtro || "todas")); }
+  catch(e){
+    if(seq === sequenciaBusca && $("#busca").value.trim() === q){
+      box.textContent = "Falha ao buscar mensagens. Digite novamente para tentar.";
+      box.hidden = false;
+    }
+    return;
+  }
+  if(seq !== sequenciaBusca || $("#busca").value.trim() !== q) return;
   const nq = normTxt(q);
   const marcar = t => { const n = normTxt(t), i = n.indexOf(nq); if(i < 0) return esc(t.slice(0, 120));
     const ini = Math.max(0, i - 40); return (ini ? "…" : "") + esc(t.slice(ini, i)) + "<mark>" + esc(t.slice(i, i + q.length)) + "</mark>" + esc(t.slice(i + q.length, i + q.length + 80)); };

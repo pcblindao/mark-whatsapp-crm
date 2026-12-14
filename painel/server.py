@@ -1937,7 +1937,7 @@ def grupos_em_comum(jid):
     return {"success": True, "pronto": True, "grupos": [{"jid": g["jid"], "nome": g["nome"], "membros": g["membros"]} for g in grupos]}
 
 
-def api_buscar(q, limite=60, ocultos=False):
+def api_buscar(q, limite=60, ocultos=False, filtro="todas"):
     q = (q or "").strip()
     if len(q) < 2:
         return []
@@ -1947,14 +1947,23 @@ def api_buscar(q, limite=60, ocultos=False):
     db = ro(MSG_DB)
     nomes_chat = {j: n for j, n in db.execute("select jid, name from chats")}
     padrao = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-    rows = db.execute("""select id, chat_jid, sender, content, timestamp, is_from_me from messages
-                         where content like ? escape '\\' and coalesce(revoked, 0) = 0 order by timestamp desc limit ?""", (padrao, limite * 3)).fetchall()
+    # Mesmo critério da lista, antes do limite de mensagens e de transcrições.
+    por_tipo = filtro in ("individual", "grupo", "canal")
+    def aplicar_tipo(conexao):
+        if por_tipo:
+            conexao.create_function("tipo_permitido", 1, lambda jid: int(
+                tipo_chat(jid or "") in (("canal", "broadcast") if filtro == "canal" else (filtro,))))
+    condicao = " and tipo_permitido(chat_jid)" if por_tipo else ""
+    aplicar_tipo(db)
+    rows = db.execute(f"""select id, chat_jid, sender, content, timestamp, is_from_me from messages
+                         where content like ? escape '\\' and coalesce(revoked, 0) = 0{condicao} order by timestamp desc limit ?""", (padrao, limite * 3)).fetchall()
     achados = [(mid, cj, snd, content, ts, me, False) for mid, cj, snd, content, ts, me in rows]
     if os.path.exists(TRANS_DB):  # [autonomia] áudios: procura também na transcrição
         try:
             t = ro(TRANS_DB)
-            trs = t.execute("""select id, chat_jid, texto from transcricoes where texto like ? escape '\\'
-                               order by timestamp desc limit ?""", (padrao, limite * 2)).fetchall()
+            aplicar_tipo(t)
+            trs = t.execute(f"""select id, chat_jid, texto from transcricoes where texto like ? escape '\\'
+                               {condicao} order by timestamp desc limit ?""", (padrao, limite * 2)).fetchall()
             t.close()
             for mid, cj, tx in trs:
                 r = db.execute("select sender, timestamp, is_from_me from messages where id=? and chat_jid=? and coalesce(revoked, 0) = 0",
@@ -7161,7 +7170,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/api/info":
                 return self.json(api_info(q.get("jid", [""])[0], q.get("grupo", [""])[0], q.get("msg", [""])[0]))
             if u.path == "/api/buscar":
-                return self.json(api_buscar(q.get("q", [""])[0], ocultos=q.get("ocultos", [""])[0] == "1"))
+                return self.json(api_buscar(q.get("q", [""])[0], ocultos=q.get("ocultos", [""])[0] == "1", filtro=q.get("filtro", ["todas"])[0]))
             if u.path == "/api/miniatura":
                 jpg = miniatura(q.get("jid", [""])[0], q.get("id", [""])[0])
                 if not jpg:

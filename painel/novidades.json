@@ -1,4 +1,5 @@
 [
+  {"id":"2026-12-14-busca-tipo","data":"2026-12-14","titulo":"Busca de mensagens por tipo de conversa","itens":["Em Conversas, a pesquisa mostra só mensagens individuais. Em Grupos, só as dos grupos. Troque o filtro sem precisar digitar de novo."]},
   {"id":"2026-12-14-leitura-grupo","data":"2026-12-14","titulo":"Leitura dos grupos sem saltos","itens":["Ao carregar mensagens antigas, a conversa mantém o ponto de leitura e os avisos que você abriu. A prévia e as citações também mostram o aviso curto. Para encontrá-lo, pesquise por conteúdo protegido na conversa."]},
   {"id":"2026-12-14-avisos-grupo","data":"2026-12-14","titulo":"Menos avisos repetidos nos grupos","itens":["Avisos seguidos de conteúdo protegido da mesma pessoa ficam juntos. Toque em Ver avisos para conferir cada horário. O conteúdo continua no WhatsApp do celular."]},
   {"id":"2026-12-13-modulos","data":"2026-12-13","titulo":"Módulos ligados por padrão","itens":["O Hotel abre direto no mapa de quartos. Para desligar ou religar um módulo, acesse Configurações > Módulos no número desejado.","As permissões da equipe continuam valendo. Nenhum envio automático é ativado por essa mudança."]},
