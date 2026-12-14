@@ -117,7 +117,7 @@ Observações:
 
 ---
 
-## 4. Resposta 3: uso da sessão do cliente (o "assistido")
+## 4. Resposta 3: modelo "usuário logado"
 
 ### 4.1 O que os termos dizem (literal quando consegui ler)
 
