@@ -240,10 +240,7 @@ dialog::backdrop { background:#0009 }
 
   <section id="tela-desligado" class="estado-central" hidden>
     <h2>O módulo Hotel está desligado</h2>
-    <p>Enquanto estiver desligado, o WhatsApp, os agentes e as automações seguem como hoje. Ligue quando quiser usar quartos, reservas e preços por aqui.</p>
-    <button type="button" id="btn-ligar" class="primary" hidden>Ligar módulo Hotel</button>
-    <p id="ligar-nota" class="sub" hidden>Peça para quem gere o painel ligar o módulo.</p>
-    <p id="ligar-erro" class="form-erro" role="alert"></p>
+    <p>Para voltar a usar o Hotel, um administrador pode ativá-lo em Configurações → Módulos.</p>
   </section>
 
   <div id="tela-principal" class="secao" hidden>
@@ -650,8 +647,6 @@ dialog::backdrop { background:#0009 }
       if (!S.perm.ver) return mostrarSecao('sem-acesso');
       if (!S.ativo) {
         mostrarSecao('desligado');
-        $('btn-ligar').hidden = !S.perm.gerir;
-        $('ligar-nota').hidden = S.perm.gerir;
         return;
       }
       mostrarSecao('principal');
@@ -661,15 +656,6 @@ dialog::backdrop { background:#0009 }
       $('erro-texto').textContent = e.message;
       mostrarSecao('erro');
     }
-  }
-
-  async function ligar(botao) {
-    $('ligar-erro').textContent = '';
-    try {
-      await ocupar(botao, 'Ligando…', () => api('config', null, Object.assign({}, S.config, {ativo: true})));
-      S.cad = null;
-      await iniciar();
-    } catch (e) { $('ligar-erro').textContent = e.message; }
   }
 
   function montarAbas() {
@@ -1760,27 +1746,14 @@ dialog::backdrop { background:#0009 }
           ajuda: 'Desligado por padrão. A IA nunca confirma reserva nem pagamento.'},
       ],
       onEnviar: async (v, botao) => {
-        await ocupar(botao, 'Salvando…', () => api('config', null, Object.assign({}, S.config, v)));
+        const dados = Object.assign({}, S.config, v);
+        delete dados.ativo;
+        await ocupar(botao, 'Salvando…', () => api('config', null, dados));
         aviso('Dados do hotel salvos.');
         await atualizarEstado();
       },
     });
-    const desligar = S.perm.gerir ? h('button', {type: 'button', class: 'perigo', texto: 'Desligar módulo Hotel', onclick: desligarModulo}) : null;
-    fill($('cfg-dados'), form, desligar ? h('div', {class: 'acoes'}, desligar) : null);
-  }
-
-  async function desligarModulo() {
-    const c = await confirmar({
-      titulo: 'Desligar o módulo Hotel?',
-      texto: 'As reservas e os dados continuam guardados. Menu, agentes e automações voltam a funcionar como antes, sem o Hotel.',
-      rotulo: 'Desligar', perigo: true,
-    });
-    if (!c.ok) return;
-    try {
-      await api('config', null, Object.assign({}, S.config, {ativo: false}));
-      aviso('Módulo Hotel desligado.');
-      await iniciar();
-    } catch (e) { aviso(e.message, true); }
+    fill($('cfg-dados'), form);
   }
 
   function renderCfgTipos(editando) {
@@ -2110,7 +2083,6 @@ dialog::backdrop { background:#0009 }
   // ---------- Eventos ----------
   $('btn-nova').addEventListener('click', abrirNova);
   $('btn-recarregar').addEventListener('click', iniciar);
-  $('btn-ligar').addEventListener('click', e => ligar(e.currentTarget));
   $('mapa-antes').addEventListener('click', () => { S.inicio = addDias(S.inicio, -S.dias); carregarMapa(); });
   $('mapa-depois').addEventListener('click', () => { S.inicio = addDias(S.inicio, S.dias); carregarMapa(); });
   $('mapa-hoje').addEventListener('click', () => { S.inicio = hojeIso(); carregarMapa(); });

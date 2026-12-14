@@ -16521,8 +16521,12 @@ _metricas_mod = _crm_import.module_from_spec(_metricas_spec)
 _metricas_spec.loader.exec_module(_metricas_mod)
 _metricas_mod.instalar(Handler, globals())   # antes do multiconta: as rotas da empresa ficam no painel central
 
-# O módulo Hotel fica desligado até a pessoa ligá-lo em Configurações do hotel.
-# Vem antes do multiconta: o gateway repassa /api/hotel e /modulos/hotel à conta certa (hotel.py: autorizar).
+# Módulos ligados ou desligados por conta (modulos.py): todos ligados por padrão; só /api/modulos muda.
+import modulos as _modulos_mod
+_modulos_mod.instalar(Handler, globals())
+
+# O módulo Hotel segue o estado de /api/modulos (modulos.py). Vem antes do multiconta: o gateway
+# repassa /api/hotel e /modulos/hotel à conta certa (hotel.py: autorizar).
 import hotel as _hotel_mod
 _hotel_mod.instalar(Handler, globals())
 

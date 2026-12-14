@@ -109,23 +109,20 @@ class TestHotelPerfisHTTP(unittest.TestCase):
 
     # ----- matriz de perfis em A e B -----
 
-    def test_primeiro_acesso_sem_hotel_ativo(self):
+    def test_primeiro_acesso_com_hotel_ligado_por_padrao(self):
         cookies = self.perfis()
         for conta in self.ids:
             for nivel, cookie in cookies.items():
                 code, html, _ = self.bruto("/modulos/hotel", conta, cookie=cookie)
                 self.assertEqual(code, 200 if nivel else 403, (conta, nivel))
                 if nivel:
-                    self.assertIn(b'btn-ligar', html)
                     code, body, _ = self.bruto("/api/hotel?acao=estado", conta, cookie=cookie)
                     self.assertEqual(code, 200)
                     estado = json.loads(body)
-                    self.assertFalse(estado["ativo"])
+                    self.assertTrue(estado["ativo"])
                     self.assertEqual(estado["permissoes"], PERMISSOES[nivel])
-                if nivel < 3:
-                    code, _, _ = self.bruto("/api/hotel", conta, cookie=cookie, corpo={"acao":"config","ativo":True})
-                    self.assertEqual(code, 403)
-            code, _, _ = self.bruto("/api/hotel", conta, cookie=cookies[3], corpo={"acao":"config","ativo":True})
+            # Config não liga nem desliga o Hotel: o campo ativo é ignorado.
+            code, _, _ = self.bruto("/api/hotel", conta, cookie=cookies[3], corpo={"acao": "config", "ativo": False})
             self.assertEqual(code, 200)
             self.assertTrue(self.api("estado", conta=conta)["ativo"])
 

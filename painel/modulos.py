@@ -1,0 +1,159 @@
+"""Módulos do painel ligados ou desligados por conta.
+
+Todos vêm ligados por padrão. Só /api/modulos muda o estado: GET mostra, POST liga ou desliga
+(só gestor). O estado fica em modulos.json da própria conta. Desligado, a portaria recusa a página
+e as rotas do módulo na conta local, e o worker da conta recusa o repasse. Ligar um módulo não
+liga disparos, IA nem integrações: só libera o acesso ao módulo.
+"""
+import http.client
+import json
+import os
+import threading
+from urllib.parse import urlsplit
+
+IDS = ("crm", "prospeccao", "hotel", "contatos", "agenda", "estoque", "financeiro", "automacoes",
+       "campanhas", "relatorios", "agentes", "mapas", "ia")
+ROTA = "/api/modulos"
+ARQ = "modulos.json"
+LIMITE_POST = 2048
+_LOCK = threading.Lock()
+
+# (caminho, módulo, aceita subcaminhos). Caminho exato ou, quando marcado, prefixo com "/".
+# Só rotas de módulo: conversas, configurações, perfil, sistema e a integração pública ficam fora.
+_ROTAS = (
+    ("/crm", "crm", True), ("/crm.html", "crm", False), ("/modulos/funil", "crm", False),
+    ("/api/crm", "crm", True), ("/api/orcamento-auto", "crm", False),
+    ("/api/crm/contatos", "contatos", True), ("/api/contatos", "contatos", True), ("/api/ficha", "contatos", True),
+    ("/modulos/prospeccao", "prospeccao", False), ("/api/prospeccao", "prospeccao", True),
+    ("/modulos/hotel", "hotel", False), ("/api/hotel", "hotel", True),
+    ("/api/agendamento", "agenda", True),
+    ("/api/gestao/estoque", "estoque", True), ("/api/gestao/financeiro", "financeiro", True),
+    ("/api/automacoes", "automacoes", True), ("/api/cadencias", "automacoes", True),
+    ("/api/campanhas", "campanhas", True), ("/marketing", "campanhas", False), ("/marketing/painel", "campanhas", False),
+    ("/api/marketing/conteudo", "campanhas", True),
+    ("/api/relatorios", "relatorios", True), ("/api/marketing/visao", "relatorios", True),
+    ("/api/marketing/clientes", "relatorios", True),
+    ("/agentes", "agentes", False), ("/api/agentes", "agentes", True),
+    ("/mapas-mentais", "mapas", True), ("/api/mapas-mentais", "mapas", True),
+    ("/api/ia", "ia", True), ("/api/conhecimento", "ia", True), ("/api/autonomia", "ia", True),
+)
+
+
+def modulo_da_rota(caminho):
+    """Id do módulo dono do caminho, ou None (rota de navegação essencial ou de Configurações)."""
+    c = urlsplit(caminho).path.rstrip("/") or "/"
+    melhor = None
+    for pref, modulo, sub in _ROTAS:
+        if c == pref or (sub and c.startswith(pref + "/")):
+            if melhor is None or len(pref) > len(melhor[0]):
+                melhor = (pref, modulo)
+    return melhor[1] if melhor else None
+
+
+def _arquivo(aqui):
+    return os.path.join(aqui, ARQ)
+
+
+def ler(aqui):
+    """Mapa {módulo: ligado}. Sem arquivo, ou com arquivo ilegível, tudo fica ligado (padrão)."""
+    mapa = {m: True for m in IDS}
+    try:
+        with open(_arquivo(aqui), encoding="utf-8") as f:
+            dados = json.load(f)
+    except (OSError, ValueError):
+        return mapa
+    salvos = dados.get("modulos") if isinstance(dados, dict) else None
+    if isinstance(salvos, dict):
+        for m in IDS:
+            if isinstance(salvos.get(m), bool):
+                mapa[m] = salvos[m]
+    return mapa
+
+
+def ativo(aqui, modulo):
+    """Módulo fora da lista é tratado como ligado: só os listados em IDS podem ser desligados."""
+    return ler(aqui).get(modulo, True)
+
+
+def ativo_remoto(g, conta, modulo):
+    """Estado do módulo numa conta remota, lido do worker dela. Sem resposta válida, fica desligado."""
+    destino = (g.get("PAINEL_ACCOUNT_BACKENDS") or {}).get(conta)
+    if not destino:
+        return False
+    alvo = urlsplit(destino)
+    con = None
+    try:
+        con = http.client.HTTPConnection(alvo.hostname, alvo.port, timeout=5)
+        con.request("GET", ROTA)
+        resposta = con.getresponse()
+        if resposta.status != 200:
+            return False
+        dados = json.loads(resposta.read())
+    except (OSError, ValueError, http.client.HTTPException):
+        return False
+    finally:
+        if con is not None:
+            con.close()
+    mapa = dados.get("modulos") if isinstance(dados, dict) else None
+    return isinstance(mapa, dict) and mapa.get(modulo) is True
+
+
+def definir(aqui, modulo, ligado):
+    if modulo not in IDS:
+        raise ValueError("Módulo desconhecido.")
+    if not isinstance(ligado, bool):
+        raise ValueError("Informe ligado como verdadeiro ou falso.")
+    with _LOCK:
+        mapa = ler(aqui)
+        mapa[modulo] = ligado
+        caminho = _arquivo(aqui)
+        tmp = caminho + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"versao": 1, "modulos": mapa}, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, caminho)
+    return mapa
+
+
+def _pode_gerir(quem):
+    # Dono (no próprio computador ou com sessão de dono) ou pessoa com função de gestor.
+    return quem is None or quem.get("tipo") == "dono" or bool(quem.get("gestor"))
+
+
+def _resposta(g, mapa, quem):
+    return {"success": True, "modulos": mapa, "gerir": _pode_gerir(quem)}
+
+
+def instalar(Handler, g):
+    get0, post0 = Handler.do_GET, Handler.do_POST
+
+    def get(self):
+        if urlsplit(self.path).path != ROTA:
+            return get0(self)
+        if not self.portaria(False):
+            return
+        return self.json(_resposta(g, ler(g["AQUI"]), getattr(self, "_ac_quem", None)))
+
+    def post(self):
+        if urlsplit(self.path).path != ROTA:
+            return post0(self)
+        if not self.portaria(True):
+            return
+        quem = getattr(self, "_ac_quem", None)
+        if not _pode_gerir(quem):
+            self.close_connection = True
+            return self.json({"success": False, "erro": "Só o gestor liga ou desliga módulos.",
+                              "sem_permissao": True}, 403)
+        try:
+            tam = int(self.headers.get("Content-Length", "0"))
+            if not 0 < tam <= LIMITE_POST:
+                raise ValueError("Pedido inválido.")
+            dados = json.loads(self.rfile.read(tam))
+            if not isinstance(dados, dict):
+                raise ValueError("Pedido inválido.")
+            definir(g["AQUI"], dados.get("modulo"), dados.get("ativo"))
+        except (ValueError, TypeError, UnicodeError) as exc:
+            self.close_connection = True
+            return self.json({"success": False, "erro": str(exc) or "Pedido inválido."}, 400)
+        return self.json(_resposta(g, ler(g["AQUI"]), quem))
+
+    Handler.do_GET, Handler.do_POST = get, post

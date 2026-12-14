@@ -143,6 +143,8 @@ class HotelCanaisTest(unittest.TestCase):
 
     def test_rota_desligada_retorna_404_sem_criar_banco(self):
         base = Path(self.temp.name) / "hotel-ainda-nao-criado"
+        base.mkdir()
+        (base / "modulos.json").write_text('{"versao": 1, "modulos": {"hotel": false}}', encoding="utf-8")
         canais._G = {"AQUI": str(base)}
         canais._HOTEL = hotel_base.Hotel(base, timezone(timedelta(hours=-3)))
         resposta = {}

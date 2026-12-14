@@ -11,6 +11,7 @@ data/
 store/
 backups/
 config.json
+modulos.json
 sessoes.json
 painel_estado.json*
 release_painel.json

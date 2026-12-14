@@ -291,6 +291,7 @@ class HotelTest(unittest.TestCase):
     def test_modulo_desligado_nao_muda_nada(self):
         vazio = Path(tempfile.mkdtemp())
         self.addCleanup(lambda: __import__("shutil").rmtree(vazio, ignore_errors=True))
+        (vazio / "modulos.json").write_text('{"versao": 1, "modulos": {"hotel": false}}', encoding="utf-8")
         h = hotel.Hotel(vazio, TZ, agora=lambda: T0)
         self.assertFalse(h.ativo())
         self.assertEqual(h.executar("GET", "estado", {}, "Ana", 1)["resumo"], {})

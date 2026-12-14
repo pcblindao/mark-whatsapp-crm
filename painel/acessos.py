@@ -11,6 +11,10 @@ if __package__:
     from . import quota_plano
 else:
     import quota_plano
+if __package__:
+    from . import modulos as _modulos
+else:
+    import modulos as _modulos
 from contextlib import nullcontext
 import hashlib
 import hmac
@@ -118,6 +122,7 @@ _r("/api/contatos /api/crm/contatos /api/ficha", "contatos", 1, 2)
 _r("/crm /crm.html /modulos/funil /api/crm /api/orcamento-auto", "crm", 1, 2)
 _r("/modulos/prospeccao /api/prospeccao", "prospeccao", 1, 1)
 _r("/modulos/hotel /api/hotel /api/hotel/foto", "hotel", 1, 2)   # [hotel] ações de configurar e estornar exigem nível 3 em hotel.py
+_r("/api/modulos", "configuracoes", 0, 3)   # [modulos] ver é livre; ligar ou desligar é só gestor (modulos.py confere)
 _r("/api/prospeccao/buscar", "prospeccao", 1, 1)
 _r("/mapas-mentais /api/mapas-mentais", "crm", 1, 1)
 _r("/social/retorno", LIVRE, 0, 0)
@@ -799,6 +804,17 @@ def instalar(Handler, g):
                 self.close_connection = True
             self.json({"success": False, "erro": "faça login", "login": True}, 401)
             return False
+        # Módulo desligado na conta pedida: a conta local confere aqui; uma conta remota é perguntada ao worker dela
+        # (rota servida pelo central, como /api/prospeccao, não chega ao worker, então confere-se aqui).
+        modulo = _modulos.modulo_da_rota(caminho)
+        if modulo:
+            conta_pedida = _conta_pedida(self)
+            if conta_pedida == g["CONTA_ID"]:
+                desligado = not _modulos.ativo(AQUI, modulo)
+            else:
+                desligado = not _modulos.ativo_remoto(g, conta_pedida, modulo)
+            if desligado:
+                return negar(self, post, "Este módulo está desligado. Ligue em Configurações.", modulo_desligado=modulo)
         if quem is None or quem["tipo"] == "dono":
             return True
         if caminho in ("/saas", "/api/saas/clientes"):

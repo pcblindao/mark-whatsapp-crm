@@ -1124,6 +1124,26 @@ kbd{background:var(--painel);border:1px solid var(--borda);border-bottom-width:2
 .cfg-sec{margin:4px 0 14px}.cfg-sec h4{margin:0 0 6px;font-size:13px;color:var(--verde);text-transform:uppercase;letter-spacing:.3px}
 .cfg-lin{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--borda)}
 .cfg-lin small{color:var(--sub);display:block}
+html.sem-crm #menu-mais [data-alvo="#aba-crm"],
+html.sem-financeiro :is([data-cfg-gestao="fiscal"],[data-g-tab="fiscal"]),
+html.sem-financeiro.sem-estoque :is([data-cfg-gestao="consulta"],[data-g-tab="consulta"]),
+html.sem-automacoes [data-cfg-grupo="automacoes"],
+html.sem-crm [data-cfg-grupo="crm"],
+html.sem-estoque :is([data-cfg-gestao="estoque"],[data-g-tab="estoque"]),
+html.sem-financeiro :is([data-cfg-gestao="financeiro"],[data-g-tab="financeiro"]),
+.modulo-oculto,.agenda-nav > button[hidden]{display:none!important}
+.cfg-modulos-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.cfg-mod-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border:1px solid var(--borda);border-radius:10px;background:var(--painel)}
+.cfg-mod-item small{display:block;color:var(--sub);font-size:12px;font-weight:400}
+.cfg-mod-item span{font-size:13px;font-weight:500;color:var(--texto)}
+.cfg-mod-switch{position:relative;display:inline-flex;align-items:center;cursor:pointer;flex-shrink:0}
+.cfg-mod-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.cfg-mod-trilho{width:38px;height:22px;border-radius:999px;background:var(--borda);position:relative;transition:background .18s ease}
+.cfg-mod-trilho::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .18s ease;box-shadow:0 1px 2px rgba(0,0,0,.22)}
+.cfg-mod-switch input:checked + .cfg-mod-trilho{background:var(--verde)}
+.cfg-mod-switch input:checked + .cfg-mod-trilho::after{transform:translateX(16px)}
+.cfg-mod-switch input:focus-visible + .cfg-mod-trilho{outline:2px solid var(--link);outline-offset:2px}
+.cfg-mod-switch input:disabled + .cfg-mod-trilho{opacity:.5;cursor:not-allowed}
 #dlg2-corpo:has(#api-int-raiz){max-height:min(68dvh,640px);overflow:auto;padding-right:4px}
 #api-int-raiz .cfg-lin > span{min-width:0;overflow-wrap:anywhere}
 #api-int-raiz .api-int-campos{display:grid;gap:8px;margin:8px 0 10px}
@@ -1562,6 +1582,10 @@ window.__waRepetirContas = (porClique = false) => {
   return false;
 };
 addEventListener("online", () => { if(!window.__WA_CONTA_CERTA) window.__waRepetirContas(false); });
+window.__aguardarModulos = async function(){
+  if(document.readyState === "loading") await new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, {once:true}));
+  await window.__modulosProntos;
+};
 window.__WA_CONTAS_PRONTAS = (async function resolverConta(){
   let atraso = 1000, tentativa = 0;
   const limites = [12000, 25000, 40000];
@@ -4055,6 +4079,10 @@ const agendaAberta = () => !$("#agenda").hidden;
 
 function selecionarSecaoPainel(id){
   if(id !== "bt-cfg" && id !== "aba-configuracoes") window.__cfgAbrirSeq = (window.__cfgAbrirSeq || 0) + 1;
+  if(typeof window.__moduloPermitidoPorAba === "function" && !window.__moduloPermitidoPorAba(id)){
+    if(typeof toast === "function") toast("Módulo desativado nas Configurações", "aviso");
+    id = "aba-conversas";
+  }
   if(id === "aba-configuracoes" || id === "bt-cfg"){
     const atual = document.querySelector(".agenda-nav > button.on");
     if(atual && atual.id !== "aba-configuracoes" && atual.id !== "bt-cfg") window.__cfgAnteriorId = atual.id;
@@ -5282,6 +5310,11 @@ $("#bt-cfg").onclick = async () => { const seqCfg = ++window.__cfgAbrirSeq; wind
       <div class="cfg-lin"><span>Retorno automático<small>Quando o cliente disser que vai avaliar um orçamento enviado, programe a mensagem após 24 horas. Respostas ou novo contato manual cancelam o envio.</small></span><button type="button" class="pill" id="cfg-orcamento">Configurar</button></div></div>
     <div class="cfg-sec"><h4>API e Webhooks</h4><div class="cfg-lin"><span>Chaves de API por módulo e notificações assinadas<small>Conversas, CRM, estoque e financeiro</small></span><button type="button" class="pill" id="cfg-integracoes-api">Configurar</button></div></div>
     <div class="cfg-sec"><h4>Recuperação por e-mail</h4><div class="cfg-lin"><span>SMTP para redefinir senha<small>Senha armazenada cifrada e nunca exibida após salvar.</small></span><button type="button" class="pill" id="cfg-smtp-reset">Configurar</button></div></div>
+    <div class="cfg-sec" id="cfg-sec-modulos"><h4>Módulos</h4>
+      <p style="margin:0 0 10px;color:var(--sub);font-size:12px">Desligar um módulo bloqueia o acesso neste número. Os dados são mantidos e as tarefas agendadas continuam. Início, Conversas e Configurações ficam sempre disponíveis.</p>
+      <div id="cfg-modulos-lista" class="cfg-modulos-grid"></div><button type="button" class="pill" id="cfg-modulos-repetir" hidden>Tentar novamente</button>
+      <p id="cfg-modulos-aviso" role="status" style="margin:8px 0 0;color:var(--sub);font-size:12px" hidden></p>
+    </div>
     <div class="cfg-sec"><h4>Acesso pela rede</h4>
       <div class="cfg-lin"><span>Endereço para outros aparelhos<small>${c.enderecos.map(esc).join(" · ") || "—"}</small></span></div>
       <div class="cfg-lin"><span>Aparelhos conectados<small>${c.aparelhos}</small></span>${c.local ? `<button type="button" class="pill" id="cfg-sair-todos">Desconectar todos</button>` : ""}</div>
@@ -5299,7 +5332,9 @@ $("#bt-cfg").onclick = async () => { const seqCfg = ++window.__cfgAbrirSeq; wind
   $("#cfg-smtp-reset").onclick = () => { location.href = "/login#smtp"; };
   const av = $("#cfg-avisos"); if(av) av.onclick = () => $("#notif-ativar").click();
   const st_ = $("#cfg-sair-todos"); if(st_) st_.onclick = async () => { await post("/api/sair-todos", {}); toast("Todos os aparelhos foram desconectados", "ok"); fecharDlg2(); };
-  $("#cfg-acesso").onclick = () => editarAcessoPainel(c.email_login || ""); };
+  $("#cfg-acesso").onclick = () => editarAcessoPainel(c.email_login || "");
+  if(typeof window.__renderizarCfgModulos === "function") window.__renderizarCfgModulos();
+};
 
 async function configurarIntegracoesAPI(){
   let atual;
@@ -13448,6 +13483,7 @@ function avisarCRM(conta){
     // grupo: [id, nome, ícone, descrição, teste do título do bloco]
     const GRUPOS = [
       ["perfil", "Meu perfil", "cfg-user", "Foto, nome, login e usuário da Gestão.", t => /^perfil$|conta e login|usuario da gestao/.test(t)],
+      ["modulos", "Módulos", "cfg-grid", "Escolha os módulos disponíveis neste número.", t => t === "modulos"],
       ["geral", "Geral", "sun-moon", "Tema, sons, avisos e microfone deste aparelho.", t => /aparencia|avisos|microfone/.test(t)],
       ["canais", "Canais", "cfg-radio", "Os canais por onde o painel conversa com os clientes. Hoje: WhatsApp, com todos os números, conexão, sincronização do histórico e avisos.", t => false],
       ["automacoes", "Automações", "zap", "Etiquetas, comprovantes, sugestões, cobrança e retorno de orçamento. Nada é enviado sem você.", t => /automac|orcamento/.test(t)],
@@ -13599,6 +13635,7 @@ function avisarCRM(conta){
       periodo.onchange=sel.onchange=card.querySelector("[data-uso-atualizar]").onclick=carregar;
     }
     function mostrar(id, clicou){
+      if((id === "crm" || id === "automacoes") && window.__modulosAtivos?.[id] === false) id = "modulos";
       const app = document.querySelector("#dlg2-corpo > .cfg-app"); if(!app || !id) return;
       app.dataset.atual = id; if(clicou && id !== "gestao"){ lsSet("painel.cfgArea", id); app.dataset.escolhido = id; }
       if(id !== "gestao") app.querySelectorAll("[data-cfg-gestao]").forEach(b => b.classList.remove("on"));
@@ -14585,6 +14622,7 @@ function avisarCRM(conta){
     if(abaCrm){
       let destinoCrm = null;
       function navegarCrm(url){
+        if(!window.__moduloPermitidoPorAba?.("aba-crm")) return;
         const destino = new URL('/modulos/funil', location.origin);
         for(const chave of ['cliente','oportunidade','jid','nome','acao']){
           if(url.searchParams.has(chave)) destino.searchParams.set(chave,url.searchParams.get(chave));
@@ -14616,7 +14654,7 @@ function avisarCRM(conta){
         selecionarSecaoPainel('aba-crm');
       });
       const entrada = new URL(location.href);
-      if(entrada.searchParams.get('modulo') === 'crm') window.__WA_CONTAS_PRONTAS.then(()=>navegarCrm(entrada));
+      if(entrada.searchParams.get('modulo') === 'crm') window.__WA_CONTAS_PRONTAS.then(window.__aguardarModulos).then(()=>navegarCrm(entrada));
     }
     const abaProspeccao = document.getElementById('aba-prospeccao');
     const prospeccaoModal = document.createElement('section');
@@ -14651,7 +14689,7 @@ function avisarCRM(conta){
       window.history.replaceState(window.history.state,'','/?modulo=prospeccao');
     });
     if(new URL(location.href).searchParams.get('modulo') === 'prospeccao')
-      window.__WA_CONTAS_PRONTAS.then(()=>abaProspeccao.click());
+      window.__WA_CONTAS_PRONTAS.then(window.__aguardarModulos).then(()=>abaProspeccao.click());
     document.addEventListener('keydown', e => {
       if(e.key === 'Escape' && prospeccaoModal.classList.contains('on')) fecharProspeccao();
     });
@@ -14723,7 +14761,7 @@ function avisarCRM(conta){
       window.history.replaceState(window.history.state,'','/?modulo=hotel');
     });
     if(new URL(location.href).searchParams.get('modulo') === 'hotel')
-      window.__WA_CONTAS_PRONTAS.then(()=>abaHotel.click());
+      window.__WA_CONTAS_PRONTAS.then(window.__aguardarModulos).then(()=>abaHotel.click());
     document.addEventListener('keydown', e => {
       if(e.key === 'Escape' && hotelModal.classList.contains('on')) fecharHotel();
     });
@@ -18963,6 +19001,215 @@ aplicarMenuAuto();
   atualizarCota();
   document.addEventListener('visibilitychange',atualizarCota);
   setInterval(atualizarCota,300000);
+})();
+</script>
+<script>
+(() => {
+  const MODULOS_DEF = [
+    { id: "crm", aba: "aba-crm", nome: "CRM" },
+    { id: "prospeccao", aba: "aba-prospeccao", nome: "Prospecção" },
+    { id: "hotel", aba: "aba-hotel", nome: "Hotel" },
+    { id: "contatos", aba: "aba-contatos", nome: "Contatos" },
+    { id: "agenda", aba: "aba-agenda", nome: "Agenda" },
+    { id: "estoque", aba: "aba-estoque", nome: "Produtos e serviços" },
+    { id: "financeiro", aba: "aba-financeiro", nome: "Financeiro" },
+    { id: "automacoes", aba: "aba-automacoes", nome: "Automações" },
+    { id: "campanhas", aba: "aba-marketing", nome: "Marketing" },
+    { id: "relatorios", aba: "aba-relatorios", nome: "Relatórios" },
+    { id: "agentes", aba: "aba-agentes", nome: "Agentes" },
+    { id: "mapas", aba: "aba-mapas", nome: "Mapa mental" },
+    { id: "ia", aba: "aba-pergunte-ia", nome: "Pergunte à IA" }
+  ];
+  const ABA_PARA_MODULO = Object.fromEntries(MODULOS_DEF.map(m => [m.aba, m.id]));
+  const PADRAO = Object.fromEntries(MODULOS_DEF.map(m => [m.id, true]));
+  window.__modulosAtivos = { ...PADRAO };
+  window.__modulosGerir = false;
+  let estado = "carregando", ciclo = 0, salvando = false;
+  const bloqueados = new Map();
+
+  function moduloAtivo(id){
+    if(!id || !(id in PADRAO)) return true;
+    return estado === "pronto" && window.__modulosAtivos[id] !== false;
+  }
+
+  window.__moduloPermitidoPorAba = function(abaId){
+    const mod = ABA_PARA_MODULO[abaId];
+    return mod ? moduloAtivo(mod) : true;
+  };
+
+  function verificarUrlModulo(){
+    try {
+      const u = new URL(location.href);
+      const m = u.searchParams.get("modulo");
+      if(m && !moduloAtivo(m)){
+        u.searchParams.delete("modulo");
+        history.replaceState(history.state, "", u.pathname + (u.search || "") + (u.hash || ""));
+        if(typeof selecionarSecaoPainel === "function") selecionarSecaoPainel("aba-conversas");
+        if(typeof toast === "function") toast("Módulo desativado nas Configurações", "aviso");
+      }
+    } catch {}
+  }
+
+  window.aplicarModulosPainel = function(modulos, gerir){
+    const mapa = { ...PADRAO };
+    if(modulos && typeof modulos === "object"){
+      for(const m of MODULOS_DEF){
+        if(m.id in modulos) mapa[m.id] = modulos[m.id] !== false;
+      }
+    }
+    window.__modulosAtivos = mapa;
+    if(typeof gerir === "boolean") window.__modulosGerir = gerir;
+
+    for(const m of MODULOS_DEF){
+      const ativo = mapa[m.id] !== false;
+      const btn = document.getElementById(m.aba);
+      if(btn){
+        if(!ativo){
+          if(!bloqueados.has(btn)) bloqueados.set(btn, [btn.hidden, btn.disabled, btn.getAttribute("aria-hidden")]);
+          btn.hidden = btn.disabled = true;
+          btn.setAttribute("aria-hidden", "true");
+        } else if(bloqueados.has(btn)){
+          const [oculto, desabilitado, aria] = bloqueados.get(btn);
+          bloqueados.delete(btn);
+          btn.hidden = oculto;
+          btn.disabled = desabilitado;
+          if(aria == null) btn.removeAttribute("aria-hidden");
+          else btn.setAttribute("aria-hidden", aria);
+        }
+        if(!ativo && btn.classList.contains("on") && typeof selecionarSecaoPainel === "function"){
+          selecionarSecaoPainel("aba-conversas");
+        }
+      }
+    }
+    const menuCrm = document.getElementById("menu-crm");
+    for(const el of [menuCrm, document.getElementById("crm-contact")]){
+      if(el) el.classList.toggle("modulo-oculto", !moduloAtivo("crm"));
+    }
+    for(const id of ["estoque","financeiro","automacoes","crm"])
+      document.documentElement?.classList.toggle("sem-" + id, !moduloAtivo(id));
+    const grupo = document.querySelector?.("#dlg2-corpo > .cfg-app")?.dataset.atual;
+    if((grupo === "crm" || grupo === "automacoes") && !moduloAtivo(grupo))
+      document.querySelector('[data-cfg-grupo="modulos"]')?.click();
+    if(estado === "pronto") verificarUrlModulo();
+  };
+
+  window.carregarModulosPainel = async function(){
+    const atual = ++ciclo;
+    estado = "carregando";
+    window.__modulosGerir = false;
+    window.__renderizarCfgModulos();
+    try {
+      const r = await get("/api/modulos");
+      if(atual !== ciclo) return;
+      if(!r?.success || !r.modulos) throw new Error();
+      estado = "pronto";
+      window.aplicarModulosPainel(r.modulos, r.gerir === true);
+    } catch {
+      if(atual !== ciclo) return;
+      estado = "erro";
+      window.aplicarModulosPainel(Object.fromEntries(MODULOS_DEF.map(m => [m.id,false])), false);
+      if(typeof toast === "function") toast("Falha ao carregar módulos. Tente novamente em Configurações → Módulos.", "erro");
+    }
+    window.__renderizarCfgModulos();
+  };
+
+  window.__renderizarCfgModulos = function(){
+    const lista = document.getElementById("cfg-modulos-lista");
+    const aviso = document.getElementById("cfg-modulos-aviso");
+    if(!lista) return;
+    const repetir = document.getElementById("cfg-modulos-repetir");
+    if(repetir){
+      repetir.hidden = estado !== "erro";
+      repetir.onclick = window.carregarModulosPainel;
+    }
+    if(estado !== "pronto"){
+      lista.innerHTML = "";
+      if(aviso){
+        aviso.hidden = false;
+        aviso.textContent = estado === "erro" ? "Não foi possível consultar os módulos." : "Carregando módulos…";
+      }
+      return;
+    }
+    const podeGerir = window.__modulosGerir === true && !salvando;
+    if(aviso){
+      aviso.hidden = podeGerir;
+      aviso.textContent = podeGerir ? "" : "Somente administradores podem alterar módulos.";
+    }
+    lista.innerHTML = MODULOS_DEF.map(m => {
+      const checked = moduloAtivo(m.id) ? " checked" : "";
+      const disabled = podeGerir ? "" : " disabled";
+      return `<div class="cfg-mod-item"><span>${m.nome}<small role="status"></small></span><label class="cfg-mod-switch"><input type="checkbox" role="switch" aria-label="Módulo ${m.nome}" data-modulo-id="${m.id}"${checked}${disabled}><span class="cfg-mod-trilho" aria-hidden="true"></span></label></div>`;
+    }).join("");
+
+    lista.querySelectorAll("input[data-modulo-id]").forEach(inp => {
+      inp.onchange = async () => {
+        const mod = inp.getAttribute("data-modulo-id");
+        const ativo = inp.checked;
+        if(salvando || !window.__modulosGerir){ inp.checked = !ativo; return; }
+        const atual = ciclo;
+        salvando = true;
+        lista.querySelectorAll("input").forEach(i => i.disabled = true);
+        lista.querySelectorAll("small").forEach(el => el.textContent = "");
+        const linha = inp.closest(".cfg-mod-item")?.querySelector("small");
+        if(linha) linha.textContent = "Salvando…";
+        let resultado;
+        try {
+          const r = await post("/api/modulos", { modulo: mod, ativo });
+          if(atual !== ciclo) return;
+          if(!r?.success || !r.modulos) throw new Error();
+          window.aplicarModulosPainel(r.modulos, r.gerir);
+          resultado = "Alteração salva.";
+        } catch {
+          inp.checked = !ativo;
+          resultado = "Não foi possível salvar. Tente novamente.";
+        } finally {
+          salvando = false;
+          const focar = document.activeElement === document.body || document.activeElement === inp;
+          window.__renderizarCfgModulos();
+          if(atual === ciclo && aviso && aviso.isConnected){
+            const controle = lista.querySelector('[data-modulo-id="' + mod + '"]');
+            const status = controle?.closest(".cfg-mod-item")?.querySelector("small");
+            if(status) status.textContent = resultado;
+            if(focar) controle?.focus({preventScroll:true});
+          }
+        }
+      };
+    });
+  };
+
+  window.addEventListener("click", e => {
+    const gestao = e.target?.closest?.("[data-cfg-gestao],[data-g-tab],[data-cfg-grupo]");
+    const area = gestao && (gestao.dataset.cfgGestao || gestao.dataset.gTab || gestao.dataset.cfgGrupo);
+    if(area && (!moduloAtivo(area) || (area === "fiscal" && !moduloAtivo("financeiro")) ||
+        (area === "consulta" && !moduloAtivo("financeiro") && !moduloAtivo("estoque")))){
+      e.preventDefault(); e.stopImmediatePropagation(); return;
+    }
+    const btn = e.target?.closest?.(".agenda-nav > button, [data-alvo], #menu-crm, #crm-contact");
+    const alvo = btn?.dataset?.alvo?.slice(1) || btn?.id;
+    const modulo = ["menu-crm", "crm-contact"].includes(alvo) ? "crm" : ABA_PARA_MODULO[alvo];
+    if(modulo && !moduloAtivo(modulo)){
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if(typeof toast === "function") toast(estado === "carregando" ? "Carregando módulos…" : "Confira o módulo em Configurações → Módulos.", "aviso");
+      return;
+    }
+    const link = e.target?.closest?.("a[href*='modulo=']");
+    if(link){
+      try {
+        const u = new URL(link.getAttribute("href"), location.origin);
+        const m = u.searchParams.get("modulo");
+        if(m && !moduloAtivo(m)){
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          if(typeof toast === "function") toast(estado === "carregando" ? "Carregando módulos…" : "Confira o módulo em Configurações → Módulos.", "aviso");
+        }
+      } catch {}
+    }
+  }, true);
+
+  window.addEventListener("popstate", verificarUrlModulo);
+  window.addEventListener("wa:conta-trocada", () => window.carregarModulosPainel());
+  window.__modulosProntos = window.carregarModulosPainel();
 })();
 </script>
 </body>

@@ -124,27 +124,27 @@ class TestHotelIsolamentoHTTP(unittest.TestCase):
 
     def test_ativacao_e_contas_sao_independentes(self):
         a, b = self.ids
-        self.assertFalse(self.api("estado", conta=a)["ativo"])
-        self.assertFalse(self.api("estado", conta=b)["ativo"])
-        self.api("config", {"ativo": True}, b)
+        self.assertTrue(self.api("estado", conta=a)["ativo"])
         self.assertTrue(self.api("estado", conta=b)["ativo"])
-        self.assertFalse(self.api("estado", conta=a)["ativo"])
+        code, dados = self.request("/api/modulos", b, {"modulo": "hotel", "ativo": False})
+        self.assertEqual(code, 200, dados)
+        self.assertFalse(dados["modulos"]["hotel"])
+        self.assertFalse(self.request("/api/modulos", b)[1]["modulos"]["hotel"])
+        self.assertTrue(self.request("/api/modulos", a)[1]["modulos"]["hotel"])
+        self.assertTrue(self.api("estado", conta=a)["ativo"])
 
-    def test_pagina_de_ativacao_nao_mistura_contas(self):
+    def test_pagina_nao_mistura_contas_e_desligar_so_uma(self):
         a, b = self.ids
-        self.api("config", {"ativo": True}, b)
-        code, html = self.request("/modulos/hotel", b)
-        self.assertEqual(code, 200)
-        self.assertIn(b"const CONTA_PADRAO = 'synthetic-b';", html)
-        self.assertIn(b"Ver quartos de novo", html)
-        # A pode abrir a tela de ativacao sem carregar o contexto de B.
+        self.request("/api/modulos", b, {"modulo": "hotel", "ativo": False})
         code, html = self.request("/modulos/hotel", a)
         self.assertEqual(code, 200)
         self.assertIn(b"const CONTA_PADRAO = 'synthetic-a';", html)
         self.assertNotIn(b"synthetic-b", html)
-        self.assertIn(b'btn-ligar', html)
-        self.assertFalse(self.api("estado", conta=a)["ativo"])
-        self.assertTrue(self.api("estado", conta=b)["ativo"])
+        # B desligada: a página dela não abre, nem com o contexto de A.
+        code, html = self.request("/modulos/hotel", b)
+        self.assertEqual(code, 403)
+        self.assertNotIn(b"synthetic-a", html if isinstance(html, bytes) else b"")
+        self.assertTrue(self.api("estado", conta=a)["ativo"])
 
     def test_quartos_nao_aparecem_na_outra_conta(self):
         a, b = self.ids

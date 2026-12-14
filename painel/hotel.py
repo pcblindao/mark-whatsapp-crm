@@ -24,6 +24,10 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from cryptography.fernet import Fernet, InvalidToken
 from PIL import Image
+try:
+    from . import modulos
+except ImportError:
+    import modulos
 
 ROTA = "/api/hotel"
 PAGINA = "/modulos/hotel"
@@ -36,7 +40,7 @@ MAX_FOTOS = 12
 MAX_NOITES = 90
 TAMANHO_PAGINA = 30
 DEFAULTS = {
-    "ativo": False, "nome": "", "checkin": "14:00", "checkout": "12:00", "sinal_pct": 30,
+    "ativo": True, "nome": "", "checkin": "14:00", "checkout": "12:00", "sinal_pct": 30,
     "prazo_min": 120, "crianca_gratis_ate": 5, "pix_chave": "", "pix_nome": "", "pix_cidade": "",
     "politica": "", "avaliacao_url": "", "ia_pre_reserva": False,
 }
@@ -378,9 +382,13 @@ class Hotel:
 
     def config(self):
         if not self.arquivo.exists():
-            return dict(DEFAULTS)
-        with self.db() as conn:
-            return self._cfg(conn)
+            cfg = dict(DEFAULTS)
+        else:
+            with self.db() as conn:
+                cfg = self._cfg(conn)
+        # Ligar e desligar o Hotel é só em /api/modulos; o campo ativo do banco não manda mais.
+        cfg["ativo"] = modulos.ativo(self.raiz, "hotel")
+        return cfg
 
     def ativo(self):
         return bool(self.config()["ativo"])
@@ -905,7 +913,6 @@ class Hotel:
     def config_salvar(self, dados, autor):
         novo = self.config()
         regras = {
-            "ativo": _flag,
             "nome": lambda v: _texto(v, "Nome do hotel", 80),
             "checkin": lambda v: _hora(v, "Check-in"),
             "checkout": lambda v: _hora(v, "Check-out"),

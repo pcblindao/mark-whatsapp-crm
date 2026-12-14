@@ -5,7 +5,7 @@ segura o quarto por um prazo e confirma depois de conferir o sinal. O agente de 
 
 ## Regras que nenhuma parte pode quebrar
 
-1. Desligado por padrão. Com o módulo desligado, menu, agentes e automações funcionam exatamente como hoje.
+1. O Hotel vem ligado por padrão. Somente em Configurações → Módulos o administrador pode desligar ou religar o módulo para o número selecionado.
 2. O servidor calcula preço e disponibilidade. A IA nunca inventa, soma ou dá desconto.
 3. A IA nunca confirma reserva nem pagamento. Só uma pessoa confirma. A pré-reserva pela IA é opção separada, desligada por padrão.
 4. Um quarto nunca tem duas ocupações na mesma noite. Verificar e gravar na mesma transação (`BEGIN IMMEDIATE`).
@@ -19,7 +19,7 @@ segura o quarto por um prazo e confirma depois de conferir o sinal. O agente de 
 | Parte | Arquivos exclusivos | Arquivos compartilhados (só o trecho indicado) |
 | --- | --- | --- |
 | A. Reservas | `painel/hotel.py`, `tests/test_hotel.py` | `painel/server.py`: instalação do módulo; `painel/acessos.py`: área e rotas; `painel/saas_catalogo.json` |
-| B. Tela | `painel/hotel.tpl`, `tests/hotel_preview.py` | `painel/index.html`: menu, janela e liga/desliga |
+| B. Tela | `painel/hotel.tpl`, `tests/hotel_preview.py` | `painel/index.html`: menu, janela e controle exclusivo em Configurações → Módulos |
 | C. Agente de IA | `painel/hotel_agente.py`, `tests/test_hotel_agente.py` | `painel/agentes.py`, `painel/agentes.html`, `tests/test_agentes.py` |
 | D. Canais e estadia | `painel/hotel_canais.py`, `painel/hotel_estadia.py`, `tests/test_hotel_canais.py`, `tests/test_hotel_estadia.py` | `painel/server.py`: gatilhos de Automações (`FX_GATILHOS`) |
 
@@ -27,7 +27,7 @@ segura o quarto por um prazo e confirma depois de conferir o sinal. O agente de 
 
 ## Dados (`hotel.db` em `g["AQUI"]`, criado e migrado só por `hotel.py`)
 
-- `config`: linha única com JSON. Campos e padrões: `ativo` false, `nome` "", `checkin` "14:00", `checkout` "12:00", `sinal_pct` 30,
+- `config`: linha única com JSON. Campos e padrões: `ativo` true, `nome` "", `checkin` "14:00", `checkout` "12:00", `sinal_pct` 30,
   `prazo_min` 120, `crianca_gratis_ate` 5, `pix_chave`, `pix_nome`, `pix_cidade`, `politica` "", `avaliacao_url` "", `ia_pre_reserva` false.
 - `tipos`: `id, nome, descricao, ocupacao_base, capacidade, aceita_pet, diaria_cent, adulto_extra_cent, crianca_cent, pet_cent, comodidades(JSON), ativo`.
   Os três adicionais são por noite.
