@@ -12,13 +12,13 @@ Quando o app central ainda não está configurado, o cliente vê **Conexão com 
 
 ## Configuração única da matriz
 
-Em **Marketing > Conexões > Meta Ads > Configuração da plataforma (matriz)**, o administrador cadastra o app **MKT PAINEL**. O servidor já grava as credenciais com Fernet e devolve somente a máscara com os quatro últimos caracteres.
+Em **Marketing > Conexões > Meta Ads > Configuração da plataforma (matriz)**, o administrador cadastra o aplicativo da Meta. O servidor já grava as credenciais com Fernet e devolve somente a máscara com os quatro últimos caracteres.
 
 Não colocar credenciais em código, commit, print ou chat.
 
 ## Meta Developers
 
-- App: `MKT PAINEL`, App ID `1642054630161815`.
+- App: aplicativo da Meta, App ID `ID_DO_APP_META`.
 - URL oficial: `https://crm.markcloud.com.br/marketing/oauth/retorno`.
 - URL legada durante a transição: `https://whatsapp.mktcommarcos.com.br/marketing/oauth/retorno`.
 - Escopos mínimos: `ads_read` para contas, campanhas e métricas; `ads_management` para a ação de conversão; `business_management` para BMs, ativos e pixels/conjuntos de dados.

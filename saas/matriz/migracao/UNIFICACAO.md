@@ -21,34 +21,20 @@ host após integração, instale o `markctl` e
 respectivamente. A instalação desses dois arquivos não exige reiniciar
 os serviços. O inventário contém nomes internos de instâncias.
 
-## Conta2 em 11 de dezembro de 2026
+## Como ler o resultado do inventário
 
-A matriz usava a imagem `git-aa4e83a-cadastro`. O painel principal
-declarava `7bc66b0`, mas os 60 arquivos de código de `fc968d5` coincidiam.
-O cliente ativo usava `git-fc968d5`, com os mesmos 60 arquivos. Um cliente
-parado usava `git-73be58886cfa` e declarava `saas-e47e2db-5ac3323`. Seu
-painel não coincidiu integralmente com as revisões consultadas.
+Antes da troca, compare cada painel com a versão de destino e separe os
+arquivos em três grupos:
 
-Na conta2, `ef69b35` vinha de um arquivo de versão próprio. O runtime
-legado copia o código da imagem para o painel principal e inicia a conta2
-a partir do diretório dela, na porta 8781. Dos 60 arquivos de
-`fc968d5`, 32 coincidiam, 14 batiam com conteúdo anterior do Git, 11
-estavam ausentes e 3 não batiam com os blobs acessíveis nos caminhos
-consultados. A comparação usa os arquivos nos diretórios de execução.
+- **Conteúdo anterior encontrado no Git:** compatível com atraso de versão.
+- **Ausentes:** recursos que o painel ainda não recebeu.
+- **Diferença sem equivalente encontrado:** pode ser um ajuste feito direto
+  no servidor. Revise cada arquivo no ensaio antes de decidir o que deve
+  entrar no código comum.
 
-| Situação na conta2 | Arquivos |
-| --- | --- |
-| Conteúdo anterior encontrado no Git | `acessos.py`, `agentes.html`, `agentes.py`, `auth_recovery.py`, `crm.py`, `escopo_cliente.py`, `gestao.py`, `guia_ferramenta.md`, `log_atividades.py`, `marketing_oauth.py`, `marketing_relatorios.html`, `metricas.py`, `multiconta.py`, `whatsapp_oficial.py` |
-| Ausentes | `crm_modulo.tpl`, `politica_senha.py`, `quota_plano.py`, `saas.html`, `saas_catalogo.json`, `saas_matriz.py`, `saas_metricas.html`, `saas_metricas.py`, `saas_planos.py`, `saas_suporte.py`, `tenant.py` |
-| Diferença sem equivalente encontrado | `server.py`, `index.html`, `novidades.json` |
-
-Os 25 arquivos antigos ou ausentes são compatíveis com atraso. Os três
-restantes indicam uma cópia de código divergente, sem autoria comprovada.
-Em relação ao marcador `ef69b35`, as diferenças incluem controle de acesso,
-senha, portaria, renderização do painel, menu, formulários de acesso e
-notas de versão. Confira essas áreas no ensaio antes de decidir quais
-ajustes da conta2 devem entrar no código comum. Os diretórios e bancos
-de cada conta são distintos.
+O marcador de versão do painel pode não corresponder ao código em uso.
+Confie na comparação dos arquivos. Os diretórios e bancos de cada conta
+são distintos.
 
 ## Roteiro de troca
 
@@ -78,7 +64,7 @@ volumes. Use o mesmo inicializador se precisar repor arquivos de painel.
 3. **Piloto.** Rode o modo `clientes` com apenas o slug do piloto. Confirme
    login, WhatsApp, leitura de conversas e a imagem no inventário. O
    comando delega ao `markctl atualizar` com retorno e manifesto habilitados.
-4. **Matriz e conta2.** Depois de Marcos aprovar a janela, rode
+4. **Matriz e conta2.** Depois de o responsável pela operação aprovar a janela, rode
    `planejar` e então `aplicar` para a matriz. O script exige o layout e
    os arquivos do runtime legado inspecionados. Gera uma cópia prévia,
    guarda separadamente o código dos dois painéis e recria o contêiner. A
