@@ -2824,7 +2824,7 @@ const EMOJIS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 let alvoMenu = null;
 const audiosTranscrevendo = new Set();
 function fecharMenu(){ $("#menu-msg").classList.remove("on"); }
-function resumoMsg(m){ if(!m) return ""; return m.texto || ({image:"📷 Foto", video:"🎥 Vídeo", audio:"🎤 Áudio", document:"📄 " + (m.arquivo || "Documento"), sticker:"🏷️ Figurinha"}[m.midia] || "Mensagem"); }
+function resumoMsg(m){ if(!m) return ""; return textoAviso(m) || ({image:"📷 Foto", video:"🎥 Vídeo", audio:"🎤 Áudio", document:"📄 " + (m.arquivo || "Documento"), sticker:"🏷️ Figurinha"}[m.midia] || "Mensagem"); }
 $("#msgs").addEventListener("click", e => { const b = e.target.closest(".menu-bt"); if(!b) return; e.stopPropagation();
   alvoMenu = b.closest(".b").dataset.id; const m = st.porId && st.porId.get(alvoMenu); if(!m) return;
   const minha = (m.reacoes || []).find(r => r.eu);
@@ -3106,9 +3106,9 @@ $("#sel-fav").onclick = async () => { const ms = selOrdenadas(), bt = $("#sel-fa
 $("#sel-enc").onclick = () => { const ms = selOrdenadas(); if(ms.length) pedirEncaminhar(ms, selDestinos); };
 $("#sel-copiar").onclick = async () => { const ms = selOrdenadas().filter(x => x.texto); if(!ms.length) return;
   const nome = $("#titulo").textContent, dd = d => d ? `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} ${hm(d)}` : "";
-  const txt = ms.length === 1 ? ms[0].texto : ms.map(x => `[${dd(parseTs(x.hora))}] ${x.eu ? "Você" : (x.remetente || nome)}: ${x.texto}`).join("\n");
+  const txt = ms.length === 1 ? textoAviso(ms[0]) : ms.map(x => `[${dd(parseTs(x.hora))}] ${x.eu ? "Você" : (x.remetente || nome)}: ${textoAviso(x)}`).join("\n");
   try { await navigator.clipboard.writeText(txt); toast(ms.length === 1 ? "Texto copiado" : `${ms.length} mensagens copiadas`, "ok"); sairSelecao(); } catch(e){ toast("Não foi possível copiar", "erro"); } };
-$("#msgs").addEventListener("click", e => { if(!selAtiva) return; const w = e.target.closest(".wrap"); if(!w || w.classList.contains("pendw")) return;
+$("#msgs").addEventListener("click", e => { if(!selAtiva || e.target.closest(".avisos-toggle")) return; const w = e.target.closest(".wrap"); if(!w || w.classList.contains("pendw")) return;
   const b = w.querySelector(".b[data-id]"); if(!b) return; if(!e.target.classList.contains("sel-check")) e.preventDefault(); e.stopPropagation();
   const id = b.dataset.id, m = selMsg(id);
   if(!selPode(m)){ pintarSelecao(); if(m) toast(m.midia === "call" ? "Chamadas não podem ser encaminhadas" : "Mensagem apagada não pode ser selecionada", ""); return; }
@@ -3118,7 +3118,8 @@ $("#msgs").addEventListener("click", e => { if(!selAtiva) return; const w = e.ta
 // [selint] Shift+clique marca do último clique até aqui; Ctrl/⌘+clique numa mensagem entra na seleção
 function selIntervalo(a, b){ const ids = R.msgs.map(x => x.id), i = ids.indexOf(a), j = ids.indexOf(b); if(i < 0 || j < 0) return false;
   const de = Math.min(i, j), ate = Math.max(i, j); let cortou = false;
-  for(let k = de; k <= ate; k++){ const m = selMsg(R.msgs[k].id) || R.msgs[k]; if(!selPode(m) || selMsgs.has(m.id)) continue;
+  const recolhidas = new Set([...$("#msgs").querySelectorAll(".aviso-recolhido .b[data-id]")].map(b => b.dataset.id));
+  for(let k = de; k <= ate; k++){ const m = selMsg(R.msgs[k].id) || R.msgs[k]; if(!selPode(m) || recolhidas.has(m.id) || selMsgs.has(m.id)) continue;
     if(selMsgs.size >= SEL_MAX){ cortou = true; break; } selMsgs.add(m.id); }
   selAncora = b; if(cortou) toast(`No máximo ${SEL_MAX} mensagens por vez`, ""); return true; }
 $("#msgs").addEventListener("mousedown", e => { if(selAtiva && e.shiftKey && e.target.closest(".wrap")) e.preventDefault(); }, true);  // sem marcar texto
@@ -3566,9 +3567,17 @@ function avisoProtegido(m){
     (m.texto === "Mensagem de um tipo que o painel ainda não mostra (conditionalRevealMessage). Abra no celular." ||
      m.texto === "Mensagem com conteúdo protegido. Abra no celular.");
 }
+function textoAviso(m){
+  return avisoProtegido(m) ? "Conteúdo protegido. Abra no celular." : m.texto || "";
+}
+function textoCitacao(citacao){
+  const original = citacao.id && st.porId?.get(citacao.id);
+  return original && avisoProtegido(original) ? textoAviso(original) : citacao.texto || "";
+}
 function agruparAvisos(){
   const box = $("#msgs");
   if(!R.grupo || !box.querySelector(".aviso-protegido[data-autor]:not([data-autor=''])")?.dataset.autor) return;
+  const abertos = R.avisosAbertos ||= new Set();
   let inicio, lote = [], anterior;
   function fecharLote(){
     if(!inicio) return;
@@ -3579,8 +3588,10 @@ function agruparAvisos(){
       bt.type = "button"; bt.className = "avisos-toggle";
       inicio.querySelector(".aviso-protegido").after(bt);
     }
-    const itens = lote;
+    // A primeira bolha pode mudar ao receber reações ou mensagens antigas.
+    const itens = lote, ids = itens.map(w => w.querySelector(".b[data-id]").dataset.id);
     function mostrar(aberto){
+      for(const id of ids) aberto ? abertos.add(id) : abertos.delete(id);
       bt.setAttribute("aria-expanded", String(aberto));
       bt.textContent = aberto ? "Recolher avisos" : "Ver os " + itens.length + " avisos";
       for(const w of itens.slice(1)){
@@ -3589,7 +3600,7 @@ function agruparAvisos(){
       }
     }
     bt.onclick = e => { e.stopPropagation(); mostrar(bt.getAttribute("aria-expanded") !== "true"); };
-    mostrar(bt.getAttribute("aria-expanded") === "true");
+    mostrar(ids.some(id => abertos.has(id)));
   }
   for(const w of box.children){
     const el = w.querySelector(".aviso-protegido");
@@ -3612,7 +3623,7 @@ function htmlMsg(m, grupo, ant){ if(m.midia === "call") return htmlChamada(m, gr
   if(m.encaminhada) corpo += `<div class="fwd">↪ Encaminhada</div>`;
   if(m.extra && m.extra.unica) corpo += `<div class="selo-midia" title="O remetente enviou como visualização única">👁 Visualização única</div>`;
   else if(m.extra && m.extra.temporaria) corpo += `<div class="selo-midia" title="Mensagem temporária (some depois de um tempo no WhatsApp)">⏱ Temporária</div>`;
-  if(m.citacao) corpo += `<div class="cit" data-ir="${esc(m.citacao.id)}"><b>${esc(m.citacao.quem || "")}</b><div>${realcarMencoes(esc(m.citacao.texto || "Mensagem"), m.citacao.mencoes)}</div></div>`;
+  if(m.citacao) corpo += `<div class="cit" data-ir="${esc(m.citacao.id)}"><b>${esc(m.citacao.quem || "")}</b><div>${realcarMencoes(esc(textoCitacao(m.citacao) || "Mensagem"), m.citacao.mencoes)}</div></div>`;
   let fim = "texto"; // onde fica a hora: junto do texto, sobre a mídia ou numa linha própria
   if(m.apagada){ corpo += `<span class="apagada">🚫 ${m.eu ? "Você apagou esta mensagem" : "Esta mensagem foi apagada"}</span>`; }
   else if(fig){ corpo += `<div class="ph fig" data-tipo="image" data-src="${src}">🏷️ Figurinha</div>`; fim = "midia"; }
@@ -3632,7 +3643,7 @@ function htmlMsg(m, grupo, ant){ if(m.midia === "call") return htmlChamada(m, gr
     if(ex){ corpo += ex; fim = "bloco"; }
     else if(avisoProtegido(m)){
       const autor = m.eu ? "eu" : m.remetente_jid || "";
-      corpo += `<span class="aviso-protegido" data-autor="${esc(autor)}">Conteúdo protegido. Abra no celular.</span>`;
+      corpo += `<span class="aviso-protegido" data-autor="${esc(autor)}">${esc(textoAviso(m))}</span>`;
     }
     else if(m.texto){ corpo += (m.midia ? `<div class="legenda">${htmlTexto(m, grupo)}</div>` : htmlTexto(m, grupo)); fim = "texto"; }
     if(m.botoes && m.botoes.length){   // [botoes-fix] opções de resposta rápida: só visual, estruturadas pelo servidor; responder continua pelo WhatsApp
@@ -5612,7 +5623,7 @@ const JANELA = 60;                 // mensagens desenhadas de cada vez (as anter
 const cacheConv = new Map();       // jid -> última resposta de /api/mensagens (abre a conversa na hora)
 const vistas = new Map();          // jid -> {topo, noFim, qtd} (o rascunho fica em "rascunhos", que grava no navegador)
 const R = {jid: null, ini: 0, msgs: [], sig: new Map(), grupo: false, novas: 0, preso: true, antigas: false};
-function assinaturaMsg(m){ return JSON.stringify([m.link && m.link.url, m.favorita, m.texto, m.apagada, m.editada, m.status, m.reacoes, m.transcricao, m.citacao && m.citacao.texto, m.extra, m.dim, m.mini, m.remetente, m.mencoes, m.botoes]); }
+function assinaturaMsg(m){ return JSON.stringify([m.link && m.link.url, m.favorita, m.texto, m.apagada, m.editada, m.status, m.reacoes, m.transcricao, m.citacao && textoCitacao(m.citacao), m.extra, m.dim, m.mini, m.remetente, m.mencoes, m.botoes]); }
 // o servidor devolve os nomes novos e esta assinatura deixa aplicarDados trocar as bolhas afetadas,
 // sem recriar a janela nem puxar a rolagem
 function sigNomes(msgs){ let h = 5381;
@@ -5677,6 +5688,7 @@ function atualizarTopo(){ const t = $("#topo-conv"); if(!t) return;
 // desenha a conversa inteira (abertura / troca de chat)
 function renderJanela(c, v){
   const box = $("#msgs");
+  if(R.jid !== st.jid) R.avisosAbertos = new Set();
   R.jid = st.jid; R.msgs = c.mensagens; R.grupo = c.tipo === "grupo"; R.antigas = false;
   R.ini = Math.max(0, c.mensagens.length - Math.max(JANELA, (v && v.qtd) || 0));
   R.sig = new Map(c.mensagens.map(m => [m.id, assinaturaMsg(m)]));
@@ -5696,8 +5708,9 @@ function carregarAntigas(){
     const alt = box.scrollHeight, pos = box.scrollTop;
     const iniAnt = R.ini; topo.after(fr); R.ini = ini;
     trocarBolha(R.msgs[iniAnt], R.msgs[iniAnt - 1]); // a antiga primeira pode virar continuação
+    agruparAvisos();
     box.scrollTop = pos + (box.scrollHeight - alt);
-    agruparAvisos(); phs.forEach(p => obs.observe(p)); atualizarTopo(); return true;
+    phs.forEach(p => obs.observe(p)); atualizarTopo(); return true;
   }
   const c = cacheConv.get(R.jid);
   if(c && c.total > R.msgs.length){ R.antigas = true; atualizarTopo(); st.limite = R.msgs.length + 300; const jid = R.jid;
@@ -5736,6 +5749,7 @@ function aplicarDados(c){
       if(ant){ const fr = fragmento(htmlMsg(m, R.grupo, c.mensagens[i - 1])), phs = [...fr.querySelectorAll(".ph")]; ant.parentElement.after(fr); phs.forEach(p => obs.observe(p)); }
     } else trocarBolha(m, c.mensagens[i - 1]);
     R.sig.set(m.id, sg); }
+  if(mudouAviso) agruparAvisos();
   if(!noFim && !aplicarAncoraRolagem(box, ancora)) box.scrollTop = posEstavel + (box.scrollHeight - altEstavel);   // [rolagem-fix2] âncora por mensagem; altura total só se a âncora sumir
   const novas = c.mensagens.slice(nu + 1);
   R.msgs = c.mensagens; R.ini = ni;
@@ -5749,7 +5763,7 @@ function aplicarDados(c){
     if(telaAtiva() && novas.some(m => !m.eu)) marcarVisto(R.jid);
     if(noFim || novas.some(m => m.eu)) rolarFim(true);
     else R.novas += novas.filter(m => !m.eu).length;
-  } else { if(mudouAviso) agruparAvisos(); if(noFim) box.scrollTop = box.scrollHeight; }
+  } else if(noFim) box.scrollTop = box.scrollHeight;
   atualizarTopo(); pilula();
 }
 function rolarFim(suave){ const box = $("#msgs"); R.preso = true; R.novas = 0; st.fixar = null;   // [rolagem-fix2] ir ao fim solta o trecho fixado
@@ -5917,7 +5931,7 @@ function abrirBusca(){ if(!st.jid) return; $("#busca-conv").hidden = false; cons
 function fecharBusca(){ const el = $("#busca-conv"); if(!el || el.hidden) return; el.hidden = true; bc = {res: [], i: -1}; $("#bc-cont").textContent = "";
   $("#msgs").querySelectorAll(".b.achada").forEach(b => b.classList.remove("achada")); }
 function buscarConv(){ const q = normTxt($("#bc-txt").value.trim());
-  bc.res = q ? R.msgs.filter(m => !m.apagada && normTxt([m.texto, m.transcricao, m.arquivo].join(" ")).includes(q)).map(m => m.id) : [];
+  bc.res = q ? R.msgs.filter(m => !m.apagada && normTxt([textoAviso(m), m.transcricao, m.arquivo].join(" ")).includes(q)).map(m => m.id) : [];
   bc.i = bc.res.length - 1; mostrarAchado(); }
 function mostrarAchado(){ $("#msgs").querySelectorAll(".b.achada").forEach(b => b.classList.remove("achada"));
   const q = $("#bc-txt").value.trim();
@@ -5936,7 +5950,7 @@ function renderPendentes(){
   box.querySelectorAll(".wrap.pendw").forEach(n => n.remove());
   for(const p of st.pend.filter(p => p.jid === st.jid)){
     const w = document.createElement("div"); w.className = "wrap pendw";
-    let corpo = p.citacao ? `<div class="cit"><b>${esc(p.citacao.quem)}</b><div>${esc(p.citacao.texto)}</div></div>` : "";
+    let corpo = p.citacao ? `<div class="cit"><b>${esc(p.citacao.quem)}</b><div>${esc(textoCitacao(p.citacao))}</div></div>` : "";
     if(p.preview) corpo += `<img class="prev" src="${esc(p.preview)}" alt="">`;
     else if(p.icone) corpo += `<div class="doc">${esc(p.icone)} ${esc(p.nome || "")}</div>`;
     if(p.texto) corpo += (p.preview || p.icone ? `<div class="legenda">${esc(p.textoTela || p.texto)}</div>` : esc(p.textoTela || p.texto));
@@ -9802,14 +9816,15 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     function prependAte(ini, semRolagem){
       const box = $("#msgs"), topo = $("#topo-conv"); if(!topo) return false;
       ini = Math.max(0, ini); const lst = R.msgs.slice(ini, R.ini); if(!lst.length) return false;
-      const ref = semRolagem ? null : box.lastElementChild, y0 = ref ? ref.getBoundingClientRect().top : 0, alt = semRolagem ? 0 : box.scrollHeight, pos = box.scrollTop;   // layout ainda limpo: leitura sem custo
+      const ref = semRolagem || box.lastElementChild?.classList.contains("aviso-recolhido") ? null : box.lastElementChild, y0 = ref ? ref.getBoundingClientRect().top : 0, alt = semRolagem ? 0 : box.scrollHeight, pos = box.scrollTop;   // layout ainda limpo: leitura sem custo
       const pd = topo.nextElementSibling;
       if(pd && pd.classList.contains("dia") && pd.dataset.dia === diaDe(lst[lst.length - 1])) pd.remove();
       const fr = fragmento(htmlLista(lst, "", R.grupo)), phs = [...fr.querySelectorAll(".ph")];
       const iniAnt = R.ini; topo.after(fr); R.ini = ini;
       trocarBolha(R.msgs[iniAnt], R.msgs[iniAnt - 1]);
-      if(!semRolagem) box.scrollTop = pos + (ref && ref.isConnected ? ref.getBoundingClientRect().top - y0 : box.scrollHeight - alt);   // única leitura forçada (deslocamento exato, sem arredondar scrollHeight)
-      agruparAvisos(); phs.forEach(p => obs.observe(p)); atualizarTopo(); return true; }
+      agruparAvisos();
+      if(!semRolagem) box.scrollTop = pos + (ref && ref.isConnected && !ref.classList.contains("aviso-recolhido") ? ref.getBoundingClientRect().top - y0 : box.scrollHeight - alt);   // única leitura forçada (deslocamento exato, sem arredondar scrollHeight)
+      phs.forEach(p => obs.observe(p)); atualizarTopo(); return true; }
     // Abrir numa mensagem antiga (não lida / citação / busca): o original fazia while(carregarAntigas()) = 2-3 janelas de 60 com layout forçado em cada.
     // Agora: desenha de uma vez só até um pouco antes do alvo (o que aparece na tela) e completa as janelas que faltam em quadros
     // seguintes, com a rolagem compensada. O DOM final é o mesmo do original (mesmas janelas de JANELA).
