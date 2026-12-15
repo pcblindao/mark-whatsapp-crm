@@ -92,6 +92,7 @@ import saas_matriz
 import saas_planos
 import modulos as modulos_comerciais
 import quota_plano
+import primeiros_passos
 import disco_conta
 import saas_suporte
 import seguranca_mfa
@@ -6392,6 +6393,18 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         q = parse_qs(u.query)
         try:
+            if u.path == "/api/primeiros-passos":
+                self.close_connection = True
+                if ((getattr(self, "_ac_quem", None) or {}).get("tipo") != "dono"
+                        or getattr(self, "_saas_support_tenant", "") or not primeiros_passos.elegivel()):
+                    return self.json({"ativo": False})
+                try:
+                    pedido = seguranca_mfa.corpo_json(self.headers, self.rfile, 512)
+                    return self.json(primeiros_passos.atualizar(globals(), pedido))
+                except (seguranca_mfa.Erro, ValueError):
+                    return self.json({"erro": "Confira a etapa escolhida."}, 400)
+                except (sqlite3.Error, OSError):
+                    return self.json({"erro": "Não foi possível salvar o progresso."}, 503)
             if u.path in ("/api/convites/previa", "/api/convites/participar"):
                 return _convites_post(self, u.path, q)
             if u.path == saas_matriz.ROTA:

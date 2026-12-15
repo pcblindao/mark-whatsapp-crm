@@ -193,6 +193,17 @@ class TestSinglePanelMultiAccountHTTP(unittest.TestCase):
         return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
     @unittest.skipUnless(os.name == "posix", "Quota comercial roda no tenant Linux.")
+    def test_guia_so_na_franquia_e_compartilhado_entre_numeros(self):
+        rota = "/api/primeiros-passos"
+        a, b = self.ids
+        self.assertEqual(self.request(rota, a, {"acao":"ler"}), (200, {"ativo":False}))
+        (self.log_paths[0].parent / "quota-teste.json").write_text(
+            '{"contatos_incluidos":500,"agendas_incluidas":1}')
+        self.assertEqual(self.request(rota, a, {"acao":"verificar"})[1]["feitos"], ["whatsapp"])
+        self.assertTrue(self.request(rota, b, {"acao":"fechar"})[1]["fechado"])
+        self.assertTrue(self.request(rota, a, {"acao":"ler"})[1]["fechado"])
+        self.assertEqual(self.request(rota, a, {"acao":"feito","passo":"ia"})[0], 400)
+
     def test_rotas_bloqueiam_qr_e_oficial_quando_primeiro_numero_ocupa_vaga(self):
         (self.log_paths[0].parent / "quota-teste.json").write_text('{"numeros_incluidos":1}')
         aid = self.ids[1]
