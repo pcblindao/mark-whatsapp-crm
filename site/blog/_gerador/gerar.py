@@ -176,7 +176,7 @@ def video_embed(post):
 
 def cta():
     return ('<aside class="cta"><p>Experimente o Mark CRM na sua rotina</p>'
-            '<a href="/cadastro/">Teste grátis por 24h</a></aside>')
+            '<a href="/cadastro/">Criar conta grátis</a></aside>')
 
 
 def page(title, description, url, prefix, body, post=None):

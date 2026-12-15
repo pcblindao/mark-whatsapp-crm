@@ -248,12 +248,6 @@ form.addEventListener("input", (event) => {
 
 function abrirFormulario() {
   document.getElementById("comece")?.classList.remove("cadastro-fechado");
-  const dias = config.prazo_exclusao_dias;
-  if (Number.isSafeInteger(dias) && dias > 0) {
-    const prazo = dias === 1 ? "1 dia" : dias + " dias";
-    document.getElementById("regra-teste").textContent =
-      "Em 24 horas, o acesso é bloqueado. Sem pagamento confirmado, a conta e os dados do painel serão excluídos após " + prazo + " de bloqueio.";
-  }
   montarPaises();
   atualizarSenha();
   tentarConfig.hidden = true;
@@ -293,10 +287,10 @@ form.addEventListener("submit", async (event) => {
 });
 
 async function completar(situacao, tempo = 8000) {
-  if (situacao.estado === "teste" || situacao.estado === "pago") {
+  if (["gratis", "teste", "pago"].includes(situacao.estado)) {
     const url = new URL(situacao.url, location.origin);
     if (url.origin !== location.origin || url.pathname !== "/entrar/") return false;
-    if (situacao.estado === "teste" && (chave || entradaCadastro)) {
+    if (["gratis", "teste"].includes(situacao.estado) && (chave || entradaCadastro)) {
       etapaPreparo.value = 2;
       const mensagem = "Seu painel está pronto. Estamos abrindo o acesso à sua conta.";
       if (mensagemProgresso.textContent !== mensagem) mensagemProgresso.textContent = mensagem;
@@ -320,7 +314,7 @@ async function completar(situacao, tempo = 8000) {
       fim.textContent = "Seu painel ficará disponível até " + formatar.format(new Date(situacao.trial_expira_em)) + ".";
     } else {
       document.getElementById("titulo-sucesso").textContent = "Seu painel está pronto";
-      fim.textContent = "Sua assinatura está ativa.";
+      fim.textContent = situacao.estado === "gratis" ? "Sua conta grátis está ativa, sem prazo para terminar." : "Sua assinatura está ativa.";
     }
     mostrar("sucesso");
     return true;

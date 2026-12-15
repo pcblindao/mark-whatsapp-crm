@@ -23,12 +23,6 @@ if (menuButton && menu) {
  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setMenu(false); });
  window.addEventListener('resize', () => { if (window.innerWidth > 800) setMenu(false); });
 }
-const quantities = { whatsapp: 0, storage: 0 }; const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-document.querySelectorAll('[data-counter]').forEach((button) => button.addEventListener('click', () => {
- const type = button.dataset.counter; quantities[type] = Math.max(0, quantities[type] + Number(button.dataset.change));
- document.getElementById(`${type}-count`).value = quantities[type];
- document.getElementById('plan-total').textContent = brl.format(97 + quantities.whatsapp * 47 + quantities.storage * 29.9);
-}));
 document.querySelectorAll('[data-video-id] .play').forEach((button) => button.addEventListener('click', () => {
  const frame = button.closest('[data-video-id]'); const iframe = document.createElement('iframe');
  iframe.src = `https://www.youtube-nocookie.com/embed/${frame.dataset.videoId}?autoplay=1`;

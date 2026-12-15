@@ -305,18 +305,20 @@ body.cadastro-visivel .support-float{display:none}
 @media(max-width:460px){#comece .wrap{padding-inline:16px}#comece .grupo,#comece .telefone{grid-template-columns:1fr}#comece .signup-card{padding:18px;border-radius:18px}}
 
 </style>
+<link rel="stylesheet" href="assets/cadastro-precos.css">
+<script defer src="assets/cadastro-planos.js"></script>
 </head>
 <body>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
 <header>
  <div class="wrap">
   <a class="logo" href="#topo" aria-label="Mark CRM, início"><img src="assets/logo.svg" alt="Mark CRM" width="170" height="36"></a>
-  <a class="mobile-trial btn sm" href="#comece">Teste gr&aacute;tis 24h</a>
+  <a class="mobile-trial btn sm" href="#comece">Criar conta grátis</a>
   <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu-principal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <nav id="menu-principal" aria-label="Principal">
    <a href="#recursos">Recursos</a><a href="#telas">Telas</a><a href="#como">Como funciona</a><a href="#planos">Planos</a><a href="/blog/">Blog</a><a href="#faq">D&uacute;vidas</a>
    <a class="btn o sm" href="/entrar/">Entrar</a>
-   <a class="btn sm" href="#comece">Teste gr&aacute;tis 24h</a>
+   <a class="btn sm" href="#comece">Criar conta grátis</a>
   </nav>
  </div>
 </header>
@@ -328,9 +330,9 @@ body.cadastro-visivel .support-float{display:none}
    <span class="eyebrow">Para quem vende pelo WhatsApp</span>
    <h1>Seu WhatsApp vendendo mais, <span class="grad">sem bagunça.</span></h1>
    <p class="lead">O Mark CRM junta conversas, clientes, vendas, agenda, estoque e financeiro em um só painel. Ninguém fica sem resposta, nenhuma venda se perde e a cobrança não é esquecida.</p>
-   <p class="plan-badge">Usu&#225;rios ilimitados para toda a equipe</p>
+   <p class="plan-badge">CRM grátis, com 1 usuário incluído</p>
    <div class="cta">
-    <a class="btn" href="#comece">Teste gr&#225;tis por 24h <span aria-hidden="true">&#8594;</span></a>
+    <a class="btn" href="#comece">Criar conta grátis <span aria-hidden="true">&#8594;</span></a>
     <a class="btn o" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Quero uma demonstração <span aria-hidden="true">→</span></a>
     <a class="btn o" href="#planos">Ver planos</a>
    </div>
@@ -436,34 +438,78 @@ body.cadastro-visivel .support-float{display:none}
  </div>
 </section>
 
-<section id="planos" style="background:var(--bg2);border-block:1px solid var(--linha)">
- <div class="wrap">
-  <div class="cab rv"><span class="eyebrow">Plano essencial</span><h2>Comece com tudo o que sua equipe precisa.</h2><p class="lead">Teste por 24 horas sem cart&atilde;o. Depois desse prazo, o acesso fica bloqueado at&eacute; a assinatura.</p></div>
-  <div class="plan-layout">
-   <article class="plan-card rv"><h3>Essencial</h3><div class="plan-price">R$ 97<small>/m&ecirc;s</small></div><ul class="plan-list"><li>1 n&uacute;mero de WhatsApp</li><li class="users">Usu&aacute;rios ilimitados para toda a equipe</li><li>5 GB para arquivos e m&iacute;dias</li><li>Todos os m&oacute;dulos do Mark CRM</li><li>IA para consultar dados e sugerir respostas</li><li>Ajuda na configura&ccedil;&atilde;o inicial</li></ul><a class="btn" href="#comece">Teste gr&#225;tis por 24h <span aria-hidden="true">&#8594;</span></a><p class="trial-note">24 horas gr&aacute;tis, sem cart&atilde;o.</p></article>
-   <div class="plan-tools rv"><h3>Turbine seu plano</h3><p>Escolha os adicionais e veja o valor mensal atualizado.</p><div class="plan-addons">
-    <article class="addon-card"><div class="addon-head"><span class="addon-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.5a8 8 0 0 1-11.7 7.1L4 20l1.4-4A8 8 0 1 1 20 11.5Z"/><path d="M9 8.5c.6 2 2 3.4 4.3 4.3l1.3-1 2 1.1-.4 1.7c-.2.6-.8.9-1.4.8-4.4-.8-7.6-4-8.4-8.3-.1-.7.2-1.2.8-1.5L9 5.3l1.1 2Z"/></svg></span><div><strong>WhatsApp adicional</strong><div class="addon-price">R$ 47<small>/m&ecirc;s</small></div></div></div><p>Cada n&uacute;mero a mais conectado.</p><div class="counter" role="group" aria-label="Quantidade de WhatsApps adicionais"><button type="button" data-counter="whatsapp" data-change="-1" aria-label="Diminuir WhatsApps adicionais">&#8722;</button><output id="whatsapp-count" aria-live="polite">0</output><button type="button" data-counter="whatsapp" data-change="1" aria-label="Aumentar WhatsApps adicionais">+</button></div></article>
-    <article class="addon-card"><div class="addon-head"><span class="addon-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8a5 5 0 0 1-.5 10Z"/><path d="M12 11v7m-3-3 3 3 3-3"/></svg></span><div><strong>Armazenamento extra</strong><div class="addon-price">R$ 29,90<small>/10 GB/m&ecirc;s</small></div></div></div><p>Pacotes adicionais para arquivos e m&iacute;dias.</p><div class="counter" role="group" aria-label="Quantidade de pacotes de armazenamento de 10 GB"><button type="button" data-counter="storage" data-change="-1" aria-label="Diminuir pacotes de 10 GB">&#8722;</button><output id="storage-count" aria-live="polite">0</output><button type="button" data-counter="storage" data-change="1" aria-label="Aumentar pacotes de 10 GB">+</button></div></article>
-   </div><div class="total-box"><span>Total mensal</span><strong id="plan-total" aria-live="polite">R$ 97,00</strong></div><p class="calc-example">Exemplo: 2 WhatsApps no total + 10 GB extra = R$ 173,90/m&ecirc;s.</p><a class="btn o" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Quero uma demonstra&#231;&#227;o</a></div>
+<section id="planos"><div class="wrap">
+<div class="uso" data-simulador>
+  <header class="uso-intro"><h2>Comece com o CRM grátis</h2><p>Organize vendas e atenda no WhatsApp. Sua conta não tem prazo. Quando precisar de mais espaço, pessoas ou ferramentas, escolha o que adicionar.</p></header>
+  <div class="uso-grid">
+    <div class="uso-opcoes">
+      <article class="uso-card"><h3>Conta grátis <span>R$ 0/mês</span></h3>
+        <p>1 usuário · 500 contatos · 500 MB · 1 agenda · 1 número de WhatsApp</p>
+        <details><summary>O que o núcleo inclui</summary><ul>
+          <li>Início personalizado com quadros, métricas, avisos e contatos que aguardam resposta.</li>
+          <li>Conversas e grupos por WhatsApp, busca, etiquetas, mensagens agendadas, respostas rápidas, áudio, transcrição, arquivos e lembretes.</li>
+          <li>Funis, oportunidades, propostas em PDF, tarefas, atividades e histórico. Ficha e filtros de contatos.</li>
+          <li>Agenda de reuniões, convidados, lembretes de WhatsApp, compartilhamento e conexão com Google Agenda e Meet.</li>
+          <li>IA com sua própria conta para consultar o painel, resumir conversas e sugerir respostas. Perfil, permissões, segurança e suporte.</li>
+        </ul></details>
+      </article>
+      <article class="uso-card"><h3>Capacidade extra</h3><p>Escolha quantas unidades deseja acrescentar à franquia grátis.</p>
+        <label class="uso-linha"><span>Usuário extra<small>R$ 19,90/mês por unidade</small></span><input type="number" min="0" max="999" step="1" value="0" inputmode="numeric" aria-label="Quantidade adicional: Usuário extra" data-item="usuario" data-centavos="1990"></label>
+        <label class="uso-linha"><span>1.000 contatos<small>R$ 9,90/mês por unidade</small></span><input type="number" min="0" max="999" step="1" value="0" inputmode="numeric" aria-label="Quantidade adicional: 1.000 contatos" data-item="contatos" data-centavos="990"></label>
+        <label class="uso-linha"><span>10 GB de armazenamento<small>R$ 29,90/mês por unidade</small></span><input type="number" min="0" max="999" step="1" value="0" inputmode="numeric" aria-label="Quantidade adicional: 10 GB de armazenamento" data-item="disco" data-centavos="2990"></label>
+        <label class="uso-linha"><span>Agenda extra<small>R$ 9,90/mês por unidade</small></span><input type="number" min="0" max="999" step="1" value="0" inputmode="numeric" aria-label="Quantidade adicional: Agenda extra" data-item="agenda" data-centavos="990"></label>
+        <label class="uso-linha"><span>Número de WhatsApp extra<small>R$ 47,00/mês por unidade</small></span><input type="number" min="0" max="999" step="1" value="0" inputmode="numeric" aria-label="Quantidade adicional: Número de WhatsApp extra" data-item="numero" data-centavos="4700"></label>
+      </article>
+      <article class="uso-card"><h3>Módulos à parte</h3><p>Abra o nome para ver os recursos. Marque a caixa para incluir o módulo.</p>
+        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Estoque" data-item="estoque" data-centavos="1990"><details><summary>Estoque <strong>R$ 19,90/mês</strong></summary><p>Catálogo de produtos e serviços. Compras, vendas e ajustes de saldo. Contagem, reposição, importação e exportação de planilhas.</p></details></div>
+        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Financeiro e registros fiscais" data-item="financeiro" data-centavos="2990"><details><summary>Financeiro e registros fiscais <strong>R$ 29,90/mês</strong></summary><p>Contas a pagar e receber, parcelas, baixas, recorrências e transferências. Fluxo de caixa e relatórios. Rascunhos fiscais e arquivo de notas emitidas em outro emissor.</p></details></div>
+        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Automações e cadências" data-item="automacoes" data-centavos="2990"><details><summary>Automações e cadências <strong>R$ 29,90/mês</strong></summary><p>Fluxos com gatilhos, condições e esperas. Modelos e testes. Sequências de retorno que param quando o cliente responde. Tarefas, avisos, rascunhos e envios autorizados.</p></details></div>
+        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Campanhas e conteúdo" data-item="campanhas" data-centavos="2990"><details><summary>Campanhas e conteúdo <strong>R$ 29,90/mês</strong></summary><p>Programação de anúncios em grupos, com texto, mídia, horários e pausas. Produção de conteúdo em quadro, calendário ou lista. Redação com sua IA.</p></details></div>
+        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Relatórios de marketing e anúncios" data-item="relatorios" data-centavos="1990"><details><summary>Relatórios de marketing e anúncios <strong>R$ 19,90/mês</strong></summary><p>Conexão das contas de anúncios e CRM por cliente. Comparação de investimento, públicos, resultados e vendas. Análise por período, PDF e entrega ao cliente.</p></details></div>
+        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Agentes de atendimento" data-item="agentes" data-centavos="2990"><details><summary>Agentes de atendimento <strong>R$ 29,90/mês</strong></summary><p>Perfis de atendentes automáticos. Treinamento com arquivos, textos e links. Regras, testes e envio autorizado por QR. Acompanhamento e transferência para uma pessoa.</p></details></div>
+        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Mapas mentais" data-item="mapas" data-centavos="990"><details><summary>Mapas mentais <strong>R$ 9,90/mês</strong></summary><p>Editor visual com tópicos, notas, links e imagens. Assistente de IA. Vínculo com o CRM, cópias, importação, exportação e link público de leitura.</p></details></div>
+        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Prospecção" data-item="prospeccao" data-centavos="3990"><details><summary>Prospecção <strong>R$ 39,90/mês</strong></summary><p>Pesquisa de empresas por atividade, local e porte. Mapa, filtros, fontes e lista de prospecção. Avaliação e rascunhos com IA. Passagem da oportunidade ao CRM.</p></details></div>
+        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Hotel" data-item="hotel" data-centavos="5990"><details><summary>Hotel <strong>R$ 59,90/mês</strong></summary><p>Mapa de quartos, tarifas, fotos e disponibilidade. Cotação, pré-reservas, hóspedes, sinal e pagamentos. Entrada, saída, limpeza e pedidos. Sincronização de calendários.</p></details></div>
+        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Integração da empresa" data-item="integracao" data-centavos="1990"><details><summary>Integração da empresa <strong>R$ 19,90/mês</strong></summary><p>Conecte seu sistema ao CRM por API, receba avisos automáticos de eventos, acompanhe entregas e autorize programas a operar cadências e campanhas.</p></details></div>
+        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir WhatsApp oficial da Meta" data-item="oficial" data-centavos="1990"><details><summary>WhatsApp oficial da Meta <strong>R$ 19,90/mês</strong></summary><p>Conecte o número à plataforma oficial, receba mensagens e mídias, consulte o estado dos envios e responda com texto ou modelos aprovados. Tarifas da Meta à parte.</p></details></div>
+        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Canais sociais" data-item="sociais" data-centavos="1990"><details><summary>Canais sociais <strong>R$ 19,90/mês</strong></summary><p>Conecte Instagram, Messenger e TikTok para consultar e responder conversas disponíveis, conforme as permissões de cada plataforma.</p></details></div>
+      </article>
+    </div>
+    <aside class="uso-card uso-resumo"><h3>Sua mensalidade</h3><output aria-live="polite" data-total>R$ 0,00</output><label>Simular um exemplo
+      <select data-exemplo><option value="solo">Profissional solo</option><option value="loja">Loja média</option><option value="hotel">Hotel</option><option value="personalizado" disabled>Personalizado</option></select></label>
+      <label>Implementação opcional<select data-implementacao><option value="">Sem implementação</option></select></label>
+      <p class="uso-avulso">Pagamento único <strong data-avulso>R$ 0,00</strong></p>
+      <p data-escolhas>Somente a franquia grátis.</p>
+      <a class="uso-cta" href="https://wa.me/5511970530923?text=Gostaria%20de%20conversar%20sobre%20os%20adicionais%20do%20Mark%20CRM" target="_blank" rel="noopener noreferrer">Falar com a gente</a>
+      <a class="uso-cadastro" href="/#comece">Criar conta grátis</a>
+      <p>A simulação é mensal. Para contratar, confirme o pedido com a equipe. A ativação é proporcional aos dias restantes do ciclo. Reduções valem no ciclo seguinte.</p>
+      <details><summary>Como os itens se combinam</summary><p>O primeiro número já está incluído. Para usar a conexão oficial, some o módulo da Meta apenas uma vez. A vaga extra só entra a partir do segundo número. Podem existir tarifas da Meta.</p><p>Conectar sua IA ou Google Agenda já está incluído. A IA é paga por você ao provedor, se houver custo. O adicional de integração serve para ligar sistemas próprios ao CRM.</p><p>Atalhos para o mesmo recurso não geram uma segunda cobrança. Você pode emitir propostas no CRM grátis. Relatórios do funil próprio e lembretes de reunião também estão incluídos.</p></details>
+    </aside>
   </div>
- </div>
-</section>
+</div>
+<section id="implementacao" class="impl" aria-labelledby="impl-titulo"><h2 id="impl-titulo">Implementação</h2><p>Quer ajuda para colocar o CRM em funcionamento? Escolha um serviço de pagamento único, separado da mensalidade do CRM.</p><div class="impl-grid">
+  <article class="impl-card" data-nivel="Básica" data-preco="39700"><h3>Básica</h3><strong>R$ 397,00</strong><ul><li>Conexão do número de WhatsApp</li><li>Configuração da conta e da equipe</li><li>Funil de vendas padrão</li><li>Etiquetas e respostas rápidas</li><li>Conexão da sua conta de IA</li><li>1 treinamento online</li></ul><a href="https://wa.me/5511970530923?text=Ol%C3%A1!%20Quero%20conversar%20sobre%20a%20implementa%C3%A7%C3%A3o%20B%C3%A1sica%20do%20Mark%20CRM." target="_blank" rel="noopener noreferrer" aria-label="Quero a implementação Básica">Quero esta implementação</a></article>
+  <article class="impl-card" data-nivel="Média" data-preco="69700"><h3>Média</h3><strong>R$ 697,00</strong><ul><li>Tudo da Básica</li><li>Funis e campos sob medida</li><li>Importação de contatos</li><li>Agenda com lembretes</li><li>1 automação ou cadência</li><li>2 treinamentos no total</li></ul><a href="https://wa.me/5511970530923?text=Ol%C3%A1!%20Quero%20conversar%20sobre%20a%20implementa%C3%A7%C3%A3o%20M%C3%A9dia%20do%20Mark%20CRM." target="_blank" rel="noopener noreferrer" aria-label="Quero a implementação Média">Quero esta implementação</a></article>
+  <article class="impl-card" data-nivel="Avançada" data-preco="99700"><h3>Avançada</h3><strong>R$ 997,00</strong><ul><li>Tudo da Média</li><li>Agente de atendimento com a base da empresa</li><li>Até 3 automações</li><li>Configuração dos módulos contratados</li><li>Integração por API ou webhook</li><li>Acompanhamento de 30 dias</li></ul><a href="https://wa.me/5511970530923?text=Ol%C3%A1!%20Quero%20conversar%20sobre%20a%20implementa%C3%A7%C3%A3o%20Avan%C3%A7ada%20do%20Mark%20CRM." target="_blank" rel="noopener noreferrer" aria-label="Quero a implementação Avançada">Quero esta implementação</a></article>
+  <article class="impl-card" data-nivel="Personalizada"><h3>Personalizada</h3><strong>Sob consulta</strong><ul><li>Projeto sob medida</li><li>Escopo, prazo e valor combinados pelo WhatsApp</li></ul><a href="https://wa.me/5511970530923?text=Ol%C3%A1!%20Quero%20conversar%20sobre%20a%20implementa%C3%A7%C3%A3o%20Personalizada%20do%20Mark%20CRM." target="_blank" rel="noopener noreferrer" aria-label="Entrar em contato para implementação personalizada">Entrar em contato</a></article>
+</div></section>
+</div></section>
 
 <section id="comece" aria-labelledby="cadastro-section-title">
  <div class="wrap">
   <div class="signup-layout">
    <div class="signup-copy">
-    <span class="eyebrow">Seu teste começa aqui</span>
-    <h2 id="cadastro-section-title">Experimente o Mark CRM por 24 horas.</h2>
-    <p>Preencha seus dados para começar. Sem cartão, com todos os recursos do plano Essencial.</p>
-    <ul><li>1 WhatsApp e usuários ilimitados</li><li>IA, funil e automações</li><li>5 GB para arquivos</li></ul>
+    <span class="eyebrow">Cadastro</span>
+    <h2 id="cadastro-section-title">Crie sua conta no Mark CRM.</h2>
+    <p>Comece sem cartão e use o CRM pelo tempo que quiser.</p>
+    <ul><li>1 usuário e 1 WhatsApp</li><li>IA própria e funil de vendas</li><li>500 contatos e 500 MB para arquivos</li></ul>
    </div>
    <div class="signup-card">
     <a class="skip" href="#cadastro-titulo">Pular para o cadastro</a>
           <div id="dados">
         <h1 id="cadastro-titulo">Crie sua conta grátis</h1>
-        <p class="introducao">Use todos os recursos do Essencial grátis por 24 horas, sem cartão. Inclui 1 WhatsApp, 5 GB, IA, automações e marketing.</p>
-        <p class="ajuda regra-teste" id="regra-teste">Em 24 horas, o acesso é bloqueado. Se você não assinar, a conta e os dados do painel serão excluídos ao fim do prazo informado por e-mail.</p>
+        <p class="introducao">Inclui CRM, IA com sua própria conta, 1 usuário, 500 contatos, 500 MB, 1 agenda e 1 número de WhatsApp.</p>
+        <p class="ajuda regra-teste" id="regra-teste">Você escolhe se quer contratar capacidade ou módulos adicionais.</p>
         <form id="cadastro" novalidate>
           <div class="grupo">
             <div class="campo">
@@ -580,7 +626,7 @@ body.cadastro-visivel .support-float{display:none}
         <a class="texto-botao rodape" id="entrada-progresso" href="/entrar/" hidden>Ir para a tela de entrada</a>
       </div>
       <div id="sucesso" hidden>
-        <h1 id="titulo-sucesso" tabindex="-1">Seu teste de 24h começou</h1>
+        <h1 id="titulo-sucesso" tabindex="-1">Sua conta está pronta</h1>
         <p class="introducao" id="fim-teste"></p>
         <a class="botao" id="acessar">Acessar meu painel</a>
         <p class="rodape">Use o e-mail e a senha que você cadastrou.</p>
@@ -590,7 +636,6 @@ body.cadastro-visivel .support-float{display:none}
  </div>
 </section>
 
-<section id="implementacao" class="implementation"><div class="wrap"><div class="implementation-box rv"><div><span class="eyebrow">Feito junto com voc&ecirc;</span><h2>Quer que a gente implemente pra voc&ecirc;?</h2><p>A equipe do CRM com Marcos configura o Mark CRM na sua empresa e prepara sua equipe para usar o painel.</p></div><ol class="setup-steps"><li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4h3l2 4-2 2c1 2.1 2.7 3.7 4.8 4.8l2-2 4 2v3c0 1.1-.9 2-2 2-7.7-.5-13.3-6.1-13.8-13.8C4 4.9 4.9 4 6 4Z"/></svg></span>Conectamos os WhatsApps</li><li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg></span>Montamos o funil e as etiquetas</li><li><span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1 1.7-2 3.4-2-.4a7.7 7.7 0 0 1-1.5.9l-.8 1.8h-4l-.8-1.8a7.7 7.7 0 0 1-1.5-.9l-2 .4-2-3.4 1-1.7A8 8 0 0 1 5 13l-1.8-1v-4l1.8-.8a8 8 0 0 1 .9-1.5l-.4-2 3.4-2 1.7 1A8 8 0 0 1 12 2.4l.8-1.8h4l.8 1.8a8 8 0 0 1 1.5.9l2-.4 2 3.4-1 1.7a8 8 0 0 1 .1 3l1.8.8v4L22 17"/></svg></span>Criamos as automa&ccedil;&otilde;es</li><li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg></span>Preparamos a IA com as informa&ccedil;&otilde;es da empresa</li><li><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg></span>Treinamos a equipe</li></ol><div class="implementation-foot"><strong>Valor sob consulta, conforme o tamanho da opera&ccedil;&atilde;o.</strong><a class="btn" href="#" data-whats-text="Ol&#225;, quero a implementa&#231;&#227;o comercial do Mark CRM" target="_blank" rel="noopener">Fale com a gente</a></div></div></div></section>
 <section id="faq">
  <div class="wrap">
   <div class="cab rv"><span class="eyebrow">Dúvidas</span><h2>Perguntas que todo mundo faz.</h2></div>
@@ -601,8 +646,8 @@ body.cadastro-visivel .support-float{display:none}
    <details><summary>O Mark CRM atende ligações?</summary><p>Não. Quando alguém liga, o painel avisa, mas a chamada é atendida no celular.</p></details>
    <details><summary>Emite nota fiscal?</summary><p>O painel monta o rascunho da nota e guarda as notas emitidas em outro emissor, com XML e PDF. A transmissão para a SEFAZ ainda não é feita por ele.</p></details>
    <details><summary>Posso ter mais de um número de WhatsApp?</summary><p>Sim. O plano inclui 1 número e cada número adicional custa R$ 47 por mês. Para incluir um número novo, nossa equipe prepara a conexão antes.</p></details>
-   <details><summary>Como funciona o teste gr&aacute;tis?</summary><p>Voc&ecirc; tem 24 horas para testar sem cart&atilde;o. Depois, o acesso fica bloqueado at&eacute; assinar. Se preferir, tamb&eacute;m pode pedir uma demonstra&ccedil;&atilde;o.</p></details>
-   <details><summary>Quanto custa?</summary><p>O plano Essencial custa R$ 97 por m&ecirc;s e inclui 1 WhatsApp. Cada WhatsApp adicional custa R$ 47 por m&ecirc;s e cada pacote extra de 10 GB custa R$ 29,90 por m&ecirc;s.</p></details>
+   <details><summary>O que está incluído na conta grátis?</summary><p>CRM, IA com sua própria conta, 1 usuário, 500 contatos, 500 MB, 1 agenda e 1 número de WhatsApp. A conta é grátis sem prazo e sem cartão.</p></details>
+   <details><summary>Quanto custa?</summary><p>O CRM começa em R$ 0 por mês. Você só paga pelos extras e módulos que pedir. <a href="#planos">Simule sua mensalidade</a> e fale com a equipe para contratar.</p></details>
   </div>
  </div>
 </section>
@@ -617,7 +662,7 @@ body.cadastro-visivel .support-float{display:none}
   </div>
  </div></div>
 </section>
-<section id="contato" class="contact-section"><div class="wrap"><div class="box rv"><span class="eyebrow">Pr&oacute;ximo passo</span><h2>Entre em contato</h2><p class="lead">Fale com a equipe, conhe&ccedil;a o canal ou comece seu teste.</p><div class="cta"><a class="btn" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a><a class="btn o" href="https://www.youtube.com/@crmcommarcos" target="_blank" rel="noopener">Canal YouTube</a><a class="btn o" href="#comece">Teste gr&aacute;tis por 24h</a></div></div></div></section>
+<section id="contato" class="contact-section"><div class="wrap"><div class="box rv"><span class="eyebrow">Pr&oacute;ximo passo</span><h2>Entre em contato</h2><p class="lead">Fale com a equipe, conhe&ccedil;a o canal ou crie sua conta grátis.</p><div class="cta"><a class="btn" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a><a class="btn o" href="https://www.youtube.com/@crmcommarcos" target="_blank" rel="noopener">Canal YouTube</a><a class="btn o" href="#comece">Criar conta grátis</a></div></div></div></section>
 </main>
 <div class="support-space" aria-hidden="true"></div>
 <footer>

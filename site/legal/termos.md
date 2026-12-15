@@ -1,6 +1,6 @@
 # Termos de Uso do Mark CRM
 
-**Versão:** 1.0 · **Documento:** final · **Vigência:** a partir da aceitação pelo cliente
+**Versão:** 2.0 · **Documento:** final · **Vigência:** a partir da aceitação pelo cliente
 
 Estes Termos regulam o uso do Mark CRM, serviço fornecido por **MarkCloud (Mark CRM)** (“MarkCloud”). Ao contratar ou acessar o serviço, a empresa cliente (“Cliente”) aceita estes Termos. Se você não puder aceitar em nome da empresa, não conclua a contratação.
 
@@ -18,11 +18,11 @@ Avise a MarkCloud pelo botão de Suporte dentro do painel ou pelo canal de atend
 
 ## 3. Plano, preços e pagamento
 
-O Cliente recebe um **teste grátis de 24 horas** com todos os recursos do plano Essencial. O prazo começa quando o painel da conta fica pronto e o Cliente recebe acesso. O teste não inclui as cobranças próprias dos provedores de IA: o Cliente usa sua própria chave e paga diretamente ao provedor, conforme as condições dele.
+Contas novas têm acesso grátis ao CRM sem prazo. A franquia inclui 1 usuário, 500 contatos, 500 MB de armazenamento, 1 agenda e 1 número de WhatsApp. A IA usa a conta do próprio Cliente, que paga diretamente ao provedor conforme as condições dele.
 
-Para continuar depois do teste, o Cliente deve contratar e pagar o plano. O plano Essencial custa **R$ 97,00 por mês**, com um número de WhatsApp e 5 GB de armazenamento. Cada WhatsApp adicional custa **R$ 47,00 por mês** e cada bloco adicional de 10 GB custa **R$ 29,90 por mês**. O valor final, o meio e as condições de pagamento são apresentados antes da contratação. O pagamento é processado pelo provedor indicado na tela de cobrança.
+Os adicionais são mensais. Cada usuário extra custa R$ 19,90, cada bloco de 1.000 contatos custa R$ 9,90, cada bloco de 10 GB custa R$ 29,90, cada agenda extra custa R$ 9,90 e cada número extra custa R$ 47,00. MB e GB usam unidades decimais. O Cliente pode escolher módulos separados pelos preços da página de planos. Tarifas da Meta são cobradas à parte quando aplicáveis. A implementação é opcional, contratada à parte e cobrada em pagamento único.
 
-Alterações de plano, preço ou condições serão comunicadas ao Cliente com antecedência razoável e só se aplicarão após a data indicada na comunicação, respeitados direitos legais e condições já contratadas. O Cliente pode pedir cancelamento pelo botão de Suporte dentro do painel ou pelo canal de atendimento do site crm.markcloud.com.br. A data efetiva, cobranças proporcionais, valores vencidos e eventual reembolso seguem a oferta contratada e a legislação aplicável; não há cobrança futura por período posterior ao cancelamento efetivo, salvo compromisso previamente aceito e permitido por lei.
+Clientes atuais mantêm as condições contratadas até aceitarem expressamente a migração. A equipe apresenta o valor e as condições antes da contratação. Alterações futuras serão comunicadas com antecedência. O Cliente pode pedir cancelamento pelo Suporte do painel ou pelo atendimento do site.
 
 ## 4. WhatsApp e outros serviços de terceiros
 
@@ -48,7 +48,7 @@ A MarkCloud mantém o serviço com cuidado razoável e pode realizar manutençã
 
 ## 8. Uso indevido e suspensão
 
-Quando o teste de 24 horas terminar sem pagamento confirmado, o acesso ao painel será bloqueado. A conta permanecerá bloqueada até que o pagamento seja confirmado. A MarkCloud enviará um aviso por e-mail no bloqueio, com a data prevista para a exclusão e o caminho para contratar o plano, e enviará outro aviso 24 horas antes da exclusão. Se o pagamento for confirmado antes da exclusão, a conta será reativada e os dados do painel serão preservados.
+Ao atingir uma franquia, o Cliente pode continuar a consultar seus dados e atender conversas. Para ampliar a capacidade, solicita o adicional à equipe e confirma o preço. A ampliação ou o módulo tem cobrança proporcional aos dias restantes do ciclo de ativação. Reduções entram em vigor no ciclo seguinte.
 
 Além disso, a MarkCloud pode restringir o acesso quando necessário para proteger pessoas, dados, infraestrutura ou terceiros, cumprir ordem legal, conter uso abusivo ou evitar risco urgente. Sempre que possível, informará o Cliente e limitará a medida ao necessário. O Cliente pode solicitar esclarecimentos pelo canal de contato. A suspensão não elimina valores vencidos nem direitos previstos em lei.
 
@@ -58,7 +58,7 @@ O Cliente mantém seus direitos sobre os dados e conteúdos que inserir. Concede
 
 ## 10. Encerramento e dados
 
-O Cliente pode solicitar o encerramento da conta pelo botão de Suporte dentro do painel ou pelo canal de atendimento do site crm.markcloud.com.br. No teste grátis, se não houver pagamento confirmado, a conta e os dados ativos do painel serão excluídos definitivamente **sete dias corridos após o bloqueio**. A MarkCloud enviará um aviso no momento do bloqueio e outro 24 horas antes da exclusão. Se o segundo aviso atrasar, a exclusão só ocorrerá depois de completadas 24 horas do envio. O pagamento confirmado antes do início da exclusão reativa a conta e preserva seus dados. Em contas pagas, após o cancelamento, os dados ativos ficam disponíveis por até 30 dias para o Cliente solicitar exportação ou indicar devolução; sem essa instrução, serão eliminados ao fim do prazo.
+O Cliente pode pedir o encerramento pelo Suporte do painel ou pelo atendimento do site. Após o cancelamento, os dados ativos ficam disponíveis por até 30 dias para o Cliente solicitar exportação ou indicar devolução. Sem essa instrução, serão eliminados ao fim do prazo.
 
 A exclusão remove o espaço do Cliente e seus dados de operação do Mark CRM, inclusive as cópias isoladas associadas àquela conta. Cópias de segurança e snapshots que ainda contenham esses dados serão apagados em até 30 dias após a exclusão dos dados ativos. Identificadores protegidos usados para evitar repetição abusiva do teste podem permanecer por 12 meses após a exclusão, conforme a Política de Privacidade. Registros de cobrança podem ser mantidos quando necessário para cumprir a lei ou exercer direitos. Para contas pagas, dados devolvidos ao Cliente deixam de ser mantidos pela MarkCloud; as cópias remanescentes serão apagadas em até 30 dias após a exclusão dos dados ativos, salvo retenção exigida por lei.
 
