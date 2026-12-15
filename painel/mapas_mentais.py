@@ -856,6 +856,9 @@ def instalar(Handler, g):
         try:
             if not req.path.startswith(prefixo) or not TOKEN_PUBLICO.fullmatch(token):
                 raise FileNotFoundError
+            import modulos
+            if not modulos.ativo(g["AQUI"], "mapas"):
+                raise FileNotFoundError
             mapa = mapas.abrir_partilha(token, publica=True)
         except FileNotFoundError:
             return req.enviar(404, INDISPONIVEL, 'text/html; charset=utf-8', CABECALHOS_PUBLICOS)

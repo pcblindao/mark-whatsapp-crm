@@ -641,7 +641,9 @@ def instalar(Handler, g):
         while True:
             time.sleep(6)
             try:
-                rodar(armazenar(), g)
+                import modulos
+                if "agentes" in modulos.contratados():
+                    rodar(armazenar(), g)
             except Exception as exc:
                 g['registrar']('agentes_erro', repetir=300, erro=type(exc).__name__)
 

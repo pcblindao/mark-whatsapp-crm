@@ -31,6 +31,13 @@ LEMBRETE_TEXTO = ("⏰ *Lembrete de reunião*: {titulo}\n🗓️ {data} às {hor
 SCOPE_CALENDAR = "https://www.googleapis.com/auth/calendar.events"
 
 
+try:
+    import quota_plano
+    import uso_conta
+except ModuleNotFoundError:
+    from painel import quota_plano, uso_conta
+
+
 class Agendamento:
     def __init__(self, g):
         self.g = g
@@ -111,6 +118,23 @@ class Agendamento:
                 c.execute("INSERT INTO google_contas (owner, refresh_token, access_token, expires_at, calendar_id, connected_email) VALUES ('dono',?,?,?,?,?)",
                           (antigo[0], antigo[1] or "", antigo[2] or 0, antigo[3] or "primary", antigo[4] or ""))
                 c.execute("UPDATE google_cfg SET refresh_token='', access_token='', expires_at=0, connected_email='' WHERE id=1")
+
+            c.execute("CREATE TABLE IF NOT EXISTS agendas_ativas(owner TEXT PRIMARY KEY)")
+            c.execute("INSERT OR IGNORE INTO agendas_ativas SELECT DISTINCT agenda FROM reunioes WHERE agenda<>''")
+            c.execute("INSERT OR IGNORE INTO agendas_ativas SELECT owner FROM google_contas WHERE refresh_token<>''")
+
+    def ativar(self, owner):
+        with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM agendas_ativas WHERE owner=?", (owner,)).fetchone():
+                return
+            teto = quota_plano.limite("agendas_incluidas")
+            if teto is not None:
+                uso_conta.trava(db, self.g["AQUI"])
+                ativas = uso_conta.agenda_uso(db, self.g["AQUI"])
+                if owner not in ativas:
+                    quota_plano.validar(teto, len(ativas), "agenda", "agendas")
+            db.execute("INSERT INTO agendas_ativas VALUES (?)", (owner,))
 
     def _get_google_cfg(self):
         with self._lock, self._db() as c:
@@ -287,13 +311,14 @@ class Agendamento:
         eu = self.owner_de(quem)
         admin = self.eh_admin(quem)
         nomes = {p["id"]: p["nome"] for p in self._pessoas()}
+        ativas = uso_conta.agenda_uso(None, self.g["AQUI"])
         agendas = []
         for owner in sorted(perm, key=lambda o: (o != eu, nomes.get(o, o).casefold())):
             conta = self._conta(owner)
             conta_nome = conta.get("connected_email") or ""
             if conta.get("refresh_token") and not conta_nome:
                 conta_nome = self._fetch_connected_email(owner)
-            agendas.append({"id": owner, "nome": nomes.get(owner, "Agenda removida"), "minha": owner == eu,
+            agendas.append({"id": owner, "nome": nomes.get(owner, "Agenda removida"), "minha": owner == eu, "ativa": owner in ativas,
                             "nivel": perm[owner], "conectado": bool(conta.get("refresh_token")), "email": conta_nome})
         with self._lock, self._db() as c:
             rows = [dict(r) for r in c.execute("SELECT * FROM reunioes ORDER BY inicio_iso ASC")]
@@ -376,6 +401,12 @@ class Agendamento:
     def agir(self, d, base_url="", quem=None):
         acao = d.get("action") or "criar"
         eu = self.owner_de(quem)
+        if acao == "ativar":
+            owner = str(d.get("agenda") or eu)
+            if not self._pode_editar(quem, owner):
+                raise ValueError("Sem permissão para ativar esta agenda.")
+            self.ativar(owner)
+            return {"success": True}
         if acao == "criar":
             agenda = str(d.get("agenda") or eu).strip() or eu
             if not self._pode_editar(quem, agenda):
@@ -417,6 +448,7 @@ class Agendamento:
                 "agenda": agenda,
                 "criado_por": eu,
             }
+            self.ativar(agenda)
             ev_id, meet_link = self._create_google_event(r)
             if ev_id:
                 r["google_event_id"] = ev_id
@@ -585,6 +617,7 @@ class Agendamento:
         }
         if tok.get("refresh_token"):
             updates["refresh_token"] = tok["refresh_token"]
+        self.ativar(owner)
         self._salvar_conta(owner, **updates)
         self._fetch_connected_email(owner)
 
@@ -630,6 +663,9 @@ def instalar_agendamento(Handler, g):
     def get(self):
         u = urlparse(self.path)
         if u.path == "/api/agendamento/google/callback":
+            import modulos
+            if not modulos.ativo(g["AQUI"], "agenda"):
+                return self.enviar(403, "Agenda indisponível.", "text/plain; charset=utf-8")
             qs = parse_qs(u.query)
             code = (qs.get("code") or [""])[0]
             if not code:

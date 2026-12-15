@@ -122,6 +122,7 @@ _r("/api/contatos /api/crm/contatos /api/ficha", "contatos", 1, 2)
 _r("/crm /crm.html /modulos/funil /api/crm /api/orcamento-auto", "crm", 1, 2)
 _r("/modulos/prospeccao /api/prospeccao", "prospeccao", 1, 1)
 _r("/modulos/hotel /api/hotel /api/hotel/foto", "hotel", 1, 2)   # [hotel] ações de configurar e estornar exigem nível 3 em hotel.py
+_r("/api/uso-conta", "configuracoes", 1, 3)
 _r("/api/modulos", "configuracoes", 0, 3)   # [modulos] ver é livre; ligar ou desligar é só gestor (modulos.py confere)
 _r("/api/prospeccao/buscar", "prospeccao", 1, 1)
 _r("/mapas-mentais /api/mapas-mentais", "crm", 1, 1)
@@ -814,7 +815,7 @@ def instalar(Handler, g):
             else:
                 desligado = not _modulos.ativo_remoto(g, conta_pedida, modulo)
             if desligado:
-                return negar(self, post, "Este módulo está desligado. Ligue em Configurações.", modulo_desligado=modulo)
+                return negar(self, post, "Este módulo está indisponível. Confira a contratação e a ativação em Configurações.", modulo_desligado=modulo)
         if quem is None or quem["tipo"] == "dono":
             return True
         if caminho in ("/saas", "/api/saas/clientes"):

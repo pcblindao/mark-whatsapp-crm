@@ -124,8 +124,13 @@ def atualizar(arquivo, dados, clientes):
                 raise ValueError("Atualize a lista de clientes.")
             plano = dados.get("plano")
             extras = valores(dados.get("extras"), EXTRAS, 99999)
+            modelo = "uso" if cliente.get("plano") == "gratis" else "legado"
+            if any(extras.get(e["id"]) for e in CATALOGO["extras"] if e.get("modelo", modelo) != modelo):
+                raise ValueError("Este adicional pertence a outro modelo de contratação.")
             if plano is None and not any(extras.values()):
                 estado["vinculos"].pop(cliente["slug"], None)
+            elif plano is None and modelo == "uso":
+                estado["vinculos"][cliente["slug"]] = {"plano": None, "extras": extras, "criado_em": cliente["criado_em"]}
             elif isinstance(plano, str) and plano in estado["planos"]:
                 atual = vinculo(estado, cliente)
                 if estado["planos"][plano].get("arquivado") and (not atual or atual["plano"] != plano):
@@ -146,8 +151,11 @@ def apresentar(estado, clientes):
     for c in clientes:
         v = vinculo(estado, c)
         if v:
-            plano = planos[v["plano"]]
-            plano["clientes"] += 1
+            if v["plano"] is None:
+                plano = {"nome": "Franquia grátis", "fixo": 0}
+            else:
+                plano = planos[v["plano"]]
+                plano["clientes"] += 1
             vinculos[c["slug"]] = dict(v, nome=plano["nome"], mensal=mensal(plano, estado["precos"], v["extras"]))
     retencoes = {c["slug"]: r["dias"] for c in clientes
                  if (r := estado.get("retencoes", {}).get(c["slug"])) and r["criado_em"] == c.get("criado_em")}

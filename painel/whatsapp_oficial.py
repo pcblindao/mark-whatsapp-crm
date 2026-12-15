@@ -925,6 +925,9 @@ def instalar(Handler, g):
     def gancho(req, post):
         req.close_connection = True
         u = urlparse(req.path)
+        import modulos
+        if not modulos.ativo(g["AQUI"], "oficial"):
+            return req.enviar(403, "Canal indisponível.", "text/plain; charset=utf-8")
         id_ = u.path[len(GANCHO):].strip("/")
         if not ID.fullmatch(id_):
             return req.enviar(404, "não encontrado", "text/plain; charset=utf-8")

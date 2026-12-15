@@ -90,6 +90,7 @@ PROXY_ALIAS = (os.environ.get("PAINEL_PROXY_ALIAS") or "").strip().lower()
 PROXY_HOSTS = {host for host in (PROXY, PROXY_ALIAS) if host}
 import saas_matriz
 import saas_planos
+import modulos as modulos_comerciais
 import quota_plano
 import disco_conta
 import saas_suporte
@@ -4044,7 +4045,8 @@ def _autonomia():
     while True:
         time.sleep(15)
         try:
-            _auto_varrer()
+            if "ia" in modulos_comerciais.contratados():
+                _auto_varrer()
         except Exception as ex:
             print("autonomia:", type(ex).__name__, ex)
 
@@ -5590,6 +5592,8 @@ def _camp_podar(ce, agora):
 def campanhas_tick(agora=None):
     """Põe na fila os horários que venceram (hoje e ontem). Cada grupo só uma vez por campanha+dia+horário.
     Devolve quantos envios entraram na fila."""
+    if "campanhas" not in modulos_comerciais.contratados():
+        return
     agora = agora or _camp_agora()
     if not _camp_ro()["lista"]:
         return 0
@@ -5822,7 +5826,7 @@ def _campanhas_worker():
     while True:
         try:
             for _ in range(20):
-                if not campanhas_enviar_proximo():
+                if "campanhas" not in modulos_comerciais.contratados() or not campanhas_enviar_proximo():
                     break
         except Exception as ex:
             print("campanhas (envio):", type(ex).__name__, ex)
@@ -6981,6 +6985,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self.json({"jid": d.get("jid") or "", "lid": d.get("lid") or ""})
                 except Exception:
                     return self.json({"jid": "", "lid": ""})
+            if u.path == "/api/uso-conta":
+                import uso_conta
+                return self.json(uso_conta.resumo(globals()))
             if u.path == "/api/disco/estado":
                 try:
                     return self.json(disco_conta.estado())
@@ -10859,6 +10866,8 @@ def cad_recuperar():
 
 def cad_tick(agora=None):
     """Uma volta do motor: confere respostas e envia o que venceu (no máximo 25 passos). Devolve o último resultado."""
+    if "automacoes" not in modulos_comerciais.contratados():
+        return
     agora = agora or _cad_agora()
     cad_varrer_respostas()
     ult = None
@@ -11149,6 +11158,10 @@ def _cad_acesso(self, post):
         self.close_connection = True
         registrar("cadencia_token_invalido", ip, repetir=60, rota=urlparse(self.path).path)
         self.json({"success": False, "erro": "token inválido"}, 401)
+        return False
+    if not (modulos_comerciais.ativo(AQUI, "automacoes") and modulos_comerciais.ativo(AQUI, "integracao")):
+        self.close_connection = True
+        self.json({"success": False, "erro": "Automações indisponíveis nesta conta."}, 403)
         return False
     espera = _cad_rate_ok(tok)
     if espera:
@@ -14990,6 +15003,8 @@ def _fx_gravar_estado(forcar=False):
 
 
 def fx_tick(com_tempo=True):
+    if "automacoes" not in modulos_comerciais.contratados():
+        return
     fluxos = [f for f in _fx_dados()["fluxos"] if f.get("ativo")]
     por = _fx_por_tipo(fluxos)
     for nome_, fn in (("mensagens", lambda: _fx_varrer_msgs(por)), ("etiquetas", lambda: _fx_varrer_etiquetas(por)),
@@ -16296,11 +16311,13 @@ if __name__ == "__main__" and os.environ.get("PAINEL_SEM_CANAIS") != "1":
 
 
 # ---------- rotas ----------
+def _situacao_numero(aid):
+    st, b = _cn_req(aid, "GET", "/api/pair/status", timeout=4)
+    return _cn_json(b) if st == 200 else {}
+
+
 def _quota_numero(alvo, *, substituir=False):
-    def situacao(aid):
-        st, b = _cn_req(aid, "GET", "/api/pair/status", timeout=4)
-        return _cn_json(b) if st == 200 else {}
-    return quota_plano.numero(alvo, ACCOUNT_IDS_TODOS, situacao, lambda: _whatsapp_oficial.numeros_conversas(),
+    return quota_plano.numero(alvo, ACCOUNT_IDS_TODOS, _situacao_numero, lambda: _whatsapp_oficial.numeros_conversas(),
                              substituir=substituir)
 
 

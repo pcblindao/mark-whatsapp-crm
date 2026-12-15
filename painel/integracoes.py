@@ -288,6 +288,9 @@ def _post_webhook(hook, event, payload, event_id):
 
 def emit(event, data):
     """Grava o aviso para todas as assinaturas interessadas numa única transação."""
+    import modulos
+    if not modulos.ativo((_g or {}).get("AQUI", os.path.dirname(__file__)), "integracao"):
+        return False
     # Conversation webhooks are event-only. Never disclose a JID or message text.
     if event == "conversas.sent":
         data = {}
@@ -343,6 +346,9 @@ def _reservar_tentativa(agora):
 
 
 def processar_webhook():
+    import modulos
+    if not modulos.ativo((_g or {}).get("AQUI", os.path.dirname(__file__)), "integracao"):
+        return False
     job = _reservar_tentativa(time.time())
     if not job:
         return False
@@ -599,6 +605,10 @@ def api(handler, method, path, query, body, key):
     if module == "ligacoes":   # POST /api/v1/ligacoes usa a chave de conversas (escrita)
         module, parts = "conversas", ["api", "v1", "conversas", "ligacoes"]
     permission = "read" if method == "GET" else "write"
+    import modulos
+    aqui = (_g or {}).get("AQUI", os.path.dirname(__file__))
+    if not modulos.ativo(aqui, "integracao") or (module in modulos.IDS and not modulos.ativo(aqui, module)):
+        return _close_json(handler, {"success": False, "erro": "Módulo indisponível nesta conta."}, 403)
     if module not in MODULES or not _has(key, module, permission):
         return _close_json(handler, {"success": False, "erro": "Escopo insuficiente."}, 403)
     try:

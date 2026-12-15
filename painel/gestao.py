@@ -247,6 +247,9 @@ def logout(token):
 
 def allowed(user, module, permission):
     if not user or module not in PERMS or permission not in PERMS[module]: return False
+    import modulos
+    if not modulos.ativo(os.path.dirname(__file__), module):
+        return False
     accepted = {"read": ("read", "write", "admin"), "write": ("write", "admin"), "admin": ("admin",)}[permission]
     with db() as c:
         return any(c.execute("SELECT 1 FROM grants WHERE user_id=? AND module=? AND permission=?",

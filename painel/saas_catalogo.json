@@ -640,6 +640,30 @@
           "descricao": "Registrar pagamentos, gerar Pix do sinal e estornar quando preciso."
         }
       ]
+    },
+    {
+      "id": "integracao",
+      "nome": "API e webhooks",
+      "fonte": "painel/integracoes.py",
+      "funcoes": [
+        {
+          "id": "integracao.acesso",
+          "nome": "API e webhooks",
+          "descricao": "Acessar a API com chaves e entregar eventos."
+        }
+      ]
+    },
+    {
+      "id": "oficial",
+      "nome": "WhatsApp oficial",
+      "fonte": "painel/whatsapp_oficial.py",
+      "funcoes": [
+        {
+          "id": "oficial.acesso",
+          "nome": "WhatsApp oficial",
+          "descricao": "Conectar um número à API oficial do WhatsApp."
+        }
+      ]
     }
   ],
   "extras": [
@@ -651,7 +675,32 @@
     {
       "id": "disco",
       "nome": "Disco adicional",
-      "unidade": "GiB"
+      "unidade": "GiB",
+      "modelo": "legado"
+    },
+    {
+      "id": "usuario_adicional",
+      "nome": "Usuário adicional",
+      "unidade": "usuário",
+      "modelo": "uso"
+    },
+    {
+      "id": "bloco_contatos",
+      "nome": "Contatos adicionais",
+      "unidade": "1.000 contatos",
+      "modelo": "uso"
+    },
+    {
+      "id": "agenda_adicional",
+      "nome": "Agenda adicional",
+      "unidade": "agenda",
+      "modelo": "uso"
+    },
+    {
+      "id": "bloco_disco",
+      "nome": "Armazenamento adicional",
+      "unidade": "10 GB",
+      "modelo": "uso"
     }
   ]
 }

@@ -18,6 +18,10 @@ import json
 import os
 from pathlib import Path
 import re
+try:
+    import modulos
+except ModuleNotFoundError:
+    from painel import modulos
 import sqlite3
 import threading
 import time
@@ -239,6 +243,8 @@ def _admin(quem):
 
 
 def nivel(quem, area, ctx=None):
+    if ctx and area in ctx.get('modulos', {}) and not ctx['modulos'][area]:
+        return 0
     if not quem or quem.get('tipo') == 'dono' or quem.get('gestor'):
         return 3
     if quem.get('tipo') != 'pessoa':
@@ -250,6 +256,9 @@ def nivel(quem, area, ctx=None):
 
 
 def pode(quem, f, ctx=None):
+    modulo = {"reunioes": "agenda", "agentes": "agentes", "notas_fiscais": "financeiro"}.get(f.id)
+    if modulo and (ctx or {}).get("modulos", {}).get(modulo) is False:
+        return False
     if f.area == LIVRE:
         return bool(quem is None or quem.get('tipo') in ('dono', 'pessoa'))
     if f.area == GESTOR:
@@ -1255,7 +1264,7 @@ def layout_padrao():
 def layout_sugerido(quem=None, ctx=None):
     """Sugestão de 1 clique: só os itens que a pessoa pode ver."""
     return [{'id': k, 'tipo': 'padrao', 'chave': k, 'titulo': _PADRAO[k][0], 'oculto': False} for k in SUGESTAO
-            if quem is None or nivel(quem, _PADRAO[k][1], ctx) >= 1]
+            if nivel(quem, _PADRAO[k][1], ctx) >= 1]
 
 
 def _card_ok(card, quem, ctx):
@@ -1637,6 +1646,7 @@ def contexto(g):
             'ia_recursos': getattr(uso, 'RECURSOS', {}), 'ia_provedores': getattr(uso, 'PROVEDORES', {}),
             'mk_canais': getattr(mk, 'CANAIS', {}), 'mk_formatos': getattr(mk, 'FORMATOS', {}),
             'mk_status': getattr(mk, 'STATUS', {}),
+            'modulos': modulos.ler(aqui),
             'nivel': lambda q, a: g['_acessos_mod'].nivel(q, a) if g.get('_acessos_mod') else nivel(q, a)}
 
 

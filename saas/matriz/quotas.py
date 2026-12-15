@@ -16,7 +16,7 @@ NOME = "quota-plano.json"
 
 def limites(estado, cliente):
     vinculo = estado["vinculos"].get(cliente["slug"])
-    if not vinculo or vinculo["criado_em"] != data_iso(cliente.get("criado_em"), datetime):
+    if not vinculo or vinculo.get("plano") is None or vinculo["criado_em"] != data_iso(cliente.get("criado_em"), datetime):
         return {}
     plano = estado["planos"][vinculo["plano"]]
     quota = {}
@@ -61,10 +61,31 @@ def disco_contratado(cliente, planos, tenant):
 
 def quota_conta(estado, cliente, planos, tenant):
     quota = limites(estado, cliente)
+    if cliente.get("plano") == "gratis":
+        franquia = planos["gratis"]
+        vinculo = estado["vinculos"].get(cliente["slug"])
+        if vinculo and vinculo["criado_em"] != data_iso(cliente.get("criado_em"), datetime):
+            vinculo = None
+        extras = vinculo["extras"] if vinculo else {}
+        def adicional(campo):
+            valor = extras.get(campo, 0)
+            if type(valor) is not int or not 0 <= valor <= 99999:
+                raise ValueError("Adicional inválido.")
+            return valor
+        for campo, extra, unidades in (("usuarios_incluidos", "usuario_adicional", 1),
+                                       ("contatos_incluidos", "bloco_contatos", 1000),
+                                       ("agendas_incluidas", "agenda_adicional", 1),
+                                       ("numeros_incluidos", "whatsapp", 1),
+                                       ("disco_limite_bytes", "bloco_disco", 10_000_000_000)):
+            quota[campo] = franquia[campo] + adicional(extra) * unidades
+        aliases = {"produtos-e-servicos": "estoque", "marketing": "campanhas",
+                   "canais-sociais": "sociais", "mapa-mental": "mapas", "pergunte-a-ia": "ia"}
+        comprados = estado["planos"][vinculo["plano"]]["modulos"] if vinculo and vinculo["plano"] else []
+        quota["modulos"] = sorted({aliases.get(m, m) for m in comprados + franquia["modulos"]})
     base = disco_contratado(cliente, planos, tenant)
     criado = data_iso(cliente.get("criado_em"), datetime)
     vinculo = estado["vinculos"].get(cliente["slug"])
-    if base:
+    if base and cliente.get("plano") != "gratis":
         extra = vinculo["extras"].get("disco", 0) if vinculo and vinculo["criado_em"] == criado else 0
         if type(extra) is not int or not 0 <= extra <= 99999:
             raise ValueError("Adicional de disco inválido.")
@@ -135,7 +156,7 @@ def sincronizar(app=APP, config=CONFIG, trava=TRAVA):
                 entregar(tenant / "data", quota)
                 indice[slug] = {"criado_em": data_iso(cliente.get("criado_em"), datetime),
                                 "disco_limite_bytes": quota.get("disco_limite_bytes")}
-            except OSError:
+            except (OSError, KeyError, ValueError, TypeError):
                 falhas.append(slug)
                 if slug in anterior:
                     indice[slug] = anterior[slug]

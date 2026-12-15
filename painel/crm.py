@@ -1,4 +1,8 @@
 """CRM do Mark CRM. Persistência transacional e integração autenticada."""
+try:
+    import uso_conta
+except ModuleNotFoundError:
+    from painel import uso_conta
 import json, os, sqlite3, uuid, re, math, copy
 from contextlib import contextmanager, nullcontext
 from datetime import datetime, timezone
@@ -83,14 +87,19 @@ class CRM:
    p['itens']=json.loads(p['itens'] or '[]')
    p['total_centavos']=sum(i['quantidade']*i['valor_centavos'] for i in p['itens'])-p['desconto_centavos']
   return dict(d,etapas=[x['nome'] for x in cfg['etapas']],funis=cfg['funis'],funil_padrao=cfg['funil_padrao'],config=cfg,motivos_perda=motivos_perda,success=True)
+ @contextmanager
+ def _gravacao(self, entidade, conexao):
+  with (self.db() if conexao is None else nullcontext(conexao)) as c:
+   if conexao is None:c.execute('BEGIN IMMEDIATE')
+   with (uso_conta.conferir_contatos(self,c) if entidade=='clientes' else nullcontext()):
+    yield c
  def salvar(self,d,conexao=None):
   if d.get('acao')=='configurar':return self.configurar(d)
   if d.get('acao')=='salvar_oportunidade_com_contato':return self.salvar_oportunidade_com_contato(d)
   t=d.get('entidade')
   if not isinstance(t,str) or t not in CAMPOS:raise ValueError('Tipo de registro inválido')
   acao=d.get('acao','salvar');ident=str(d.get('id') or uuid.uuid4());agora=datetime.now(timezone.utc).isoformat()
-  with (self.db() if conexao is None else nullcontext(conexao)) as c:
-   if conexao is None:c.execute('BEGIN IMMEDIATE')
+  with self._gravacao(t, conexao) as c:
    antes=c.execute('SELECT * FROM '+t+' WHERE id=?',(ident,)).fetchone()
    if d.get('id') and not antes:raise ValueError('Registro não encontrado')
    if antes and d.get('versao') and d['versao']!=antes['atualizado']:raise Conflito('O registro foi alterado. Atualize a página antes de salvar.')
