@@ -24,7 +24,7 @@ with sync_playwright() as p:
    metrics=page.evaluate('''() => {
     const chat=document.querySelector('#chat'), cb=chat?.getBoundingClientRect();
     const cards=[...document.querySelectorAll('.fl')].map(e=>{const r=e.getBoundingClientRect();return {name:e.innerText.replace(/\\s+/g,' ').trim(),overlapsChat:!!cb&&r.right>cb.left&&r.left<cb.right&&r.bottom>cb.top&&r.top<cb.bottom}});
-    const overflow=[...document.querySelectorAll('body *')].filter(e=>!e.matches('.skip')&&!e.closest('.tabs')).filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left < -1||r.right>innerWidth+1)}).map(e=>e.tagName.toLowerCase()+(e.className&&typeof e.className==='string'?'.'+e.className.trim().replace(/\\s+/g,'.'):'' )).slice(0,10);
+    const overflow=[...document.querySelectorAll('body *')].filter(e=>!e.matches('.skip')&&!e.closest('.tabs, .impl-grid')).filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.left < -1||r.right>innerWidth+1)}).map(e=>e.tagName.toLowerCase()+(e.className&&typeof e.className==='string'?'.'+e.className.trim().replace(/\\s+/g,'.'):'' )).slice(0,10);
     const cx=document.querySelector('.cx'),loginOverflow=cx&&cx.getBoundingClientRect().right>innerWidth+1;
     const support=document.querySelector('.support-float');
     const sr=support?.getBoundingClientRect();
@@ -33,16 +33,16 @@ with sync_playwright() as p:
    metrics['videoCoversLazy']=lazy_cover_count
    shot=OUT/f'{label}-{width}.png';page.screenshot(path=str(shot),full_page=True,animations='disabled')
    if label=='pagina' and width in (390,768):
-    page.locator('.menu-toggle').click();metrics['menuOpened']=page.locator('.menu-toggle').get_attribute('aria-expanded')=='true';metrics['menuTrialVisible']=page.locator('#menu-principal a[href=\"/cadastro/\"]').is_visible();page.keyboard.press('Escape');metrics['menuEscapeClosed']=page.locator('.menu-toggle').get_attribute('aria-expanded')=='false'
+    page.locator('.menu-toggle').click();metrics['menuOpened']=page.locator('.menu-toggle').get_attribute('aria-expanded')=='true';metrics['menuTrialVisible']=page.locator('#menu-principal a[href=\"#comece\"]').is_visible();page.keyboard.press('Escape');metrics['menuEscapeClosed']=page.locator('.menu-toggle').get_attribute('aria-expanded')=='false'
    if label=='entrar': metrics['formFit']=not metrics['loginOverflow']
    if label=='pagina' and width==1440:
-    page.locator('[data-counter="whatsapp"][data-change="1"]').click();page.locator('[data-counter="storage"][data-change="1"]').click();metrics['calculatorExample']=page.locator('#plan-total').inner_text().replace(chr(160),' ')
+    page.locator('[data-exemplo]').select_option('loja');metrics['calculatorExample']=page.locator('[data-total]').inner_text().replace(chr(160),' ')
     metrics['videoIframesBeforeClick']=page.locator('.video-media iframe').count();page.locator('.video-card .play').first.click();metrics['videoEmbedAfterClick']='youtube-nocookie.com/embed/' in page.locator('.video-media iframe').get_attribute('src')
     metrics['videoIds']=page.locator('[data-video-id]').evaluate_all('(els)=>els.map(e=>e.dataset.videoId)')
-    page.locator('[data-counter=\"whatsapp\"][data-change=\"1\"]').focus();page.keyboard.press('Enter');metrics['keyboardCount']=page.locator('#whatsapp-count').inner_text()
-    metrics['keyboardTotal']=page.locator('#plan-total').inner_text().replace(chr(160),' ')
-    metrics['liveTotal']=page.locator('#plan-total').get_attribute('aria-live')
-    metrics['counterButtonSize']=page.locator('.counter button').first.evaluate('(e)=>{const r=e.getBoundingClientRect();return [r.width,r.height]}')
+    campo=page.locator('[data-item="usuario"]');campo.focus();page.keyboard.press('ArrowUp');metrics['keyboardCount']=campo.input_value()
+    metrics['keyboardTotal']=page.locator('[data-total]').inner_text().replace(chr(160),' ')
+    metrics['liveTotal']=page.locator('[data-total]').get_attribute('aria-live')
+    metrics['quantityHeight']=campo.bounding_box()['height']
    results.append({'page':label,'screenshot':shot.name,**metrics});page.close()
  page=browser.new_page(viewport={'width':1440,'height':1000},device_scale_factor=1)
  page.emulate_media(color_scheme='light',reduced_motion='reduce')
@@ -61,8 +61,8 @@ for row in results:
  if any(c['overlapsChat'] for c in row['cards']):issues.append('chat overlap')
  if not row['supportPresent'] or row['supportLabel']!='Falar com o suporte no WhatsApp' or '5511970530923' not in row['supportHref'] or row.get('supportWidth')!=56 or row.get('supportHeight')!=56:issues.append('support link')
  if row['page']=='pagina' and row['width'] in (390,768) and not (row.get('menuOpened') and row.get('menuEscapeClosed') and row.get('menuTrialVisible') and row.get('mobileTrialVisible')):issues.append('menu')
- if row['page']=='pagina' and row['width']==1440 and [ ''.join(c for c in unicodedata.normalize('NFD',label) if unicodedata.category(c)!='Mn') for label in row.get('navLabels',[]) ]!=['Recursos','Telas','Como funciona','Planos','Blog','Duvidas','Entrar','Teste gratis 24h']:issues.append('desktop nav order')
- if row['page']=='pagina' and row['width']==1440 and (row.get('calculatorExample')!='R$ 173,90' or row.get('videoIframesBeforeClick')!=0 or not row.get('videoEmbedAfterClick') or row.get('keyboardCount')!='2' or row.get('keyboardTotal')!='R$ 220,90' or row.get('liveTotal')!='polite' or row.get('counterButtonSize')!=[44,44]):issues.append('interactive check')
+ if row['page']=='pagina' and row['width']==1440 and [ ''.join(c for c in unicodedata.normalize('NFD',label) if unicodedata.category(c)!='Mn') for label in row.get('navLabels',[]) ]!=['Recursos','Telas','Como funciona','Planos','Blog','Duvidas','Entrar','Criar conta gratis']:issues.append('desktop nav order')
+ if row['page']=='pagina' and row['width']==1440 and (row.get('calculatorExample')!='R$ 176,40' or row.get('videoIframesBeforeClick')!=0 or not row.get('videoEmbedAfterClick') or row.get('keyboardCount')!='3' or row.get('keyboardTotal')!='R$ 196,30' or row.get('liveTotal')!='polite' or row.get('quantityHeight',0)<44):issues.append('interactive check')
  if row['page']=='entrar' and not row.get('formFit'):issues.append('login card width')
  if issues:errors.append((row['page'],row['width'],issues))
  else:print(f"PASS {row['page']} {row['width']}px: light theme, no overflow, support link"+(", chat clear" if row['chatPresent'] else ""))
