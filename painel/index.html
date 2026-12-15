@@ -1156,7 +1156,10 @@ html.sem-campanhas .fx-abas [data-aba="campanhas"]::before{
 #convite-plano .pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;box-sizing:border-box;font:inherit;font-size:14px;font-weight:600;text-decoration:none}
 #convite-plano .fechar{position:absolute;right:12px;top:10px;color:var(--sub);background:none;border:0;font-size:23px;width:40px;height:40px;cursor:pointer}
 @media(max-width:460px){#convite-plano form{flex-direction:column}}
-#convite-plano a.pill{color:white;background:#00745f;border-color:#00745f}
+#cfg-uso-resultado p{display:grid;grid-template-columns:minmax(0,1fr) min(46%,155px);align-items:center;overflow-wrap:anywhere;gap:8px;padding:8px 0;border-bottom:1px solid var(--borda);margin:0}
+#cfg-uso-resultado a,.disco-cota-aviso a,.qr-box + p a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+#cfg-uso-resultado a{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center;font-size:13px}
+#convite-plano a.pill{width:100%;text-align:center;color:white;background:#00745f;border-color:#00745f}
 #convite-plano a.pill:hover{background:#005847}
 html.sem-anuncios .mkc-sec iframe,html:not(.sem-anuncios) .mkc-sec [data-contratar],
 html.sem-financeiro.sem-estoque .cfg-menu-tit:has(+.cfg-menu-atalhos),
@@ -1691,7 +1694,12 @@ window.__waFetchAccount = function(accountId, url, init){
       const signals=[state.controller.signal,opts.signal||(input instanceof Request?input.signal:null)].filter(Boolean);
       opts.signal=signals.length>1&&AbortSignal.any?AbortSignal.any(signals):signals[0];
       if(method!=="GET"&&method!=="HEAD")state.mutations++;
-      return nativeFetch.call(this,input,opts).finally(()=>{if(method!=="GET"&&method!=="HEAD")state.mutations=Math.max(0,state.mutations-1);});
+      return nativeFetch.call(this,input,opts).then(r => {
+        if(method !== "GET" && r.status >= 400 && r.headers?.get?.("content-type")?.includes("application/json") && r.clone){
+          r.clone().json().then(d => window.oferecerAmpliacao?.(d?.erro)).catch(()=>{});
+        }
+        return r;
+      }).finally(()=>{if(method!=="GET"&&method!=="HEAD")state.mutations=Math.max(0,state.mutations-1);});
       });
     }
     return nativeFetch.call(this,input,opts);
@@ -1699,7 +1707,12 @@ window.__waFetchAccount = function(accountId, url, init){
   const NativeEventSource=window.EventSource;
   if(NativeEventSource)window.EventSource=class extends NativeEventSource{constructor(url,options){super(window.__waApiUrl(url),options)}};
   const open=XMLHttpRequest.prototype.open,send=XMLHttpRequest.prototype.send;
-  XMLHttpRequest.prototype.open=function(method,url){const u=new URL(String(url),location.href);this.__waApi=u.origin===location.origin&&u.pathname.startsWith("/api/")&&u.pathname!=="/api/contas";this.__waMethod=String(method).toUpperCase();this.__waAccountId=window.__WA_ACCOUNT_ID;if(this.__waApi){url=window.__waApiUrl(u.href,this.__waAccountId);state.xhrs.add(this);this.addEventListener("loadend",()=>state.xhrs.delete(this),{once:true});if(this.__waMethod!=="GET"&&this.__waMethod!=="HEAD")state.mutations++;this.addEventListener("loadend",()=>{if(this.__waMethod!=="GET"&&this.__waMethod!=="HEAD")state.mutations=Math.max(0,state.mutations-1)},{once:true})}return open.call(this,method,url,...Array.prototype.slice.call(arguments,2))};
+  XMLHttpRequest.prototype.open=function(method,url){const u=new URL(String(url),location.href);this.__waApi=u.origin===location.origin&&u.pathname.startsWith("/api/")&&u.pathname!=="/api/contas";this.__waMethod=String(method).toUpperCase();this.__waAccountId=window.__WA_ACCOUNT_ID;if(this.__waApi){url=window.__waApiUrl(u.href,this.__waAccountId);state.xhrs.add(this);this.addEventListener("loadend",()=>{
+    state.xhrs.delete(this);
+    if(this.status >= 400 && this.getResponseHeader?.("content-type")?.includes("application/json")){
+      try{ window.oferecerAmpliacao?.((this.responseType === "json" ? this.response : JSON.parse(this.responseText))?.erro); }catch{}
+    }
+  },{once:true});if(this.__waMethod!=="GET"&&this.__waMethod!=="HEAD")state.mutations++;this.addEventListener("loadend",()=>{if(this.__waMethod!=="GET"&&this.__waMethod!=="HEAD")state.mutations=Math.max(0,state.mutations-1)},{once:true})}return open.call(this,method,url,...Array.prototype.slice.call(arguments,2))};
   XMLHttpRequest.prototype.send=function(){if(this.__waApi)this.setRequestHeader("X-WhatsApp-Account-ID",this.__waAccountId);return send.apply(this,arguments)};
 })();
 </script>
@@ -1732,13 +1745,12 @@ window.__waTrocaTela = function(nome){
 </script>
 <div id="aviso-ponte" role="status" aria-live="polite" hidden></div>
 <dialog id="convite-plano" aria-labelledby="convite-nome" aria-describedby="convite-texto">
-  <span class="selo-plano">Módulo pago à parte</span>
+  <span class="selo-plano" id="convite-selo">Módulo pago à parte</span>
   <h2 id="convite-nome"></h2>
-  <p id="convite-texto">Este módulo não está incluído na sua conta. Consulte o preço ou fale com o suporte para contratar.</p>
+  <p id="convite-texto">Este módulo é pago à parte. Confira a mensagem e envie pelo WhatsApp para falar com a equipe de vendas.</p>
   <form method="dialog">
     <button type="submit" class="fechar" autofocus aria-label="Fechar">×</button>
-    <button type="button" class="pill" id="convite-suporte">Falar com o suporte</button>
-    <a class="pill" href="https://crm.markcloud.com.br/planos/" target="_blank" rel="noopener noreferrer">Ver planos</a>
+    <a class="pill" id="convite-whatsapp" target="_blank" rel="noopener noreferrer">Contratar pelo WhatsApp</a>
   </form>
 </dialog>
 <div id="app">
@@ -5390,6 +5402,12 @@ let qrTimer = 0;
 function mostrarQR(){ abrirDlg2("Conectar o WhatsApp", `<div class="qr-box"><img id="qr-img" alt="QR Code" src="${window.__waApiUrl("/api/qr?t="+Date.now())}"></div>
   <ol class="qr-passos"><li>No celular, abra o <b>WhatsApp</b></li><li>Toque em <b>⋮ (Mais opções) → Aparelhos conectados</b></li><li>Toque em <b>Conectar um aparelho</b> e aponte para este código</li></ol>
   <p style="color:var(--sub);font-size:12.5px">O código se renova sozinho. Assim que conectar, este aviso some.</p>`, "Fechar", async () => {});
+  const caixa = $("#qr-img")?.parentElement;
+  if(caixa && window.linkAdicional){
+    const mais = document.createElement("p");
+    mais.append("Precisa de outro número? ", window.linkAdicional("Números"));
+    caixa.after(mais);
+  }
   clearInterval(qrTimer); qrTimer = setInterval(() => { const i = $("#qr-img"); if(!i || !$("#dlg2").classList.contains("on")){ clearInterval(qrTimer); return; } i.src = window.__waApiUrl("/api/qr?t=" + Date.now()); }, 5000); }
 
 // ---------- ⌨️ atalhos ----------
@@ -13659,7 +13677,7 @@ function avisarCRM(conta){
     // grupo: [id, nome, ícone, descrição, teste do título do bloco]
     const GRUPOS = [
       ["perfil", "Meu perfil", "cfg-user", "Foto, nome, login e usuário da Gestão.", t => /^perfil$|conta e login|usuario da gestao/.test(t)],
-      ["modulos", "Módulos", "cfg-grid", "Escolha os módulos disponíveis neste número.", t => t === "modulos"],
+      ["modulos", "Módulos", "cfg-grid", "Escolha os módulos disponíveis neste número.", t => t === "modulos" || t === "uso e limites da conta"],
       ["geral", "Geral", "sun-moon", "Tema, sons, avisos e microfone deste aparelho.", t => /aparencia|avisos|microfone/.test(t)],
       ["canais", "Canais", "cfg-radio", "Os canais por onde o painel conversa com os clientes. Hoje: WhatsApp, com todos os números, conexão, sincronização do histórico e avisos.", t => false],
       ["automacoes", "Automações", "zap", "Etiquetas, comprovantes, sugestões, cobrança e retorno de orçamento. Nada é enviado sem você.", t => /automac|orcamento/.test(t)],
@@ -13692,7 +13710,7 @@ function avisarCRM(conta){
           const ir = e.target.closest("[data-cfg-gestao]"); if(ir) irGestao(ir.dataset.cfgGestao); });
       }
       const pags = app.querySelector(".cfg-pags");
-      if(!corpo.querySelector(".mkc-sec") && !app.querySelector(".mkc-sec")) corpo.insertAdjacentHTML("beforeend", `<div class="cfg-sec mkc-sec"><h4>Conexões de anúncios e CRM</h4><button type="button" class="pill modulo-pago" data-contratar="relatorios">Ver planos </button><iframe title="Conexões de anúncios e CRM" loading="lazy" src="/marketing/painel?v=conexoes&embed=cfg"></iframe></div>`);
+      if(!corpo.querySelector(".mkc-sec") && !app.querySelector(".mkc-sec")) corpo.insertAdjacentHTML("beforeend", `<div class="cfg-sec mkc-sec"><h4>Conexões de anúncios e CRM</h4><button type="button" class="pill modulo-pago" data-contratar="relatorios">Contratar Relatórios</button><iframe title="Conexões de anúncios e CRM" loading="lazy" src="/marketing/painel?v=conexoes&embed=cfg"></iframe></div>`);
       if(!corpo.querySelector(".ia-sec") && !app.querySelector(".ia-sec")) corpo.insertAdjacentHTML("beforeend", `<div class="cfg-sec ia-sec"><h4>IA do painel</h4><div class="ia-host"><p class="crmc-nota">Carregando…</p></div>
         <div class="crmc-rodape"><span class="crmc-erro" role="alert"></span><button type="button" class="pill crmc-salvar" data-ia="salvar">Salvar IA</button></div></div>`);
       if(!pags.querySelector('[data-pag="gestao"]')){ const g = document.createElement("section"); g.className = "cfg-pag"; g.dataset.pag = "gestao"; g.hidden = true;
@@ -19251,7 +19269,8 @@ aplicarMenuAuto();
         if (!mostrar) continue;
         aviso.dataset.estado = estado;
         aviso.textContent = (estado === 'bloqueado' ? 'Limite de armazenamento atingido.' : 'Armazenamento próximo do limite.') +
-          ' Uso de '+Math.floor(100*usado_bytes/limite_bytes)+'% do plano. Fale com o administrador da conta.';
+          ' Uso de '+Math.floor(100*usado_bytes/limite_bytes)+'% do plano. ';
+        aviso.append(window.linkAdicional('Disco'));
       }
     } catch { /* A próxima consulta atualiza o aviso. */ }
   }
@@ -19288,10 +19307,55 @@ aplicarMenuAuto();
   let estado = "carregando", ciclo = 0, salvando = false;
   const bloqueados = new Map();
   const rotulos = new WeakMap();
-  document.getElementById("convite-suporte")?.addEventListener("click", () => {
-    document.getElementById("convite-plano").close();
-    window.abrirSuporte();
-  });
+  const urlVendas = texto => "https://wa.me/__WHATS_VENDAS__?text=" + encodeURIComponent(texto);
+  const adicionais = {
+    "Usuários": "usuários", "Contatos": "contatos", "Agendas": "agendas",
+    "Números": "números de WhatsApp", "Disco": "armazenamento",
+    "Buscas de Prospecção": "buscas mensais de Prospecção",
+    "Contatos de Prospecção": "contatos mensais de Prospecção"
+  };
+  function ampliar(item){
+    return urlVendas("Olá, quero ampliar o limite de " + adicionais[item] + " no Mark CRM.");
+  }
+  function linkAdicional(item){
+    const link = document.createElement("a");
+    link.href = ampliar(item);
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Ampliar pelo WhatsApp";
+    link.setAttribute("aria-label", "Ampliar " + adicionais[item] + " pelo WhatsApp");
+    return link;
+  }
+  window.linkAdicional = linkAdicional;
+
+  function mostrarConvite(nome, limite){
+    const convite = document.getElementById("convite-plano");
+    if(!convite) return;
+    document.getElementById("convite-nome").textContent = nome === "Disco" ? "Armazenamento" : nome;
+    document.getElementById("convite-selo").textContent = limite ? "Limite da conta" : "Módulo pago à parte";
+    document.getElementById("convite-texto").textContent = (limite ?
+      "O limite de " + adicionais[nome] + " da conta não comporta esse pedido." : "Este módulo é pago à parte.") +
+      " Confira a mensagem e envie pelo WhatsApp para falar com a equipe de vendas.";
+    const link = document.getElementById("convite-whatsapp");
+    link.textContent = limite ? "Ampliar pelo WhatsApp" : "Contratar pelo WhatsApp";
+    link.href = limite ? ampliar(nome) : urlVendas("Olá, quero contratar o módulo " + nome + " no Mark CRM.");
+    if(!convite.open) convite.showModal();
+  }
+
+  // Só mensagens de franquia conhecidas. Nunca envie o texto da resposta ao WhatsApp.
+  window.oferecerAmpliacao = function(erro){
+    const regras = [
+      [/^Seu plano inclui \d+ usuários?\./, "Usuários"],
+      [/^Sua conta inclui \d+ contatos\./, "Contatos"],
+      [/^Seu plano inclui \d+ agendas?\./, "Agendas"],
+      [/^Seu plano inclui \d+ números? de WhatsApp\./, "Números"],
+      [/^O armazenamento da conta atingiu o limite/, "Disco"],
+      [/^Seu plano inclui \d+ buscas? mensa(?:l|is)\./, "Buscas de Prospecção"],
+      [/^Seu plano inclui \d+ novos? contatos? mensa(?:l|is)\./, "Contatos de Prospecção"]
+    ];
+    const regra = regras.find(([padrao]) => padrao.test(erro));
+    if(regra) mostrarConvite(regra[1], true);
+  };
 
   function pago(id){
     return estado === "pronto" && Array.isArray(window.__contratados) && !window.__contratados.includes(id);
@@ -19301,8 +19365,7 @@ aplicarMenuAuto();
     const item = MODULOS_DEF.find(m => m.id === id);
     const convite = document.getElementById("convite-plano");
     if(item && pago(id) && convite){
-      document.getElementById("convite-nome").textContent = item.nome;
-      if(!convite.open) convite.showModal();
+      mostrarConvite(item.nome, false);
       return;
     }
     if(typeof toast === "function") toast(estado === "carregando" ? "Carregando módulos…" : "Confira o módulo em Configurações → Módulos.", "aviso");
@@ -19349,9 +19412,9 @@ aplicarMenuAuto();
         btn.classList.toggle("modulo-pago", trancado);
         if(trancado){
           if(!rotulos.has(btn)) rotulos.set(btn, ["aria-label","aria-haspopup","title"].map(a => [a, btn.getAttribute(a)]));
-          btn.setAttribute("aria-label", m.nome + " · Módulo pago. Ver planos");
+          btn.setAttribute("aria-label", m.nome + " · Módulo pago. Contratar pelo WhatsApp");
           btn.setAttribute("aria-haspopup", "dialog");
-          btn.setAttribute("title", m.nome + " · Ver planos");
+          btn.setAttribute("title", m.nome + " · Contratar pelo WhatsApp");
         } else if(rotulos.has(btn)){
           for(const [a, valor] of rotulos.get(btn)) valor == null ? btn.removeAttribute(a) : btn.setAttribute(a, valor);
           rotulos.delete(btn);
@@ -19386,8 +19449,7 @@ aplicarMenuAuto();
     if(estado === "pronto") verificarUrlModulo();
   };
 
-  const consultarUso = document.getElementById("cfg-uso-consultar");
-  if(consultarUso) consultarUso.onclick = async function(){
+  async function consultarUso(){
     const saida = document.getElementById("cfg-uso-resultado");
     this.disabled = true;
     saida.textContent = "Consultando…";
@@ -19398,6 +19460,7 @@ aplicarMenuAuto();
         const valor = n => item.nome === "Disco" ? (n/1000000).toLocaleString("pt-BR", {maximumFractionDigits:1})+" MB" : n.toLocaleString("pt-BR");
         linha.textContent = item.nome + ": " + (item.usado == null ? "medição indisponível" : valor(item.usado))
           + (item.contratado == null ? " · sem teto informado" : " de " + valor(item.contratado));
+        if(item.contratado != null && Object.hasOwn(adicionais, item.nome)) linha.append(linkAdicional(item.nome));
         return linha;
       }));
     } catch { saida.textContent = "Não foi possível consultar o uso. Tente novamente."; }
@@ -19450,7 +19513,7 @@ aplicarMenuAuto();
     lista.innerHTML = MODULOS_DEF.map(m => {
       const checked = moduloAtivo(m.id) ? " checked" : "";
       const comprado = !pago(m.id);
-      if(!comprado) return `<div class="cfg-mod-item"><span>${m.nome}<small>Pago à parte</small></span><button type="button" class="pill modulo-pago" data-contratar="${m.id}">Ver planos </button></div>`;
+      if(!comprado) return `<div class="cfg-mod-item"><span>${m.nome}<small>Pago à parte</small></span><button type="button" class="pill modulo-pago" data-contratar="${m.id}">Contratar </button></div>`;
       const disabled = podeGerir ? "" : " disabled";
       return `<div class="cfg-mod-item"><span>${m.nome}<small role="status"></small></span><label class="cfg-mod-switch"><input type="checkbox" role="switch" aria-label="Módulo ${m.nome}" data-modulo-id="${m.id}"${checked}${disabled}><span class="cfg-mod-trilho" aria-hidden="true"></span></label></div>`;
     }).join("");
@@ -19493,6 +19556,7 @@ aplicarMenuAuto();
   };
 
   window.addEventListener("click", e => {
+    if(e.target?.id === "cfg-uso-consultar"){ consultarUso.call(e.target); return; }
     const oferta = e.target?.closest?.("[data-contratar]");
     if(oferta){ e.preventDefault(); e.stopImmediatePropagation(); avisar(oferta.dataset.contratar); return; }
     const gestao = e.target?.closest?.("[data-cfg-gestao],[data-g-tab],[data-cfg-grupo]");

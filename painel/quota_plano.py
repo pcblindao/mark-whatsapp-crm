@@ -67,7 +67,7 @@ def inclusao(campo):
 
 def validar(n, usados, singular, plural):
     if usados >= n:
-        raise ValueError(f"Seu plano inclui {n} {singular if n == 1 else plural}. Fale com o suporte para ampliar.")
+        raise ValueError(f"Seu plano inclui {n} {singular if n == 1 else plural}. Peça a ampliação pelo WhatsApp em Configurações → Módulos.")
 
 
 def usuarios_usados(acessos, gestao):

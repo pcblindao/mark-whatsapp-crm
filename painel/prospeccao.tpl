@@ -464,6 +464,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
     const r = await fetch(url, op).catch(() => { throw new Error('A conexão falhou. Tente novamente.'); });
     const d = await r.json().catch(()=>({}));
     if (!r.ok || d.success === false) {
+      window.parent.oferecerAmpliacao?.(d.erro);
       const erro = new Error(d.login ? 'Entre no painel novamente.' : d.erro || 'Não foi possível concluir o pedido. Tente novamente.');
       erro.codigo = r.status;
       throw erro;

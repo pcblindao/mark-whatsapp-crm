@@ -631,7 +631,9 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(atualizar_prazos(self.app), 0)
         self.assertEqual(atualizar_prazos(self.app), 0)
         self.assertEqual(len(self.smtp.mensagens), 3)
-        self.assertIn("/planos/?conta=" + slug, self.smtp.mensagens[-1][2])
+        self.assertIn("https://wa.me/5511970530923?text=", self.smtp.mensagens[-1][2])
+        self.assertIn("Essencial", self.smtp.mensagens[-1][3])
+        self.assertNotIn("/planos/?conta=", self.smtp.mensagens[-1][2])
         self.agora += 2 * HORA - 1
         self.assertEqual(self.app.acesso(slug), 204)
         self.agora += 1
@@ -716,6 +718,8 @@ class CadastroTest(unittest.TestCase):
         self.app.enviar_link_checkout({"slug": self.dados["slug"]}, self.ip)
         destino, _, mensagem, _ = self.smtp.mensagens[-1]
         self.assertEqual(destino, self.dados["email"])
+        self.assertIn("https://wa.me/5511970530923?text=", mensagem.splitlines()[0])
+        self.assertNotIn("#chave", mensagem.splitlines()[0])
         token = re.search(r"#chave=([A-Za-z0-9_-]{43})", mensagem).group(1)
         self.assertEqual(self.app.checkout(self.pedido(token), self.ip)["estado"], "preparando")
         self.agora += 30 * MINUTO

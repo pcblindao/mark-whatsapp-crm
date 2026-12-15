@@ -78,6 +78,7 @@
     let r,data;
     try{r=await fetch('/api/gestao/'+path,options);}catch{throw Error('Sem conexão com o painel. Confira a internet e tente de novo.');}
     try{data=await r.json();}catch{throw Error('O painel não respondeu como esperado (código '+r.status+'). Tente de novo.');}
+    if(!r.ok) window.parent.oferecerAmpliacao?.(data.erro);
     if(!r.ok||data.success===false) throw Object.assign(Error(data.erro||'Não foi possível concluir.'), {mfa:data.mfa===true});
     return data;
   }

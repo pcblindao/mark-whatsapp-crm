@@ -828,10 +828,10 @@ def instalar(Handler, g):
                 ligado = any(_modulos.ativo_remoto(g, conta_pedida, m) for m in opcoes)
             if not ligado:
                 if not post and not caminho.startswith("/api/") and "text/html" in self.headers.get("Accept", ""):
-                    self.enviar(403, _modulos.PAGINA_BLOQUEADA, "text/html; charset=utf-8",
+                    self.enviar(403, _modulos.pagina_bloqueada(opcoes), "text/html; charset=utf-8",
                                 {"Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
                     return False
-                return negar(self, post, "Confira o módulo em Configurações → Módulos. Para contratar, fale com o suporte.",
+                return negar(self, post, "Confira o módulo em Configurações → Módulos. Para contratar pelo WhatsApp, clique no cadeado.",
                              modulo_desligado=opcoes[0])
         if quem is None or quem["tipo"] == "dono":
             return True

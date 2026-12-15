@@ -11,7 +11,7 @@ from pathlib import Path
 
 from cobranca_cliente import Cobranca
 from configuracao import CorreioSimulado, Mailer, Markctl
-from emails import confirmacao, enviar
+from emails import ASSINAR, WHATS_VENDAS, confirmacao, enviar
 from politica_senha import BASES_COMUNS
 from regras import (ErroCadastro, RESERVADOS, TOKEN, base_slug, texto, validar_dados, validar_email,
                     validar_segmento_cargo, validar_slug)
@@ -24,7 +24,7 @@ VIDA_CODIGO = 15 * MINUTO
 INTERVALO_REENVIO = MINUTO
 PENDENTE = "pendente"
 GRATIS = "gratis"
-LOTADO = "O cadastro está sem vagas agora. Fale com a gente pelo WhatsApp: 5511970530923."
+LOTADO = f"O cadastro está sem vagas agora. Fale com a gente pelo WhatsApp: {WHATS_VENDAS}."
 CAPACIDADE = Path("/var/lib/markcloud-entrada-indice/capacidade.json")
 
 def daqui_a_12_meses(agora):
@@ -469,7 +469,9 @@ class Cadastro:
             )
         link = f"{self.config.origem}/planos/?conta={slug}#chave={token}"
         try:
-            self.mailer.enviar(row["email"], "Confirme o acesso à assinatura do Mark CRM", f"Abra este link em até 30 minutos:\n{link}")
+            self.mailer.enviar(row["email"], "Assinatura do Mark CRM",
+                               f"Assinar o plano Essencial pelo WhatsApp: {ASSINAR}\n\n"
+                               f"Para conferir os adicionais, abra o link privado em até 30 minutos. Não o compartilhe.\n{link}")
         except (OSError, ValueError, KeyError):
             raise ErroCadastro(503, "O e-mail não pôde ser enviado agora. Tente novamente em instantes.") from None
         return {}

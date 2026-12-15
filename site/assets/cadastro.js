@@ -111,6 +111,14 @@ function exibirErro(error, geral) {
     document.getElementById(error.campo).focus();
   } else {
     geral.textContent = error.erro;
+    if (error.erro?.startsWith("O cadastro está sem vagas agora.")) {
+      const contato = document.createElement("a");
+      contato.href = makeWhatsUrl("Olá, quero criar uma conta no Mark CRM quando abrir uma vaga.");
+      contato.target = "_blank";
+      contato.rel = "noopener noreferrer";
+      contato.textContent = "Falar pelo WhatsApp";
+      geral.replaceChildren("O cadastro está sem vagas agora. ", contato);
+    }
   }
 }
 
@@ -350,8 +358,10 @@ async function completar(situacao, tempo = 8000) {
     document.getElementById("titulo-progresso").textContent = "Seu teste terminou";
     mensagemProgresso.replaceChildren("Assine antes do prazo de exclusão informado por e-mail. ");
     const link = document.createElement("a");
-    link.href = "/planos/?teste=expirado&conta=" + encodeURIComponent(situacao.slug);
-    link.textContent = "Escolher um plano";
+    link.href = makeWhatsUrl("Olá, meu teste do Mark CRM terminou e quero contratar o plano Essencial.");
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Assinar pelo WhatsApp";
     mensagemProgresso.append(link);
     return true;
   }
@@ -582,7 +592,7 @@ async function retomar() {
     if (config.simulacao || config.cadastro_abre_em_breve) {
       document.getElementById("comece")?.classList.add("cadastro-fechado");
       const contato = document.createElement("a");
-      contato.href = "https://wa.me/5511970530923";
+      contato.href = makeWhatsUrl("Olá, quero criar minha conta no Mark CRM.");
       contato.textContent = "Fale no WhatsApp";
       mensagemCadastro.replaceChildren("O cadastro abre em breve. ", contato, ".");
       for (const campo of form.elements) campo.disabled = true;

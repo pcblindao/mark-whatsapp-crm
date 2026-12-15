@@ -19,6 +19,7 @@ from contextlib import closing
 from urllib.parse import parse_qs, urlsplit
 
 from configuracao import Config
+from emails import WHATS_VENDAS
 from regras import ErroCadastro, SLUG
 from servico import Cadastro
 from verificador import atualizar_prazos, processar_fila
@@ -133,7 +134,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ErroCadastro(403, "O cadastro abre em breve.")
             if (self.command == "POST" and path.startswith(API + "/")
                     and not token and not cadastro.smtp_configurado()):
-                raise ErroCadastro(503, "O cadastro abre em breve. Fale pelo WhatsApp: 5511970530923.")
+                raise ErroCadastro(503, f"O cadastro abre em breve. Fale pelo WhatsApp: {WHATS_VENDAS}.")
             if token and path.startswith(API + "/") and (self.command, path) != ("GET", API + "/config"):
                 recebido = (self.headers.get("X-MarkCloud-Homologacao") or "").encode()
                 if not hmac.compare_digest(recebido, token.encode()):

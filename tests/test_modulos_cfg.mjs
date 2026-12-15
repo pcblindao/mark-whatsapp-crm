@@ -172,7 +172,7 @@ for (const id of ["crm","automacoes","estoque","financeiro"]) {
 // Contratação e preferência local têm estados diferentes.
 const convite = elements["convite-plano"] = makeEl("convite-plano");
 convite.showModal = () => { convite.open = true; };
-elements["convite-nome"] = makeEl("convite-nome");
+for(const id of ["convite-nome","convite-whatsapp","convite-texto","convite-selo"]) elements[id] = makeEl(id);
 sandbox.get = async () => ({...(await getOriginal()), contratados:["crm","tarefas","contatos","agenda","ia","oficial"]});
 await sandbox.carregarModulosPainel();
 assert.equal(elements["aba-hotel"].hidden,false);
@@ -184,6 +184,22 @@ listeners["win:click"]({target:{closest:s=>s.includes(".agenda-nav")?elements["a
   preventDefault(){},stopImmediatePropagation(){interceptado=true;}});
 assert.ok(interceptado && convite.open);
 assert.equal(elements["convite-nome"].textContent,"Hotel");
+const mensagem = () => new URL(elements["convite-whatsapp"].href).searchParams.get("text");
+assert.equal(mensagem(),"Olá, quero contratar o módulo Hotel no Mark CRM.");
+for(const [erro, termo] of [
+  ["Seu plano inclui 1 usuário.", "usuários"], ["Sua conta inclui 500 contatos.", "contatos"],
+  ["Seu plano inclui 2 agendas.", "agendas"], ["Seu plano inclui 1 número de WhatsApp.", "números de WhatsApp"],
+  ["O armazenamento da conta atingiu o limite ou não comporta este arquivo.", "armazenamento"],
+  ["Seu plano inclui 3 buscas mensais.", "buscas mensais de Prospecção"]
+]){
+  convite.open = false;
+  sandbox.oferecerAmpliacao(erro+" Informação privada.");
+  assert.ok(convite.open);
+  assert.equal(mensagem(), "Olá, quero ampliar o limite de "+termo+" no Mark CRM.");
+}
+convite.open=false;
+sandbox.oferecerAmpliacao("limite de uso da OpenAI atingido");
+assert.ok(!convite.open);
 sandbox.get = getOriginal;
 await sandbox.carregarModulosPainel();
 assert.equal(elements["aba-hotel"].classList.contains("modulo-pago"),false);

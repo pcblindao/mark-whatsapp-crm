@@ -74,3 +74,7 @@
   .uso-opcoes > :first-child { order:-2; }
   .uso-opcoes > article { width:100%; }
 }
+
+.uso-cta[aria-disabled], #assinar-whatsapp[aria-disabled] { opacity: .6; cursor: not-allowed; }
+#assinatura-anterior #planos { display: grid; gap: 16px; }
+#assinar-whatsapp { text-align: center; }

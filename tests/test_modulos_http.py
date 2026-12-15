@@ -134,7 +134,14 @@ class TestModulosHTTP(unittest.TestCase):
         with negado.exception as erro:
             self.assertEqual(erro.code, 403)
             self.assertEqual(erro.headers.get_content_type(), "text/html")
-            self.assertIn(b"Ver planos", erro.read())
+            pagina = erro.read()
+            self.assertIn(b"Contratar pelo WhatsApp", pagina)
+            self.assertIn(b"https://wa.me/5511970530923?text=", pagina)
+            self.assertIn(b"contratar%20o%20m%C3%B3dulo%20Hotel", pagina)
+            self.assertNotIn(b"__VENDAS__", pagina)
+        inicio = self.bruto("/", a)[1]
+        self.assertIn(b"https://wa.me/5511970530923?text=", inicio)
+        self.assertNotIn(b"__WHATS_VENDAS__", inicio)
         self.assertCountEqual(self.pedido(ROTA, a)[1]["contratados"], plano["modulos"])
         for caminho in ("/", "/modulos/funil", "/modulos/tarefas", "/api/crm", "/api/contas"):
             self.assertEqual(self.bruto(caminho, a)[0], 200, caminho)

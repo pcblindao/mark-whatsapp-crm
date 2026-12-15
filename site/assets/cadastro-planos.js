@@ -18,12 +18,14 @@ function ligarSimulador(raiz) {
   const reais = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
   const implementacao = raiz.querySelector("[data-implementacao]");
   const avulso = raiz.querySelector("[data-avulso]");
+  const pedido = raiz.querySelector(".uso-cta");
   for (const cartao of document.querySelectorAll(".impl-card")) {
     const preco = cartao.dataset.preco;
     implementacao.add(new Option(cartao.dataset.nivel, preco ?? "consulta"));
   }
   implementacao.addEventListener("change", () => {
     avulso.textContent = implementacao.value === "consulta" ? "Sob consulta" : reais.format(Number(implementacao.value) / 100);
+    atualizar();
   });
   function atualizar() {
     const itens = campos.map(campo => ({
@@ -31,6 +33,8 @@ function ligarSimulador(raiz) {
       centavos: Number(campo.dataset.centavos),
     }));
     if (campos.some(campo => !campo.validity.valid)) {
+      pedido.removeAttribute("href");
+      pedido.setAttribute("aria-disabled", "true");
       total.textContent = "Revise a quantidade";
       escolhas.textContent = "Use números inteiros entre 0 e 999.";
       return;
@@ -43,6 +47,17 @@ function ligarSimulador(raiz) {
       return [itens[i].quantidade + " × " + rotulo];
     });
     escolhas.textContent = selecionados.length ? selecionados.join(" · ") : "Somente a franquia grátis.";
+    const linhas = [
+      selecionados.length || implementacao.value ? "Olá, quero contratar os seguintes itens do Mark CRM." : "Olá, quero conhecer a conta grátis do Mark CRM.",
+      ...selecionados,
+      "Total mensal: " + total.textContent,
+    ];
+    if (implementacao.value) {
+      linhas.push("Implementação " + implementacao.selectedOptions[0].text + " (pagamento único): " + avulso.textContent);
+    }
+    pedido.href = makeWhatsUrl(linhas.join("\n"));
+    pedido.textContent = selecionados.length || implementacao.value ? "Contratar pelo WhatsApp" : "Tirar dúvidas pelo WhatsApp";
+    pedido.removeAttribute("aria-disabled");
   }
   exemplos.addEventListener("change", () => {
     const exemplo = exemplosDeUso[exemplos.value];

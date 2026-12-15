@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from html import escape
+from urllib.parse import quote
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 try:
@@ -7,7 +8,10 @@ try:
 except ZoneInfoNotFoundError:
     BRASILIA = timezone(timedelta(hours=-3))
 
-SUPORTE = "https://wa.me/5511970530923"
+WHATS_VENDAS = "5511970530923"
+SUPORTE = f"https://wa.me/{WHATS_VENDAS}"
+ASSINAR = SUPORTE + "?text=" + quote("Olá, quero contratar o plano Essencial do Mark CRM.")
+TELEFONE = f"+{WHATS_VENDAS[:2]} {WHATS_VENDAS[2:4]} {WHATS_VENDAS[4:-4]}-{WHATS_VENDAS[-4:]}"
 
 
 def data_brasilia(timestamp):
@@ -19,8 +23,8 @@ def enviar(mailer, email, assunto, paragrafos, acao, link, *, suporte=False):
     html = [f"<p>{escape(paragrafo)}</p>" for paragrafo in paragrafos]
     html.append(f'<p><a href="{escape(link, quote=True)}">{escape(acao)}</a></p>')
     if suporte:
-        texto.append(f"Suporte no WhatsApp (+55 11 97053-0923): {SUPORTE}")
-        html.append(f'<p><a href="{SUPORTE}">Suporte no WhatsApp (+55 11 97053-0923)</a></p>')
+        texto.append(f"Suporte no WhatsApp ({TELEFONE}): {SUPORTE}")
+        html.append(f'<p><a href="{SUPORTE}">Suporte no WhatsApp ({TELEFONE})</a></p>')
     mailer.enviar(email, assunto, "\n\n".join(texto), '<html lang="pt-BR"><body>' + "".join(html) + "</body></html>")
 
 

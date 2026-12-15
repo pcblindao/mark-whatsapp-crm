@@ -1,6 +1,3 @@
-const WHATS_DEMO = '5511970530923';
-const makeWhatsUrl = (text) => `https://wa.me/${WHATS_DEMO}?text=${encodeURIComponent(text)}`;
-document.querySelectorAll('[data-whats-text]').forEach((link) => { link.href = makeWhatsUrl(link.dataset.whatsText); });
 const supportLink = document.createElement('a');
 supportLink.className = 'support-float';
 supportLink.href = makeWhatsUrl('Ol\u00e1, preciso de suporte no Mark CRM');

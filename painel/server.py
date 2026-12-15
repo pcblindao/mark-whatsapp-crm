@@ -831,7 +831,8 @@ def index_html(saas=False):
         if not re.fullmatch(r"[a-z][a-z0-9-]{1,29}[a-z0-9]", slug):
             slug = ""
         corpo = (enxugar_html(f.read()).replace(b"__WA_ACCOUNT_ID__", CONTA_ID.encode("ascii"))
-                 .replace(b"__MARK_TENANT_SLUG__", slug.encode("ascii")))
+                 .replace(b"__MARK_TENANT_SLUG__", slug.encode("ascii"))
+                 .replace(b"__WHATS_VENDAS__", modulos_comerciais.WHATS_VENDAS.encode("ascii")))
     versao, dia, data_pt = "—", "", "—"
     if revisao_versao:
         try:

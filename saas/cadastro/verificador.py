@@ -2,7 +2,7 @@ import json
 import logging
 import re
 import subprocess
-from emails import boas_vindas, data_brasilia, enviar
+from emails import ASSINAR, boas_vindas, data_brasilia, enviar
 from regras import ErroCadastro, validar_identidade, validar_slug
 from servico import DIA, GRATIS, HORA, MINUTO, daqui_a_12_meses
 
@@ -150,10 +150,10 @@ def atualizar_conta(cadastro, slug):
             )
         row = buscar(cadastro, slug)
 
-    link = f"{cadastro.config.origem}/planos/?conta={slug}"
+    link = ASSINAR
     if row["estado"] == "teste" and vence - 2 * HORA <= agora < vence and not row["avisado_em"]:
         enviar(cadastro.mailer, row["email"], "Seu teste do Mark CRM termina em breve",
-               ["Seu teste termina em até 2 horas."], "Escolher um plano", link)
+               ["Seu teste termina em até 2 horas."], "Assinar o plano Essencial pelo WhatsApp", link)
         with cadastro.conexao(escrita=True) as conn:
             conn.execute("UPDATE cadastros SET avisado_em=? WHERE slug=?", (agora, slug))
     elif row["estado"] == "bloqueado":
@@ -176,7 +176,7 @@ def verificar_encerramento(cadastro, row, link):
         enviar(cadastro.mailer, row["email"], "Seu teste do Mark CRM terminou", [
             "Seu teste de 24 horas terminou e o painel foi bloqueado.",
             f"Sem pagamento confirmado, a conta e os dados do painel serão excluídos a partir de {exclusao}.",
-        ], "Assinar o plano Essencial", link)
+        ], "Assinar o plano Essencial pelo WhatsApp", link)
         with cadastro.conexao(escrita=True) as conn:
             conn.execute("UPDATE cadastros SET bloqueio_avisado_em=? WHERE id=?", (cadastro.agora(), row["id"]))
 
@@ -186,7 +186,7 @@ def verificar_encerramento(cadastro, row, link):
         exclusao = data_brasilia(max(prazo, agora + DIA))
         enviar(cadastro.mailer, row["email"], "Aviso final sobre sua conta do Mark CRM", [
             f"Sem pagamento confirmado, a conta e os dados do painel serão excluídos a partir de {exclusao}.",
-        ], "Assinar o plano Essencial", link)
+        ], "Assinar o plano Essencial pelo WhatsApp", link)
         aviso = cadastro.agora()
         with cadastro.conexao(escrita=True) as conn:
             conn.execute("UPDATE cadastros SET aviso_exclusao_em=? WHERE id=?", (aviso, row["id"]))

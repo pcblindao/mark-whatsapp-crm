@@ -28,8 +28,19 @@ for (const campo of [document.getElementById("email"), senha]) {
   });
 }
 
+function regularizar(mensagem) {
+  const link = document.createElement("a");
+  link.href = makeWhatsUrl("Olá, quero regularizar o acesso à minha conta do Mark CRM.");
+  link.textContent = "Regularizar pelo WhatsApp";
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  mensagem.append(" ", link);
+}
+
 if (parametros.get("aviso") === "bloqueio") {
-  document.getElementById("msg").textContent = "Conta bloqueada. Fale com o suporte para regularizar o acesso.";
+  const aviso = document.getElementById("msg");
+  aviso.textContent = "Conta bloqueada.";
+  regularizar(aviso);
 }
 
 async function abrirSessaoExistente() {
@@ -76,7 +87,8 @@ async function enviar(form, caminho, dados, mensagem) {
       mensagem.textContent = retorno.erro || "Não foi possível entrar.";
       if (retorno.mfa === true) return retorno;
       if (caminho === "/api/entrada/login" && resposta.status === 401) {
-        mensagem.textContent += " Se sua conta foi bloqueada, fale com o suporte para regularizar o acesso.";
+        mensagem.textContent += " Se a conta estiver bloqueada, fale com a equipe.";
+        regularizar(mensagem);
       }
       return null;
     }

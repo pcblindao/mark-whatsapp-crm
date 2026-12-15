@@ -85,7 +85,7 @@ const money=v=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).
 let data={},page=location.hash.slice(1)||'oportunidades',query='',owner='',status='',archived=false,editing=null,contacts=[],toastTimer,fsel='',draft=null;try{fsel=localStorage.getItem('crm.funil')||'';}catch{}
 if(!pages[page])page='dashboard';
 function toast(s){$('#toast').textContent=s;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,4000);}
-async function api(body,path='/api/crm'){const headers={'X-WhatsApp-Account-ID':WA_ACCOUNT_ID};const r=await fetch(path,body?{method:'POST',headers:{...headers,'Content-Type':'application/json','X-Painel':'1'},body:JSON.stringify(body)}:{headers,cache:'no-store'});const d=await r.json();if(!r.ok||d.success===false)throw Error(d.erro||'Não foi possível concluir');return d;}
+async function api(body,path='/api/crm'){const headers={'X-WhatsApp-Account-ID':WA_ACCOUNT_ID};const r=await fetch(path,body?{method:'POST',headers:{...headers,'Content-Type':'application/json','X-Painel':'1'},body:JSON.stringify(body)}:{headers,cache:'no-store'});const d=await r.json();if(!r.ok)window.parent.oferecerAmpliacao?.(d.erro);if(!r.ok||d.success===false)throw Error(d.erro||'Não foi possível concluir');return d;}
 let refreshSeq=0;
 async function refresh(preservarConfiguracoes=false){
   const seq=++refreshSeq, novo=await api();
@@ -337,6 +337,7 @@ function prepararArquivosOportunidade(form, oportunidade){
     if(arquivo){headers['Content-Type']='application/octet-stream';headers['X-Mark-Arquivo']=encodeURIComponent(arquivo.name);}
     const r=await fetch(rota(id)+'&acao='+(id?'excluir':'anexar'),{method:'POST',headers,body:arquivo||null});
     const d=await r.json().catch(()=>null);
+    if(!r.ok)window.parent.oferecerAmpliacao?.(d?.erro);
     if(!r.ok||!d?.success)throw Error(d?.erro||'Não foi possível alterar o arquivo.');
     return d;
   }
@@ -505,7 +506,7 @@ new MutationObserver(sincronizarTema).observe(window.parent.document.documentEle
 // [atalhos] barra de mensagem da conversa no CRM, com os mesmos envios da tela do WhatsApp
 let composerCleanup=null;
 const CONV_EMOJIS='😀 😃 😄 😁 😅 😂 🤣 🙂 😉 😊 😍 🥰 😘 😎 🤩 🥳 🤔 🤗 😐 😴 😢 😭 😡 😱 👍 👎 👏 🙌 🙏 🤝 💪 👋 👌 ✌️ 👀 🔥 ✨ 🎉 ✅ ❌ ⚠️ ❤️ 💙 💚 💰 💳 📈 📅 ⏰ 📌 📎 📞 📱 💻 🚀 🎯 🏆 ☕'.split(' ');
-async function uploadFile(f){const r=await fetch('/api/upload?tipo='+encodeURIComponent(f.tipo)+'&nome='+encodeURIComponent(f.nome),{method:'POST',headers:{'X-WhatsApp-Account-ID':WA_ACCOUNT_ID,'X-Painel':'1','Content-Type':'application/octet-stream'},body:f.blob});const d=await r.json();if(!r.ok||d.success===false)throw Error(d.erro||'Falha ao anexar');return d;}
+async function uploadFile(f){const r=await fetch('/api/upload?tipo='+encodeURIComponent(f.tipo)+'&nome='+encodeURIComponent(f.nome),{method:'POST',headers:{'X-WhatsApp-Account-ID':WA_ACCOUNT_ID,'X-Painel':'1','Content-Type':'application/octet-stream'},body:f.blob});const d=await r.json();if(!r.ok)window.parent.oferecerAmpliacao?.(d.erro);if(!r.ok||d.success===false)throw Error(d.erro||'Falha ao anexar');return d;}
 function setupComposer(c,gen,load){
  const form=$('#conversation-form'),field=$('#conversation-text'),send=$('#conversation-send'),state=$('#conversation-status'),pop=$('#conv-pop'),tray=$('#conv-attach'),file=$('#conv-file'),mic=form.querySelector('[data-tool="mic"]');
  const alive=()=>gen===conversationGeneration&&form.isConnected,say=t=>{if(alive())state.textContent=t;};

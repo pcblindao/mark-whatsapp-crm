@@ -9,7 +9,7 @@ import http.client
 import json
 import os
 import threading
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, quote, urlsplit
 
 IDS = ("crm", "prospeccao", "hotel", "tarefas", "contatos", "agenda", "estoque", "financeiro", "automacoes",
        "campanhas", "relatorios", "agentes", "mapas", "ia")
@@ -20,15 +20,30 @@ ARQ = "modulos.json"
 LIMITE_POST = 2048
 _LOCK = threading.Lock()
 
+WHATS_VENDAS = "5511970530923"
+_NOMES = {"campanhas": "Marketing", "relatorios": "Relatórios", "agentes": "Agentes",
+          "mapas": "Mapa mental", "prospeccao": "Prospecção", "hotel": "Hotel",
+          "estoque": "Produtos e serviços", "financeiro": "Financeiro", "automacoes": "Automações",
+          "integracao": "API e webhooks", "sociais": "Canais sociais"}
+
 PAGINA_BLOQUEADA = """<!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Módulo indisponível | Mark CRM</title>
 <style>body{color-scheme:light dark;background:Canvas;color:CanvasText;font:16px/1.5 system-ui;
 display:grid;min-height:90vh;place-items:center}main{max-width:25em;padding:1.5em}h1{font-size:1.4em}
-a{display:inline-block;margin:.5em .5em 0 0;padding:.65em 1em;border-radius:1em;color:white;
+a{display:block;margin:.6em 0;text-align:center;padding:.75em 1em;border-radius:1em;color:white;
 background:#00745f;text-decoration:none}</style><main><h1>Este módulo está bloqueado</h1>
-<p>Confira se ele está ativo em Configurações → Módulos. Para contratar, fale com o suporte.</p>
-<a href="/" target="_top">Voltar ao painel</a>
-<a href="https://crm.markcloud.com.br/planos/" target="_blank" rel="noopener noreferrer">Ver planos</a></main></html>"""
+<p>Se já contratou, confira a ativação em Configurações → Módulos.</p>
+<a href="__VENDAS__" target="_blank" rel="noopener noreferrer">Contratar pelo WhatsApp</a>
+<a href="/" target="_top" style="background:none;color:inherit;text-decoration:underline">Voltar ao painel</a></main></html>"""
+
+
+def pagina_bloqueada(opcoes):
+    nomes = " ou ".join(_NOMES[m] for m in opcoes if m in _NOMES)
+    pedido = (f"Olá, quero contratar o módulo {nomes} no Mark CRM." if nomes else
+              "Olá, preciso de ajuda para ativar um módulo do Mark CRM.")
+    return PAGINA_BLOQUEADA.replace("__VENDAS__", f"https://wa.me/{WHATS_VENDAS}?text={quote(pedido)}")
+
+
 
 # (caminho, módulo, aceita subcaminhos). Caminho exato ou, quando marcado, prefixo com "/".
 # Conversas, configurações básicas, perfil e sistema ficam livres.

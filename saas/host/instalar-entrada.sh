@@ -52,5 +52,6 @@ docker exec caddy caddy reload --config /etc/caddy/Caddyfile
 install -d -m 755 "$SITE"/{entrar,assets}
 install -m 644 "$(dirname "$SAAS")/site/entrar/index.html" "$SITE/entrar/index.html"
 install -m 644 "$(dirname "$SAAS")/site/assets/entrada.js" "$SITE/assets/entrada.js"
+install -m 644 "$(dirname "$SAAS")/site/assets/cadastro-whatsapp.js" "$SITE/assets/cadastro-whatsapp.js"
 install -m 644 "$(dirname "$SAAS")/site/assets/cadastro.js" "$SITE/assets/cadastro.js"
 echo "Entrada central publicada."
