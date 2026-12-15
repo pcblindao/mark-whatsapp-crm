@@ -1012,6 +1012,8 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     cartoes('ficha', [
       ['Contato', ficha.contato || indisponivel], ['E-mail', ficha.email || indisponivel],
       ['WhatsApp de contato', ficha.whatsapp || indisponivel],
+      ...(ficha.segmento ? [['Segmento', ficha.segmento_outro || ficha.segmento]] : []),
+      ...(ficha.cargo ? [['Cargo do contato', ficha.cargo]] : []),
       ['Cobrança', cobranca.situacao || indisponivel],
       ['Próximas cobranças', cobranca.vencimentos?.map(dia => data(dia)).join(', ') || indisponivel],
       ['Exclusão prevista', data(ficha.exclusao_prevista,true)],

@@ -159,7 +159,8 @@ def cadastro_detalhe(slug, path):
     if not path.is_file():
         return {}
     campos = {row["name"] for row in consulta(path, "PRAGMA table_info(cadastros)")}
-    colunas = ("nome", "whatsapp_contato", "verificado_em", "trial_expira_em", "suspenso_em",
+    colunas = ("nome", "whatsapp_contato", "segmento", "segmento_outro", "cargo",
+               "verificado_em", "trial_expira_em", "suspenso_em",
                "bloqueio_avisado_em", "aviso_exclusao_em", "exclusao_prevista_em", "pago_em")
     select = ", ".join(campo for campo in colunas if campo in campos)
     return next(iter(consulta(path, f"SELECT {select} FROM cadastros WHERE slug=?", (slug,))), {})
@@ -202,6 +203,9 @@ def detalhe(registro, app, banco_cadastro, banco_cobranca, cobranca_instalada):
         "versao": registro.get("versao"),
         "email": registro.get("email"),
         "whatsapp": cadastro.get("whatsapp_contato"),
+        "segmento": cadastro.get("segmento"),
+        "segmento_outro": cadastro.get("segmento_outro"),
+        "cargo": cadastro.get("cargo"),
         "plano": registro["plano"],
         "numeros": inteiro(registro.get("numeros")),
         "armazenamento_extra": inteiro(registro.get("armaz_extra_10gb")),
