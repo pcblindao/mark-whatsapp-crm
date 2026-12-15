@@ -6,7 +6,7 @@ import { test } from "node:test";
 const require = createRequire(import.meta.url);
 const { exemplosDeUso, mensalidadeEmCentavos } = require("../site/assets/cadastro-planos.js");
 const paginas = ["../site/index.html", "../site/planos/index.html"].map(caminho =>
-  readFileSync(new URL(caminho, import.meta.url), "utf8"));
+  readFileSync(new URL(caminho, import.meta.url), "utf8").replaceAll("\r\n", "\n"));
 
 for (const [i, pagina] of paginas.entries()) {
   test("preços e exemplos da página " + (i + 1), () => {
@@ -14,6 +14,10 @@ for (const [i, pagina] of paginas.entries()) {
     assert.equal(itens.length, 16);
     assert.ok(!itens.some(([, id]) => id === "oficial"));
     assert.equal(exemplosDeUso.hotel.agenda ?? 0, 0);
+    const personalizado = { usuario: 2, agenda: 1 };
+    assert.equal(mensalidadeEmCentavos(itens.map(([, id, centavos]) => ({
+      quantidade: personalizado[id] || 0, centavos: Number(centavos),
+    }))), 4970);
     for (const [nome, esperado] of Object.entries({ solo: 0, loja: 17640, hotel: 29600 })) {
       const selecao = exemplosDeUso[nome];
       const total = mensalidadeEmCentavos(itens.map(([, id, centavos]) => ({
