@@ -38,7 +38,7 @@ uso() {
   cat <<USO
 Uso: markctl <comando> [args]
   novo <slug> --plano P --email E --empresa "Nome" [--numeros N] [--armazenamento-extra N] [--provisorio]
-  novo <slug> --plano teste --cadastro-stdin            cria conta do cadastro com credencial por hash
+  novo <slug> --plano gratis --cadastro-stdin            cria conta do cadastro com credencial por hash
                                                       cria um cliente (N numeros WhatsApp; extra em blocos de 10 GB)
   listar                                              lista clientes
   suspender <slug> [--motivo teste-expirado|pausa|bloqueio]            para o cliente e mostra página de suspensão
@@ -182,7 +182,8 @@ site_ativo() {
   local enderecos checagem=""
   enderecos="$(enderecos_cliente "$1")"
   tls_cliente "$1" permitir
-  if [ -f "$PEDIDOS/$1" ] && [ ! -f "$TENANTS/$1/assinatura-ativa" ] && [ "${2:-}" != pago ]; then
+  if [ -f "$PEDIDOS/$1" ] && [ ! -f "$TENANTS/$1/assinatura-ativa" ] && [ "${2:-}" != pago ] \
+    && [ "$(envget "$1" MARK_PLANO)" != gratis ]; then
     checagem="$(cat <<ACESSO
 	forward_auth unix//etc/caddy/cadastro-run/cadastro.sock {
 		uri /interno/acesso
@@ -273,13 +274,6 @@ except Exception:
   return 1
 }
 
-addon_get() { # addon_get nome
-  python3 - "$MODELOS/planos.json" "$1" <<'PY'
-import json, sys
-print(json.load(open(sys.argv[1]))["addons"][sys.argv[2]])
-PY
-}
-
 plano_get() { # plano_get plano campo
   python3 - "$MODELOS/planos.json" "$1" "$2" <<'PY'
 import json, sys
@@ -351,8 +345,8 @@ cmd_novo() (
   [[ "$slug" != *- ]] || die "o slug não pode terminar com hífen"
   [[ "$RESERVADOS" == *" $slug "* ]] && die "slug reservado"
   if [ "$cadastro" -eq 1 ]; then
-    [[ "$plano" == teste && -z "$email" && -z "$empresa" && "$numeros" == 1 && "$armaz" == 0 && "$provisorio" == 0 ]] \
-      || die "uso: novo <slug> --plano teste --cadastro-stdin"
+    [[ "$plano" =~ ^(teste|gratis)$ && -z "$email" && -z "$empresa" && "$numeros" == 1 && "$armaz" == 0 && "$provisorio" == 0 ]] \
+      || die "uso: novo <slug> --plano gratis --cadastro-stdin"
     local campos=()
     mapfile -d '' -t campos < <(python3 -B "$CADASTRO_HELPER" ler "$slug")
     [ "${#campos[@]}" -eq 5 ] || die "pedido inválido"
@@ -376,7 +370,7 @@ cmd_novo() (
       mv -f "$reserva" "$PEDIDOS/$slug"
     fi
   else
-    [ "$plano" != teste ] || die "use --cadastro-stdin para criar um teste"
+    [[ ! "$plano" =~ ^(teste|gratis)$ ]] || die "use --cadastro-stdin para criar conta no plano $plano"
     [ ! -e "$dir" ] && [ ! -e "$SITES/$slug.caddy" ] && [ ! -e "$PEDIDOS/$slug" ] || die "cliente já existe"
   fi
   verificar_lotacao
@@ -388,11 +382,12 @@ cmd_novo() (
   local mem cpus
   mem="$(plano_get "$plano" mem_limit)" || die "plano desconhecido: $plano"
   cpus="$(plano_get "$plano" cpus)"
-  local preco disco extra_wa extra_gb total
-  preco="$(plano_get "$plano" preco_mensal)"; disco="$(plano_get "$plano" disco_gb)"
-  extra_wa="$(addon_get whatsapp_adicional)"; extra_gb="$(addon_get armazenamento_10gb)"
-  total="$(python3 -c "print('%.2f' % ($preco + ($numeros - 1) * $extra_wa + $armaz * $extra_gb))")"
-  disco=$((disco + armaz * 10))
+  local disco="" total
+  total="$(mensalidade "$plano" "$numeros" "$armaz")"
+  if [ "$plano" != gratis ]; then
+    disco="$(plano_get "$plano" disco_gb)"
+    disco=$((disco + armaz * 10))
+  fi
   caddy_ativo || die "Caddy nao esta rodando (rode o bootstrap)"
   if [ "$cadastro" -eq 0 ]; then
     ! docker network inspect "mk-$slug" >/dev/null 2>&1 || die "rede mk-$slug já existe"
@@ -459,6 +454,10 @@ cmd_novo() (
         "$estagio/data/WhatsApp-Assistente/painel/config.json" "${convite[@]}"
     fi
     chown -R 10001:10001 "$estagio/data"
+    if [ "$plano" = gratis ]; then
+      python3 -B "$CADASTRO_HELPER" franquia-gratis "$MODELOS/planos.json" > "$estagio/data/quota-plano.json"
+      chmod 644 "$estagio/data/quota-plano.json"
+    fi
     mv "$estagio" "$dir"
     estagio=""
   fi
@@ -491,7 +490,11 @@ cmd_novo() (
   echo "Cliente criado."
   echo "  URL:   https://$dominio"
   [ -z "$alias" ] || echo "  URL provisória: https://$alias"
-  echo "  Mensalidade: R\$ $total ($numeros numero(s), $disco GB)"
+  if [ "$plano" = gratis ]; then
+    echo "  Mensalidade: R\$ $total (plano Grátis)"
+  else
+    echo "  Mensalidade: R\$ $total ($numeros numero(s), $disco GB)"
+  fi
   if [ "$cadastro" -eq 0 ]; then echo "  Credenciais iniciais: $dir/tenant.env (somente root)"; fi
 )
 

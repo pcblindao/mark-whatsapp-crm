@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS cadastros (
     verificado_em INTEGER,
     entrada_hash TEXT,
     estado TEXT NOT NULL DEFAULT 'pendente',
+    plano_inicial TEXT NOT NULL DEFAULT 'teste',
     trial_expira_em INTEGER,
     boas_vindas_pendente INTEGER NOT NULL DEFAULT 0,
     avisado_em INTEGER,

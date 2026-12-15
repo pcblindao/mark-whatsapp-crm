@@ -33,7 +33,12 @@ def confirmacao(mailer, email, codigo, link):
 
 
 def boas_vindas(mailer, email, origem, vence):
-    enviar(mailer, email, "Seu teste do Mark CRM começou", [
-        "Seu painel está pronto. Use o e-mail e a senha cadastrados para entrar.",
-        f"Seu teste de 24 horas termina em {data_brasilia(vence)}.",
+    if vence is None:
+        assunto = "Sua conta Grátis do Mark CRM está pronta"
+        plano = "Sua conta é gratuita e não tem prazo de expiração."
+    else:
+        assunto = "Seu teste do Mark CRM começou"
+        plano = f"Seu teste de 24 horas termina em {data_brasilia(vence)}."
+    enviar(mailer, email, assunto, [
+        "Seu painel está pronto. Use o e-mail e a senha cadastrados para entrar.", plano,
     ], "Entrar no Mark CRM", f"{origem}/entrar/", suporte=True)

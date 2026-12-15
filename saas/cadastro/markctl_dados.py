@@ -52,6 +52,16 @@ def gravar(caminho, convite=None):
             json.dump({"pedido": pedido, "nativa": token, "expira": expira}, arquivo)
 
 
+def franquia_gratis(catalogo):
+    plano = json.loads(catalogo.read_text(encoding="utf-8"))["gratis"]
+    campos = ("usuarios_incluidos", "contatos_incluidos", "disco_limite_bytes", "agendas_incluidas",
+              "numeros_incluidos")
+    quota = {campo: plano[campo] for campo in campos}
+    if any(type(valor) is not int or valor < 1 for valor in quota.values()):
+        raise ValueError
+    json.dump(quota, sys.stdout, sort_keys=True)
+
+
 def confirmar_exclusao(slug, pedido, trava, caminho=Path("/etc/markcloud/cadastro.conf")):
     validar_slug(slug)
     config = Config.carregar(caminho)
@@ -78,7 +88,9 @@ if __name__ == "__main__":
             ler(sys.argv[2])
         elif sys.argv[1] == "gravar":
             gravar(Path(sys.argv[2]), Path(sys.argv[3]) if len(sys.argv) == 4 else None)
+        elif sys.argv[1] == "franquia-gratis":
+            franquia_gratis(Path(sys.argv[2]))
         else:
             raise ValueError
-    except (ValueError, OSError, TypeError, ErroCadastro):
+    except (ValueError, OSError, TypeError, KeyError, ErroCadastro):
         sys.exit("Dados inválidos ou credenciais iniciais indisponíveis.")

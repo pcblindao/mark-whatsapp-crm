@@ -4,7 +4,7 @@ import re
 import subprocess
 from emails import boas_vindas, data_brasilia, enviar
 from regras import ErroCadastro, validar_identidade, validar_slug
-from servico import DIA, HORA, MINUTO, daqui_a_12_meses
+from servico import DIA, GRATIS, HORA, MINUTO, daqui_a_12_meses
 
 FALHAS = (OSError, subprocess.SubprocessError, ValueError, KeyError, ErroCadastro)
 
@@ -13,7 +13,7 @@ def buscar(cadastro, slug):
         return conn.execute("SELECT * FROM cadastros WHERE slug=?", (slug,)).fetchone()
 
 
-def criar_teste(cadastro, row):
+def criar_conta(cadastro, row):
     validar_identidade(dict(row))
     if not re.fullmatch(r"pbkdf2_sha256\$600000\$[0-9a-f]{32}\$[0-9a-f]{64}", row["senha_hash"] or ""):
         raise ValueError("Formato inválido de senha")
@@ -21,18 +21,21 @@ def criar_teste(cadastro, row):
         "pedido": row["token_hash"], "email": row["email"], "empresa": row["empresa"],
         "nome": row["nome"], "senha_hash": row["senha_hash"],
     }, ensure_ascii=False)
-    cadastro.markctl.executar("novo", row["slug"], "--plano", "teste", "--cadastro-stdin", entrada=entrada)
+    plano = row["plano_inicial"]
+    cadastro.markctl.executar("novo", row["slug"], "--plano", plano, "--cadastro-stdin", entrada=entrada)
+    vence = None if plano == GRATIS else cadastro.agora() + DIA
     with cadastro.conexao(escrita=True) as conn:
         conn.execute(
-            """UPDATE cadastros SET estado='teste', trial_expira_em=?, senha_hash=NULL,
+            """UPDATE cadastros SET estado=?, trial_expira_em=?, senha_hash=NULL,
                boas_vindas_pendente=1 WHERE id=?""",
-            (cadastro.agora() + DIA, row["id"]),
+            (plano, vence, row["id"]),
         )
 
 
 def enviar_boas_vindas(cadastro, row):
-    if cadastro.agora() < row["trial_expira_em"]:
-        boas_vindas(cadastro.mailer, row["email"], cadastro.config.origem, row["trial_expira_em"])
+    vence = row["trial_expira_em"]
+    if vence is None or cadastro.agora() < vence:
+        boas_vindas(cadastro.mailer, row["email"], cadastro.config.origem, vence)
     with cadastro.conexao(escrita=True) as conn:
         conn.execute("UPDATE cadastros SET boas_vindas_pendente=0 WHERE id=?", (row["id"],))
 
@@ -52,7 +55,7 @@ def processar_fila(cadastro):
     with cadastro.conexao() as conn:
         candidato = conn.execute(
             """SELECT slug FROM cadastros WHERE proxima_tentativa<=? AND (
-                estado='criando' OR (estado='teste' AND boas_vindas_pendente=1)
+                estado='criando' OR (estado IN ('teste', 'gratis') AND boas_vindas_pendente=1)
                                  OR (estado IN ('teste', 'bloqueado') AND numeros IS NOT NULL
                                        AND pedido_preparado_em IS NULL))
                 ORDER BY estado='criando', verificado_em, id LIMIT 1""",
@@ -68,11 +71,11 @@ def processar_fila(cadastro):
         try:
             validar_slug(slug)
             if row["estado"] == "criando":
-                criar_teste(cadastro, row)
+                criar_conta(cadastro, row)
                 row = buscar(cadastro, slug)
             if row["estado"] in ("teste", "bloqueado") and row["numeros"] is not None and row["pedido_preparado_em"] is None:
                 preparar_plano(cadastro, row)
-            if row["estado"] == "teste" and row["boas_vindas_pendente"]:
+            if row["estado"] in ("teste", GRATIS) and row["boas_vindas_pendente"]:
                 enviar_boas_vindas(cadastro, row)
         except FALHAS as error:
             logging.error("Fila de cadastro: ação %s falhou para %s (%s)", row["estado"], slug, type(error).__name__)

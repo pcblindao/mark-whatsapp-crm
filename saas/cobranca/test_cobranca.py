@@ -68,6 +68,16 @@ class Caso(unittest.TestCase):
             with self.subTest(dados=dados), self.assertRaises(EntradaInvalida):
                 self.pedido(**dados)
 
+    def test_gratis_nao_reserva_nem_cria_assinatura(self):
+        with self.assertRaises(EntradaInvalida):
+            self.criar(plano="gratis", numeros=2, armazenamento_extra=1)
+        registro = self.config.registro
+        registro.write_text(registro.read_text(encoding="utf-8").replace("essencial", "gratis"), encoding="utf-8")
+        with self.assertRaises(Conflito):
+            self.criar()
+        self.assertIsNone(self.banco.obter(SLUG))
+        self.assertEqual(self.api.mock_calls, [])
+
     def test_assinatura_mensal_usa_catalogo_e_reaproveita_o_link(self):
         resultado = self.criar()
         self.assertEqual(resultado, {"slug": SLUG, "assinatura": ASSINATURA,

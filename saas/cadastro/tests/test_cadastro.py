@@ -85,7 +85,7 @@ class CadastroTest(unittest.TestCase):
         self.agora = 2_000_000_000
         cfg = Config(
             b"c" * 32, "crm.markcloud.com.br", root, root / "unix.sock", tenants, root / "smtp.conf",
-            "1.0", "1.0", "http://127.0.0.1:8787", "ficticio",
+            "2.0", "1.0", "http://127.0.0.1:8787", "ficticio",
         )
         self.smtp = SMTPFalso()
         self.cli = CLI()
@@ -96,7 +96,7 @@ class CadastroTest(unittest.TestCase):
             "slug": "loja-ficticia", "empresa": "Loja Fictícia", "nome": "Pessoa Fictícia",
             "email": "cadastro@example.invalid", "whatsapp": "(11) 90000-0000", "whatsapp_pais": "BR",
             "senha": "SenhaFicticia44", "confirmar_senha": "SenhaFicticia44", "empresa_site": "",
-            "aceite": True, "termos_versao": "1.0", "privacidade_versao": "1.0",
+            "aceite": True, "termos_versao": "2.0", "privacidade_versao": "1.0",
         }
 
     def iniciar(self, **dados):
@@ -104,8 +104,11 @@ class CadastroTest(unittest.TestCase):
         codigo = re.search(r"\b[0-9]{6}\b", self.smtp.mensagens[-1][2]).group()
         return cadastro | {"codigo": codigo}
 
-    def criar(self):
+    def criar_legado(self):
         dados = self.iniciar()
+        with self.app.conexao(escrita=True) as conn:
+            conn.execute("UPDATE cadastros SET plano_inicial='teste', termos_versao='1.0' WHERE slug=?",
+                         (self.dados["slug"],))
         self.app.confirmar(dados, self.ip)
         self.assertTrue(processar_fila(self.app))
         return dados
@@ -116,7 +119,7 @@ class CadastroTest(unittest.TestCase):
         self.app.confirmar(dados, self.ip)
         self.assertTrue(processar_fila(self.app))
         args, entrada = self.cli.comandos[0]
-        self.assertEqual(args, ("novo", self.dados["slug"], "--plano", "teste", "--cadastro-stdin"))
+        self.assertEqual(args, ("novo", self.dados["slug"], "--plano", "gratis", "--cadastro-stdin"))
         helper = Path(__file__).resolve().parents[1] / "markctl_dados.py"
         comando = [sys.executable, "-B", str(helper)]
         lido = subprocess.run(comando + ["ler", args[1]], input=entrada.encode("utf-8"),
@@ -136,7 +139,7 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(json.loads(perfil.read_text(encoding="utf-8")), {"nome": "Nome Editado"})
 
     def test_markctl_exige_liberacao_do_pedido_e_cobranca_atual(self):
-        self.criar()
+        self.criar_legado()
         slug = self.dados["slug"]
         row = buscar(self.app, slug)
         pedido = row["token_hash"]
@@ -284,7 +287,7 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(error.exception.status, 429)
 
     def test_email_e_whatsapp_normalizados_impedem_segundo_teste(self):
-        self.criar()
+        self.criar_legado()
         with self.assertRaises(ErroCadastro) as erro:
             self.iniciar(slug="outra-firma", email=self.dados["email"].upper(), whatsapp="11911111111")
         self.assertEqual(erro.exception.campo, "email")
@@ -368,9 +371,9 @@ class CadastroTest(unittest.TestCase):
         boas_vindas = self.smtp.mensagens[-1]
         for texto in boas_vindas[2:]:
             self.assertIn("https://crm.markcloud.com.br/entrar/", texto)
-            self.assertIn("horário de Brasília", texto)
+            self.assertIn("Sua conta é gratuita e não tem prazo de expiração.", texto)
             self.assertIn("https://wa.me/5511970530923", texto)
-        self.assertEqual(self.app.progresso({"chave": chave}, "outro-ip")["estado"], "teste")
+        self.assertEqual(self.app.progresso({"chave": chave}, "outro-ip")["estado"], "gratis")
         self.assertEqual(len(self.cli.comandos), 1)
         self.agora += 15 * MINUTO
         with self.assertRaises(ErroCadastro) as erro:
@@ -425,7 +428,7 @@ class CadastroTest(unittest.TestCase):
         self.smtp.falha = True
         with self.assertLogs(level="ERROR"):
             self.assertTrue(processar_fila(self.app))
-        self.assertEqual(self.app.progresso(dados, self.ip)["estado"], "teste")
+        self.assertEqual(self.app.progresso(dados, self.ip)["estado"], "gratis")
         self.assertFalse(processar_fila(self.app))
         self.agora += MINUTO
         self.smtp.falha = False
@@ -461,10 +464,10 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(erro.exception.status, 503)
         self.assertTrue(self.app.disponivel(self.dados["slug"], self.ip)["disponivel"])
         self.smtp.falha = False
-        self.criar()
+        self.criar_legado()
 
     def test_aceite_exige_versoes_atualizadas(self):
-        for dados in ({"aceite": False}, {"termos_versao": "0.9"}):
+        for dados in ({"aceite": False}, {"termos_versao": "1.0"}, {"privacidade_versao": "2.0"}):
             with self.assertRaises(ErroCadastro) as erro:
                 self.iniciar(**dados)
             self.assertEqual(erro.exception.campo, "aceite")
@@ -485,7 +488,7 @@ class CadastroTest(unittest.TestCase):
         self.assertFalse(processar_fila(self.app))
         self.assertEqual(self.cli.comandos[-1], self.cli.comandos[0])
         args, entrada = self.cli.comandos[-1]
-        self.assertEqual(args, ("novo", self.dados["slug"], "--plano", "teste", "--cadastro-stdin"))
+        self.assertEqual(args, ("novo", self.dados["slug"], "--plano", "gratis", "--cadastro-stdin"))
         self.assertNotIn(self.dados["senha"], entrada)
         algoritmo, iteracoes, salt, hash_guardado = json.loads(entrada)["senha_hash"].split("$")
         self.assertEqual(algoritmo, "pbkdf2_sha256")
@@ -494,8 +497,50 @@ class CadastroTest(unittest.TestCase):
         ).hex())
         row = buscar(self.app, self.dados["slug"])
         self.assertIsNone(row["senha_hash"])
-        self.assertEqual(row["trial_expira_em"], self.agora + DIA)
+        self.assertIsNone(row["trial_expira_em"])
         self.assertEqual(self.app.progresso(dados, self.ip)["url"], "https://crm.markcloud.com.br/entrar/")
+
+    def test_cadastro_gratis_nao_expira_nem_abre_cobranca(self):
+        dados = self.iniciar()
+        self.app.confirmar(dados, self.ip)
+        self.assertTrue(processar_fila(self.app))
+        slug = self.dados["slug"]
+        self.agora += 365 * DIA
+        self.assertEqual(atualizar_prazos(self.app), 0)
+        self.assertEqual(self.app.acesso(slug), 204)
+        self.assertEqual(self.app.progresso(dados, self.ip), {
+            "estado": "gratis", "url": self.app.config.origem + "/entrar/",
+        })
+        self.assertEqual(self.app.enviar_link_checkout({"slug": slug}, self.ip), {})
+        with self.assertRaisesRegex(ErroCadastro, "Grátis não tem assinatura"):
+            self.app.checkout(self.pedido(dados["token"]), self.ip)
+        self.assertFalse(processar_fila(self.app))
+        self.assertEqual(len(self.cli.comandos), 1)
+        self.assertEqual(len(self.smtp.mensagens), 2)
+        self.assertFalse(self.asaas.pedidos or self.asaas.exclusoes_consultadas)
+        row = buscar(self.app, slug)
+        for campo in ("trial_expira_em", "pedido_preparado_em", "exclusao_prevista_em", "numeros"):
+            self.assertIsNone(row[campo], campo)
+        self.assertEqual(row["termos_versao"], "2.0")
+        self.assertEqual(row["privacidade_versao"], "1.0")
+
+    def test_franquia_gratis_entregue_ao_volume(self):
+        saas = Path(__file__).resolve().parents[2]
+        catalogo = saas / "planos.json"
+        planos = json.loads(catalogo.read_text(encoding="utf-8"))
+        plano = planos["gratis"]
+        self.assertEqual(plano["nome"], "Grátis")
+        self.assertEqual(plano["preco_mensal"], 0)
+        self.assertEqual(plano["modulos"], ["crm", "contatos", "agenda", "ia"])
+        self.assertTrue(planos["essencial"]["legado"])
+        resultado = subprocess.run(
+            [sys.executable, "-B", str(saas / "cadastro/markctl_dados.py"), "franquia-gratis", str(catalogo)],
+            capture_output=True, check=True,
+        )
+        self.assertEqual(json.loads(resultado.stdout), {
+            "usuarios_incluidos": 1, "contatos_incluidos": 500, "disco_limite_bytes": 500_000_000,
+            "agendas_incluidas": 1, "numeros_incluidos": 1,
+        })
 
     def test_provisionamento_de_cadastro_alimenta_catalogo_da_matriz(self):
         from unittest.mock import Mock
@@ -511,11 +556,11 @@ class CadastroTest(unittest.TestCase):
 
         def provisionar(acao, slug, *opcoes, entrada=None):
             self.assertEqual(acao, "novo")
-            self.assertEqual(opcoes, ("--plano", "teste", "--cadastro-stdin"))
+            self.assertEqual(opcoes, ("--plano", "gratis", "--cadastro-stdin"))
             self.assertEqual(json.loads(entrada)["empresa"], "Loja Fictícia")
             (self.app.config.tenants / slug).mkdir()
             with registro.open("a", encoding="utf-8") as arquivo:
-                arquivo.write(f"{slug}\tLoja Fictícia\tteste\tativo\t0.00\n")
+                arquivo.write(f"{slug}\tLoja Fictícia\tgratis\tativo\t0.00\n")
 
         self.app.markctl = Mock()
         self.app.markctl.executar.side_effect = provisionar
@@ -528,13 +573,15 @@ class CadastroTest(unittest.TestCase):
         self.assertTrue(processar_fila(self.app))
         catalogo = publicador.catalogo(registro, "matriz", dominio, self.app.db)
         clientes = {item["slug"]: item["situacao"] for item in catalogo["clientes"]}
-        self.assertEqual(clientes, {"cliente-ficticio": "ativo", "loja-ficticia": "teste"})
+        self.assertEqual(clientes, {"cliente-ficticio": "ativo", "loja-ficticia": "ativo"})
+        self.assertEqual({item["slug"]: (item["plano"], item["mensal_centavos"]) for item in catalogo["clientes"]},
+                         {"cliente-ficticio": ("essencial", 9700), "loja-ficticia": ("gratis", 0)})
         self.assertTrue((self.app.config.tenants / "loja-ficticia").is_dir())
-        self.assertEqual(buscar(self.app, "loja-ficticia")["trial_expira_em"], self.agora + DIA)
+        self.assertIsNone(buscar(self.app, "loja-ficticia")["trial_expira_em"])
         self.assertNotIn("@", json.dumps(catalogo))
 
     def test_aviso_limite_exato_bloqueio_e_exclusao_sem_dados(self):
-        self.criar()
+        self.criar_legado()
         slug = self.dados["slug"]
         self.agora += DIA - 2 * HORA - 1
         self.assertEqual(atualizar_prazos(self.app), 0)
@@ -586,7 +633,7 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(len(self.asaas.exclusoes_consultadas), 1)
 
     def test_suspensao_e_smtp_com_falhas_sao_repetiveis(self):
-        self.criar()
+        self.criar_legado()
         self.agora += DIA
         self.cli.falha = "suspender"
         with self.assertLogs(level="ERROR"):
@@ -603,7 +650,7 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(len(self.cli.comandos), 3)
 
     def test_checkout_protegido_prepara_registro_e_chama_asaas(self):
-        dados = self.criar()
+        dados = self.criar_legado()
         with self.assertRaises(ErroCadastro) as erro:
             self.app.checkout(self.pedido("x" * 43), self.ip)
         self.assertEqual(erro.exception.status, 403)
@@ -624,7 +671,7 @@ class CadastroTest(unittest.TestCase):
             self.app.checkout(pedido | {"whatsapp_extra": 1}, self.ip)
 
     def test_checkout_link_enviado_ao_dono_e_tem_prazo(self):
-        self.criar()
+        self.criar_legado()
         self.app.enviar_link_checkout({"slug": self.dados["slug"]}, self.ip)
         destino, _, mensagem, _ = self.smtp.mensagens[-1]
         self.assertEqual(destino, self.dados["email"])
@@ -636,7 +683,7 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(erro.exception.status, 403)
 
     def test_conversao_confirmada_antes_da_expiracao_espera_marca_ativa(self):
-        dados = self.criar()
+        dados = self.criar_legado()
         pedido = self.pedido(dados["token"])
         self.app.checkout(pedido, self.ip)
         processar_fila(self.app)
@@ -659,7 +706,7 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(self.app.acesso(pedido["slug"]), 204)
 
     def test_quitacao_apos_bloqueio_cancela_exclusao(self):
-        dados = self.criar()
+        dados = self.criar_legado()
         self.agora += DIA
         atualizar_prazos(self.app)
         slug = self.dados["slug"]
@@ -688,7 +735,7 @@ class CadastroTest(unittest.TestCase):
         )
         self.app.config = replace(self.app.config, prazo_exclusao_dias=Config.carregar(config).prazo_exclusao_dias)
         self.assertEqual(self.app.configuracao_publica()["prazo_exclusao_dias"], 3)
-        self.criar()
+        self.criar_legado()
         self.agora += DIA
         self.assertEqual(atualizar_prazos(self.app), 0)
         self.assertEqual(buscar(self.app, self.dados["slug"])["exclusao_prevista_em"], self.agora + 3 * DIA)
@@ -707,7 +754,7 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(self.asaas.exclusoes_consultadas, [self.dados["slug"]])
 
     def test_exclusao_pede_confirmacao_nova_apos_falha_e_respeita_pagamento(self):
-        self.criar()
+        self.criar_legado()
         self.agora += DIA
         atualizar_prazos(self.app)
         slug = self.dados["slug"]
@@ -735,7 +782,7 @@ class CadastroTest(unittest.TestCase):
         self.assertEqual(self.cli.comandos[-1], self.cli.comandos[-2])
 
     def test_migra_base_anterior_sem_apagar_cadastro(self):
-        self.criar()
+        self.criar_legado()
         self.agora += DIA
         atualizar_prazos(self.app)
         bloqueio = self.agora
@@ -743,7 +790,7 @@ class CadastroTest(unittest.TestCase):
         cadastro.pop("exclusao_prevista_em")
         cadastro.pop("aviso_exclusao_em")
         cadastro.pop("link_acesso_em")
-        for coluna in ("confirmacao_link_hash", "reenvio_liberado_em", "boas_vindas_pendente"):
+        for coluna in ("confirmacao_link_hash", "reenvio_liberado_em", "boas_vindas_pendente", "plano_inicial"):
             cadastro.pop(coluna)
         cadastro["marcado_exclusao_em"] = bloqueio + 15 * DIA
 
@@ -752,7 +799,7 @@ class CadastroTest(unittest.TestCase):
         schema = Path(__file__).resolve().parents[1].joinpath("schema.sql").read_text(encoding="utf-8")
         schema = schema.replace("    exclusao_prevista_em INTEGER,\n    aviso_exclusao_em INTEGER,", "    marcado_exclusao_em INTEGER,")
         schema = schema.replace("    link_acesso_em INTEGER,\n", "")
-        for coluna in ("confirmacao_link_hash", "reenvio_liberado_em", "boas_vindas_pendente"):
+        for coluna in ("confirmacao_link_hash", "reenvio_liberado_em", "boas_vindas_pendente", "plano_inicial"):
             schema = re.sub(fr"^    {coluna} .*\n", "", schema, flags=re.MULTILINE)
         with closing(sqlite3.connect(pasta / "cadastro.sqlite3")) as conn:
             conexao = ",".join("?" for _ in cadastro)
@@ -767,6 +814,7 @@ class CadastroTest(unittest.TestCase):
         atualizar_prazos(self.app)
         row = buscar(self.app, self.dados["slug"])
         self.assertEqual(row["estado"], "bloqueado")
+        self.assertEqual(row["plano_inicial"], "teste")
         self.assertEqual(row["exclusao_prevista_em"], bloqueio + 7 * DIA)
         self.assertEqual(row["aviso_exclusao_em"], self.agora)
         self.assertNotIn("excluir", [a[0] for a, _ in self.cli.comandos])
@@ -820,7 +868,7 @@ class CadastroTest(unittest.TestCase):
                 thread.join(timeout=2)
 
     def test_http_origem_e_limite_exato(self):
-        self.criar()
+        self.criar_legado()
         with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
             server.cadastro = self.app
             thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -893,7 +941,7 @@ class CadastroTest(unittest.TestCase):
                     self.assertEqual(pedir("confirmar-link", chave)[0], 403)
                     self.assertEqual(pedir("confirmar-link", chave, privado)[0], 200)
                     self.assertTrue(processar_fila(self.app))
-                    self.assertEqual(buscar(self.app, self.dados["slug"])["estado"], "teste")
+                    self.assertEqual(buscar(self.app, self.dados["slug"])["estado"], "gratis")
                     self.agora += HORA
                     self.assertEqual(pedir("homologacao", {"token": convite})[0], 403)
                     self.assertEqual(pedir("iniciar", self.dados, privado)[0], 403)

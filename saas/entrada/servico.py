@@ -409,7 +409,7 @@ class Handler(BaseHTTPRequestHandler):
         conta = controle.indice().get(slug)
         if not conta:
             return self.responder(425)
-        if not conta["teste"] or not teste_aberto(slug, conta):
+        if not (conta["teste"] or conta.get("cadastro_gratis")) or not teste_aberto(slug, conta):
             return self.responder(403)
         try:
             concessao = json.loads((CONCESSOES / f"{slug}.json").read_text(encoding="utf-8"))

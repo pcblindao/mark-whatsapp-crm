@@ -75,12 +75,15 @@ def contas():
             host = next((v.split("=", 1)[1] for v in ambiente if v.startswith("CRM_DOMAIN=")), DOMINIO)
             if host not in (DOMINIO, f"{slug}.{DOMINIO}"):
                 continue
+            veio_do_cadastro = (APP / "pedidos-cadastro" / slug).is_file()
+            gratis = linha["plano"] == "gratis"
             destinos[slug] = {
                 "ip": ip,
                 "host": host,
                 "empresa": linha["empresa"] or slug,
                 "emails": sorted({email_id(chave, e) for e in emails if isinstance(e, str) and EMAIL.fullmatch(e)}),
-                "teste": (APP / "pedidos-cadastro" / slug).is_file() and not (tenant / "assinatura-ativa").is_file(),
+                "teste": veio_do_cadastro and not gratis and not (tenant / "assinatura-ativa").is_file(),
+                "cadastro_gratis": veio_do_cadastro and gratis,
             }
     return destinos
 
