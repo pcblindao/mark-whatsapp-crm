@@ -41,11 +41,15 @@ def normalizar_config(cfg):
  return cfg
 CONFIG_PADRAO=normalizar_config({'empresa':{'nome':'','documento':'','email':'','telefone':'','endereco':''},'propostas':{'validade_dias':15,'condicoes':''},'campos':[],'listas':{'motivos_cancelamento':[]},'versao':0})
 DEFAULTS={'etapa':'Novo','funil_id':'','valor_centavos':0,'concluida':0,'prioridade':'Normal','status':'Rascunho','itens':[],'desconto_centavos':0,'tipo':'Nota'}
+TAREFA_DETALHES = ('tipo', 'situacao', 'conta_origem', 'conversa_jid', 'mensagem_id',
+                   'quem_pediu', 'empresa', 'pessoa', 'cliente_nome', 'responsavel_id',
+                   'prazo_hora', 'urgencia_manual', 'cobranca')
 class Conflito(ValueError):pass
 class CRM:
  def __init__(self,path):
   self.path=path
   with self.db() as c:
+   c.execute('BEGIN IMMEDIATE')
    c.execute('CREATE TABLE IF NOT EXISTS historico(id INTEGER PRIMARY KEY,entidade TEXT,registro_id TEXT,evento TEXT,em TEXT)')
    c.execute('CREATE TABLE IF NOT EXISTS configuracao(id INTEGER PRIMARY KEY CHECK(id=1),dados TEXT NOT NULL)')
    for t,campos in CAMPOS.items():
@@ -57,6 +61,12 @@ class CRM:
       c.execute('ALTER TABLE '+t+' ADD COLUMN '+k+' '+tipo)
    # Compatibilidade com a primeira versão.
    c.execute("UPDATE tarefas SET prioridade='Normal' WHERE prioridade='' OR prioridade IS NULL")
+   existentes = {r[1] for r in c.execute('PRAGMA table_info(tarefas)')}
+   for k in TAREFA_DETALHES:
+    if k not in existentes:
+     tipo = 'INTEGER NOT NULL DEFAULT 0' if k == 'cobranca' else "TEXT NOT NULL DEFAULT ''"
+     c.execute(f'ALTER TABLE tarefas ADD COLUMN {k} {tipo}')
+   c.execute('CREATE INDEX IF NOT EXISTS idx_tarefas_conversa ON tarefas(conversa_jid)')
    # Vários funis: a configuração antiga vira o "Funil de vendas" (padrão) e toda oportunidade (inclusive arquivada) fica nele.
    row=c.execute('SELECT dados FROM configuracao WHERE id=1').fetchone()
    if row and 'funis' not in json.loads(row[0]):
@@ -73,7 +83,9 @@ class CRM:
   finally:c.close()
  def listar(self):
   with self.db() as c:
-   d={t:[dict(r) for r in c.execute('SELECT * FROM '+t+' ORDER BY atualizado DESC')] for t in CAMPOS}
+   d={t:[dict(r) for r in c.execute('SELECT '+(
+       ','.join(('id', *CAMPOS[t], 'atualizado', 'arquivado', 'criado', 'extras')) if t=='tarefas' else '*'
+      )+' FROM '+t+' ORDER BY atualizado DESC')] for t in CAMPOS}
    cfg=self.config(c)
    motivos_perda=self.motivos_perda(c,cfg)
    d['historico']=[dict(r) for r in c.execute('SELECT * FROM historico ORDER BY id DESC LIMIT 500')]
@@ -142,7 +154,12 @@ class CRM:
                 (json.dumps(cfg,ensure_ascii=False),))
     if t=='tarefas':
      if vals['concluida'] not in (0,1):raise ValueError('Situação inválida')
-     if vals['prioridade'] not in ('Baixa','Normal','Alta'):raise ValueError('Prioridade inválida')
+     if vals['prioridade'] not in ('Baixa','Normal','Alta','Urgente'):raise ValueError('Prioridade inválida')
+     if antes:
+      if vals['concluida'] != antes['concluida']:vals['situacao'] = 'feita' if vals['concluida'] else 'a_fazer'
+      if vals['prazo'] != antes['prazo']:vals['prazo_hora'] = ''
+      if vals['responsavel'] != antes['responsavel']:vals['responsavel_id'] = ''
+      if vals['prioridade'] != antes['prioridade']:vals['urgencia_manual'] = vals['prioridade']
     if t=='propostas':
      if vals['status'] not in ('Rascunho','Enviada','Aceita','Recusada'):raise ValueError('Situação inválida')
      itens=vals['itens'];itens=json.loads(itens) if isinstance(itens,str) else itens

@@ -26,6 +26,8 @@ port, other_port = int(port), int(other_port)
 backends = {other_id: f"http://127.0.0.1:{other_port}"} if account == "synthetic-a" else {}
 os.environ.update({"ACCOUNT_ID": account, "PAINEL_HOST": "127.0.0.1", "PAINEL_PORTA": str(port),
                   "PAINEL_SEM_AMOSTRADOR": "1", "PAINEL_SEM_CADENCIAS": "1", "PAINEL_PROXY": "",
+                  "BRIDGE_STORE": os.path.join(panel_dir, "store-sintetico"), "BRIDGE_URL": "http://127.0.0.1:1",
+                  "TRANSCRICOES_DB": os.path.join(panel_dir, "transcricoes-sinteticas.db"),
                   "PAINEL_ACCOUNT_BACKENDS_JSON": json.dumps(backends),
                   "PAINEL_ACCOUNT_NAMES_JSON": json.dumps({"synthetic-a":"Principal sintética", "synthetic-b":"Segunda conta"})})
 os.environ["MARK_TENANT_SLUG"] = "loja-teste"

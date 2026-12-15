@@ -16,7 +16,7 @@ import test_multiaccount_http as base
 
 SENHA = "senha-sintetica-123"
 ROTA = "/api/modulos"
-MODULOS = ("crm", "prospeccao", "hotel", "contatos", "agenda", "estoque", "financeiro", "automacoes",
+MODULOS = ("crm", "prospeccao", "hotel", "tarefas", "contatos", "agenda", "estoque", "financeiro", "automacoes",
            "campanhas", "relatorios", "agentes", "mapas", "ia")
 TODOS_LIGADOS = {m: True for m in MODULOS}
 TODOS_DESLIGADOS = {m: False for m in MODULOS}

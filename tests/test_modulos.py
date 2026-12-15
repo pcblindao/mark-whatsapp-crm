@@ -15,7 +15,7 @@ import modulos  # noqa: E402
 TZ = timezone(timedelta(hours=-3))
 T0 = datetime(2030, 1, 10, 12, 0, tzinfo=TZ)
 
-IDS_ESPERADOS = ("crm", "prospeccao", "hotel", "contatos", "agenda", "estoque", "financeiro", "automacoes",
+IDS_ESPERADOS = ("crm", "prospeccao", "hotel", "tarefas", "contatos", "agenda", "estoque", "financeiro", "automacoes",
                  "campanhas", "relatorios", "agentes", "mapas", "ia")
 
 
@@ -66,6 +66,8 @@ class ModulosRotasTest(unittest.TestCase):
     def test_rotas_de_modulo(self):
         casos = {
             "/modulos/hotel": "hotel", "/api/hotel": "hotel", "/api/hotel/foto": "hotel",
+            "/modulos/tarefas": "tarefas", "/api/tarefas": "tarefas",
+            "/api/tarefas/config": "tarefas", "/api/tarefas/equipe": "tarefas",
             "/crm": "crm", "/crm.html": "crm", "/api/crm": "crm", "/modulos/funil": "crm",
             "/api/crm/contatos": "contatos", "/api/contatos": "contatos", "/api/ficha": "contatos",
             "/modulos/prospeccao": "prospeccao", "/api/prospeccao/buscar": "prospeccao",

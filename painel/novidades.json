@@ -1,4 +1,5 @@
 [
+  {"id":"2026-12-15-tarefas","data":"2026-12-15","titulo":"Tarefas em um só lugar","itens":["Acompanhe prazos e responsáveis, revise sugestões do WhatsApp e abra a mensagem que deu origem a cada tarefa.","O gestor pode ligar a leitura pela IA, excluir grupos e configurar os lembretes e o resumo da manhã."]},
   {"id":"2026-12-15-dialogos-painel","data":"2026-12-15","titulo":"Confirmações dentro do painel","itens":["Ao apagar uma cadência do histórico, você confirma na própria tela. As confirmações, avisos e pedidos de texto do CRM também seguem o visual do painel."]},
   {"id":"2026-12-15-cadencias-aviso-orfao","data":"2026-12-15","titulo":"Avisos de cadências atualizados","itens":["Apagar uma cadência também retira seus avisos do contador. Na aba Cadências, você pode dispensar os avisos restantes individualmente ou de uma vez."]},
   {"id":"2026-12-15-mapa-link-publico","data":"2026-12-15","titulo":"Link público de leitura do mapa mental","itens":["Compartilhe a versão salva com quem não tem conta no CRM. Você pode copiar, substituir ou desativar o link pelo mapa."]},

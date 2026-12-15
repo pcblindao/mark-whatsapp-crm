@@ -16580,6 +16580,11 @@ _modulos_mod.instalar(Handler, globals())
 import hotel as _hotel_mod
 _hotel_mod.instalar(Handler, globals())
 
+import tarefas as _tarefas_mod
+import tarefas_ia as _tarefas_ia_mod
+_tarefas_domain = _tarefas_mod.instalar(Handler, globals())
+_tarefas_ciclo_ia, _tarefas_ciclo_resumo = _tarefas_ia_mod.instalar(_tarefas_domain, globals())
+
 _multi_spec = _crm_import.spec_from_file_location("mark_multiconta", os.path.join(AQUI, "multiconta.py"))
 _multi_mod = _crm_import.module_from_spec(_multi_spec)
 _multi_spec.loader.exec_module(_multi_mod)
@@ -16724,6 +16729,8 @@ if __name__ == "__main__":
     threading.Thread(target=avatar_aquecer, daemon=True).start()  # fotos do disco para a memória (sem ponte)
     threading.Thread(target=_vigiar_ponte, daemon=True).start()
     threading.Thread(target=_agendador, daemon=True).start()
+    threading.Thread(target=_sd_robusto(_tarefas_ciclo_ia, "tarefas-ia"), daemon=True, name="tarefas-ia").start()
+    threading.Thread(target=_sd_robusto(_tarefas_ciclo_resumo, "tarefas-resumo"), daemon=True, name="tarefas-resumo").start()
     threading.Thread(target=_campanhas_loop, daemon=True).start()  # [campanhas] só envia campanhas ligadas pelo Marcos
     threading.Thread(target=_limpeza, daemon=True).start()
     threading.Thread(target=_backup, daemon=True).start()

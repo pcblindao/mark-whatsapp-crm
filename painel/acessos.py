@@ -43,6 +43,8 @@ AREAS = [
      ["Consultar", "Criar e alterar fichas", "—"]),
     ("crm", "CRM", "Clientes, oportunidades, propostas e tarefas.",
      ["Consultar", "Criar e alterar", "Mudar campos e colunas do funil"]),
+    ("tarefas", "Tarefas", "Tarefas do CRM e sugestões do WhatsApp.",
+     ["Consultar tarefas", "Revisar sugestões, criar e editar tarefas", "Administrar tarefas"]),
     ("prospeccao", "Prospecção", "Busca, mapa e carteira de empresas.",
      ["Pesquisar empresas e consultar a lista", "Salvar, qualificar e registrar permissão", "Remover bloqueios de contato"]),
     ("automacoes", "Automações", "Fluxos QUANDO → SE → ENTÃO e cadências.",
@@ -120,6 +122,8 @@ _r("/api/chats /api/mensagens /api/history /api/historico /api/historico-sync /a
 _r("/api/etiquetas/gerenciar /api/exportar /api/apagar-tudo", "conversas", 3, 3)
 _r("/api/contatos /api/crm/contatos /api/ficha", "contatos", 1, 2)
 _r("/crm /crm.html /modulos/funil /api/crm /api/orcamento-auto", "crm", 1, 2)
+_r("/modulos/tarefas /api/tarefas", "tarefas", 1, 2)
+_r("/api/tarefas/config", GESTOR, 3, 3)
 _r("/modulos/prospeccao /api/prospeccao", "prospeccao", 1, 1)
 _r("/modulos/hotel /api/hotel /api/hotel/foto", "hotel", 1, 2)   # [hotel] ações de configurar e estornar exigem nível 3 em hotel.py
 _r("/api/modulos", "configuracoes", 0, 3)   # [modulos] ver é livre; ligar ou desligar é só gestor (modulos.py confere)

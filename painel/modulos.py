@@ -11,7 +11,7 @@ import os
 import threading
 from urllib.parse import urlsplit
 
-IDS = ("crm", "prospeccao", "hotel", "contatos", "agenda", "estoque", "financeiro", "automacoes",
+IDS = ("crm", "prospeccao", "hotel", "tarefas", "contatos", "agenda", "estoque", "financeiro", "automacoes",
        "campanhas", "relatorios", "agentes", "mapas", "ia")
 ROTA = "/api/modulos"
 ARQ = "modulos.json"
@@ -26,6 +26,7 @@ _ROTAS = (
     ("/api/crm/contatos", "contatos", True), ("/api/contatos", "contatos", True), ("/api/ficha", "contatos", True),
     ("/modulos/prospeccao", "prospeccao", False), ("/api/prospeccao", "prospeccao", True),
     ("/modulos/hotel", "hotel", False), ("/api/hotel", "hotel", True),
+    ("/modulos/tarefas", "tarefas", False), ("/api/tarefas", "tarefas", True),
     ("/api/agendamento", "agenda", True),
     ("/api/gestao/estoque", "estoque", True), ("/api/gestao/financeiro", "financeiro", True),
     ("/api/automacoes", "automacoes", True), ("/api/cadencias", "automacoes", True),
