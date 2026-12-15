@@ -18,6 +18,7 @@ with patch.dict(sys.modules, {"publicar": publicador}):
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "painel"))
 import acessos
 import gestao
+import modulos
 import quota_plano
 
 
@@ -48,6 +49,19 @@ class QuotasTest(unittest.TestCase):
 
     def distribuir(self):
         host.sincronizar(self.raiz, self.cfg, self.raiz / "trava")
+
+    def test_mcp_distribui_renova_e_revoga_no_volume(self):
+        self.salvar(acao="mcp", contratado=True, **self.cliente)
+        self.distribuir()
+        self.assertTrue(modulos.ativo(self.raiz, "mcp"))
+        with patch("time.time", return_value=quota_plano.documento()["mcp_valido_ate"]):
+            self.assertFalse(modulos.ativo(self.raiz, "mcp"))
+            self.distribuir()
+            self.assertTrue(modulos.ativo(self.raiz, "mcp"))
+            self.salvar(acao="mcp", contratado=False, **self.cliente)
+            self.distribuir()
+            self.assertFalse(modulos.ativo(self.raiz, "mcp"))
+            self.assertFalse(self.arq.exists())
 
     def test_distribui_cotas_de_prospeccao_ao_volume(self):
         plano = dict(acao="plano", nome="Prospecção", modulos=["prospeccao"], fixo=0)

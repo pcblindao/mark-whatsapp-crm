@@ -103,6 +103,19 @@ def atualizar(arquivo, dados, clientes):
             if not isinstance(chave, str) or chave not in estado["planos"] or type(arquivado) is not bool:
                 raise ValueError("Confira o plano selecionado.")
             estado["planos"][chave]["arquivado"] = arquivado
+        elif acao == "mcp":
+            # Venda avulsa por conta, fora dos modelos de plano e da soma de preços.
+            slug = dados.get("slug")
+            cliente = next((c for c in clientes if c["slug"] == slug), None)
+            if not cliente or slug == "marcos" or not cliente.get("criado_em") or cliente["criado_em"] != dados.get("criado_em"):
+                raise ValueError("Atualize a ficha antes de alterar a contratação do MCP.")
+            if type(dados.get("contratado")) is not bool:
+                raise ValueError("Informe se a conta contratou o MCP.")
+            contratos = estado.setdefault("mcp", {})
+            if dados["contratado"]:
+                contratos[slug] = cliente["criado_em"]
+            else:
+                contratos.pop(slug, None)
         elif acao == "retencao":
             slug = dados.get("slug")
             cliente = next((c for c in clientes if c["slug"] == slug), None)
@@ -159,7 +172,9 @@ def apresentar(estado, clientes):
             vinculos[c["slug"]] = dict(v, nome=plano["nome"], mensal=mensal(plano, estado["precos"], v["extras"]))
     retencoes = {c["slug"]: r["dias"] for c in clientes
                  if (r := estado.get("retencoes", {}).get(c["slug"])) and r["criado_em"] == c.get("criado_em")}
-    return dict(estado, catalogo=CATALOGO, planos=planos, vinculos=vinculos, retencoes=retencoes)
+    mcp = {c["slug"]: True for c in clientes if c.get("criado_em") and
+           estado.get("mcp", {}).get(c["slug"]) == c["criado_em"]}
+    return dict(estado, catalogo=CATALOGO, planos=planos, vinculos=vinculos, retencoes=retencoes, mcp=mcp)
 
 
 def resposta(arquivo, clientes, cabecalhos=None, entrada=None, *, dados=None):

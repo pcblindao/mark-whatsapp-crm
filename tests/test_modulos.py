@@ -27,14 +27,14 @@ class ModulosEstadoTest(unittest.TestCase):
     def test_ids_sao_os_pedidos(self):
         self.assertEqual(modulos.IDS, IDS_ESPERADOS)
 
-    def test_sem_arquivo_tudo_ligado(self):
-        self.assertEqual(modulos.ler(self.dir), {m: True for m in IDS_ESPERADOS})
+    def test_sem_arquivo_preserva_o_legado_sem_mcp(self):
+        self.assertEqual(modulos.ler(self.dir), dict.fromkeys(IDS_ESPERADOS, True) | {"mcp": False})
         self.assertTrue(modulos.ativo(self.dir, "hotel"))
         self.assertFalse((self.dir / "modulos.json").exists())
 
-    def test_arquivo_ilegivel_nao_desliga_nada(self):
+    def test_arquivo_ilegivel_preserva_apenas_o_legado(self):
         (self.dir / "modulos.json").write_text("{ isto não é json", encoding="utf-8")
-        self.assertTrue(all(modulos.ler(self.dir).values()))
+        self.assertEqual(modulos.ler(self.dir), dict.fromkeys(IDS_ESPERADOS, True) | {"mcp": False})
 
     def test_arquivo_com_tipo_errado_ignora_o_valor(self):
         (self.dir / "modulos.json").write_text('{"modulos": {"hotel": "nao", "crm": false}}', encoding="utf-8")

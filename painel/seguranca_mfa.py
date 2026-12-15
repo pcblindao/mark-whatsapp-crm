@@ -26,7 +26,7 @@ JANELA = 600
 CLIENTE = re.compile(r"[a-z][a-z0-9-]{1,29}[a-z0-9]", re.ASCII)
 SENSIVEIS = frozenset(("excluir", "suspender", "pausar", "bloquear", "reativar", "atualizar",
                         "backup", "exportar", "alterar-plano", "criar", "precos", "plano",
-                        "arquivar", "vinculo"))
+                        "arquivar", "vinculo", "mcp"))
 AUDITAVEIS = SENSIVEIS | {"editar", "configurar-suporte"}
 
 

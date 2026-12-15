@@ -9,12 +9,14 @@ import http.client
 import json
 import os
 import threading
-from urllib.parse import parse_qs, quote, urlsplit
+import time
+from urllib.parse import parse_qs, quote, urlparse, urlsplit
 
 IDS = ("crm", "prospeccao", "hotel", "tarefas", "contatos", "agenda", "estoque", "financeiro", "automacoes",
        "campanhas", "relatorios", "agentes", "mapas", "ia")
 CANAIS = ("integracao", "oficial", "sociais")
-TODOS = IDS + CANAIS
+LEGADO = IDS + CANAIS
+TODOS = LEGADO + ("mcp",)
 ROTA = "/api/modulos"
 ARQ = "modulos.json"
 LIMITE_POST = 2048
@@ -24,7 +26,7 @@ WHATS_VENDAS = "5511970530923"
 _NOMES = {"campanhas": "Marketing", "relatorios": "Relatórios", "agentes": "Agentes",
           "mapas": "Mapa mental", "prospeccao": "Prospecção", "hotel": "Hotel",
           "estoque": "Produtos e serviços", "financeiro": "Financeiro", "automacoes": "Automações",
-          "integracao": "API e webhooks", "sociais": "Canais sociais"}
+          "integracao": "API e webhooks", "sociais": "Canais sociais", "mcp": "MCP"}
 
 PAGINA_BLOQUEADA = """<!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Módulo indisponível | Mark CRM</title>
@@ -41,13 +43,19 @@ def pagina_bloqueada(opcoes):
     nomes = " ou ".join(_NOMES[m] for m in opcoes if m in _NOMES)
     pedido = (f"Olá, quero contratar o módulo {nomes} no Mark CRM." if nomes else
               "Olá, preciso de ajuda para ativar um módulo do Mark CRM.")
-    return PAGINA_BLOQUEADA.replace("__VENDAS__", f"https://wa.me/{WHATS_VENDAS}?text={quote(pedido)}")
+    pagina = PAGINA_BLOQUEADA
+    if "mcp" in opcoes:
+        pedido = "Olá, quero consultar o valor e contratar o módulo MCP no Mark CRM."
+        pagina = pagina.replace("Este módulo está bloqueado", "MCP · Módulo pago à parte").replace(
+            "Contratar pelo WhatsApp", "Consultar valor pelo WhatsApp")
+    return pagina.replace("__VENDAS__", f"https://wa.me/{WHATS_VENDAS}?text={quote(pedido)}")
 
 
 
 # (caminho, módulo, aceita subcaminhos). Caminho exato ou, quando marcado, prefixo com "/".
 # Conversas, configurações básicas, perfil e sistema ficam livres.
 _ROTAS = (
+    ("/mcp", "mcp", True), ("/api/mcp", "mcp", True),
     ("/api/integrations", "integracao", True), ("/api/v1", "integracao", True),
     ("/api/canais/oficial", "oficial", True), ("/api/conversas-oficiais", "oficial", True),
     ("/conversas-sociais", "sociais", True), ("/api/social", "sociais", True),
@@ -93,7 +101,8 @@ def modulos_da_rota(url):
 
 def modulo_da_rota(caminho):
     """Dono exclusivo do caminho. Para autorização, use modulos_da_rota, que inclui páginas compartilhadas."""
-    c = urlsplit(caminho).path.rstrip("/") or "/"
+    # Mesmo tratamento de parâmetros de caminho adotado pelo servidor.
+    c = urlparse(caminho).path.rstrip("/") or "/"
     melhor = None
     for pref, modulo, sub in _ROTAS:
         if c == pref or (sub and c.startswith(pref + "/")):
@@ -109,10 +118,11 @@ def _arquivo(aqui):
 def _preferencias(aqui):
     """Mapa {módulo: ligado}. Sem arquivo, ou com arquivo ilegível, tudo fica ligado (padrão)."""
     mapa = {m: True for m in IDS}
+    mapa["mcp"] = True  # Preferência local. A contratação é conferida em toda leitura.
     try:
         with open(_arquivo(aqui), encoding="utf-8") as f:
             dados = json.load(f)
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return mapa
     salvos = dados.get("modulos") if isinstance(dados, dict) else None
     if isinstance(salvos, dict):
@@ -120,6 +130,23 @@ def _preferencias(aqui):
             if isinstance(salvos.get(m), bool):
                 mapa[m] = salvos[m]
     return mapa
+
+
+def _mcp_contratado(quota):
+    # A matriz não recebe quota. Nunca use nome de exibição, conta local ou
+    # duas identidades conflitantes como prova de que este painel é a matriz.
+    slugs = {os.getenv("MARK_TENANT_SLUG"), os.getenv("SLUG")} - {None, ""}
+    if len(slugs) != 1 or os.getenv("MARK_SAAS_MATRIZ_LOCAL") == "1":
+        return False
+    slug, = slugs
+    if slug == "marcos":
+        return True
+    lista = quota.get("modulos")
+    validade = quota.get("mcp_valido_ate")
+    agora = time.time()
+    return (isinstance(lista, list) and all(isinstance(m, str) for m in lista)
+            and "mcp" in lista and quota.get("mcp_conta") == slug
+            and type(validade) is int and agora < validade <= agora + 120)
 
 
 def contratados():
@@ -131,30 +158,35 @@ def contratados():
         quota = quota_plano.documento()
         # Compatibilidade com o cadastro antigo que só entregava a franquia numérica.
         franquia = "contatos_incluidos" in quota and "agendas_incluidas" in quota
-        lista = quota.get("modulos", list(quota_plano.MODULOS_GRATIS if franquia else TODOS))
-    except ValueError:
+        lista = quota.get("modulos", list(quota_plano.MODULOS_GRATIS if franquia else LEGADO))
+    except (ValueError, RecursionError):
         return set()
     if not isinstance(lista, list):
         return set()
-    compra = set(TODOS).intersection(m for m in lista if isinstance(m, str))
+    compra = set(LEGADO).intersection(m for m in lista if isinstance(m, str))
+    if _mcp_contratado(quota):
+        compra.add("mcp")
     if franquia:
         # Inclui contas por uso cuja matriz ainda entregou a lista anterior.
         compra.add("oficial")
     return compra
 
 
-def ler(aqui):
-    compra = contratados()
+def _mapa(aqui, compra):
     mapa = _preferencias(aqui)
-    if compra != set(TODOS):
+    if not set(LEGADO) <= compra:
         for m in CANAIS:
             mapa.setdefault(m, True)
     return {m: ligado and m in compra for m, ligado in mapa.items()}
 
 
+def ler(aqui):
+    return _mapa(aqui, contratados())
+
+
 def ativo(aqui, modulo):
-    """Módulo fora da lista é tratado como ligado: só os listados em IDS podem ser desligados."""
-    return ler(aqui).get(modulo, True)
+    """Só áreas não comerciais e canais legados podem ficar implícitos."""
+    return ler(aqui).get(modulo, modulo not in TODOS or modulo in CANAIS)
 
 
 def ativo_remoto(g, conta, modulo):
@@ -171,12 +203,16 @@ def ativo_remoto(g, conta, modulo):
         if resposta.status != 200:
             return False
         dados = json.loads(resposta.read())
-    except (OSError, ValueError, http.client.HTTPException):
+    except (OSError, ValueError, RecursionError, http.client.HTTPException):
         return False
     finally:
         if con is not None:
             con.close()
     mapa = dados.get("modulos") if isinstance(dados, dict) else None
+    if modulo == "mcp":
+        compra = dados.get("contratados") if isinstance(dados, dict) else None
+        return (isinstance(mapa, dict) and mapa.get(modulo) is True
+                and isinstance(compra, list) and modulo in compra)
     return isinstance(mapa, dict) and mapa.get(modulo, modulo in CANAIS and set(IDS) <= mapa.keys()) is True
 
 
@@ -203,12 +239,10 @@ def _pode_gerir(quem):
     return quem is None or quem.get("tipo") == "dono" or bool(quem.get("gestor"))
 
 
-def _resposta(g, mapa, quem):
-    resposta = {"success": True, "modulos": mapa, "gerir": _pode_gerir(quem)}
+def _resposta(g, quem):
     compra = contratados()
-    if compra != set(TODOS):
-        resposta["contratados"] = sorted(compra)
-    return resposta
+    return {"success": True, "modulos": _mapa(g["AQUI"], compra), "gerir": _pode_gerir(quem),
+            "contratados": sorted(compra)}
 
 
 def instalar(Handler, g):
@@ -219,7 +253,7 @@ def instalar(Handler, g):
             return get0(self)
         if not self.portaria(False):
             return
-        return self.json(_resposta(g, ler(g["AQUI"]), getattr(self, "_ac_quem", None)))
+        return self.json(_resposta(g, getattr(self, "_ac_quem", None)))
 
     def post(self):
         if urlsplit(self.path).path != ROTA:
@@ -242,6 +276,6 @@ def instalar(Handler, g):
         except (ValueError, TypeError, UnicodeError) as exc:
             self.close_connection = True
             return self.json({"success": False, "erro": str(exc) or "Pedido inválido."}, 400)
-        return self.json(_resposta(g, ler(g["AQUI"]), quem))
+        return self.json(_resposta(g, quem))
 
     Handler.do_GET, Handler.do_POST = get, post

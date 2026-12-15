@@ -121,7 +121,8 @@ class LimitesUso(unittest.TestCase):
         self.arq.write_text('{"contatos_incluidos":500,"agendas_incluidas":1}')
         self.assertEqual(modulos.contratados(), {"crm","tarefas","contatos","agenda","ia","oficial"})
         with patch.dict(os.environ, SLUG="marcos"):
-            self.assertEqual(modulos.contratados(), set(modulos.TODOS))
+            # MARK_TENANT_SLUG continua "teste". Identidade ambígua não libera MCP.
+            self.assertEqual(modulos.contratados(), set(modulos.LEGADO))
 
     def test_gratis_sem_arquivo_parcial_contratado_e_matriz(self):
         catalogo = json.loads((Path(__file__).resolve().parents[1] / "saas/planos.json").read_bytes())
