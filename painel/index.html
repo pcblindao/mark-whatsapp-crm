@@ -1568,6 +1568,7 @@ body:has(#info:not([hidden])) #toasts,body:has(#lightbox.on) #toasts{top:72px} /
 #msgs .avisos-toggle{display:block;background:transparent;border:0;color:inherit;font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;min-height:36px;padding:0}
 #msgs .avisos-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style>
+<!-- DIALOGOS_PAINEL -->
 </head>
 <body><script id="conta-request-guard">
 // All API calls carry the active account context; the browser never navigates to a worker.
@@ -2868,7 +2869,7 @@ $("#menu-msg").addEventListener("click", async e => { const b = e.target.closest
   else if(acao === "encaminhar") pedirEncaminhar([m]);
   else if(acao === "selecionar") entrarSelecao(m);
   else if(acao === "transcrever") await transcreverAudio(m);
-  else if(acao === "reaudio"){ if(!confirm("Reenviar este áudio (recodificado) para esta conversa?")) return;
+  else if(acao === "reaudio"){ if(!await dialogosPainel.confirmar("Reenviar áudio", "Reenviar", "Reenviar este áudio (recodificado) para esta conversa?")) return;
     try { toast("Recodificando e reenviando o áudio…", ""); await post("/api/reenviar-audio", {jid: chatDe(m), id: m.id}); toast("Áudio reenviado", "ok"); atualizar(); } catch(err){ toast("Não foi possível: " + err.message, "erro"); } }
   else if(acao === "favoritar"){ try { await post("/api/favoritar", {jid: chatDe(m), id: m.id, conversa: st.jid, sim: !m.favorita}); toast(m.favorita ? "Removida das favoritas" : "⭐ Favoritada", "ok"); st.assinatura = ""; carregarConv(); } catch(err){ toast(err.message, "erro"); } }
 });
@@ -5499,7 +5500,7 @@ async function configurarIntegracoesAPI(){
       }
     });
     document.querySelectorAll("[data-revoke-api]").forEach(b=>b.onclick=async()=>{try{await post("/api/integrations",{action:"revoke_key",id:b.dataset.revokeApi});await refresh();}catch(e){toast(e.message,"erro");}});
-    document.querySelectorAll("[data-delete-hook]").forEach(b=>b.onclick=async()=>{if(!confirm("Remover este webhook?"))return;try{await post("/api/integrations",{action:"delete_webhook",id:b.dataset.deleteHook});await refresh();}catch(e){toast(e.message,"erro");}});
+    document.querySelectorAll("[data-delete-hook]").forEach(b=>b.onclick=async()=>{if(!await dialogosPainel.perigo("Remover webhook", "Remover", "Remover este webhook?"))return;try{await post("/api/integrations",{action:"delete_webhook",id:b.dataset.deleteHook});await refresh();}catch(e){toast(e.message,"erro");}});
   };
   $("#api-int-key-create").onclick = async () => {
     const scopes={}; document.querySelectorAll("[data-api-scope]:checked").forEach(x=>{const [m,p]=x.dataset.apiScope.split(":");(scopes[m] ||= []).push(p);});
@@ -7745,16 +7746,16 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
     <div class="cp-corpo" id="cp-corpo"></div>`;
   const corpoEl = tela.querySelector(".cp-corpo");
   Object.defineProperty(CP, "aberta", {get: () => tela.isConnected && tela.getClientRects().length > 0});
-  function abrirTela(aba, depois){ $("#menu-mais").classList.remove("on");
-    if(CP.ed && CP.sujo && !confirm("Descartar as alterações desta campanha?")) depois = null; else { if(aba) CP.aba = aba; CP.ed = null; }
+  async function abrirTela(aba, depois){ $("#menu-mais").classList.remove("on");
+    if(CP.ed && CP.sujo && !await dialogosPainel.perigo("Descartar alterações", "Descartar", "Descartar as alterações desta campanha?")) depois = null; else { if(aba) CP.aba = aba; CP.ed = null; }
     if(typeof window.abrirAutomacoes === "function") window.abrirAutomacoes("campanhas", depois); else toast("Abra Automações › Programação em grupos", "erro"); }
   CP.abrir = abrirTela;
   CP.montar = host => { host.innerHTML = ""; host.appendChild(tela); desenharTela(); carregar(); };
   // Esc no editor de campanha volta para a lista da aba (pergunta se há mudança); fora do editor, Automações cuida do Esc
-  document.addEventListener("keydown", e => { if(e.key !== "Escape" || !CP.aberta || !CP.ed) return; e.stopImmediatePropagation(); e.preventDefault();
-    if(!CP.sujo || confirm("Descartar as alterações desta campanha?")){ CP.ed = null; desenharTela(); } }, true);
+  document.addEventListener("keydown", async e => { if(e.key !== "Escape" || !CP.aberta || !CP.ed) return; e.stopImmediatePropagation(); e.preventDefault();
+    if(!CP.sujo || await dialogosPainel.perigo("Descartar alterações", "Descartar", "Descartar as alterações desta campanha?")){ CP.ed = null; desenharTela(); } }, true);
   tela.querySelector("#cp-pausar").addEventListener("change", async e => { const sim = e.target.checked;
-    if(sim && !confirm("Pausar todos os envios programados? O que estiver na fila não sai.")){ e.target.checked = false; return; }
+    if(sim && !await dialogosPainel.confirmar("Pausar programação", "Pausar", "Pausar todos os envios programados? O que estiver na fila não sai.")){ e.target.checked = false; return; }
     try { await post("/api/campanhas", {acao: "pausar_tudo", sim}); toast(sim ? "Programação pausada" : "Programação retomada", "ok"); await carregar(); desenharCab(); }
     catch(err){ e.target.checked = !sim; toast(err.message, "erro"); } });
 
@@ -7817,9 +7818,9 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
     const hi = t.closest("[data-hist]"); if(hi){ CP.hist = {cid: hi.dataset.hist, jid: "", status: ""}; CP.aba = "historico"; desenharTela(); return; }
     const te = t.closest("[data-teste]"); if(te){ te.disabled = true; try { await post("/api/campanhas", {acao: "enviar_agora_teste", id: te.dataset.teste}); toast("Teste enviado para o seu WhatsApp", "ok"); } catch(err){ toast(err.message, "erro"); } te.disabled = false; return; }
     const du = t.closest("[data-dup]"); if(du){ try { await post("/api/campanhas", {acao: "duplicar", id: du.dataset.dup}); toast("Campanha duplicada (a cópia começa pausada)", "ok"); await carregar(); } catch(err){ toast(err.message, "erro"); } return; }
-    const de = t.closest("[data-del]"); if(de){ const c = CP.dados.campanhas.find(x => x.id === de.dataset.del); if(!c || !confirm(`Apagar a campanha "${c.nome}"? O histórico dela também some. Isso não pode ser desfeito.`)) return;
+    const de = t.closest("[data-del]"); if(de){ const c = CP.dados.campanhas.find(x => x.id === de.dataset.del); if(!c || !await dialogosPainel.perigo("Apagar campanha", "Apagar", `Apagar a campanha "${c.nome}"? O histórico dela também some. Isso não pode ser desfeito.`)) return;
       try { await post("/api/campanhas", {acao: "apagar", id: c.id}); toast("Campanha apagada", "ok"); await carregar(); } catch(err){ toast(err.message, "erro"); } return; }
-    const re = t.closest("[data-reenviar]"); if(re){ if(!confirm(`Reenviar agora só para o grupo "${re.dataset.nome}"?\n\nSe o erro foi de tempo esgotado, confira antes no grupo se a mensagem já não chegou.`)) return;
+    const re = t.closest("[data-reenviar]"); if(re){ if(!await dialogosPainel.confirmar("Reenviar para o grupo", "Reenviar", `Reenviar agora só para o grupo "${re.dataset.nome}"?\n\nSe o erro foi de tempo esgotado, confira antes no grupo se a mensagem já não chegou.`)) return;
       re.disabled = true; try { await post("/api/campanhas", {acao: "reenviar", chave: re.dataset.reenviar}); toast("Reenvio na fila: sai em instantes", "ok"); await carregar(); } catch(err){ re.disabled = false; toast(err.message, "erro"); } } });
   corpoEl.addEventListener("change", async e => { if(CP.ed) return; const t = e.target;
     if(t.matches("[data-tg]")){ const ligar = t.checked; t.disabled = true;
@@ -7840,7 +7841,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
     if(f.size > 900000){ toast("Arquivo grande demais", "erro"); return; }
     let j; try { j = JSON.parse(await f.text()); } catch(e){ toast("Arquivo inválido (não é JSON)", "erro"); return; }
     const lista = Array.isArray(j) ? j : j && j.campanhas; if(!Array.isArray(lista) || !lista.length){ toast("O arquivo não tem campanhas", "erro"); return; }
-    if(!confirm(`Importar ${lista.length} campanha(s)? Elas entram pausadas, para você revisar antes de ligar.`)) return;
+    if(!await dialogosPainel.confirmar("Importar campanhas", "Importar", `Importar ${lista.length} campanha(s)? Elas entram pausadas, para você revisar antes de ligar.`)) return;
     try { const r = await post("/api/campanhas", {acao: "importar", campanhas: lista});
       toast(`${r.importadas} importada(s)${r.erros.length ? ` · ${r.erros.length} com problema: ${r.erros.slice(0, 2).join("; ")}` : ""}`, r.erros.length ? "erro" : "ok"); CP.aba = "campanhas"; await carregar(); desenharTela(); }
     catch(err){ toast(err.message, "erro"); } });
@@ -7884,7 +7885,7 @@ html,body,input,textarea,button,select{font-family:"Segoe UI",Helvetica,Arial,sa
     desenharVars(); desenharMidia(); desenharGrupos(); desenharHoras(); desenharDias();
     const box = $("#cp-corpo .cp-ed");
     box.addEventListener("input", () => { CP.sujo = true; }); box.addEventListener("change", () => { CP.sujo = true; });
-    $("#cp-voltar").onclick = $("#cp-cancelar").onclick = () => { if(CP.sujo && !confirm("Descartar as alterações desta campanha?")) return; CP.ed = null; desenharTela(); };
+    $("#cp-voltar").onclick = $("#cp-cancelar").onclick = async () => { if(CP.sujo && !await dialogosPainel.perigo("Descartar alterações", "Descartar", "Descartar as alterações desta campanha?")) return; CP.ed = null; desenharTela(); };
     $("#cp-var-add").onclick = () => { lerVars(); if(ed.variacoes.length >= 10){ toast("No máximo 10 variações", ""); return; } ed.variacoes.push(""); desenharVars(); const ts = document.querySelectorAll("#cp-vars textarea"); ts[ts.length - 1].focus(); };
     $("#cp-hora-add").onclick = () => { const v = $("#cp-hora-nova").value; if(!/^\d{2}:\d{2}$/.test(v)){ toast("Escolha um horário", ""); return; }
       if(!ed.horarios.includes(v)){ if(ed.horarios.length >= 24){ toast("No máximo 24 horários", ""); return; } ed.horarios.push(v); ed.horarios.sort(); CP.sujo = true; } desenharHoras(); };
@@ -9703,7 +9704,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
   function ligarConfig(){ const f = $("#sd-bk-form"); if(!f) return;
     f.addEventListener("input", () => { sujo = true; const nu = $("#sd-bk-nuvem"); if(nu) nu.hidden = !noOneDrive($("#sd-bk-pasta").value); });
     f.querySelectorAll("[data-pasta]").forEach(bt => bt.onclick = () => { $("#sd-bk-pasta").value = bt.dataset.pasta; sujo = true; const nu = $("#sd-bk-nuvem"); if(nu) nu.hidden = !noOneDrive(bt.dataset.pasta); });
-    $("#sd-bk-sessao").onchange = e => { if(e.target.checked && !confirm("Isso copia as chaves da sua sessão do WhatsApp para a pasta escolhida. Quem tiver o arquivo pode usar a sua conta. Continuar?")) e.target.checked = false; };
+    $("#sd-bk-sessao").onchange = async e => { if(e.target.checked && !await dialogosPainel.confirmar("Incluir sessão na cópia", "Incluir sessão", "Isso copia as chaves da sua sessão do WhatsApp para a pasta escolhida. Quem tiver o arquivo pode usar a sua conta. Continuar?")) e.target.checked = false; };
     $("#sd-bk-salvar").onclick = async () => { const bt = $("#sd-bk-salvar"), msg = $("#sd-bk-msg"); bt.disabled = true; msg.textContent = "Salvando…";
       try { const r = await post("/api/backup", {acao: "salvar", destino: $("#sd-bk-pasta").value.trim(), midia: $("#sd-bk-midia").checked, sessao: $("#sd-bk-sessao").checked});
         sujo = false; assinaturaBk = ""; msg.textContent = ""; toast(r.config && r.config.destino ? "Segundo local salvo. A primeira cópia sai no próximo backup ou em “Fazer backup agora”." : "Segundo local desligado.", "ok"); await carregar(true); }
@@ -10638,7 +10639,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     const c = cs[0], p = c.proximo; chip.hidden = false; chip.dataset.id = c.id;
     chip.innerHTML = `<button type="button" class="cd-chip-t" title="Ver a cadência">${luc("calendar-clock", 14)}<span>Cadência ativa${p ? " · próximo toque " + esc(fmtCurto(p.quando)) : ""}${cs.length > 1 ? " (+" + (cs.length - 1) + ")" : ""}</span></button><button type="button" class="cd-chip-x" title="Parar esta cadência" aria-label="Parar a cadência">${luc("x", 12)}</button>`; }
   chip.addEventListener("click", async e => { const id = chip.dataset.id;
-    if(e.target.closest(".cd-chip-x")){ const c = lista().find(x => x.id === id); if(!c || !confirm(`Parar a cadência "${c.nome}"? Os toques que faltam não serão enviados.`)) return;
+    if(e.target.closest(".cd-chip-x")){ const c = lista().find(x => x.id === id); if(!c || !await dialogosPainel.perigo("Parar cadência", "Parar", `Parar a cadência "${c.nome}"? Os toques que faltam não serão enviados.`)) return;
       try { await post("/api/cadencias", {acao: "cancelar", id}); toast("Cadência parada", "ok"); await carregar(); } catch(err){ toast(err.message, "erro"); } return; }
     if(e.target.closest(".cd-chip-t")){ CD.filtroJid = st.jid; CD.filtroSt = ""; abrirTela("ativas"); } });
   const ab0 = window.abrir; if(typeof ab0 === "function") window.abrir = function(){ const r = ab0.apply(this, arguments); try { chipConversa(); } catch(e){} return r; };
@@ -10728,13 +10729,13 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       if(k === "conversa"){ fecharTela(); abrir(a.dataset.jid); return; }
       if(!c) return;
       try { a.disabled = true;
-        if(k === "cancelar"){ if(!confirm(`Cancelar a cadência "${c.nome}"? Os toques que faltam não serão enviados.`)){ a.disabled = false; return; } await post("/api/cadencias", {acao: "cancelar", id}); toast("Cadência cancelada", "ok"); }
+        if(k === "cancelar"){ if(!await dialogosPainel.perigo("Cancelar cadência", "Cancelar cadência", `Cancelar a cadência "${c.nome}"? Os toques que faltam não serão enviados.`)){ a.disabled = false; return; } await post("/api/cadencias", {acao: "cancelar", id}); toast("Cadência cancelada", "ok"); }
         else if(k === "pausar" || k === "retomar"){ await post("/api/cadencias", {acao: k, id}); toast(k === "pausar" ? "Cadência pausada" : "Cadência retomada", "ok"); }
         else if(k === "testar"){ await post("/api/cadencias", {acao: "testar", id}); toast("Teste enviado para o seu WhatsApp", "ok"); }
-        else if(k === "apagar"){ if(!confirm(`Apagar "${c.nome}" do histórico? Isso não pode ser desfeito.`)){ a.disabled = false; return; } await post("/api/cadencias", {acao: "apagar", id}); toast("Apagada", "ok"); }
+        else if(k === "apagar"){ if(!await dialogosPainel.perigo("Apagar do histórico", "Apagar", `Apagar "${c.nome}" do histórico? Isso não pode ser desfeito.`)){ a.disabled = false; return; } await post("/api/cadencias", {acao: "apagar", id}); toast("Apagada", "ok"); }
         await carregar(); } catch(err){ toast(err.message, "erro"); } finally { a.disabled = false; } return; }
     const ed = t.closest("[data-ed]"); if(ed && c){ const p = c.passos.find(x => x.id === ed.dataset.ed); if(p) abrirEditor(c, p); return; }
-    const cp = t.closest("[data-cp]"); if(cp && c){ if(!confirm("Cancelar só este toque? Os outros continuam.")) return;
+    const cp = t.closest("[data-cp]"); if(cp && c){ if(!await dialogosPainel.perigo("Cancelar toque", "Cancelar toque", "Cancelar só este toque? Os outros continuam.")) return;
       try { await post("/api/cadencias", {acao: "cancelar_passo", id, passo_id: cp.dataset.cp}); toast("Toque cancelado", "ok"); await carregar(); } catch(err){ toast(err.message, "erro"); } } });
 
   // ---------- editar um toque ----------
@@ -11111,7 +11112,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       box.innerHTML = `<div class="co-ok">${luc("user-check", 20)}<span><b>Conta OpenAI conectada</b><small>${s.erro ? "Falha ao sair: " + esc(s.erro) : s.provedor === "chatgpt" ? "Em uso: correção, sugestões e resumos usam o seu plano." : "Conectada. Para usar, escolha acima como IA em uso ou reserva."}</small></span></div>
         <div class="ia-acoes"><button type="button" class="pill" id="co-testar">${luc("zap", 14)} Testar</button><button type="button" class="pill" id="co-sair">Sair da conta</button></div>
         <p class="co-nota">Áudios: a transcrição não usa o plano do ChatGPT (a OpenAI não libera). Correção e sugestões podem levar alguns segundos a mais que pela chave de API.</p>${extra}`;
-      document.getElementById("co-sair").onclick = async () => { if(!confirm("Sair da conta OpenAI neste painel?")) return; const s = await post("/api/ia/conta", {acao: "sair"}).catch(async e => ({...(await status()), success: false, erro: e.message})); pintar(s); if(s && s.success && !s.conectado) toast("Conta OpenAI desconectada", "ok"); else if(s && s.conectado) toast("A conta OpenAI continua conectada", "erro"); if(typeof carregarIA === "function") carregarIA(); };
+      document.getElementById("co-sair").onclick = async () => { if(!await dialogosPainel.confirmar("Desconectar OpenAI", "Sair", "Sair da conta OpenAI neste painel?")) return; const s = await post("/api/ia/conta", {acao: "sair"}).catch(async e => ({...(await status()), success: false, erro: e.message})); pintar(s); if(s && s.success && !s.conectado) toast("Conta OpenAI desconectada", "ok"); else if(s && s.conectado) toast("A conta OpenAI continua conectada", "erro"); if(typeof carregarIA === "function") carregarIA(); };
       document.getElementById("co-testar").onclick = async () => { const t = document.getElementById("ia-teste"); if(t){ t.className = "ia-teste"; t.textContent = "Testando (pode levar uns segundos)…"; }
         try { const r = await post("/api/ia/testar", {provedor: "chatgpt"}); if(t){ t.className = "ia-teste ok"; t.textContent = "✓ " + r.texto; } if(typeof carregarIA === "function") carregarIA(); }
         catch(e){ if(t){ t.className = "ia-teste erro"; t.textContent = e.message; } } };
@@ -11185,7 +11186,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
       box.innerHTML = `<div class="co-ok">${luc("user-check", 20)}<span><b>Conta Claude conectada</b><small>${s.provedor === "claude_conta" ? "Em uso: correção, sugestões e resumos usam o seu plano do Claude." : "Conectada. Para usar, escolha acima como IA em uso ou reserva."}</small></span></div>
         <div class="ia-acoes"><button type="button" class="pill" id="cc-testar">${luc("zap", 14)} Testar</button><button type="button" class="pill" id="cc-sair">Sair da conta</button></div>
         <p class="co-nota">O acesso vale 1 ano e fica guardado só no servidor. Áudios não usam o Claude (ele não transcreve áudio).</p>${extra}`;
-      document.getElementById("cc-sair").onclick = async () => { if(!confirm("Sair da conta Claude neste painel?")) return; pintar(await post("/api/ia/conta-claude", {acao: "sair"}).catch(e => ({success: false, erro: e.message}))); if(typeof carregarIA === "function") carregarIA(); };
+      document.getElementById("cc-sair").onclick = async () => { if(!await dialogosPainel.confirmar("Desconectar Claude", "Sair", "Sair da conta Claude neste painel?")) return; pintar(await post("/api/ia/conta-claude", {acao: "sair"}).catch(e => ({success: false, erro: e.message}))); if(typeof carregarIA === "function") carregarIA(); };
       document.getElementById("cc-testar").onclick = async () => { const t = document.getElementById("ia-teste"); if(t){ t.className = "ia-teste"; t.textContent = "Testando (pode levar uns segundos)…"; }
         try { const r = await post("/api/ia/testar", {provedor: "claude_conta"}); if(t){ t.className = "ia-teste ok"; t.textContent = "✓ " + r.texto; } if(typeof carregarIA === "function") carregarIA(); }
         catch(e){ if(t){ t.className = "ia-teste erro"; t.textContent = e.message; } } };
@@ -11396,7 +11397,7 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
         d.append(botao("ed", "Renomear ou mudar a cor", "pencil", () => { editando = t; corEd = corDe(t); desenhar(); }),
                  botao("del", "Apagar a etiqueta", "trash-2", async () => {
           const n = st.chats.filter(ch => (ch.etiquetas || []).includes(t)).length;
-          if(!confirm(`Apagar a etiqueta "${t}"?` + (n ? ` Ela sai de ${n} conversa${n === 1 ? "" : "s"}.` : "") + "\nIsso não apaga nenhuma mensagem.")) return;
+          if(!await dialogosPainel.perigo("Apagar etiqueta", "Apagar", `Apagar a etiqueta "${t}"?` + (n ? ` Ela sai de ${n} conversa${n === 1 ? "" : "s"}.` : "") + "\nIsso não apaga nenhuma mensagem.")) return;
           const r = await chamar({acao: "apagar", nome: t}); if(!r) return;
           window.__etqCat = r; apagaLocal(t); marcadas.delete(t); desenhar(); atualizaTela();
           toast("Etiqueta apagada" + (r.regras_removidas ? " (e a regra automática dela)" : ""), "ok"); }));
@@ -11885,7 +11886,7 @@ function avisarCRM(conta){
   function bindPurge(module,count){
     const b=q('#g-purge');if(!b)return;
     b.onclick=async()=>{
-      const typed=prompt('Isto apaga '+count+' registros de exemplo, junto com tudo o que foi lançado neles. Uma cópia do banco é salva no servidor antes.\n\nPara confirmar, digite APAGAR:');
+      const typed=await dialogosPainel.pedirTexto({titulo:'Apagar dados de exemplo', rotulo:'Digite APAGAR para confirmar', acao:'Apagar', perigo:true, texto:'Isto apaga '+count+' registros de exemplo, junto com tudo o que foi lançado neles. Uma cópia do banco é salva no servidor antes.'});
       if(typed===null)return;
       try{const r=await api(module,{action:'purge_examples',confirm:typed.trim().toUpperCase()});await done(module,r.removed+' registros de exemplo apagados.');}catch(err){formError(err);}
     };
@@ -12103,9 +12104,9 @@ function avisarCRM(conta){
         onRows(rows,'g-extract',extract);
         onRows(rows,'g-move-product',id=>moveForm(find(id)));
         onRows(rows,'g-edit-product',id=>productForm(find(id)));
-        onRows(rows,'g-disable-product',id=>{if(confirm('Desativar o produto '+find(id).sku+'? Ele sai das listas, mas o histórico fica guardado.'))act('estoque',{action:'product_disable',product_id:id},'Produto desativado.');});
+        onRows(rows,'g-disable-product',async id=>{if(await dialogosPainel.perigo("Desativar produto", "Desativar", 'Desativar o produto '+find(id).sku+'? Ele sai das listas, mas o histórico fica guardado.'))act('estoque',{action:'product_disable',product_id:id},'Produto desativado.');});
         onRows(rows,'g-enable-product',id=>act('estoque',{action:'product_enable',product_id:id},'Produto reativado.'));
-        onRows(rows,'g-delete-product',id=>{if(confirm('Excluir de vez o produto '+find(id).sku+'? Ele nunca teve movimento. Não dá para desfazer.'))act('estoque',{action:'product_delete',product_id:id},'Produto excluído.');});
+        onRows(rows,'g-delete-product',async id=>{if(await dialogosPainel.perigo("Excluir produto", "Excluir", 'Excluir de vez o produto '+find(id).sku+'? Ele nunca teve movimento. Não dá para desfazer.'))act('estoque',{action:'product_delete',product_id:id},'Produto excluído.');});
       };
       const change=()=>{filters.term=q('#g-p-search').value;filters.category=q('#g-p-category').value;filters.state=q('#g-p-state').value;filters.page=0;draw();};
       q('#g-p-kind').onchange=()=>{filters.kind=q('#g-p-kind').value;filters.page=0;draw();};q('#g-p-search').oninput=change;q('#g-p-category').onchange=change;q('#g-p-state').onchange=change;draw();
@@ -12227,7 +12228,7 @@ function avisarCRM(conta){
         ]));
         onRows(rows,'g-settle-entry',settleForm);
         onRows(rows,'g-edit-entry-row',id=>editForm(entries.find(x=>x.id===id)));
-        onRows(rows,'g-cancel-entry',id=>{if(confirm('Cancelar este lançamento ainda sem baixa? O histórico ficará registrado.'))act('financeiro',{action:'cancel',entry_id:id},'Lançamento cancelado.');});
+        onRows(rows,'g-cancel-entry',async id=>{if(await dialogosPainel.perigo("Cancelar lançamento", "Cancelar lançamento", 'Cancelar este lançamento ainda sem baixa? O histórico ficará registrado.'))act('financeiro',{action:'cancel',entry_id:id},'Lançamento cancelado.');});
       };
       q('#g-fin-filter').onchange=draw;q('#g-fin-search').oninput=draw;draw();
     };
@@ -12254,7 +12255,7 @@ function avisarCRM(conta){
         r.enabled?(writer?rowButton('Editar','g-edit-recurrence',r.id):'')+(admin?rowButton('Encerrar','g-stop-recurrence',r.id):''):'—']));
       const b=q('#g-new-recurrence');if(b)b.onclick=()=>recurrenceForm(null);
       onRows(content,'g-edit-recurrence',id=>recurrenceForm(recurrences.find(r=>r.id===id)));
-      onRows(content,'g-stop-recurrence',id=>{if(confirm('Encerrar esta recorrência? Os títulos futuros sem baixa serão cancelados.'))act('financeiro',{action:'recurrence_stop',recurrence_id:id},'Recorrência encerrada.');});
+      onRows(content,'g-stop-recurrence',async id=>{if(await dialogosPainel.perigo("Encerrar recorrência", "Encerrar", 'Encerrar esta recorrência? Os títulos futuros sem baixa serão cancelados.'))act('financeiro',{action:'recurrence_stop',recurrence_id:id},'Recorrência encerrada.');});
     };
     const renderReport=content=>{
       const today=localDate(), last=new Date(Number(today.slice(0,4)),Number(today.slice(5,7)),0).getDate();
@@ -12347,7 +12348,7 @@ function avisarCRM(conta){
       const byId=id=>documents.find(d=>d.id===id), bind=(id,run)=>{const b=q(id);if(b)b.onclick=run;};
       bind('#g-sale-draft',saleDraft);bind('#g-service-draft',serviceDraft);
       onRows(content,'g-view-doc',id=>detail(byId(id)));onRows(content,'g-attach',id=>attachForm(byId(id)));onRows(content,'g-register',id=>registerForm(byId(id)));
-      onRows(content,'g-delete-doc',id=>{if(confirm('Excluir o rascunho '+id+'?'))save({action:'fiscal_delete',document_id:id},'Rascunho excluído.').catch(formError);});
+      onRows(content,'g-delete-doc',async id=>{if(await dialogosPainel.perigo("Excluir rascunho", "Excluir", 'Excluir o rascunho '+id+'?'))save({action:'fiscal_delete',document_id:id},'Rascunho excluído.').catch(formError);});
       onRows(content,'g-cancel-doc',id=>{const f=showForm(formHtml('g-cancel-form','Registrar cancelamento da nota '+id+'. Cancele primeiro no emissor onde ela foi emitida: aqui só fica o registro.',field('Motivo','<input name="reason" maxlength="240" required>',true),'Registrar cancelamento'));onSubmit(f,()=>save({action:'fiscal_cancel',document_id:id,reason:f.elements.reason.value},'Cancelamento registrado.'));});
     };
     const renderCompany=content=>{
@@ -15931,18 +15932,8 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
   }
   function confirmarFluxo(titulo, texto, acao, cancelar = "Cancelar"){
     if(document.querySelector(".fx-form-dialog[open]")) return Promise.resolve(false);
-    return new Promise(resolve => {
-      let aceito = false, resolvido = false;
-      const fim = v => { if(!resolvido){ resolvido = true; resolve(v); } };
-      const dlg = formularioFluxo(titulo, `<p class="fx-texto-confirmacao">${esc(texto)}</p>`, acao,
-        () => { aceito = true; fim(true); }, form => {
-          const voltar = form.querySelector("[data-sair]");
-          voltar.textContent = cancelar; voltar.focus();
-          voltar.addEventListener("click", () => fim(false), {once:true});
-        });
-      dlg.addEventListener("cancel", () => fim(false), {once:true});
-      dlg.addEventListener("close", () => fim(aceito), {once:true});
-    });
+    const perguntar = acao === "Apagar fluxo" || acao === "Sair sem salvar" ? dialogosPainel.perigo : dialogosPainel.confirmar;
+    return perguntar(titulo, acao, texto, cancelar);
   }
   function confirmarSaidaFluxo(){
     return confirmarFluxo("Sair sem salvar?", "As mudanças feitas neste fluxo desde o último salvamento serão descartadas.", "Sair sem salvar", "Continuar editando");
@@ -17113,9 +17104,9 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
       if(a === "senha-salvar"){ const s = b.closest("[data-extra]").querySelector("[data-nova-senha]").value.trim();
         if(await enviar({acao: "pessoa_senha", id: pid, senha: s}, b)){ A.senha = null; A.aviso = `Nova senha definida para <b>${esc(pes.nome)}</b>: <b>${esc(s)}</b>. Ela precisa trocar na próxima entrada. Esta senha não aparece de novo.`; pintar(); } return; }
       if(a === "sair"){ if(await enviar({acao: "pessoa_sair", id: pid}, b)) toast("Aparelhos de " + pes.nome + " desconectados", "ok"); return; }
-      if(a === "desativar" || a === "ativar"){ if(a === "desativar" && !confirm("Desativar o acesso de " + pes.nome + "? Ela sai na hora e não consegue entrar até você reativar.")) return;
+      if(a === "desativar" || a === "ativar"){ if(a === "desativar" && !await dialogosPainel.perigo("Desativar acesso", "Desativar", "Desativar o acesso de " + pes.nome + "? Ela sai na hora e não consegue entrar até você reativar.")) return;
         if(await enviar({acao: a === "ativar" ? "pessoa_ativar" : "pessoa_desativar", id: pid}, b)) toast(a === "ativar" ? "Acesso reativado" : "Acesso desativado", "ok"); return; }
-      if(a === "apagar"){ if(!confirm("Apagar de vez o acesso de " + pes.nome + "? (Para só impedir a entrada, use Desativar.)")) return;
+      if(a === "apagar"){ if(!await dialogosPainel.perigo("Apagar acesso", "Apagar", "Apagar de vez o acesso de " + pes.nome + "? (Para só impedir a entrada, use Desativar.)")) return;
         if(await enviar({acao: "pessoa_apagar", id: pid}, b)) toast("Acesso apagado", "ok"); return; }
       if(a === "funcao-nova"){ A.ed = "novo"; A.erro = {}; pintar(); const ed = sec("funcoes").querySelector("[data-editor]"); if(ed){ ed.scrollIntoView({block: "nearest"}); ed.querySelector('[data-e="nome"]').focus(); } return; }
       if(a === "editar-funcao"){ A.ed = b.closest("[data-f]").dataset.f; A.erro = {}; pintar(); const ed = sec("funcoes").querySelector("[data-editor]"); if(ed) ed.scrollIntoView({block: "nearest"}); return; }
@@ -17124,9 +17115,9 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
         ed.querySelectorAll("tr[data-area]").forEach(tr => regras[tr.dataset.area] = +tr.querySelector("select").value);
         const corpo = {acao: A.ed === "novo" ? "funcao_criar" : "funcao_editar", id: A.ed === "novo" ? undefined : A.ed, nome: v("nome"), descricao: v("descricao"), crm_escopo: v("crm_escopo"), regras};
         const r = await enviar(corpo, b); if(r){ A.ed = null; pintar(); toast("Função salva", "ok"); } return; }
-      if(a === "funcao-restaurar"){ if(!confirm("Voltar as regras desta função para o padrão de fábrica?")) return;
+      if(a === "funcao-restaurar"){ if(!await dialogosPainel.perigo("Restaurar regras da função", "Restaurar", "Voltar as regras desta função para o padrão de fábrica?")) return;
         if(await enviar({acao: "funcao_restaurar", id: A.ed}, b)){ A.ed = null; pintar(); toast("Regras restauradas", "ok"); } return; }
-      if(a === "funcao-apagar"){ if(!confirm("Apagar esta função?")) return;
+      if(a === "funcao-apagar"){ if(!await dialogosPainel.perigo("Apagar função", "Apagar", "Apagar esta função?")) return;
         if(await enviar({acao: "funcao_apagar", id: A.ed}, b)){ A.ed = null; pintar(); toast("Função apagada", "ok"); } return; } }); }
 
   // ---------- esconder o que a pessoa não pode usar (a barreira de verdade é o servidor) ----------
@@ -18656,7 +18647,7 @@ aplicarMenuAuto();
       if(a === "personalizar"){ if(await carregarBase()) entrar(); return; }
       if(a === "cancelar"){ sair(); return; }
       if(a === "salvar"){ bt.disabled = true; try { await salvarCards(MT.rascunho, "Início salvo"); sair(); } finally { bt.disabled = false; } return; }
-      if(a === "restaurar"){ if(!confirm("Recomeçar do zero? Todos os quadros, a arrumação e as métricas que você criou serão apagados, e você escolhe tudo de novo.")) return;
+      if(a === "restaurar"){ if(!await dialogosPainel.perigo("Zerar tela inicial", "Zerar", "Recomeçar do zero? Todos os quadros, a arrumação e as métricas que você criou serão apagados, e você escolhe tudo de novo.")) return;
         const r = await post("/api/metricas/painel", {acao: "restaurar"}); guardarPainel(r); MT.editando = false; MT.rascunho = null; organizar();
         const f = document.querySelector('#msgs .ini-boas [data-g="tog"]'); if(f) f.focus(); toast("Início zerado: escolha o que acompanhar", "ok"); return; }
       if(i < 0) return;
@@ -18763,7 +18754,7 @@ aplicarMenuAuto();
       if(a === "esquerda" || a === "direita"){ const j = i + (a === "esquerda" ? -1 : 1); if(j < 0 || j >= MT.quadros.length) return;
         const qs = MT.quadros.slice(); qs.splice(i, 1); qs.splice(j, 0, q); await salvarQuadros(qs, MT.ativo, ""); organizar(); focarAba(MT.ativo); return; }
       if(a === "excluir"){ if(MT.quadros.length <= 1) return;
-        if(!confirm(`Excluir o quadro "${q.nome}"? Os blocos e métricas dele serão apagados. Os outros quadros não mudam.`)){ focarAba(MT.ativo); return; }
+        if(!await dialogosPainel.perigo("Excluir quadro", "Excluir", `Excluir o quadro "${q.nome}"? Os blocos e métricas dele serão apagados. Os outros quadros não mudam.`)){ focarAba(MT.ativo); return; }
         const qs = MT.quadros.filter(x => x !== q), novo = (qs[i] || qs[i - 1]).id; await salvarQuadros(qs, novo, "Quadro excluído"); organizar(); focarAba(novo); return; }
     } catch(e){ toast(e.message || "Não foi possível salvar.", "erro"); } }
   async function enviarNome(form){ const inp = form.querySelector("input"), erroEl = form.querySelector(".ini-q-erro"), nome = inp.value.replace(/\s+/g, " ").trim().slice(0, 30);

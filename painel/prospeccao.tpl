@@ -222,6 +222,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   .acoes select { width:100% }
 }
 </style>
+<!-- DIALOGOS_PAINEL -->
 </head>
 <body>
 <main id="prospeccao" data-vista="mapa">
@@ -1213,7 +1214,7 @@ label.check { display:flex; min-height:var(--control); align-items:center; gap:8
   async function alterarHistorico(acao) {
     const id = $('pesquisa-selecao').value;
     if (!id) return;
-    if (acao === 'pesquisa_apagar' && !window.confirm('Apagar esta pesquisa salva? As empresas da carteira serão mantidas.')) return;
+    if (acao === 'pesquisa_apagar' && !await dialogosPainel.perigo("Apagar pesquisa", "Apagar", 'Apagar esta pesquisa salva? As empresas da carteira serão mantidas.')) return;
     const titulo = $('pesquisa-titulo').value.trim(), sinal = $('pesquisa-historico-status');
     sinal.textContent = '';
     try {

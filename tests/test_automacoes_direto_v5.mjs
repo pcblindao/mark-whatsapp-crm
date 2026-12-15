@@ -27,8 +27,8 @@ assert.match(
 
 // P4: liberar confirmação no Esc imediatamente (evento cancel)
 assert.match(
-  html,
-  /dlg\.addEventListener\("cancel", \(\) => fim\(false\), \{once:true\}\);/,
+  fs.readFileSync("painel/dialogos_painel.tpl", "utf8"),
+  /janela\.oncancel = evento => \{ evento\.preventDefault\(\); concluir\(recusado\); \};/,
   "P4: listener de cancel para liberar confirmação no Esc ausente"
 );
 

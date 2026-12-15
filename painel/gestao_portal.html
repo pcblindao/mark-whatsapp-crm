@@ -8,7 +8,8 @@
 .pill{border:1px solid var(--borda);background:var(--painel);color:var(--texto);border-radius:9px;padding:9px 13px;cursor:pointer;font:inherit}
 .pill:hover{background:var(--sel)}.pill.prim{background:var(--verde);border-color:var(--verde);color:white}
 .pill:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--verde);outline-offset:2px}
-</style></head><body><style id="gestao-estilo">
+</style><!-- DIALOGOS_PAINEL -->
+</head><body><style id="gestao-estilo">
 #gestao-modal [hidden]{display:none!important}
 #gestao-modal .caixa{width:min(1120px,96vw);max-height:92vh;overflow:auto;padding:22px;background:var(--painel);color:var(--texto);border-radius:14px}
 #gestao-modal header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -192,7 +193,7 @@
   function bindPurge(module,count){
     const b=q('#g-purge');if(!b)return;
     b.onclick=async()=>{
-      const typed=prompt('Isto apaga '+count+' registros de exemplo, junto com tudo o que foi lançado neles. Uma cópia do banco é salva no servidor antes.\n\nPara confirmar, digite APAGAR:');
+      const typed=await dialogosPainel.pedirTexto({titulo:'Apagar dados de exemplo', rotulo:'Digite APAGAR para confirmar', acao:'Apagar', perigo:true, texto:'Isto apaga '+count+' registros de exemplo, junto com tudo o que foi lançado neles. Uma cópia do banco é salva no servidor antes.'});
       if(typed===null)return;
       try{const r=await api(module,{action:'purge_examples',confirm:typed.trim().toUpperCase()});await done(module,r.removed+' registros de exemplo apagados.');}catch(err){formError(err);}
     };
@@ -388,9 +389,9 @@
         onRows(rows,'g-extract',extract);
         onRows(rows,'g-move-product',id=>moveForm(find(id)));
         onRows(rows,'g-edit-product',id=>productForm(find(id)));
-        onRows(rows,'g-disable-product',id=>{if(confirm('Desativar o produto '+find(id).sku+'? Ele sai das listas, mas o histórico fica guardado.'))act('estoque',{action:'product_disable',product_id:id},'Produto desativado.');});
+        onRows(rows,'g-disable-product',async id=>{if(await dialogosPainel.perigo("Desativar produto", "Desativar", 'Desativar o produto '+find(id).sku+'? Ele sai das listas, mas o histórico fica guardado.'))act('estoque',{action:'product_disable',product_id:id},'Produto desativado.');});
         onRows(rows,'g-enable-product',id=>act('estoque',{action:'product_enable',product_id:id},'Produto reativado.'));
-        onRows(rows,'g-delete-product',id=>{if(confirm('Excluir de vez o produto '+find(id).sku+'? Ele nunca teve movimento. Não dá para desfazer.'))act('estoque',{action:'product_delete',product_id:id},'Produto excluído.');});
+        onRows(rows,'g-delete-product',async id=>{if(await dialogosPainel.perigo("Excluir produto", "Excluir", 'Excluir de vez o produto '+find(id).sku+'? Ele nunca teve movimento. Não dá para desfazer.'))act('estoque',{action:'product_delete',product_id:id},'Produto excluído.');});
       };
       const change=()=>{filters.term=q('#g-p-search').value;filters.category=q('#g-p-category').value;filters.state=q('#g-p-state').value;filters.page=0;draw();};
       q('#g-p-search').oninput=change;q('#g-p-category').onchange=change;q('#g-p-state').onchange=change;draw();
@@ -490,7 +491,7 @@
         ]));
         onRows(rows,'g-settle-entry',settleForm);
         onRows(rows,'g-edit-entry-row',id=>editForm(entries.find(x=>x.id===id)));
-        onRows(rows,'g-cancel-entry',id=>{if(confirm('Cancelar este lançamento ainda sem baixa? O histórico ficará registrado.'))act('financeiro',{action:'cancel',entry_id:id},'Lançamento cancelado.');});
+        onRows(rows,'g-cancel-entry',async id=>{if(await dialogosPainel.perigo("Cancelar lançamento", "Cancelar lançamento", 'Cancelar este lançamento ainda sem baixa? O histórico ficará registrado.'))act('financeiro',{action:'cancel',entry_id:id},'Lançamento cancelado.');});
       };
       q('#g-fin-filter').onchange=draw;q('#g-fin-search').oninput=draw;draw();
     };
@@ -517,7 +518,7 @@
         r.enabled?(writer?rowButton('Editar','g-edit-recurrence',r.id):'')+(admin?rowButton('Encerrar','g-stop-recurrence',r.id):''):'—']));
       const b=q('#g-new-recurrence');if(b)b.onclick=()=>recurrenceForm(null);
       onRows(content,'g-edit-recurrence',id=>recurrenceForm(recurrences.find(r=>r.id===id)));
-      onRows(content,'g-stop-recurrence',id=>{if(confirm('Encerrar esta recorrência? Os títulos futuros sem baixa serão cancelados.'))act('financeiro',{action:'recurrence_stop',recurrence_id:id},'Recorrência encerrada.');});
+      onRows(content,'g-stop-recurrence',async id=>{if(await dialogosPainel.perigo("Encerrar recorrência", "Encerrar", 'Encerrar esta recorrência? Os títulos futuros sem baixa serão cancelados.'))act('financeiro',{action:'recurrence_stop',recurrence_id:id},'Recorrência encerrada.');});
     };
     const renderReport=content=>{
       const today=localDate(), last=new Date(Number(today.slice(0,4)),Number(today.slice(5,7)),0).getDate();
@@ -610,7 +611,7 @@
       const byId=id=>documents.find(d=>d.id===id), bind=(id,run)=>{const b=q(id);if(b)b.onclick=run;};
       bind('#g-sale-draft',saleDraft);bind('#g-service-draft',serviceDraft);
       onRows(content,'g-view-doc',id=>detail(byId(id)));onRows(content,'g-attach',id=>attachForm(byId(id)));onRows(content,'g-register',id=>registerForm(byId(id)));
-      onRows(content,'g-delete-doc',id=>{if(confirm('Excluir o rascunho '+id+'?'))save({action:'fiscal_delete',document_id:id},'Rascunho excluído.').catch(formError);});
+      onRows(content,'g-delete-doc',async id=>{if(await dialogosPainel.perigo("Excluir rascunho", "Excluir", 'Excluir o rascunho '+id+'?'))save({action:'fiscal_delete',document_id:id},'Rascunho excluído.').catch(formError);});
       onRows(content,'g-cancel-doc',id=>{const f=showForm(formHtml('g-cancel-form','Registrar cancelamento da nota '+id+'. Cancele primeiro no emissor onde ela foi emitida: aqui só fica o registro.',field('Motivo','<input name="reason" maxlength="240" required>',true),'Registrar cancelamento'));onSubmit(f,()=>save({action:'fiscal_cancel',document_id:id,reason:f.elements.reason.value},'Cancelamento registrado.'));});
     };
     const renderCompany=content=>{

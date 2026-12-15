@@ -446,6 +446,7 @@ def instalar_crm(Handler,g):
     return self.json({'success':True,'contatos':[{'jid':x['jid'],'nome':x.get('nome',''),'telefone':x.get('tel','')} for x in chats if x.get('tipo')=='individual']})
    except Exception:return self.json({'success':False,'erro':'Não foi possível carregar os contatos'},503)
   with open(os.path.join(g['AQUI'],'crm_modulo.tpl'),encoding='utf-8-sig') as f:html=f.read()
+  with open(os.path.join(g['AQUI'],'dialogos_painel.tpl'),encoding='utf-8-sig') as f:html=html.replace('<!-- DIALOGOS_PAINEL -->',f.read(),1)
   html=html.replace('__WA_ACCOUNT_ID__',g['CONTA_ID'])
   self.enviar(200,html,'text/html; charset=utf-8',{'Content-Security-Policy':g['csp_com_scripts'](html)})
  def post(self):

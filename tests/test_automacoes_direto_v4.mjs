@@ -32,19 +32,14 @@ assert.ok(bloco, "bloco de confirmarFluxo não encontrado");
 const fnMatch = bloco.match(/function confirmarFluxo\([\s\S]*?\n  \}/);
 assert.ok(fnMatch, "função confirmarFluxo não extraída");
 
-let clickVoltar = null;
-const voltarBtn = {
-  textContent: "",
-  focus() {},
-  addEventListener(ev, fn) { if (ev === "click") clickVoltar = fn; },
+let clickVoltar;
+const perguntar = (_titulo, _acao, _texto, cancelar) => {
+  assert.equal(cancelar, "Continuar editando");
+  return new Promise(resolve => { clickVoltar = () => resolve(false); });
 };
 const ctxConf = vm.createContext({
   document: { querySelector: () => null },
-  esc: s => s,
-  formularioFluxo: (_t, _h, _a, _ok, init) => {
-    init({ querySelector: () => voltarBtn });
-    return { addEventListener() {} };
-  },
+  dialogosPainel: { confirmar: perguntar, perigo: perguntar },
   Promise,
 });
 vm.runInContext(fnMatch[0], ctxConf);

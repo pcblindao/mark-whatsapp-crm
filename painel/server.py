@@ -816,9 +816,10 @@ def index_html(saas=False):
         revisao_versao = arquivo_versao.stat().st_mtime_ns
     except OSError:
         revisao_versao = 0
+    dialogos = Path(AQUI) / "dialogos_painel.tpl"
     mfa_html = Path(AQUI) / "seguranca_mfa.html"
     fragmentos = [Path(AQUI, nome) for nome in ("saas.html", "saas_metricas.html")] if saas else []
-    revisoes = tuple((info.st_mtime_ns, info.st_size) for info in (arquivo.stat() for arquivo in [mfa_html, *fragmentos]))
+    revisoes = tuple((info.st_mtime_ns, info.st_size) for info in (arquivo.stat() for arquivo in [dialogos, mfa_html, *fragmentos]))
     chave = (st.st_mtime_ns, st.st_size, CONTA_ID, revisao_versao, revisoes)
     with _index_lock:
         versao_cache = _index_cache.get(saas)
@@ -849,6 +850,7 @@ def index_html(saas=False):
     if saas:
         tela, metricas = (arquivo.read_bytes() for arquivo in fragmentos)
         fragmento = tela.replace(b"<!-- SAAS_METRICAS -->", metricas, 1)
+    corpo = corpo.replace(b"<!-- DIALOGOS_PAINEL -->", dialogos.read_text(encoding="utf-8-sig").encode(), 1)
     corpo = corpo.replace(b"<!-- SAAS_PAINEL -->", mfa_html.read_bytes() + fragmento, 1)
     gz = comprimir(corpo)
     etag = '"' + hashlib.sha256(corpo).hexdigest() + '"'
@@ -7028,6 +7030,7 @@ class Handler(BaseHTTPRequestHandler):
             if u.path == "/gestao":
                 html = Path(os.path.join(AQUI, "gestao_portal.html")).read_text(encoding="utf-8")
                 mfa_html = (Path(AQUI) / "seguranca_mfa.html").read_text(encoding="utf-8")
+                html = html.replace("<!-- DIALOGOS_PAINEL -->", (Path(AQUI) / "dialogos_painel.tpl").read_text(encoding="utf-8-sig"), 1)
                 html = html.replace("</body>", mfa_html + "</body>", 1)
                 return self.enviar(200, html, "text/html; charset=utf-8",
                                    {"Content-Security-Policy": csp_com_scripts(html),

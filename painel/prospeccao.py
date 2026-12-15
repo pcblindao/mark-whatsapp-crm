@@ -530,6 +530,7 @@ def instalar(handler, g):
             p = permissoes(self)
             if url.path == PAGINA:
                 html = template.read_text(encoding="utf-8-sig").replace("__WA_ACCOUNT_ID__", conta)
+                html = html.replace("<!-- DIALOGOS_PAINEL -->", template.with_name("dialogos_painel.tpl").read_text(encoding="utf-8-sig"), 1)
                 csp = g["csp_com_scripts"](html)
                 mapas = " https://tiles.openfreemap.org https://tiles.maps.eox.at"
                 csp = csp.replace("connect-src 'self'", "connect-src 'self'" + mapas)
