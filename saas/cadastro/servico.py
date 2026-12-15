@@ -13,7 +13,8 @@ from cobranca_cliente import Cobranca
 from configuracao import CorreioSimulado, Mailer, Markctl
 from emails import confirmacao, enviar
 from politica_senha import BASES_COMUNS
-from regras import ErroCadastro, RESERVADOS, TOKEN, base_slug, texto, validar_dados, validar_email, validar_slug
+from regras import (ErroCadastro, RESERVADOS, TOKEN, base_slug, texto, validar_dados, validar_email,
+                    validar_segmento_cargo, validar_slug)
 from telefones import PAISES_PUBLICOS
 
 MINUTO = 60
@@ -60,6 +61,7 @@ class Cadastro:
                 ("boas_vindas_pendente", "INTEGER NOT NULL DEFAULT 0"),
                 ("whatsapp_contato", "TEXT"),
                 ("plano_inicial", "TEXT NOT NULL DEFAULT 'teste'"),
+                ("segmento", "TEXT"), ("segmento_outro", "TEXT"), ("cargo", "TEXT"),
             ):
                 if coluna not in colunas:
                     conn.execute(f"ALTER TABLE cadastros ADD COLUMN {coluna} {tipo}")
@@ -218,6 +220,7 @@ class Cadastro:
         if dados.get("empresa_site") not in (None, ""):
             raise ErroCadastro(400, "Não foi possível receber o formulário. Atualize a página e tente novamente.")
         empresa, nome, email, whatsapp, senha = validar_dados(dados)
+        segmento, segmento_outro, cargo = validar_segmento_cargo(dados)
         self.validar_destino(email)
         legal = self.configuracao_publica()
         if any(dados.get(k) != legal[k] for k in ("termos_versao", "privacidade_versao")):
@@ -243,11 +246,11 @@ class Cadastro:
                 """INSERT INTO cadastros (
                     token_hash, slug, email, whatsapp_hash, whatsapp_contato, empresa, nome, senha_hash, codigo_hash,
                     codigo_expira_em, criado_em, aceite_em, termos_versao, privacidade_versao,
-                    confirmacao_link_hash, reenvio_liberado_em, plano_inicial
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    confirmacao_link_hash, reenvio_liberado_em, plano_inicial, segmento, segmento_outro, cargo
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (token_hash, slug, email, phone_hash, whatsapp, empresa, nome, senha_hash, codigo_hash,
                  agora + VIDA_CODIGO, agora, agora, self.config.termos_versao, self.config.privacidade_versao,
-                 chave_hash, agora + INTERVALO_REENVIO, GRATIS),
+                 chave_hash, agora + INTERVALO_REENVIO, GRATIS, segmento, segmento_outro, cargo),
             )
         if not self.enviar_confirmacao(token_hash, email, codigo, chave, chave_hash):
             with self.conexao(escrita=True) as conn:

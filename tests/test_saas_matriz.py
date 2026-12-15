@@ -383,11 +383,21 @@ cmd_exportar() { echo exportou >&2; exit 73; }
         self.assertEqual(ficha["email"], "web@example.invalid")
         self.assertEqual(ficha["contato"], "Contato Fictício")
         self.assertEqual(ficha["whatsapp"], "5511900000000")
+        campos = ("segmento", "segmento_outro", "cargo")
+        self.assertEqual(tuple(ficha[campo] for campo in campos), (None, None, None))
         self.assertEqual(ficha["teste_ate"], 2000000200)
         self.assertEqual([item["evento"] for item in ficha["eventos"]], ["E-mail confirmado", "Conta criada"])
         self.assertFalse(ficha["pode_excluir"])
         self.assertFalse(ficha["pode_alterar_plano"])
         self.comando.assert_not_called()
+
+        with closing(sqlite3.connect(self.banco_cadastro)) as db, db:
+            for campo in campos:
+                db.execute(f"ALTER TABLE cadastros ADD COLUMN {campo} TEXT")
+            db.execute("UPDATE cadastros SET segmento=?, segmento_outro=?, cargo=? WHERE slug=?",
+                       ("Outro", "Oficina de cerâmica", "Gerente", "web-cliente"))
+        _, ficha = self.operacoes.agir("matriz", {"acao": "detalhar", "slug": "web-cliente"})
+        self.assertEqual(tuple(ficha[campo] for campo in campos), ("Outro", "Oficina de cerâmica", "Gerente"))
 
     def test_plano_e_exclusao_manual_exigem_limites_e_confirmacao(self):
         self.config.write_text(json.dumps({

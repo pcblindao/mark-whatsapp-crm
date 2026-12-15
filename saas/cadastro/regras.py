@@ -10,6 +10,37 @@ matriz
     markcrm pagamento pagamentos planos postmaster root smtp status suporte site www
 """.split())
 
+SEGMENTOS = frozenset((
+    "Clínica e saúde",
+    "Estética e beleza",
+    "Odontologia",
+    "Academia e bem-estar",
+    "Hotel e pousada",
+    "Restaurante e alimentação",
+    "Imobiliária",
+    "Educação e cursos",
+    "Advocacia e contabilidade",
+    "Agência de marketing",
+    "Varejo e loja",
+    "E-commerce",
+    "Serviços automotivos",
+    "Construção e reformas",
+    "Tecnologia",
+    "Indústria",
+    "Outro",
+))
+CARGOS = frozenset((
+    "Dono(a) ou sócio(a)",
+    "Diretor(a)",
+    "Gerente",
+    "Comercial ou vendas",
+    "Marketing",
+    "Atendimento",
+    "Financeiro",
+    "Outro",
+))
+MAX_SEGMENTO_OUTRO = 60
+
 
 class ErroCadastro(Exception):
     def __init__(self, status, mensagem, campo=None):
@@ -60,6 +91,25 @@ def base_slug(empresa):
         base = f"empresa-{base}"
     base = base[:31].rstrip("-")
     return f"{base}-crm" if base in RESERVADOS else base
+
+
+def validar_segmento_cargo(obj):
+    segmento = texto(obj, "segmento")
+    cargo = texto(obj, "cargo")
+    if segmento not in SEGMENTOS:
+        raise ErroCadastro(400, "Selecione o segmento da empresa.", "segmento")
+    if cargo not in CARGOS:
+        raise ErroCadastro(400, "Selecione seu cargo.", "cargo")
+    outro = None
+    if segmento == "Outro":
+        detalhe = obj.get("segmento_outro", "")
+        if not isinstance(detalhe, str) or len(detalhe.strip()) > MAX_SEGMENTO_OUTRO:
+            raise ErroCadastro(400, "Informe o segmento em até 60 caracteres.", "segmento_outro")
+        detalhe = detalhe.strip()
+        if detalhe and not detalhe.isprintable():
+            raise ErroCadastro(400, "Use apenas texto no segmento.", "segmento_outro")
+        outro = detalhe or None
+    return segmento, outro, cargo
 
 
 def validar_dados(obj):
