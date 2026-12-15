@@ -65,14 +65,18 @@ _ACTION_AREA = {
 }
 
 
+def _liberado(g, quem, area, minimo):
+    import modulos
+    return modulos.ativo(g.get("AQUI", os.path.dirname(__file__)), area) and (
+        not quem or not g.get("_acessos_mod") or g["_acessos_mod"].nivel(quem, area) >= minimo)
+
+
 def _perm_ok(g, quem, tipo):
     area, req, label = _ACTION_AREA.get(tipo, ("", 99, "Desconhecido"))
     if not area:
         return False, "Ação não suportada."
-    ac = g.get("_acessos_mod")
-    if ac and quem:
-        if ac.nivel(quem, area) < req:
-            return False, f"Seu perfil não tem permissão de edição em {label}."
+    if not _liberado(g, quem, area, req):
+        return False, f"Seu perfil não tem permissão de edição em {label}."
     return True, ""
 
 
@@ -336,31 +340,33 @@ def ask(g, data, anexos=None, imagens=None, fala="", quem=None):
         want_stock = want_finance = want_people = True
     owner = g["gestao_mod"].panel_owner()
     context = {"escopo": "Leitura do painel, sem acesso a senhas, arquivos do servidor ou ações", "numero_selecionado": selected, "fontes": {}}
-    stock = g["gestao_mod"].inventory(owner, {"action": "list"})
-    finance = g["gestao_mod"].finance(owner, {"action": "summary"})
-    context["fontes"]["estoque"] = {
-        "produtos_de_exemplo": stock["example_count"], "total_produtos": len(stock["products"]), "valor_custo_centavos": stock["stock_value_cents"],
-        "sem_custo": stock["unpriced_count"], "abaixo_minimo": len(stock["low_stock"]),
-        "produtos": [_trim(x, ("id", "sku", "name", "category", "supplier", "balance", "minimum", "reorder_qty", "cost_cents", "price_cents", "is_example")) for x in _pick(stock["products"], terms, 35)] if want_stock else [],
-        "reposicao": [_trim(x, ("sku", "name", "balance", "minimum", "suggested")) for x in stock["reorder"][:30]] if want_stock else [],
-        "movimentos_recentes": [_trim(x, ("sku", "name", "delta", "reason", "created")) for x in stock["history"][:12]] if want_stock else []}
-    context["fontes"]["estoque_demonstacao"] = {
-        "tipo": "catalogo_publico_de_exemplo_sem_saldo_ou_custo_conhecido",
-        "total_produtos": len(stock.get("demo_products", [])),
-        "produtos": [_trim(x, ("source_id", "name", "category", "source_url", "price_cents", "captured_on")) for x in _pick(stock.get("demo_products", []), terms, 25)] if want_demo else []}
-    context["fontes"]["financeiro"] = {
-        k: finance[k] for k in ("payable_open_cents", "receivable_open_cents", "overdue_payable_cents", "overdue_receivable_cents", "due_7_days_payable_cents", "due_7_days_receivable_cents", "cash_realized_cents", "cash_forecast_cents", "monthly")}
-    context["fontes"]["financeiro"].update({
-        "total_lancamentos": len(finance["entries"]),
-        "lancamentos_de_exemplo": finance["example_count"],
-        "contas": [_trim(x, ("name", "kind", "balance_cents", "enabled")) for x in finance["accounts"]], "saldo_total_centavos": finance["balance_cents"],
-        "lancamentos": [_trim(x, ("id", "kind", "description", "party", "category", "amount_cents", "due_date", "status", "settled_cents", "is_example")) for x in _pick(finance["entries"], terms, 35)] if want_finance else [],
-        "vencidos": [_trim(x, ("id", "kind", "description", "party", "amount_cents", "due_date", "settled_cents")) for x in finance["entries"] if x.get("status") == "open" and str(x.get("due_date", "")) < g["time"].strftime("%Y-%m-%d")][:25] if want_finance else []})
-    context["fontes"]["financeiro_demonstacao"] = {
-        "tipo": "clientes_e_valores_ficticios_separados_dos_totais_reais",
-        "resumo": finance.get("demo_summary", {}),
-        "lancamentos": [_trim(x, ("key", "kind", "description", "party", "category", "amount_cents", "due_date", "status")) for x in finance.get("demo_entries", [])] if want_demo else []}
-    if re.search(r"automa|fluxo|ligar|desligar|etiqueta", topic) and "_fx_dados" in g:
+    if _liberado(g, quem, "estoque", 1):
+        stock = g["gestao_mod"].inventory(owner, {"action": "list"})
+        context["fontes"]["estoque"] = {
+            "produtos_de_exemplo": stock["example_count"], "total_produtos": len(stock["products"]), "valor_custo_centavos": stock["stock_value_cents"],
+            "sem_custo": stock["unpriced_count"], "abaixo_minimo": len(stock["low_stock"]),
+            "produtos": [_trim(x, ("id", "sku", "name", "category", "supplier", "balance", "minimum", "reorder_qty", "cost_cents", "price_cents", "is_example")) for x in _pick(stock["products"], terms, 35)] if want_stock else [],
+            "reposicao": [_trim(x, ("sku", "name", "balance", "minimum", "suggested")) for x in stock["reorder"][:30]] if want_stock else [],
+            "movimentos_recentes": [_trim(x, ("sku", "name", "delta", "reason", "created")) for x in stock["history"][:12]] if want_stock else []}
+        context["fontes"]["estoque_demonstacao"] = {
+            "tipo": "catalogo_publico_de_exemplo_sem_saldo_ou_custo_conhecido",
+            "total_produtos": len(stock.get("demo_products", [])),
+            "produtos": [_trim(x, ("source_id", "name", "category", "source_url", "price_cents", "captured_on")) for x in _pick(stock.get("demo_products", []), terms, 25)] if want_demo else []}
+    if _liberado(g, quem, "financeiro", 1):
+        finance = g["gestao_mod"].finance(owner, {"action": "summary"})
+        context["fontes"]["financeiro"] = {
+            k: finance[k] for k in ("payable_open_cents", "receivable_open_cents", "overdue_payable_cents", "overdue_receivable_cents", "due_7_days_payable_cents", "due_7_days_receivable_cents", "cash_realized_cents", "cash_forecast_cents", "monthly")}
+        context["fontes"]["financeiro"].update({
+            "total_lancamentos": len(finance["entries"]),
+            "lancamentos_de_exemplo": finance["example_count"],
+            "contas": [_trim(x, ("name", "kind", "balance_cents", "enabled")) for x in finance["accounts"]], "saldo_total_centavos": finance["balance_cents"],
+            "lancamentos": [_trim(x, ("id", "kind", "description", "party", "category", "amount_cents", "due_date", "status", "settled_cents", "is_example")) for x in _pick(finance["entries"], terms, 35)] if want_finance else [],
+            "vencidos": [_trim(x, ("id", "kind", "description", "party", "amount_cents", "due_date", "settled_cents")) for x in finance["entries"] if x.get("status") == "open" and str(x.get("due_date", "")) < g["time"].strftime("%Y-%m-%d")][:25] if want_finance else []})
+        context["fontes"]["financeiro_demonstacao"] = {
+            "tipo": "clientes_e_valores_ficticios_separados_dos_totais_reais",
+            "resumo": finance.get("demo_summary", {}),
+            "lancamentos": [_trim(x, ("key", "kind", "description", "party", "category", "amount_cents", "due_date", "status")) for x in finance.get("demo_entries", [])] if want_demo else []}
+    if re.search(r"automa|fluxo|ligar|desligar|etiqueta", topic) and "_fx_dados" in g and _liberado(g, quem, "automacoes", 1):
         context["fontes"]["automacoes"] = [_trim(f, ("id", "nome", "ativo")) for f in g["_fx_dados"]().get("fluxos", [])[:30]]
     for aid in g["ACCOUNT_IDS"]:
         account = {"numero": aid}
@@ -369,7 +375,7 @@ def ask(g, data, anexos=None, imagens=None, fala="", quem=None):
             account["total_conversas"] = len(chats)
             account["conversas"] = [_trim(c, ("jid", "nome", "tipo", "previa", "hora", "espera", "arquivado", "etiquetas", "followup")) for c in _pick(chats, terms, 30)] if want_people else []
             account["aguardando_resposta"] = [_trim(c, ("jid", "nome", "espera", "previa")) for c in sorted((c for c in chats if (c.get("espera") or 0) >= 60 and not c.get("arquivado")), key=lambda c: -(c.get("espera") or 0))[:20]] if want_people else []
-            crm = _account_get(g, aid, "/api/crm")
+            crm = _account_get(g, aid, "/api/crm") if _liberado(g, quem, "crm", 1) else {}
             account["crm"] = {}
             for table in ("clientes", "oportunidades", "tarefas", "propostas", "atividades", "produtos", "equipe"):
                 rows = [r for r in crm.get(table, []) if not r.get("arquivado")]

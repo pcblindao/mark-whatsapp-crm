@@ -8,20 +8,26 @@ from pathlib import Path
 ARQUIVO = Path("/data/quota-plano.json")
 
 
-def limite(campo):
+def documento():
     slugs = (os.getenv("MARK_TENANT_SLUG"), os.getenv("SLUG"))
     if not any(slugs) or "marcos" in slugs:
-        return None
+        return {}
     try:
         doc = json.loads(ARQUIVO.read_bytes())
-        n = doc.get(campo)
-        if n is not None and (type(n) is not int or n < 1):
+        if not isinstance(doc, dict):
             raise ValueError
-        return n
+        return doc
     except FileNotFoundError:
-        return None
+        return {}
     except (OSError, ValueError, AttributeError):
         raise ValueError("Não foi possível conferir os limites do plano. Tente novamente.") from None
+
+
+def limite(campo):
+    n = documento().get(campo)
+    if n is not None and (type(n) is not int or n < 1):
+        raise ValueError("Não foi possível conferir os limites do plano. Tente novamente.")
+    return n
 
 
 def consumir_prospeccao(db, mes, tipo):
@@ -52,9 +58,7 @@ def validar(n, usados, singular, plural):
         raise ValueError(f"Seu plano inclui {n} {singular if n == 1 else plural}. Fale com o suporte para ampliar.")
 
 
-def conferir_usuarios(n, acessos, gestao):
-    if n is None:
-        return
+def usuarios_usados(acessos, gestao):
     try:
         pessoas = json.loads(Path(acessos).read_bytes())["pessoas"]
     except FileNotFoundError:
@@ -72,7 +76,12 @@ def conferir_usuarios(n, acessos, gestao):
         with closing(sqlite3.connect(Path(gestao).resolve().as_uri() + "?mode=ro", uri=True)) as db:
             usados += sum(nome not in espelhos for nome, in db.execute(
                 "SELECT username FROM users WHERE enabled=1 AND username!='__painel__'"))
-    validar(n, usados, "usuário", "usuários")
+    return usados
+
+
+def conferir_usuarios(n, acessos, gestao):
+    if n is not None:
+        validar(n, usuarios_usados(acessos, gestao), "usuário", "usuários")
 
 
 @contextmanager

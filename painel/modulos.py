@@ -13,6 +13,8 @@ from urllib.parse import urlsplit
 
 IDS = ("crm", "prospeccao", "hotel", "tarefas", "contatos", "agenda", "estoque", "financeiro", "automacoes",
        "campanhas", "relatorios", "agentes", "mapas", "ia")
+CANAIS = ("integracao", "oficial", "sociais")
+TODOS = IDS + CANAIS
 ROTA = "/api/modulos"
 ARQ = "modulos.json"
 LIMITE_POST = 2048
@@ -21,6 +23,9 @@ _LOCK = threading.Lock()
 # (caminho, módulo, aceita subcaminhos). Caminho exato ou, quando marcado, prefixo com "/".
 # Só rotas de módulo: conversas, configurações, perfil, sistema e a integração pública ficam fora.
 _ROTAS = (
+    ("/api/integrations", "integracao", True), ("/api/v1", "integracao", True),
+    ("/api/canais/oficial", "oficial", True), ("/api/conversas-oficiais", "oficial", True),
+    ("/conversas-sociais", "sociais", True), ("/api/social", "sociais", True),
     ("/crm", "crm", True), ("/crm.html", "crm", False), ("/modulos/funil", "crm", False),
     ("/api/crm", "crm", True), ("/api/orcamento-auto", "crm", False),
     ("/api/crm/contatos", "contatos", True), ("/api/contatos", "contatos", True), ("/api/ficha", "contatos", True),
@@ -55,7 +60,7 @@ def _arquivo(aqui):
     return os.path.join(aqui, ARQ)
 
 
-def ler(aqui):
+def _preferencias(aqui):
     """Mapa {módulo: ligado}. Sem arquivo, ou com arquivo ilegível, tudo fica ligado (padrão)."""
     mapa = {m: True for m in IDS}
     try:
@@ -65,10 +70,35 @@ def ler(aqui):
         return mapa
     salvos = dados.get("modulos") if isinstance(dados, dict) else None
     if isinstance(salvos, dict):
-        for m in IDS:
+        for m in TODOS:
             if isinstance(salvos.get(m), bool):
                 mapa[m] = salvos[m]
     return mapa
+
+
+def contratados():
+    try:
+        import quota_plano
+    except ModuleNotFoundError:
+        from painel import quota_plano
+    try:
+        quota = quota_plano.documento()
+        # No primeiro login o cadastro já entregou a franquia numérica.
+        # A primeira sincronização da matriz acrescenta a lista explícita.
+        franquia = "contatos_incluidos" in quota and "agendas_incluidas" in quota
+        lista = quota.get("modulos", ["crm", "contatos", "agenda", "ia"] if franquia else list(TODOS))
+    except ValueError:
+        return set()
+    return set(TODOS).intersection(m for m in lista if isinstance(m, str)) if isinstance(lista, list) else set()
+
+
+def ler(aqui):
+    compra = contratados()
+    mapa = _preferencias(aqui)
+    if compra != set(TODOS):
+        for m in CANAIS:
+            mapa.setdefault(m, True)
+    return {m: ligado and m in compra for m, ligado in mapa.items()}
 
 
 def ativo(aqui, modulo):
@@ -96,23 +126,25 @@ def ativo_remoto(g, conta, modulo):
         if con is not None:
             con.close()
     mapa = dados.get("modulos") if isinstance(dados, dict) else None
-    return isinstance(mapa, dict) and mapa.get(modulo) is True
+    return isinstance(mapa, dict) and mapa.get(modulo, modulo in CANAIS and set(IDS) <= mapa.keys()) is True
 
 
 def definir(aqui, modulo, ligado):
-    if modulo not in IDS:
+    if modulo not in TODOS:
         raise ValueError("Módulo desconhecido.")
     if not isinstance(ligado, bool):
         raise ValueError("Informe ligado como verdadeiro ou falso.")
     with _LOCK:
-        mapa = ler(aqui)
+        if ligado and modulo not in contratados():
+            raise ValueError("Contrate este módulo para ativá-lo.")
+        mapa = _preferencias(aqui)
         mapa[modulo] = ligado
         caminho = _arquivo(aqui)
         tmp = caminho + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"versao": 1, "modulos": mapa}, f, ensure_ascii=False, indent=1)
         os.replace(tmp, caminho)
-    return mapa
+    return ler(aqui)
 
 
 def _pode_gerir(quem):
@@ -121,7 +153,11 @@ def _pode_gerir(quem):
 
 
 def _resposta(g, mapa, quem):
-    return {"success": True, "modulos": mapa, "gerir": _pode_gerir(quem)}
+    resposta = {"success": True, "modulos": mapa, "gerir": _pode_gerir(quem)}
+    compra = contratados()
+    if compra != set(TODOS):
+        resposta["contratados"] = sorted(compra)
+    return resposta
 
 
 def instalar(Handler, g):

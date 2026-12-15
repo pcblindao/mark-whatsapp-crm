@@ -97,6 +97,26 @@ class TestModulosHTTP(unittest.TestCase):
 
     # ----- padrão e ligar/desligar -----
 
+    def test_contrato_comercial_no_painel(self):
+        a = self.ids[0]
+        arquivo = Path(self.tmp.name) / "quota-teste.json"
+        arquivo.write_text(json.dumps({"modulos":["crm","contatos","agenda","ia"],
+                            "contatos_incluidos":1, "agendas_incluidas":1}))
+        self.assertEqual(self.pedido("/api/hotel", a)[0], 403)
+        self.assertEqual(self.ligar(a, "hotel", True)[0], 400)
+        self.assertEqual(self.pedido("/api/social", a)[0], 403)
+        self.assertEqual(self.pedido("/api/canais/oficial", a)[0], 403)
+        self.assertEqual(self.pedido("/api/integrations", a)[0], 403)
+        novo = {"entidade":"clientes","nome":"Exemplo","telefone":"5511900000001"}
+        self.assertEqual(self.pedido("/api/crm", a, corpo=novo)[0], 200)
+        self.assertEqual(self.pedido("/api/crm", a, corpo=dict(novo,telefone="5511900000002"))[0], 400)
+        codigo, uso = self.pedido("/api/uso-conta", a)
+        self.assertEqual(codigo, 200, uso)
+        contato = next(x for x in uso["itens"] if x["nome"] == "Contatos")
+        self.assertEqual((contato["usado"],contato["contratado"]), (1,1))
+        self.assertEqual(self.pedido("/api/crm", a)[0], 200)
+        self.assertEqual(self.bruto("/api/contas", a)[0], 200)
+
     def test_padrao_todos_ligados_nas_duas_contas(self):
         for conta in self.ids:
             with self.subTest(conta=conta):

@@ -1,5 +1,9 @@
 """Agenda local e diretório recebido do WhatsApp."""
-from contextlib import closing
+from contextlib import closing, contextmanager
+try:
+    import uso_conta
+except ModuleNotFoundError:
+    from painel import uso_conta
 import os
 import re
 import sqlite3
@@ -64,6 +68,8 @@ def _texto(dados, campo, limite):
 class Agenda:
     def __init__(self, crm, g):
         self.crm = crm
+        crm.normalizar = g.get("numero_normalizar")
+        crm.wa_db = g.get("WA_DB")
         self.g = g
         self._lock = threading.Lock()
         self._cache = None
@@ -269,6 +275,13 @@ class Agenda:
                         nomes[chave] = nome
         return nomes
 
+    @contextmanager
+    def _gravacao(self):
+        with self.crm.db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            with uso_conta.conferir_contatos(self.crm, c):
+                yield c
+
     def renomear(self, dados):
         """Troca só o nome que o painel mostra. Nome vazio volta ao do WhatsApp. Nada é alterado no celular."""
         jid, nome = _jid(_texto(dados, "jid", 90)), " ".join(_texto(dados, "nome", 200).split())
@@ -277,8 +290,7 @@ class Agenda:
         whatsapp, aliases, _, _ = self._whatsapp()
         alvo = aliases.get(jid, jid)
         telefone = alvo.split("@")[0] if alvo.endswith("@s.whatsapp.net") else ""
-        with self.crm.db() as c:
-            c.execute("begin immediate")
+        with self._gravacao() as c:
             atual = next((r for r in map(dict, c.execute("select * from agenda_contatos"))
                           if (r["jid"] and aliases.get(_jid(r["jid"]), _jid(r["jid"])) == alvo)
                           or (telefone and r["telefone"] == telefone)), None)
@@ -301,8 +313,7 @@ class Agenda:
         if acao not in ("salvar", "vincular"):
             raise ValueError("Ação desconhecida.")
         whatsapp, aliases, _, _ = self._whatsapp()
-        with self.crm.db() as c:
-            c.execute("begin immediate")
+        with self._gravacao() as c:
             catalogo = self._catalogo(c, whatsapp, aliases)
             item = catalogo.get(chave) if chave else None
             if not item and chave.startswith("wa:"):
