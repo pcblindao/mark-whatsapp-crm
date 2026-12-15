@@ -261,6 +261,27 @@ class PainelMfaHTTP(unittest.TestCase):
         self.assertTrue(estado["ativo"])
         self.assertFalse(estado["matriz"])
 
+    def test_link_de_outro_site_faz_uma_volta_antes_do_login(self):
+        # [samesite] sem cookie, a primeira visita volta ao próprio site para o navegador mandar o cookie Strict
+        req = urllib.request.Request(self.url + "/mapas-mentais")
+        with urllib.request.urlopen(req, timeout=5) as resposta:
+            corpo = resposta.read().decode()
+        self.assertEqual(resposta.headers.get("Cache-Control"), "no-store")
+        self.assertIn('content="0;url=/mapas-mentais?entrar=1"', corpo)
+        # sem cookie de novo: aí sim vai ao login, levando o destino
+        class SemSeguir(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, *a, **k):
+                return None
+        abrir = urllib.request.build_opener(SemSeguir)
+        with self.assertRaises(urllib.error.HTTPError) as erro:
+            abrir.open(self.url + "/mapas-mentais?entrar=1", timeout=5)
+        self.assertEqual(erro.exception.code, 302)
+        self.assertEqual(erro.exception.headers.get("Location"), "/login?voltar=mapas")
+        # com sessão válida, abre direto
+        _, _, token = self.login()
+        status, _, _ = self.pedir("/?entrar=1", token=token)
+        self.assertEqual(status, 200)
+
     def test_pessoa_da_equipe_renova_sessao_e_expira_apos_inatividade(self):
         dia = 86400
         arquivo_sessao = self.painel / "agora-sessao.txt"
