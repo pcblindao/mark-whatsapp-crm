@@ -105,7 +105,7 @@ class TestModulosHTTP(unittest.TestCase):
         self.assertEqual(self.pedido("/api/hotel", a)[0], 403)
         self.assertEqual(self.ligar(a, "hotel", True)[0], 400)
         self.assertEqual(self.pedido("/api/social", a)[0], 403)
-        self.assertEqual(self.pedido("/api/canais/oficial", a)[0], 403)
+        self.assertIn("oficial", self.pedido(ROTA, a)[1]["contratados"])
         self.assertEqual(self.pedido("/api/integrations", a)[0], 403)
         novo = {"entidade":"clientes","nome":"Exemplo","telefone":"5511900000001"}
         self.assertEqual(self.pedido("/api/crm", a, corpo=novo)[0], 200)

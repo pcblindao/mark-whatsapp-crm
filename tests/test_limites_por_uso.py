@@ -119,7 +119,7 @@ class LimitesUso(unittest.TestCase):
 
     def test_primeiro_login_antes_da_sincronizacao(self):
         self.arq.write_text('{"contatos_incluidos":500,"agendas_incluidas":1}')
-        self.assertEqual(modulos.contratados(), {"crm","tarefas","contatos","agenda","ia"})
+        self.assertEqual(modulos.contratados(), {"crm","tarefas","contatos","agenda","ia","oficial"})
         with patch.dict(os.environ, SLUG="marcos"):
             self.assertEqual(modulos.contratados(), set(modulos.TODOS))
 
@@ -135,10 +135,35 @@ class LimitesUso(unittest.TestCase):
                                            extras=dict(bloco_contatos=2, agenda_adicional=1, bloco_disco=1, whatsapp=1, usuario_adicional=1))
         q = entregar()
         self.assertEqual([q[k] for k in ("contatos_incluidos", "agendas_incluidas", "disco_limite_bytes",
-                                          "numeros_incluidos", "usuarios_incluidos")], [2500, 2, 10500000000, 2, 2])
+                                          "numeros_incluidos", "usuarios_incluidos")], [2500, 3, 10500000000, 2, 2])
         self.assertCountEqual(q["modulos"], ["crm", "ia", "hotel", "campanhas"])
         estado["vinculos"]["teste"]["plano"] = None
         self.assertEqual(entregar()["contatos_incluidos"], 2500)
         self.assertEqual(entregar()["modulos"], base["modulos"])
         cli["plano"] = "legado"
         self.assertNotIn("modulos", entregar())
+        self.assertNotIn("agendas_incluidas", entregar())
+
+    def test_cada_usuario_contratado_libera_agenda_no_painel(self):
+        catalogo = json.loads((Path(__file__).resolve().parents[1] / "saas" / "planos.json").read_bytes())
+        cliente = dict(slug="teste", criado_em="2026-12-15T10:00:00", plano="gratis")
+        extras = {"usuario_adicional": 4}
+        vinculo = dict(plano=None, criado_em=cliente["criado_em"], extras=extras)
+        estado = dict(planos={}, vinculos={"teste": vinculo})
+        def publicar_quota():
+            quota = host.quota_conta(estado, cliente, catalogo, self.root)
+            self.arq.write_text(json.dumps(quota))
+            return quota
+        self.assertIn("oficial", publicar_quota()["modulos"])
+        self.assertEqual(quota_plano.limite("agendas_incluidas"), 5)
+        agenda = self.agendas[0]
+        for i in range(5):
+            agenda.ativar(str(i))
+        with self.assertRaisesRegex(ValueError, "agenda"):
+            agenda.ativar("extra")
+        extras["agenda_adicional"] = 1
+        publicar_quota()
+        agenda.ativar("extra")
+        self.assertEqual(len(uso_conta.agenda_uso(None, self.paineis[0])), 6)
+        with patch.dict(os.environ, MARK_TENANT_SLUG="marcos"):
+            self.assertIsNone(quota_plano.limite("agendas_incluidas"))

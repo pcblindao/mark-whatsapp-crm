@@ -74,10 +74,10 @@ def quota_conta(estado, cliente, planos, tenant):
             return valor
         for campo, extra, unidades in (("usuarios_incluidos", "usuario_adicional", 1),
                                        ("contatos_incluidos", "bloco_contatos", 1000),
-                                       ("agendas_incluidas", "agenda_adicional", 1),
                                        ("numeros_incluidos", "whatsapp", 1),
                                        ("disco_limite_bytes", "bloco_disco", 10_000_000_000)):
             quota[campo] = franquia[campo] + adicional(extra) * unidades
+        quota["agendas_incluidas"] = quota["usuarios_incluidos"] + adicional("agenda_adicional")
         aliases = {"produtos-e-servicos": "estoque", "marketing": "campanhas",
                    "canais-sociais": "sociais", "mapa-mental": "mapas", "pergunte-a-ia": "ia"}
         comprados = estado["planos"][vinculo["plano"]]["modulos"] if vinculo and vinculo["plano"] else []

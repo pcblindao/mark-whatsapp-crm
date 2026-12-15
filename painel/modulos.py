@@ -89,7 +89,13 @@ def contratados():
         lista = quota.get("modulos", ["crm", "tarefas", "contatos", "agenda", "ia"] if franquia else list(TODOS))
     except ValueError:
         return set()
-    return set(TODOS).intersection(m for m in lista if isinstance(m, str)) if isinstance(lista, list) else set()
+    if not isinstance(lista, list):
+        return set()
+    compra = set(TODOS).intersection(m for m in lista if isinstance(m, str))
+    if franquia:
+        # Inclui contas por uso cuja matriz ainda entregou a lista anterior.
+        compra.add("oficial")
+    return compra
 
 
 def ler(aqui):

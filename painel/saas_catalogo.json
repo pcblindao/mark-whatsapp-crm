@@ -680,7 +680,7 @@
     },
     {
       "id": "usuario_adicional",
-      "nome": "Usuário adicional",
+      "nome": "Usuário adicional com 1 agenda",
       "unidade": "usuário",
       "modelo": "uso"
     },
@@ -692,7 +692,7 @@
     },
     {
       "id": "agenda_adicional",
-      "nome": "Agenda adicional",
+      "nome": "Agenda além das incluídas por usuário",
       "unidade": "agenda",
       "modelo": "uso"
     },
