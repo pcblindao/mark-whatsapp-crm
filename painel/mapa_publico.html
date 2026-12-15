@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Mapa mental</title>
+<style>
+:root{color-scheme:light;font:15px/1.45 system-ui,sans-serif;color:#162922;background:white}
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column}
+header,footer{padding:12px clamp(14px,3vw,36px);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #dce5df}h1{font-size:clamp(18px,3vw,24px);margin:0;overflow-wrap:anywhere}
+nav{display:flex;align-items:center;gap:5px}button{min-height:42px;min-width:42px;background:white;color:inherit;border:1px solid #cbd9d0;border-radius:8px;font:inherit;cursor:pointer;padding:6px 12px}
+button:focus-visible,main:focus-visible{outline:2px solid #087650;outline-offset:-2px}
+main{flex:1;position:relative;overflow:hidden;background:white;touch-action:none;user-select:none;cursor:grab;min-height:0}
+main:active{cursor:grabbing}#mundo{position:absolute;inset:0 auto auto 0;transform-origin:0 0}
+#linhas{position:absolute;top:0;left:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+article{position:absolute;isolation:isolate;display:grid;align-content:center;justify-items:center;gap:4px;padding:10px 15px;min-height:58px;border:1.5px solid #26382f;border-radius:10px;background:white;text-align:center;overflow-wrap:anywhere;white-space:pre-wrap}
+article img{display:block;max-width:100%;max-height:200px;object-fit:contain}article span{width:100%}article small,footer{color:#52655c;font-size:12px}
+article.geometrica{border:0;background:transparent;padding:28px}.contorno{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+footer{border-top:1px solid #dce5df;justify-content:center}
+dialog{max-width:min(420px,92vw);border:1px solid #cbd9d0;border-radius:12px;color:inherit}dialog p{white-space:pre-wrap;overflow-wrap:anywhere}
+</style></head><body>
+<header><h1></h1><nav aria-label="Visualização do mapa"><button id="menos" aria-label="Afastar">−</button><button id="mais" aria-label="Aproximar">+</button><button id="ajustar">Enquadrar</button></nav></header>
+<main tabindex="0" aria-label="Mapa mental. Use as setas para mover o mapa."><div id="mundo"><svg id="linhas" aria-hidden="true"></svg></div></main>
+<footer>Feito com Mark CRM</footer><dialog><p></p><button>Fechar</button></dialog>
+<script type="application/json" id="desenho" nonce="__NONCE__">__DESENHO__</script>
+<script nonce="__NONCE__">__FIGURAS__</script>
+<script nonce="__NONCE__">
+'use strict';
+const mapa=JSON.parse(document.querySelector('#desenho').textContent);
+document.title=mapa.titulo+' · Mark CRM';document.querySelector('h1').textContent=mapa.titulo;
+const visor=document.querySelector('main'), mundo=document.querySelector('#mundo'), linhas=document.querySelector('#linhas');
+const elementos=new Map(), oposto={direita:'esquerda',esquerda:'direita',cima:'baixo',baixo:'cima'};
+const visiveis=mapa.nos.filter(n=>!n.pai||n.livre);
+for(const n of visiveis)if(!n.fechado)visiveis.push(...mapa.nos.filter(f=>f.pai===n.id&&!f.livre));
+function svg(tag,atributos){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [chave,valor] of Object.entries(atributos))el.setAttribute(chave,valor);
+  return el;
+}
+const nota=document.querySelector('dialog');
+nota.querySelector('button').onclick=()=>nota.close();
+for(const n of visiveis){
+  const b=document.createElement('article'), s=document.createElement('span');
+  const fundo=fundoEscolhido(n)||(n.forma==='nota'||formaLivre(n)?cores[n.cor]+'30':'white');
+  Object.assign(b.style,{left:n.x+'px',top:n.y+'px',width:n.largura+'px',fontFamily:fontes[n.fonte],
+    fontSize:n.tamanho+'px',fontWeight:n.negrito?'700':'400',fontStyle:n.italico?'italic':'normal',color:n.cor_texto||'#162922',
+    lineHeight:n.entrelinha/100,textAlign:({esquerda:'left',direita:'right',centro:'center'})[n.alinhar],background:fundo});
+  if(n.altura)b.style.minHeight=n.altura+'px';
+  if(n.quebra_automatica===false){b.style.whiteSpace='pre';b.style.width='max-content';b.style.minWidth=n.largura+'px';}
+  if(n.forma==='capsula'||n.forma==='elipse')b.style.borderRadius=n.forma==='elipse'?'50%':'40px';
+  if(n.forma==='quadrado')b.style.borderRadius='0';
+  if(n.forma==='pontilhado')b.style.borderStyle='dashed';
+  if(['texto','imagem'].includes(n.forma)||n.rede){b.style.border='0';b.style.background='transparent';}
+  if(geometricas.has(n.forma)){
+    b.className='geometrica';b.style.background='transparent';
+    const g=svg('svg',{class:'contorno',viewBox:'0 0 24 24',preserveAspectRatio:'none'});
+    g.append(svg('path',{d:formas[n.forma],fill:fundo,stroke:'#26382f','vector-effect':'non-scaling-stroke'}));b.append(g);
+  }
+  const figura=figurasQuadro[n.rede];
+  if(figura){
+    const [,cor,tamanho,paths]=figura, [w,h]=Array.isArray(tamanho)?tamanho:[tamanho,tamanho];
+    const icone=svg('svg',{width:n.tamanho_icone||38,height:n.tamanho_icone||38,viewBox:'0 0 '+w+' '+h,fill:n.cor_icone||cor});
+    for(const d of paths)icone.append(svg('path',{d}));b.append(icone);
+  }
+  if(!figura||figura[0]!==n.titulo){s.textContent=[n.icone,n.titulo].filter(Boolean).join(' ');b.append(s);}
+  if(n.imagem){const img=new Image();img.alt=n.alt||'';img.draggable=false;img.src=n.imagem;b.append(img);}
+  if(n.situacao){const st=document.createElement('small');st.textContent=situacoes[n.situacao];b.append(st);}
+  if(n.nota){const ver=document.createElement('button');ver.textContent='Ver nota';ver.onclick=()=>{nota.querySelector('p').textContent=n.nota;nota.showModal();};b.append(ver);}
+  mundo.append(b);elementos.set(n.id,b);
+}
+const ligacoes=[...visiveis.filter(n=>n.pai&&!n.livre).map(n=>({a:n.pai,b:n.id,ladoA:n.lado_pai,ladoB:oposto[n.lado_pai],cor:cores[n.cor]})),...mapa.ligacoes];
+function ponta(el,lado){
+  const x=el.offsetLeft,y=el.offsetTop,w=el.offsetWidth,h=el.offsetHeight;
+  return ({cima:[x+w/2,y,0,-1],baixo:[x+w/2,y+h,0,1],esquerda:[x,y+h/2,-1,0],direita:[x+w,y+h/2,1,0]})[lado];
+}
+function desenharLinhas(){
+  linhas.replaceChildren();
+  for(const l of ligacoes){
+    const a=elementos.get(l.a),b=elementos.get(l.b);if(!a||!b)continue;
+    const lado=a.offsetLeft<=b.offsetLeft?'direita':'esquerda';
+    const [x,y,dx,dy]=ponta(a,l.ladoA||lado),[z,w,dz,dw]=ponta(b,l.ladoB||oposto[lado]);
+    const d=Math.max(18,Math.min(100,Math.hypot(z-x,w-y)/2));
+    linhas.append(svg('path',{d:'M'+[x,y]+' C'+[x+dx*d,y+dy*d,z+dz*d,w+dw*d,z,w],fill:'none',stroke:l.cor||'#738579','stroke-width':2.4,'stroke-dasharray':l.cor?'none':'6 5'}));
+    if(l.rotulo){const t=svg('text',{x:(x+z)/2,y:(y+w)/2-6,'text-anchor':'middle','font-size':12});t.textContent=l.rotulo;linhas.append(t);}
+  }
+  for(const t of mapa.tracos)linhas.append(svg('polyline',{points:t.pontos.map(p=>p.join(',')).join(' '),stroke:t.cor,'stroke-width':t.largura*(t.marca?3:1),opacity:t.marca?.32:1,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'}));
+}
+let x=0,y=0,escala=1,arrasto=null;
+function camera(){mundo.style.transform='translate('+x+'px,'+y+'px) scale('+escala+')';}
+function enquadrar(){
+  desenharLinhas();
+  let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+  function incluir(a,b){x1=Math.min(x1,a);y1=Math.min(y1,b);x2=Math.max(x2,a);y2=Math.max(y2,b);}
+  for(const e of elementos.values()){incluir(e.offsetLeft,e.offsetTop);incluir(e.offsetLeft+e.offsetWidth,e.offsetTop+e.offsetHeight);}
+  for(const t of mapa.tracos)for(const [a,b] of t.pontos)incluir(a,b);
+  escala=Math.min(1,Math.max(1,visor.clientWidth-32)/Math.max(1,x2-x1),Math.max(1,visor.clientHeight-32)/Math.max(1,y2-y1));
+  x=(visor.clientWidth-(x2-x1)*escala)/2-x1*escala;y=(visor.clientHeight-(y2-y1)*escala)/2-y1*escala;camera();
+}
+function zoom(fator,a=visor.clientWidth/2,b=visor.clientHeight/2){
+  const novo=Math.max(.001,Math.min(5,escala*fator));x=a-(a-x)*novo/escala;y=b-(b-y)*novo/escala;escala=novo;camera();
+}
+document.querySelector('#ajustar').onclick=enquadrar;
+document.querySelector('#mais').onclick=()=>zoom(1.25);document.querySelector('#menos').onclick=()=>zoom(.8);
+visor.onwheel=e=>{e.preventDefault();const r=visor.getBoundingClientRect();zoom(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top);};
+visor.onpointerdown=e=>{if(e.button!==0||arrasto||e.target.closest('button'))return;arrasto={id:e.pointerId,x:e.clientX-x,y:e.clientY-y};visor.setPointerCapture(e.pointerId);};
+visor.onpointermove=e=>{if(arrasto?.id===e.pointerId){x=e.clientX-arrasto.x;y=e.clientY-arrasto.y;camera();}};
+visor.onlostpointercapture=()=>arrasto=null;
+visor.onkeydown=e=>{const passo={ArrowLeft:[40,0],ArrowRight:[-40,0],ArrowUp:[0,40],ArrowDown:[0,-40]}[e.key];if(passo){e.preventDefault();x+=passo[0];y+=passo[1];camera();}};
+new ResizeObserver(enquadrar).observe(visor);window.addEventListener('load',enquadrar);enquadrar();
+</script></body></html>

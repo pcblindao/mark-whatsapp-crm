@@ -28,12 +28,12 @@ os.environ.update({"ACCOUNT_ID": account, "PAINEL_HOST": "127.0.0.1", "PAINEL_PO
                   "PAINEL_SEM_AMOSTRADOR": "1", "PAINEL_SEM_CADENCIAS": "1", "PAINEL_PROXY": "",
                   "PAINEL_ACCOUNT_BACKENDS_JSON": json.dumps(backends),
                   "PAINEL_ACCOUNT_NAMES_JSON": json.dumps({"synthetic-a":"Principal sintética", "synthetic-b":"Segunda conta"})})
+os.environ["MARK_TENANT_SLUG"] = "loja-teste"
 import server
 from pathlib import Path
 server._whatsapp_oficial.pedir = lambda *args, **kwargs: {}
 server.quota_plano.ARQUIVO = Path(log_path).parent / "quota-teste.json"
 server.disco_conta.VOLUME = Path(log_path).parent
-os.environ["MARK_TENANT_SLUG"] = "loja-teste"
 def record(kind, route, body=None):
     with open(log_path, "a", encoding="utf-8") as f:
         f.write(json.dumps({"kind":kind,"route":route,"body":body})+"\n")
@@ -147,6 +147,24 @@ class TestSinglePanelMultiAccountHTTP(unittest.TestCase):
         except urllib.error.HTTPError as exc:
             body = exc.read()
             return exc.code, json.loads(body or b"{}") if body.startswith((b"{", b"[")) else body
+
+    def test_link_de_leitura_do_segundo_numero_abre_sem_selecionar_conta(self):
+        api = "/api/mapas-mentais"
+        mapa = {"titulo": "Plano de exemplo", "nos": [
+            {"id": "centro", "titulo": "Projeto sintético", "pai": None, "x": 0, "y": 0}]}
+        status, salvo = self.request(api, self.ids[1], {"acao": "salvar", "mapa": mapa})
+        self.assertEqual(status, 200)
+        status, link = self.request(api, self.ids[1], {"acao": "compartilhar", "id": salvo["id"],
+                                                       "revisao": salvo["revisao"]})
+        self.assertEqual(status, 200)
+        rota = "/mapa-publico/loja-teste/" + link["partilha"]
+        status, pagina = self.request(rota)
+        self.assertEqual(status, 200)
+        self.assertIn(b"Feito com Mark CRM", pagina)
+        self.assertEqual(self.request(rota.replace("loja-teste", "outra-empresa"))[0], 404)
+        self.assertEqual(self.request(api, self.ids[0], {"acao": "revogar", "id": salvo["id"],
+                                                        "revisao": salvo["revisao"]})[0], 200)
+        self.assertEqual(self.request(rota)[0], 404)
 
     def test_prontidao_local_e_recusa_antes_do_repasse(self):
         status, dados = self.request("/api/prontidao")

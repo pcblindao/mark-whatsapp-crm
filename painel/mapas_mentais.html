@@ -357,6 +357,8 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
 if (window.parent !== window) document.documentElement.classList.add('embutido');
 const $ = id => document.getElementById(id);
 const ns = 'http://www.w3.org/2000/svg';
+</script>
+<script id="mapa-figuras">
 const cores = {verde:'#16855d',azul:'#3276bd',lilas:'#765bc3',laranja:'#a95520',rosa:'#ac426e',cinza:'#586a74'};
 const situacoes={pendente:'Pendente',andamento:'Em andamento',concluido:'Concluído'};
 const fontes={sistema:'system-ui, sans-serif',arial:'Arial, sans-serif',serifa:'Georgia, serif',mono:'Consolas, monospace'};
@@ -505,6 +507,9 @@ const infraestrutura={
   backup_infra:['Backup','#995B26',24,['M3 2h14l4 4v16H3zm3 2v6h10V4zm0 10v6h12v-6zm6-9h2v4h-2z']]
 };
 const figurasQuadro={...redesSociais,...plataformasIA,...ilustracoes,...infraestrutura};
+</script>
+<script>
+'use strict';
 const limitarPosicao=v=>Math.max(-50000,Math.min(50000,Math.round(v*10)/10));
 let modo='selecionar', menuAtivo='', insercao={}, tinta={cor:paletaTinta[0],largura:5}, tracoAtivo=null;
 const alinhamentos={esquerda:'left',centro:'center',direita:'right'};
@@ -2015,6 +2020,7 @@ async function copiarTexto(texto, campo) {
   try{await navigator.clipboard.writeText(texto);estado('Link copiado');}
   catch{campo.focus();campo.select();estado('Selecione e copie o endereço');}
 }
+const linksDaAba=new Map();
 function painelPartilha(){
   const c=document.createElement('div');c.className='lista';
   const formatos=document.createElement('div');formatos.className='partilha-formatos';
@@ -2022,17 +2028,34 @@ function painelPartilha(){
   const download=(nome,formato)=>botao(nome,()=>exportar(formato).catch(e=>{$('janela-erro').textContent=e.message;$('janela-erro').hidden=false;}));
   formatos.append(link,download('Baixar PDF','pdf'),download('Baixar imagem','png'));c.append(formatos);
   const opcoes=document.createElement('div');opcoes.className='lista';c.append(opcoes);link.setAttribute('aria-expanded','true');
-  const p=document.createElement('p');p.textContent='O link abre a versão salva em modo de leitura para quem tem acesso ao CRM.';opcoes.append(p);
-  if(dados.partilha){
-    const url=new URL('/mapas-mentais',location.origin);url.hash='partilha='+dados.partilha;
-    const i=campo('input',url.href,'Link de compartilhamento');i.readOnly=true;opcoes.append(i,
-      botao('Copiar link',()=>copiarTexto(url.href,i),'primario'),
-      botao('Revogar acesso pelo link',async()=>{
-        try{const r=await api('',{acao:'revogar',id:dados.id,revisao:dados.revisao});dados.partilha=r.partilha;painelPartilha();}catch(e){aviso(e.message);}
-      },'perigo'));
-  }else opcoes.append(botao('Gerar link de leitura',async()=>{
-    try{const r=await api('',{acao:'compartilhar',id:dados.id,revisao:dados.revisao});dados.partilha=r.partilha;painelPartilha();}catch(e){aviso(e.message);}
-  },'primario'));
+  const p=document.createElement('p');p.textContent='Qualquer pessoa com o link pode ver este mapa, sem login. Só a versão salva aparece, em modo de leitura.';opcoes.append(p);
+  const ativo=dados.partilha.startsWith('publico:');
+  const chave='mapa.link.'+dados.partilha;
+  let token=linksDaAba.get(chave);
+  try{token=token||sessionStorage.getItem(chave);}catch{}
+  if(ativo&&token){
+    const url=new URL('__MAPA_PUBLICO__'+token,location.origin);
+    const i=campo('input',url.href,'Link de leitura');i.readOnly=true;
+    opcoes.append(i,botao('Copiar',()=>copiarTexto(url.href,i),'primario'));
+  }else if(ativo){
+    const ajuda=document.createElement('small');ajuda.textContent='O link está ativo. Gere um novo para copiar nesta aba.';opcoes.append(ajuda);
+  }
+  const alterar=async acao=>{
+    const id=dados.id, troca=dados.troca;
+    opcoes.querySelectorAll('button').forEach(b=>b.disabled=true);
+    try{
+      const r=await api('',{acao,id,revisao:dados.revisao});
+      linksDaAba.delete(chave);try{sessionStorage.removeItem(chave);}catch{}
+      if(r.referencia){
+        linksDaAba.set('mapa.link.'+r.referencia,r.partilha);
+        try{sessionStorage.setItem('mapa.link.'+r.referencia,r.partilha);}catch{}
+      }
+      if(dados.id===id&&dados.troca===troca){dados.partilha=r.referencia||'';painelPartilha();}
+    }catch(e){aviso(e.message);opcoes.querySelectorAll('button').forEach(b=>b.disabled=false);}
+  };
+  opcoes.append(botao(ativo?'Gerar novo link':'Gerar link de leitura',()=>alterar('compartilhar'),ativo?'':'primario'));
+  if(dados.partilha)opcoes.append(botao('Desativar link',()=>alterar('revogar'),'perigo'));
+  if(ativo){const aviso=document.createElement('small');aviso.textContent='Gerar um novo link desativa o anterior.';opcoes.append(aviso);}
   dialogo('Compartilhar mapa',c);
 }
 function marcarVinculoCRM(vinculado){

@@ -1,4 +1,5 @@
 [
+  {"id":"2026-12-15-mapa-link-publico","data":"2026-12-15","titulo":"Link público de leitura do mapa mental","itens":["Compartilhe a versão salva com quem não tem conta no CRM. Você pode copiar, substituir ou desativar o link pelo mapa."]},
   {"id":"2026-12-15-perfil-membro-conversa","data":"2026-12-15","titulo":"Abrir conversa no perfil do membro do grupo","itens":["O botão Abrir conversa aparece logo abaixo do telefone e abre o privado sem enviar mensagem. Nomes e endereços longos quebram a linha no perfil."]},
   {"id":"2026-12-15-mapa-mental-claro","data":"2026-12-15","titulo":"Mapa mental sempre com fundo branco","itens":["O mapa mantém o fundo branco mesmo com o tema escuro do aparelho. O fundo também fica branco nas imagens e no PDF exportados."]},
   {"id":"2026-12-14-foto-contato","data":"2026-12-14","titulo":"Foto na ficha do contato","itens":["Ao abrir um contato, a foto aparece redonda e centralizada. Se n?o houver foto, a ficha mostra as iniciais."]},

@@ -238,7 +238,42 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError
         return dados
 
+    def mapa_publico(self):
+        # Apenas este GET pode chegar ao painel. IP e Host vêm do índice do operador.
+        m = re.fullmatch(r"/mapa-publico/([a-z][a-z0-9-]{1,29}[a-z0-9])/([A-Za-z0-9_-]{43})",
+                         self.headers.get("X-MarkCloud-Leitura", ""))
+        corpo = ('<!doctype html><html lang="pt-BR"><meta charset="utf-8">'
+                 '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                 '<meta name="robots" content="noindex"><title>Link indisponível</title>'
+                 '<main><h1>Este link não está mais disponível</h1></main></html>').encode()
+        status, csp = 404, "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+        try:
+            if m:
+                slug, token = m.groups()
+                conta = self.server.controle.indice().get(slug)
+                if conta and teste_aberto(slug, conta):
+                    with closing(http.client.HTTPConnection(str(IPv4Address(conta["ip"])), 8780, timeout=8)) as conexao:
+                        conexao.request("GET", f"/mapa-publico/{slug}/{token}", headers={"Host": conta["host"]})
+                        r = conexao.getresponse()
+                        if (r.status == 200 and r.getheader("Content-Type") == "text/html; charset=utf-8"
+                                and r.getheader("X-Robots-Tag") == "noindex" and r.getheader("Content-Security-Policy")):
+                            pagina = r.read(50 * 1024 * 1024 + 1)
+                            if len(pagina) <= 50 * 1024 * 1024:
+                                status, corpo, csp = 200, pagina, r.getheader("Content-Security-Policy")
+        except (OSError, ValueError, KeyError, http.client.HTTPException):
+            pass
+        self.send_response(status)
+        for chave, valor in {"Content-Type": "text/html; charset=utf-8", "Content-Length": str(len(corpo)),
+                             "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex",
+                             "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff",
+                             "Content-Security-Policy": csp}.items():
+            self.send_header(chave, valor)
+        self.end_headers()
+        self.wfile.write(corpo)
+
     def do_GET(self):
+        if self.path == "/interno/leitor-mapa":
+            return self.mapa_publico()
         caminho = self.path.split("?", 1)[0]
         if caminho not in ("/interno/rota", "/api/entrada/sessao"):
             return self.responder(404)

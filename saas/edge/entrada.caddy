@@ -12,7 +12,27 @@ handle @entrada_api {
 	}
 }
 
-@painel not path / /index.html /blog /blog/* /cadastro /cadastro/* /planos /planos/* /entrar /entrar/* /assets /assets/* /legal /legal/* /favicon.ico /robots.txt /sitemap.xml /interno /interno/* /api/cadastro /api/cadastro/*
+# Somente o leitor. O serviço de entrada resolve a empresa no índice local
+# e pede uma página fixa ao painel, sem repassar cookies ou cabeçalhos do visitante.
+@leitor path /mapa-publico/*
+handle @leitor {
+	@consulta method GET
+	handle @consulta {
+		reverse_proxy unix//etc/caddy/entrada-run/entrada.sock {
+			rewrite /interno/leitor-mapa
+			header_up X-MarkCloud-Leitura {http.request.orig_uri}
+			header_up -Cookie
+			header_up -Authorization
+			header_down -Set-Cookie
+		}
+	}
+	handle {
+		header Allow GET
+		respond 405
+	}
+}
+
+@painel not path /mapa-publico/* / /index.html /blog /blog/* /cadastro /cadastro/* /planos /planos/* /entrar /entrar/* /assets /assets/* /legal /legal/* /favicon.ico /robots.txt /sitemap.xml /interno /interno/* /api/cadastro /api/cadastro/*
 handle @painel {
 	route {
 		request_header -X-MarkCloud-Upstream

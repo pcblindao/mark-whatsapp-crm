@@ -1,7 +1,9 @@
 """Mapas privados, com revisão para detectar edições simultâneas."""
 import base64
 import binascii
+import hashlib
 import http.client
+import os
 import json
 import re
 import secrets
@@ -38,6 +40,22 @@ TAGS_NOTA = frozenset(('div', 'p', 'br', 'b', 'i', 'u', 's', 'ul', 'ol', 'li', '
 SITUACOES = ('', 'pendente', 'andamento', 'concluido')
 IDENTIFICADOR = re.compile(r'[a-zA-Z0-9_-]{1,64}')
 IMAGEM = re.compile(r'data:image/(png|jpeg|gif|webp);base64,([A-Za-z0-9+/=]+)')
+
+
+TOKEN_PUBLICO = re.compile(r'[A-Za-z0-9_-]{43}')
+CABECALHOS_PUBLICOS = {
+    'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer',
+    'X-Robots-Tag': 'noindex', 'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+}
+INDISPONIVEL = ('<!doctype html><html lang="pt-BR"><meta charset="utf-8">'
+                '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                '<meta name="robots" content="noindex"><title>Link indisponível</title>'
+                '<main><h1>Este link não está mais disponível</h1></main></html>')
+
+
+def hash_publico(token):
+    return 'publico:' + hashlib.sha256(token.encode('ascii')).hexdigest()
 
 
 class Conflito(ValueError):
@@ -639,7 +657,11 @@ class MapasMentais:
             else:
                 c.execute('DELETE FROM mapas_crm WHERE mapa_id=? AND conta=?', (id_, conta))
 
-    def abrir_partilha(self, token):
+    def abrir_partilha(self, token, publica=False):
+        if TOKEN_PUBLICO.fullmatch(token):
+            token = hash_publico(token)
+        elif publica or not re.fullmatch(r'[A-Za-z0-9_-]{32}', token):
+            raise FileNotFoundError('Link indisponível.')
         with self.db() as c:
             row = c.execute('''SELECT conteudo FROM mapas JOIN mapas_links ON mapas.id=mapas_links.mapa_id
                                WHERE mapas_links.token=? AND mapas.lixeira=0''', (token,)).fetchone()
@@ -672,10 +694,9 @@ class MapasMentais:
                     if acao == 'revogar':
                         c.execute('DELETE FROM mapas_links WHERE mapa_id=?', (id_,))
                         return dict(partilha='')
-                    token = secrets.token_urlsafe(24)
-                    c.execute('INSERT OR IGNORE INTO mapas_links(mapa_id,token) VALUES(?,?)', (id_, token))
-                    token = c.execute('SELECT token FROM mapas_links WHERE mapa_id=?', (id_,)).fetchone()['token']
-                    return dict(partilha=token)
+                    token = secrets.token_urlsafe(32)
+                    c.execute('INSERT OR REPLACE INTO mapas_links(mapa_id,token) VALUES(?,?)', (id_, hash_publico(token)))
+                    return dict(partilha=token, referencia=hash_publico(token))
                 if acao == 'excluir':
                     if not row['lixeira']:
                         raise ValueError('Envie o mapa à lixeira antes de excluir definitivamente.')
@@ -824,8 +845,42 @@ def instalar(Handler, g):
             status, msg = 503, 'Não foi possível acessar os mapas. Tente novamente.'
         return req.json({'success': False, 'erro': msg}, status)
 
+    # Todos os números da empresa usam o mesmo banco central de mapas.
+    empresa = os.environ.get('MARK_TENANT_SLUG') or os.environ.get('SLUG') or 'local'
+    if not re.fullmatch(r'[a-z0-9-]{1,32}', empresa):
+        raise ValueError('Identificador de empresa inválido.')
+    prefixo = '/mapa-publico/' + empresa + '/'
+
+    def leitura(req):
+        token = req.path.removeprefix(prefixo)
+        try:
+            if not req.path.startswith(prefixo) or not TOKEN_PUBLICO.fullmatch(token):
+                raise FileNotFoundError
+            mapa = mapas.abrir_partilha(token, publica=True)
+        except FileNotFoundError:
+            return req.enviar(404, INDISPONIVEL, 'text/html; charset=utf-8', CABECALHOS_PUBLICOS)
+        # Apenas o desenho salvo. Vínculos internos, metadados e histórico não fazem parte da página.
+        desenho = {k: mapa.get(k, []) for k in ('titulo', 'nos', 'ligacoes', 'tracos')}
+        campos_no = ('id', 'pai', 'x', 'y', 'titulo', 'forma', 'situacao', 'cor', 'preenchimento',
+                     'cor_personalizada', 'cor_texto', 'cor_icone', 'fonte', 'tamanho', 'alinhar',
+                     'entrelinha', 'quebra_automatica', 'negrito', 'italico', 'largura', 'altura',
+                     'icone', 'rede', 'tamanho_icone', 'imagem', 'alt', 'nota', 'fechado', 'livre',
+                     'topico_solto', 'lado_pai')
+        desenho['nos'] = [{k: n[k] for k in campos_no if k in n} for n in desenho['nos']]
+        modelo = (raiz / 'mapa_publico.html').read_text(encoding='utf-8')
+        editor = (raiz / 'mapas_mentais.html').read_text(encoding='utf-8-sig')
+        figuras = editor.split('<script id="mapa-figuras">', 1)[1].split('</script>', 1)[0]
+        nonce = secrets.token_urlsafe(24)
+        pagina = modelo.replace('__NONCE__', nonce).replace('__FIGURAS__', figuras)
+        pagina = pagina.replace('__DESENHO__', json.dumps(desenho, ensure_ascii=True).replace('<', r'\u003c'))
+        cab = dict(CABECALHOS_PUBLICOS)
+        cab['Content-Security-Policy'] += f"; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src data:"
+        return req.enviar(200, pagina, 'text/html; charset=utf-8', cab)
+
     def get(req):
         url = urlsplit(req.path)
+        if url.path.startswith('/mapa-publico/'):
+            return leitura(req)
         if url.path not in ('/mapas-mentais', '/api/mapas-mentais'):
             return get0(req)
         if not req.portaria(False):
@@ -834,7 +889,7 @@ def instalar(Handler, g):
             chave = dono(req)
             if url.path == '/mapas-mentais':
                 html = (raiz / 'mapas_mentais.html').read_text(encoding='utf-8-sig')
-                html = html.replace('__WA_ACCOUNT_ID__', g['CONTA_ID'])
+                html = html.replace('__WA_ACCOUNT_ID__', g['CONTA_ID']).replace('__MAPA_PUBLICO__', prefixo)
                 return req.enviar(200, html, 'text/html; charset=utf-8', {'Content-Security-Policy': g['csp_com_scripts'](html)})
             q = parse_qs(url.query)
             conta = req.headers.get('X-WhatsApp-Account-ID') or g['CONTA_ID']
@@ -872,6 +927,8 @@ def instalar(Handler, g):
             return erro(req, e)
 
     def post(req):
+        if urlsplit(req.path).path.startswith('/mapa-publico/'):
+            return req.enviar(405, '', 'text/plain', dict(CABECALHOS_PUBLICOS, Allow='GET'))
         if urlsplit(req.path).path != '/api/mapas-mentais':
             return post0(req)
         if not req.portaria(True):
