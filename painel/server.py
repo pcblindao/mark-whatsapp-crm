@@ -16690,8 +16690,8 @@ if globals().get("_crm_domain"):
     _crm_domain.listar = _com_usuarios(_crm_domain.listar)
 
 # O MCP externo autentica cada chamada separadamente, sem reaproveitar a sessão do navegador.
-import mcp_servidor
-_mcp = mcp_servidor.instalar(Handler, globals())
+import mcp_servidor, mcp_mapas, mcp_rotina, mcp_atendimento, mcp_gestao
+_mcp = mcp_servidor.instalar(Handler, globals(), (mcp_mapas, mcp_rotina, mcp_atendimento, mcp_gestao))
 
 if __name__ == "__main__":
     import socket, sys

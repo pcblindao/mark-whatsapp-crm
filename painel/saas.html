@@ -644,7 +644,8 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
       $('cancelar-comercial').disabled = true;
       $('erro-editor').textContent = 'Salvando…';
       try {
-        const resultado = await pedir({...coletar(), revisao:revisao}, api + '?vista=planos');
+        const pedido = {...coletar(), revisao};
+        const resultado = await pedir(pedido, api + '?vista=planos');
         banco.dados.comercial = resultado;
         dialogo.close();
         listar();
@@ -868,6 +869,17 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
       return () => ({acao:'retencao',slug:c.slug,criado_em:c.criado_em,dias:Number(prazo.value),confirmacao:confirmacao.input.value});
     });
   }
+  function editarMcp(c, contratado) {
+    const acao = contratado ? 'Cancelar acesso ao MCP' : 'Liberar acesso ao MCP';
+    formularioPlano('estado-vinculo', acao + ' para ' + nome(c), form => {
+      form.append(elemento('p', contratado
+        ? 'As chaves desta conta deixarão de funcionar em até dois minutos. Se reativar o módulo, as chaves que o titular não revogou voltarão a funcionar.'
+        : 'Confirme a contratação à parte antes de liberar. O titular poderá autorizar uma IA externa a ler e editar os dados das áreas que escolher.'));
+      form.append(elemento('p','Essa alteração não gera cobrança nem muda o preço do plano.'));
+      $('salvar-comercial').textContent = acao;
+      return () => ({acao:'mcp', slug:c.slug, criado_em:c.criado_em, contratado:!contratado});
+    });
+  }
   function detalheComercial(c) {
     const box = $('detalhe-comercial'), dados = comercial(), v = dados?.vinculos[c.slug];
     box.replaceChildren(elemento('h3','Plano comercial'));
@@ -885,6 +897,12 @@ html:has(#app.modo-saas),body:has(#app.modo-saas){overflow-x:clip}
     } else box.append(elemento('p','Sem plano'));
     if (v || c.plano === "gratis" || Object.values(dados.planos).some(p=>!p.arquivado)) box.append(novoBotao('Escolher plano',()=>editarVinculo(c)));
     else box.append(elemento('small','Crie o primeiro plano na aba Planos.'));
+    if (c.criado_em && c.slug !== 'marcos' && dados.mcp) {
+      const contratado = dados.mcp[c.slug] === true;
+      box.append(elemento('h4','Conexão de IA externa (MCP)'),
+        elemento('p', contratado ? 'Contratado à parte' : 'Sem contratação'),
+        novoBotao(contratado ? 'Cancelar acesso ao MCP' : 'Liberar acesso ao MCP',()=>editarMcp(c,contratado)));
+    }
     const dias = dados.retencoes?.[c.slug] || 0;
     box.append(elemento('h4','Retenção de mídia recebida'),elemento('p',dias ? 'Excluir após ' + dias + ' dias' : 'Desligada'));
     if (c.criado_em && c.slug !== 'marcos') box.append(novoBotao('Configurar retenção',()=>editarRetencao(c,dias)));

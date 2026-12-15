@@ -19695,7 +19695,7 @@ aplicarMenuAuto();
     }
     mapa.mcp = modulos?.mcp === true && !pago("mcp");
     document.documentElement?.classList.toggle("mcp-ativo", mapa.mcp);
-    if(!mapa.mcp) document.getElementById("mcp-dialogo")?.close();
+    if(!mapa.mcp) document.getElementById("mcp-dialogo")?.close?.();
     window.__modulosAtivos = mapa;
     if(typeof gerir === "boolean") window.__modulosGerir = gerir;
 
@@ -19806,16 +19806,15 @@ aplicarMenuAuto();
       aviso.textContent = podeGerir ? "" : "Somente administradores podem alterar módulos.";
     }
     lista.innerHTML = MODULOS_DEF.map(m => {
-      if(m.id === "mcp"){
-        const status = moduloAtivo("mcp") ? "Ativo" : "Sob consulta";
-        const acao = moduloAtivo("mcp") ? "" : `<a class="pill" target="_blank" rel="noopener noreferrer" href="${urlVendas("Olá, quero contratar o módulo MCP no Mark CRM.")}">Contratar pelo WhatsApp</a>`;
-        return `<div class="cfg-mod-item mcp-mod"><span>${m.nome}<small>${status}</small></span>${acao}</div>`;
+      if(m.id === "mcp" && pago(m.id)){
+        return `<div class="cfg-mod-item mcp-mod"><span>${m.nome}<small>Sob consulta</small></span><a class="pill" target="_blank" rel="noopener noreferrer" href="${urlVendas("Olá, quero contratar o módulo MCP no Mark CRM.")}">Contratar pelo WhatsApp</a></div>`;
       }
       const checked = moduloAtivo(m.id) ? " checked" : "";
       const comprado = !pago(m.id);
       if(!comprado) return `<div class="cfg-mod-item"><span>${m.nome}<small>Pago à parte</small></span><button type="button" class="pill modulo-pago" data-contratar="${m.id}">Contratar </button></div>`;
       const disabled = podeGerir ? "" : " disabled";
-      return `<div class="cfg-mod-item"><span>${m.nome}<small role="status"></small></span><label class="cfg-mod-switch"><input type="checkbox" role="switch" aria-label="Módulo ${m.nome}" data-modulo-id="${m.id}"${checked}${disabled}><span class="cfg-mod-trilho" aria-hidden="true"></span></label></div>`;
+      const mcp = m.id === "mcp";
+      return `<div class="cfg-mod-item${mcp ? ' mcp-mod' : ''}"><span>${m.nome}<small role="status">${mcp ? (checked ? 'Ativo' : 'Desativado') : ''}</small></span><label class="cfg-mod-switch"><input type="checkbox" role="switch" aria-label="Módulo ${m.nome}" data-modulo-id="${m.id}"${checked}${disabled}><span class="cfg-mod-trilho" aria-hidden="true"></span></label></div>`;
     }).join("");
 
     lista.querySelectorAll("input[data-modulo-id]").forEach(inp => {
