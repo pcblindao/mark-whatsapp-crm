@@ -32,7 +32,41 @@ handle @leitor {
 	}
 }
 
-@painel not path /mapa-publico/* / /index.html /blog /blog/* /cadastro /cadastro/* /planos /planos/* /entrar /entrar/* /assets /assets/* /legal /legal/* /favicon.ico /robots.txt /sitemap.xml /interno /interno/* /api/cadastro /api/cadastro/*
+@mcp path /mcp /mcp/*
+handle @mcp {
+	@mcp_metodo method GET POST
+	handle @mcp_metodo {
+		route {
+			request_header -X-*
+			request_header -Forwarded
+			request_header -Cookie
+			# Connection não pode ocultar Origin da conferência nem ativar upgrade.
+			request_header -Connection
+			request_header -Upgrade
+			forward_auth unix//etc/caddy/entrada-run/entrada.sock {
+				uri /interno/mcp-rota
+				header_up X-MarkCloud-Caminho {http.request.orig_uri}
+				header_up -Authorization
+				copy_headers X-MarkCloud-Upstream X-MarkCloud-Host
+			}
+			reverse_proxy {http.request.header.X-MarkCloud-Upstream}:8780 {
+				rewrite /mcp?
+				header_up Host {http.request.header.X-MarkCloud-Host}
+				header_up X-Forwarded-Host {http.request.header.X-MarkCloud-Host}
+				header_up Origin ^https://crm[.]markcloud[.]com[.]br$ https://{http.request.header.X-MarkCloud-Host}
+				header_up -X-MarkCloud-*
+				header_down -Set-Cookie
+				header_down Cache-Control "private, no-store"
+			}
+		}
+	}
+	handle {
+		header Allow "GET, POST"
+		respond 405
+	}
+}
+
+@painel not path /mcp /mcp/* /mapa-publico/* / /index.html /blog /blog/* /cadastro /cadastro/* /planos /planos/* /entrar /entrar/* /assets /assets/* /legal /legal/* /favicon.ico /robots.txt /sitemap.xml /interno /interno/* /api/cadastro /api/cadastro/*
 handle @painel {
 	route {
 		request_header -X-MarkCloud-Upstream

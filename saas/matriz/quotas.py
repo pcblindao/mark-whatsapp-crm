@@ -13,6 +13,12 @@ from publicar import APP, CONFIG, TRAVA, carregar_config, data_iso, entradas_reg
 
 NOME = "quota-plano.json"
 
+# Com o MCP avulso, a lista precisa ser explícita também no legado. Preserve
+# os direitos anteriores sem incluir automaticamente novos módulos comerciais.
+MODULOS_LEGADO = ("crm", "prospeccao", "hotel", "tarefas", "contatos", "agenda", "estoque",
+                  "financeiro", "automacoes", "campanhas", "relatorios", "agentes", "mapas",
+                  "ia", "integracao", "oficial", "sociais")
+
 
 def limites(estado, cliente):
     vinculo = estado["vinculos"].get(cliente["slug"])
@@ -81,9 +87,14 @@ def quota_conta(estado, cliente, planos, tenant):
         aliases = {"produtos-e-servicos": "estoque", "marketing": "campanhas",
                    "canais-sociais": "sociais", "mapa-mental": "mapas", "pergunte-a-ia": "ia"}
         comprados = estado["planos"][vinculo["plano"]]["modulos"] if vinculo and vinculo["plano"] else []
-        quota["modulos"] = sorted({aliases.get(m, m) for m in comprados + franquia["modulos"]})
+        quota["modulos"] = sorted({aliases.get(m, m) for m in comprados + franquia["modulos"]} - {"mcp"})
     base = disco_contratado(cliente, planos, tenant)
     criado = data_iso(cliente.get("criado_em"), datetime)
+    slug = cliente["slug"]
+    if criado and estado.get("mcp", {}).get(slug) == criado and slug != "marcos":
+        quota["modulos"] = sorted(set(quota.get("modulos", MODULOS_LEGADO)) | {"mcp"})
+        # Mesma janela da retenção. Uma entrega interrompida não perpetua o acesso.
+        quota.update(mcp_conta=slug, mcp_valido_ate=(int(time.time()) // 60 + 2) * 60)
     vinculo = estado["vinculos"].get(cliente["slug"])
     if base and cliente.get("plano") != "gratis":
         extra = vinculo["extras"].get("disco", 0) if vinculo and vinculo["criado_em"] == criado else 0

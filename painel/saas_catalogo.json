@@ -666,6 +666,14 @@
       ]
     }
   ],
+  "sob_consulta": [
+    {
+      "id": "mcp",
+      "nome": "MCP",
+      "descricao": "Módulo pago à parte. Consulte o valor pelo WhatsApp.",
+      "canal": "whatsapp"
+    }
+  ],
   "extras": [
     {
       "id": "whatsapp",

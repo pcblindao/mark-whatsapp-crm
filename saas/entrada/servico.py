@@ -1,4 +1,4 @@
-"""Autentica no CRM selecionado e mantém a sessão nativa no servidor."""
+"""Resolve rotas da entrada central e mantém as sessões nativas no servidor."""
 import hashlib
 import hmac
 import http.client
@@ -271,9 +271,33 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(corpo)
 
+    def mcp_rota(self):
+        # Somente o Caddy chama este endpoint pelo socket local.
+        prefixo, _, slug = self.headers.get("X-MarkCloud-Caminho", "").rpartition("/")
+        if prefixo != "/mcp" or not SLUG.fullmatch(slug):
+            return self.responder(404)
+        if self.headers.get_all("Origin") not in (None, [ORIGEM]):
+            return self.responder(403)
+        try:
+            conta = self.server.controle.indice().get(slug)
+            if conta and not conta.get("bloqueado"):
+                host = conta["host"]
+                if host not in (DOMINIO, f"{slug}.{DOMINIO}") or type(conta["teste"]) is not bool:
+                    return self.responder(503)
+                if teste_aberto(slug, conta):
+                    return self.responder(204, headers={
+                        "X-MarkCloud-Upstream": f"crm-{slug}",
+                        "X-MarkCloud-Host": host,
+                    })
+        except (OSError, ValueError, AttributeError, KeyError, http.client.HTTPException):
+            return self.responder(503)
+        return self.responder(404)
+
     def do_GET(self):
         if self.path == "/interno/leitor-mapa":
             return self.mapa_publico()
+        if self.path == "/interno/mcp-rota":
+            return self.mcp_rota()
         caminho = self.path.split("?", 1)[0]
         if caminho not in ("/interno/rota", "/api/entrada/sessao"):
             return self.responder(404)

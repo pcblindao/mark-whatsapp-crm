@@ -6,6 +6,7 @@ gestor e pessoas sem gestor, perfis 0 a 3 do Hotel, essenciais e Configurações
 """
 import json
 import sqlite3
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -18,8 +19,9 @@ SENHA = "senha-sintetica-123"
 ROTA = "/api/modulos"
 MODULOS = ("crm", "prospeccao", "hotel", "tarefas", "contatos", "agenda", "estoque", "financeiro", "automacoes",
            "campanhas", "relatorios", "agentes", "mapas", "ia")
-TODOS_LIGADOS = {m: True for m in MODULOS}
-TODOS_DESLIGADOS = {m: False for m in MODULOS}
+LEGADO = sorted((*MODULOS, "integracao", "oficial", "sociais"))
+TODOS_LIGADOS = dict.fromkeys(MODULOS, True) | {"mcp": False}
+TODOS_DESLIGADOS = dict.fromkeys(TODOS_LIGADOS, False)
 
 
 class TestModulosHTTP(unittest.TestCase):
@@ -193,19 +195,42 @@ class TestModulosHTTP(unittest.TestCase):
         self.assertEqual(self.pedido("/api/crm", a)[0], 200)
         self.assertEqual(self.bruto("/api/contas", a)[0], 200)
 
-    def test_padrao_todos_ligados_nas_duas_contas(self):
+    def test_mcp_local_e_repasse_exigem_contrato_proprio(self):
+        arquivo = Path(self.tmp.name) / "quota-teste.json"
+        a, b = self.ids
+        for conta in (a, b):
+            for rota in ("/mcp", "/api/mcp", "/api/mcp/config?x=1"):
+                codigo, dados = self.pedido(rota, conta)
+                self.assertEqual(codigo, 403, dados)
+                self.assertEqual(dados["modulo_desligado"], "mcp")
+            self.assertEqual(self.ligar(conta, "mcp", True)[0], 400)
+        arquivo.write_text(json.dumps(dict(modulos=["mcp"], mcp_conta="loja-teste",
+                                           mcp_valido_ate=int(time.time()) + 120)))
+        for conta in (a, b):
+            dados = self.pedido(ROTA, conta)[1]
+            self.assertTrue(dados["modulos"]["mcp"])
+            self.assertFalse(dados["modulos"]["integracao"])
+            self.assertEqual(dados["contratados"], ["mcp"])
+        self.assertEqual(self.ligar(b, "mcp", False)[0], 200)
+        self.assertEqual(self.pedido("/api/mcp", b, corpo={})[0], 403)
+        self.assertTrue(self.modulos_de(a)["mcp"])
+        arquivo.unlink()
+        self.assertFalse(self.modulos_de(a)["mcp"])
+
+    def test_padrao_legado_nas_duas_contas(self):
         for conta in self.ids:
             with self.subTest(conta=conta):
                 codigo, dados = self.pedido(ROTA, conta)
                 self.assertEqual(codigo, 200, dados)
-                self.assertEqual(dados, {"success": True, "modulos": TODOS_LIGADOS, "gerir": True})
+                self.assertEqual(dados, {"success": True, "modulos": TODOS_LIGADOS, "gerir": True, "contratados": LEGADO})
                 self.assertFalse(self.arquivo_conta(conta, "modulos.json").exists())
 
     def test_ligar_e_desligar_muda_so_a_conta_pedida(self):
         a, b = self.ids
         codigo, dados = self.ligar(b, "hotel", False)
         self.assertEqual(codigo, 200, dados)
-        self.assertEqual(dados, {"success": True, "modulos": dict(TODOS_LIGADOS, hotel=False), "gerir": True})
+        self.assertEqual(dados, {"success": True, "modulos": dict(TODOS_LIGADOS, hotel=False),
+                                 "gerir": True, "contratados": LEGADO})
         self.assertEqual(self.modulos_de(b), dict(TODOS_LIGADOS, hotel=False))
         self.assertEqual(self.modulos_de(a), TODOS_LIGADOS)
         codigo, dados = self.ligar(b, "hotel", True)

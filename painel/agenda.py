@@ -134,12 +134,14 @@ class Agenda:
             self._cache = (marca, dados)
             return dados
 
-    def _catalogo(self, c, whatsapp, aliases):
+    def _catalogo(self, c, whatsapp, aliases, *, incluir_crm=True):
         resultado = {}
         usados = set()
         vinculados = set()
-        clientes = {r["id"]: dict(r) for r in c.execute(
-            "select id,jid,nome,telefone,email,empresa from clientes where arquivado=0")}
+        clientes = {}
+        if incluir_crm:
+            clientes = {r["id"]: dict(r) for r in c.execute(
+                "select id,jid,nome,telefone,email,empresa from clientes where arquivado=0")}
         por_jid, por_tel = {}, {}
         for item in clientes.values():
             j = _jid(item["jid"])
@@ -202,10 +204,10 @@ class Agenda:
                     saida[jid] += [t for t in tags if isinstance(t, str) and t not in saida[jid]]
         return saida
 
-    def listar(self, busca="", origem="agenda", pagina=1, atualizar=False, filtros=None):
+    def listar(self, busca="", origem="agenda", pagina=1, atualizar=False, filtros=None, *, incluir_crm=True):
         whatsapp, aliases, disponivel, lido = self._whatsapp(atualizar)
         with self.crm.db() as c:
-            contatos = list(self._catalogo(c, whatsapp, aliases).values())
+            contatos = list(self._catalogo(c, whatsapp, aliases, incluir_crm=incluir_crm).values())
         f = _filtros_limpos(filtros)
         tags = self._etiquetas_por_contato()
         for item in contatos:
@@ -306,15 +308,15 @@ class Agenda:
                              values(?,?,?,?,'','','','')""", (uuid4().hex, jid, telefone, nome))
         return {"success": True, "nome": nome}
 
-    def salvar(self, dados):
-        if dados.get("acao") == "renomear":
+    def salvar(self, dados, *, somente_contatos=False):
+        if dados.get("acao") == "renomear" and not somente_contatos:
             return self.renomear(dados)
         acao, chave = dados.get("acao"), _texto(dados, "chave", 90)
-        if acao not in ("salvar", "vincular"):
+        if acao != "salvar" and (somente_contatos or acao != "vincular"):
             raise ValueError("Ação desconhecida.")
         whatsapp, aliases, _, _ = self._whatsapp()
         with self._gravacao() as c:
-            catalogo = self._catalogo(c, whatsapp, aliases)
+            catalogo = self._catalogo(c, whatsapp, aliases, incluir_crm=not somente_contatos)
             item = catalogo.get(chave) if chave else None
             if not item and chave.startswith("wa:"):
                 anterior = _jid(chave[3:])
@@ -327,6 +329,12 @@ class Agenda:
                 item = resultados[0] if len(resultados) == 1 else None
             if (chave or acao == "vincular") and not item:
                 raise ValueError("Contato indisponível. Atualize a lista.")
+            if somente_contatos and item:
+                if not (item["local_id"] or item["salvo_whatsapp"]):
+                    raise ValueError("Contato indisponível. Atualize a lista.")
+                # Atualize apenas os campos informados, na mesma transação da leitura.
+                alterando_telefone = "telefone" in dados
+                dados = {**item, **dados}
             if acao == "vincular" and item["crm_id"]:
                 return {"success": True, "chave": item["chave"], "crm_id": item["crm_id"]}
             if acao == "vincular":
@@ -336,6 +344,10 @@ class Agenda:
                 email, empresa, notas = (_texto(dados, k, n) for k, n in (("email", 254), ("empresa", 200), ("notas", 3000)))
                 informado = _texto(dados, "telefone", 45)
                 telefone = item["telefone"] if item and item["wa_jid"] else self.g["numero_normalizar"](informado) or ""
+                if somente_contatos and item and item["wa_jid"] and alterando_telefone and informado != telefone:
+                    antigo = self.g["numero_normalizar"]("+" + telefone) if telefone else ""
+                    if not informado or informado != antigo:
+                        raise ValueError("O telefone de um contato do WhatsApp só pode ser alterado no WhatsApp.")
                 if not nome or (informado and not telefone) or (not telefone and not chave):
                     raise ValueError("Informe nome e telefone válido.")
                 if email and not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
@@ -346,6 +358,8 @@ class Agenda:
             jid = item.get("wa_jid", "")
             ident = item.get("local_id") or uuid4().hex
             crm_id = item.get("crm_id", "")
+            if somente_contatos and item.get("local_id"):
+                crm_id = c.execute("SELECT crm_id FROM agenda_contatos WHERE id=?", (ident,)).fetchone()[0]
             if acao == "vincular":
                 jid_crm = item.get("chat_jid") or jid
                 crm_id = self.crm.salvar({"entidade": "clientes", "nome": nome, "telefone": telefone,

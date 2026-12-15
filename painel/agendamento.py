@@ -26,6 +26,7 @@ def lista_emails(valor, limite=10):
             saida.append(e)
     return saida[:limite]
 LEMBRETE_ANTECEDENCIAS = (15, 30, 60, 1440)
+REUNIAO_LOCAL_CAMPOS = ("titulo", "inicio_iso", "duracao_min", "observacoes", "status")
 LEMBRETE_TEXTO = ("⏰ *Lembrete de reunião*: {titulo}\n🗓️ {data} às {hora} ({duracao} min)\n"
                   "🔗 Link: {link}\n📝 {observacoes}")
 SCOPE_CALENDAR = "https://www.googleapis.com/auth/calendar.events"
@@ -126,15 +127,18 @@ class Agendamento:
     def ativar(self, owner):
         with self._db() as db:
             db.execute("BEGIN IMMEDIATE")
-            if db.execute("SELECT 1 FROM agendas_ativas WHERE owner=?", (owner,)).fetchone():
-                return
-            teto = quota_plano.limite("agendas_incluidas")
-            if teto is not None:
-                uso_conta.trava(db, self.g["AQUI"])
-                ativas = uso_conta.agenda_uso(db, self.g["AQUI"])
-                if owner not in ativas:
-                    quota_plano.validar(teto, len(ativas), "agenda", "agendas")
-            db.execute("INSERT INTO agendas_ativas VALUES (?)", (owner,))
+            self._ativar(db, owner)
+
+    def _ativar(self, db, owner):
+        if db.execute("SELECT 1 FROM agendas_ativas WHERE owner=?", (owner,)).fetchone():
+            return
+        teto = quota_plano.limite("agendas_incluidas")
+        if teto is not None:
+            uso_conta.trava(db, self.g["AQUI"])
+            ativas = uso_conta.agenda_uso(db, self.g["AQUI"])
+            if owner not in ativas:
+                quota_plano.validar(teto, len(ativas), "agenda", "agendas")
+        db.execute("INSERT INTO agendas_ativas VALUES (?)", (owner,))
 
     def _get_google_cfg(self):
         with self._lock, self._db() as c:
@@ -398,9 +402,46 @@ class Agendamento:
             raise ValueError("Você não tem permissão para alterar reuniões desta agenda.")
         return r
 
-    def agir(self, d, base_url="", quem=None):
+    def reunioes_locais(self, *, limite, offset, inicio=None, fim=None, ident=None):
+        """Somente a agenda do titular, sem consultar integrações nem dados de convidados."""
+        # Datas antigas e a interface do painel podem gravar sem fuso (horário de Brasília).
+        instante = """julianday(CASE WHEN substr(inicio_iso,-1)='Z'
+                     OR substr(inicio_iso,-6,1) IN ('+','-') THEN inicio_iso
+                     ELSE inicio_iso||'-03:00' END)"""
+        filtros, valores = ["coalesce(nullif(agenda,''),'dono')='dono'"], []
+        for valor, condicao in ((ident, "id=?"), (inicio, f"{instante}>=julianday(?)"),
+                                (fim, f"{instante}<julianday(?)")):
+            if valor is not None:
+                filtros.append(condicao)
+                valores.append(valor)
+        campos = ",".join(("id", *REUNIAO_LOCAL_CAMPOS))
+        with self._lock, self._db() as c:
+            return [dict(r) for r in c.execute(
+                f"SELECT {campos} FROM reunioes WHERE " + " AND ".join(filtros)
+                + f" ORDER BY {instante},id LIMIT ? OFFSET ?", (*valores, limite, offset))]
+
+    def editar_reuniao_local(self, ident, campos):
+        """Edite dados locais sem alterar eventos sincronizados ou lembretes pendentes."""
+        if not campos or campos.keys() - set(REUNIAO_LOCAL_CAMPOS):
+            raise ValueError("Confira os campos da reunião.")
+        with self._lock, self._db() as c:
+            c.execute("BEGIN IMMEDIATE")
+            r = c.execute("""SELECT google_event_id,jid,lembrete_min,lembrete_enviado
+                             FROM reunioes WHERE id=? AND coalesce(nullif(agenda,''),'dono')='dono'""",
+                          (ident,)).fetchone()
+            if not r:
+                raise ValueError("Reunião não encontrada.")
+            if r["google_event_id"] or (r["jid"] and r["lembrete_min"] and not r["lembrete_enviado"]):
+                raise ValueError("Edite reuniões sincronizadas ou com lembrete pendente no painel.")
+            atribuicoes = ",".join(f"{campo}=?" for campo in campos)
+            c.execute(f"UPDATE reunioes SET {atribuicoes} WHERE id=?", (*campos.values(), ident))
+        return {"id": ident}
+
+    def agir(self, d, base_url="", quem=None, *, somente_local=False):
         acao = d.get("action") or "criar"
         eu = self.owner_de(quem)
+        if somente_local and (acao != "criar" or eu != "dono" or d.get("agenda", "dono") != "dono"):
+            raise ValueError("Ação indisponível na agenda local do titular.")
         if acao == "ativar":
             owner = str(d.get("agenda") or eu)
             if not self._pode_editar(quem, owner):
@@ -426,14 +467,14 @@ class Agendamento:
                 parsed = urlparse(link)
                 if len(link) > 500 or parsed.scheme not in ("http", "https") or not parsed.hostname or any(ch.isspace() for ch in link):
                     raise ValueError("Informe um link de reunião válido começando com http:// ou https://.")
-            jid = str(d.get("jid") or "").strip()
+            jid = "" if somente_local else str(d.get("jid") or "").strip()
             rid = uuid.uuid4().hex[:16]
             r = {
                 "id": rid,
                 "titulo": titulo[:200],
                 "jid": jid,
                 "contato_nome": str(d.get("contato_nome") or "").strip()[:160],
-                "email_convidado": ", ".join(lista_emails(d.get("email_convidado"))),
+                "email_convidado": "" if somente_local else ", ".join(lista_emails(d.get("email_convidado"))),
                 "inicio_iso": inicio,
                 "duracao_min": max(5, min(480, int(d.get("duracao_min") or 30))),
                 "link_reuniao": link,
@@ -448,16 +489,20 @@ class Agendamento:
                 "agenda": agenda,
                 "criado_por": eu,
             }
-            self.ativar(agenda)
-            ev_id, meet_link = self._create_google_event(r)
-            if ev_id:
-                r["google_event_id"] = ev_id
-            if meet_link:
-                r["link_reuniao"] = meet_link
-            if d.get("enviar_convite") and r["jid"]:
-                if self._send_whatsapp(r["jid"], self._format_invite(r, is_reminder=False)):
-                    r["convite_enviado"] = 1
+            if not somente_local:
+                self.ativar(agenda)
+                ev_id, meet_link = self._create_google_event(r)
+                if ev_id:
+                    r["google_event_id"] = ev_id
+                if meet_link:
+                    r["link_reuniao"] = meet_link
+                if d.get("enviar_convite") and r["jid"]:
+                    if self._send_whatsapp(r["jid"], self._format_invite(r, is_reminder=False)):
+                        r["convite_enviado"] = 1
             with self._lock, self._db() as c:
+                if somente_local:
+                    c.execute("BEGIN IMMEDIATE")
+                    self._ativar(c, agenda)
                 c.execute(
                     """INSERT INTO reunioes (id,titulo,jid,contato_nome,email_convidado,inicio_iso,duracao_min,link_reuniao,observacoes,status,lembrete_min,lembrete_enviado,convite_enviado,google_event_id,criado_em,agenda,criado_por)
                        VALUES (:id,:titulo,:jid,:contato_nome,:email_convidado,:inicio_iso,:duracao_min,:link_reuniao,:observacoes,:status,:lembrete_min,:lembrete_enviado,:convite_enviado,:google_event_id,:criado_em,:agenda,:criado_por)""",

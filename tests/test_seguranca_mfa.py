@@ -56,6 +56,7 @@ server.gestao_mod.create_user("gestao-ficticia", "SenhaFicticia45!", {"estoque":
 server.saas_matriz.CATALOGO = pasta / "catalogo.json"
 server.saas_matriz.CATALOGO.write_text(json.dumps({"matriz":"matriz","dominio":"crm.example.invalid","clientes":[]}))
 server.saas_matriz.SOQUETE = Mock(is_socket=Mock(return_value=True))
+server.saas_matriz.sincronizar_quotas = Mock(return_value=True)
 
 def operacao(matriz, corpo):
     dados = json.loads(corpo)
@@ -193,6 +194,26 @@ class PainelMfaHTTP(unittest.TestCase):
 
     def codigo(self, chave):
         return mfa.totp(chave, self.agora // 30)
+
+    def test_mcp_contratacao_avulsa_confirmada_e_auditada(self):
+        cliente = dict(slug="loja-ficticia", criado_em="2026-12-15T10:00:00", empresa="Exemplo",
+                       estado="ativo", plano="gratis")
+        (self.painel / "catalogo.json").write_text(json.dumps(
+            dict(matriz="matriz", dominio="crm.example.invalid", clientes=[cliente])))
+        rota = ROTA + "?vista=planos"
+        pedido = dict(acao="mcp", contratado=True, revisao=0, slug=cliente["slug"], criado_em=cliente["criado_em"])
+        _, _, token = self.login()
+        self.assertEqual(self.pedir(rota, pedido, token)[0], 428)
+        self.assertEqual(self.pedir(mfa.ROTA_CONFIRMAR, {"senha": SENHA}, token)[0], 200)
+        status, salvo, _ = self.pedir(rota, pedido, token)
+        self.assertEqual(status, 200, salvo)
+        self.assertEqual(salvo["mcp"], {"loja-ficticia": True})
+        self.assertEqual(self.pedir(ROTA, token=token)[1]["comercial"]["mcp"], salvo["mcp"])
+        self.assertEqual(self.pedir(rota, pedido, token)[0], 400)
+        pedido.update(revisao=salvo["revisao"], contratado=False)
+        self.assertEqual(self.pedir(rota, pedido, token)[1]["mcp"], {})
+        eventos = self.pedir(mfa.ROTA_AUDITORIA, token=token)[1]["eventos"]
+        self.assertEqual([(e["acao"], e["resultado"]) for e in eventos], [("mcp", 200), ("mcp", 400), ("mcp", 200)])
 
     def test_saas_confirma_na_sessao_audita_e_expira(self):
         _, _, token = self.login()
