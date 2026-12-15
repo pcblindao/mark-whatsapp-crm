@@ -21,7 +21,7 @@ from cobranca_cliente import Cobranca
 from configuracao import Config, Mailer
 from main import COOKIE_HOMOLOGACAO, Handler
 from markctl_dados import confirmar_exclusao
-from regras import ErroCadastro
+from regras import CARGOS, SEGMENTOS, ErroCadastro
 from servico import Cadastro, DIA, HORA, MINUTO
 from verificador import atualizar_prazos, buscar, processar_fila
 
@@ -94,6 +94,7 @@ class CadastroTest(unittest.TestCase):
         self.ip = self.app.digest("ip", "192.0.2.5")
         self.dados = {
             "slug": "loja-ficticia", "empresa": "Loja Fictícia", "nome": "Pessoa Fictícia",
+            "segmento": "Varejo e loja", "cargo": "Dono(a) ou sócio(a)",
             "email": "cadastro@example.invalid", "whatsapp": "(11) 90000-0000", "whatsapp_pais": "BR",
             "senha": "SenhaFicticia44", "confirmar_senha": "SenhaFicticia44", "empresa_site": "",
             "aceite": True, "termos_versao": "2.0", "privacidade_versao": "1.0",
@@ -112,6 +113,46 @@ class CadastroTest(unittest.TestCase):
         self.app.confirmar(dados, self.ip)
         self.assertTrue(processar_fila(self.app))
         return dados
+
+    def test_segmento_e_cargo_sao_obrigatorios_e_recusam_opcoes_invalidas(self):
+        for campo, valor in (("segmento", ""), ("segmento", "Ramo livre"), ("cargo", ""),
+                             ("cargo", ["Gerente"]), ("cargo", "Cargo desconhecido")):
+            with self.subTest(campo=campo, valor=valor), self.assertRaises(ErroCadastro) as erro:
+                self.iniciar(**{campo: valor})
+            self.assertEqual((erro.exception.status, erro.exception.campo), (400, campo))
+        self.assertFalse(self.smtp.mensagens)
+        self.assertIsNone(buscar(self.app, self.dados["slug"]))
+
+    def test_segmento_outro_e_cargo_sao_salvos_apos_confirmacao(self):
+        dados = self.iniciar(segmento="Outro", segmento_outro="  Oficina de cerâmica  ", cargo="Gerente")
+        self.app.confirmar(dados, self.ip)
+        self.assertTrue(processar_fila(self.app))
+        row = buscar(self.app, self.dados["slug"])
+        self.assertEqual((row["segmento"], row["segmento_outro"], row["cargo"]),
+                         ("Outro", "Oficina de cerâmica", "Gerente"))
+
+    def test_segmento_outro_e_opcional_e_so_e_salvo_quando_selecionado(self):
+        pendente = self.iniciar(segmento="Outro")
+        self.assertIsNone(buscar(self.app, self.dados["slug"])["segmento_outro"])
+        self.app.cancelar(pendente, self.ip)
+        self.iniciar(segmento_outro="Qualificação de uma seleção anterior")
+        self.assertIsNone(buscar(self.app, self.dados["slug"])["segmento_outro"])
+
+    def test_segmento_outro_recusa_texto_longo_e_caracter_de_controle(self):
+        for valor in ("a" * 61, "linha\noutra", 123):
+            with self.subTest(valor=valor), self.assertRaises(ErroCadastro) as erro:
+                self.iniciar(segmento="Outro", segmento_outro=valor)
+            self.assertEqual(erro.exception.campo, "segmento_outro")
+        self.assertFalse(self.smtp.mensagens)
+
+    def test_listas_do_formulario_correspondem_as_escolhas_do_servidor(self):
+        site = Path(__file__).resolve().parents[3] / "site/index.html"
+        html = site.read_text(encoding="utf-8")
+        for campo, permitidos in (("segmento", SEGMENTOS), ("cargo", CARGOS)):
+            select = re.search(fr'<select id="{campo}"[^>]*>(.*?)</select>', html, re.DOTALL)
+            opcoes = re.findall(r"<option>([^<]+)</option>", select[1])
+            self.assertEqual(set(opcoes), permitidos, campo)
+            self.assertEqual(len(opcoes), len(permitidos), campo)
 
     def test_provisionamento_grava_nome_do_cadastro_no_perfil(self):
         nome = "Pessoa Fictícia d'Ávila"
@@ -790,7 +831,9 @@ class CadastroTest(unittest.TestCase):
         cadastro.pop("exclusao_prevista_em")
         cadastro.pop("aviso_exclusao_em")
         cadastro.pop("link_acesso_em")
-        for coluna in ("confirmacao_link_hash", "reenvio_liberado_em", "boas_vindas_pendente", "plano_inicial"):
+        colunas_novas = ("confirmacao_link_hash", "reenvio_liberado_em", "boas_vindas_pendente",
+                         "plano_inicial", "segmento", "segmento_outro", "cargo")
+        for coluna in colunas_novas:
             cadastro.pop(coluna)
         cadastro["marcado_exclusao_em"] = bloqueio + 15 * DIA
 
@@ -799,7 +842,7 @@ class CadastroTest(unittest.TestCase):
         schema = Path(__file__).resolve().parents[1].joinpath("schema.sql").read_text(encoding="utf-8")
         schema = schema.replace("    exclusao_prevista_em INTEGER,\n    aviso_exclusao_em INTEGER,", "    marcado_exclusao_em INTEGER,")
         schema = schema.replace("    link_acesso_em INTEGER,\n", "")
-        for coluna in ("confirmacao_link_hash", "reenvio_liberado_em", "boas_vindas_pendente", "plano_inicial"):
+        for coluna in colunas_novas:
             schema = re.sub(fr"^    {coluna} .*\n", "", schema, flags=re.MULTILINE)
         with closing(sqlite3.connect(pasta / "cadastro.sqlite3")) as conn:
             conexao = ",".join("?" for _ in cadastro)
@@ -815,6 +858,7 @@ class CadastroTest(unittest.TestCase):
         row = buscar(self.app, self.dados["slug"])
         self.assertEqual(row["estado"], "bloqueado")
         self.assertEqual(row["plano_inicial"], "teste")
+        self.assertEqual((row["segmento"], row["segmento_outro"], row["cargo"]), (None, None, None))
         self.assertEqual(row["exclusao_prevista_em"], bloqueio + 7 * DIA)
         self.assertEqual(row["aviso_exclusao_em"], self.agora)
         self.assertNotIn("excluir", [a[0] for a, _ in self.cli.comandos])

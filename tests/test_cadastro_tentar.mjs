@@ -1,5 +1,6 @@
 // [comece] reproduz o estado "Tentar novamente" sem erro acima de "Enviar e-mail de confirmação".
 // Roda o assets/cadastro.js real num DOM falso com dados fictícios. Sem rede real.
+import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -11,7 +12,7 @@ function fakeEl(id) {
   const el = {
     id, tagName: "DIV", children: [], dataset: {}, style: {}, attrs: {}, _listeners: {},
     hidden: false, value: "", textContent: "", innerHTML: "", disabled: false, checked: false,
-    tabIndex: 0, isConnected: true, type: "", name: "",
+    tabIndex: 0, isConnected: true, type: "", name: "", validity: {},
     classList: { _s: new Set(), add(...c) { c.forEach(x => this._s.add(x)); }, remove(...c) { c.forEach(x => this._s.delete(x)); }, toggle(c, f) { f ? this._s.add(c) : this._s.delete(c); }, contains(c) { return this._s.has(c); } },
     addEventListener(t, f) { (this._listeners[t] = this._listeners[t] || []).push(f); },
     removeEventListener() {}, dispatchEvent(t) { return true; },
@@ -49,7 +50,8 @@ const form = el("cadastro");
 form.elements = {
   whatsapp_pais: el("whatsapp_pais"), whatsapp: el("whatsapp"), senha: el("senha"),
   confirmar_senha: el("confirmar_senha"), aceite: el("aceite"),
-  email: el("email"), empresa: el("empresa"),
+  email: el("email"), empresa: el("empresa"), nome: el("nome"),
+  segmento: el("segmento"), cargo: el("cargo"), segmento_outro: el("segmento_outro"),
 };
 form.querySelector = sel => sel.includes("submit") ? el("enviar-cadastro") : null;
 form.elements[Symbol.iterator] = function* () { yield form.elements.whatsapp_pais; yield form.elements.whatsapp; yield form.elements.senha; yield form.elements.confirmar_senha; yield form.elements.aceite; };
@@ -154,6 +156,34 @@ await testeA("abertura normal (servidor ok) nunca mostra Tentar novamente", asyn
   g("tentar-config").click();
   await new Promise(r => setTimeout(r, 60));
   if (g("tentar-config").hidden !== true) throw new Error("botao apareceu sem falha alguma");
+});
+
+teste("segmento e cargo vazio mostram o erro ao lado do campo", () => {
+  form.elements.empresa.value = "Oficina Fictícia";
+  form.elements.nome.value = "Pessoa Fictícia";
+  for (const campo of ["segmento", "cargo"]) form.elements[campo].validity.valueMissing = true;
+  assert.equal(vm.runInContext("validar()", ctx), false);
+  assert.equal(g("segmento")._focado, true);
+  assert.equal(g("segmento").getAttribute("aria-invalid"), "true");
+  assert.equal(g("cargo").getAttribute("aria-invalid"), "true");
+  assert.match(g("erro-segmento").textContent, /Selecione o segmento/);
+  assert.match(g("erro-cargo").textContent, /Selecione seu cargo/);
+});
+
+teste("Outro revela um campo opcional e desativa o envio ao trocar de segmento", () => {
+  const segmento = form.elements.segmento;
+  const outro = form.elements.segmento_outro;
+  segmento.value = "Outro";
+  for (const fn of segmento._listeners.change) fn();
+  assert.equal(g("campo-segmento-outro").hidden, false);
+  assert.equal(outro.disabled, false);
+  assert.equal(outro.value, "");
+  outro.value = "Oficina de cerâmica";
+  segmento.value = "Varejo e loja";
+  for (const fn of segmento._listeners.change) fn();
+  assert.equal(g("campo-segmento-outro").hidden, true);
+  assert.equal(outro.disabled, true);
+  assert.equal(outro.value, "Oficina de cerâmica");
 });
 
 const falhas = resultado.filter(r => r[0] !== "ok");

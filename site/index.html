@@ -263,8 +263,8 @@ footer small{display:block;max-width:60ch}
 #comece .grupo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
 #comece .campo{margin:0 0 14px;min-width:0}
 #comece label{display:block;margin:0 0 5px;font-weight:650}
-#comece input:not([type=checkbox]),#comece .telefone select{width:100%;min-width:0;min-height:44px;padding:8px 11px;border:1px solid var(--mudo);border-radius:var(--r-campo);color:var(--texto);background:var(--painel);font:inherit}
-#comece input[aria-invalid=true]{border-color:var(--err-txt)}
+#comece input:not([type=checkbox]),#comece select{width:100%;min-width:0;min-height:44px;padding:8px 11px;border:1px solid var(--mudo);border-radius:var(--r-campo);color:var(--texto);background:var(--painel);font:inherit}
+#comece [aria-invalid=true]{border-color:var(--err-txt)}
 #comece .telefone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px}
 #comece .telefone select{padding-right:5px;font-family:"Bandeiras do cadastro",var(--fonte)}
 #comece .senha-campo{position:relative}
@@ -523,6 +523,52 @@ body.cadastro-visivel .support-float{display:none}
               <p class="erro" id="erro-nome"></p>
             </div>
           </div>
+          <div class="grupo">
+            <div class="campo">
+              <label for="segmento">Segmento da empresa</label>
+              <select id="segmento" name="segmento" required aria-describedby="erro-segmento">
+                <option value="" selected disabled>Selecione o segmento</option>
+                <option>Clínica e saúde</option>
+                <option>Estética e beleza</option>
+                <option>Odontologia</option>
+                <option>Academia e bem-estar</option>
+                <option>Hotel e pousada</option>
+                <option>Restaurante e alimentação</option>
+                <option>Imobiliária</option>
+                <option>Educação e cursos</option>
+                <option>Advocacia e contabilidade</option>
+                <option>Agência de marketing</option>
+                <option>Varejo e loja</option>
+                <option>E-commerce</option>
+                <option>Serviços automotivos</option>
+                <option>Construção e reformas</option>
+                <option>Tecnologia</option>
+                <option>Indústria</option>
+                <option>Outro</option>
+              </select>
+              <p class="erro" id="erro-segmento" aria-live="polite"></p>
+            </div>
+            <div class="campo">
+              <label for="cargo">Seu cargo</label>
+              <select id="cargo" name="cargo" required aria-describedby="erro-cargo">
+                <option value="" selected disabled>Selecione seu cargo</option>
+                <option>Dono(a) ou sócio(a)</option>
+                <option>Diretor(a)</option>
+                <option>Gerente</option>
+                <option>Comercial ou vendas</option>
+                <option>Marketing</option>
+                <option>Atendimento</option>
+                <option>Financeiro</option>
+                <option>Outro</option>
+              </select>
+              <p class="erro" id="erro-cargo" aria-live="polite"></p>
+            </div>
+          </div>
+          <div class="campo" id="campo-segmento-outro" hidden>
+            <label for="segmento_outro">Qual? (opcional)</label>
+            <input id="segmento_outro" name="segmento_outro" maxlength="60" autocomplete="off" disabled aria-describedby="erro-segmento_outro">
+            <p class="erro" id="erro-segmento_outro" aria-live="polite"></p>
+          </div>
           <div class="campo">
             <label for="whatsapp">WhatsApp</label>
             <div class="telefone">
@@ -728,6 +774,6 @@ body.cadastro-visivel .support-float{display:none}
 })();
 </script>
 <script src="assets/site.js"></script>
-<script src="assets/cadastro.js?v=6"></script>
+<script src="assets/cadastro.js?v=7"></script>
 </body>
 </html>

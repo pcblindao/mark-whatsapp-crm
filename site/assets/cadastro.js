@@ -12,6 +12,9 @@ const avisoConfirmacao = document.getElementById("aviso-confirmacao");
 const consultar = document.getElementById("consultar");
 const tentarConfig = document.getElementById("tentar-config");
 const paisWhatsApp = form.elements.whatsapp_pais;
+const segmento = form.elements.segmento;
+const segmentoOutro = form.elements.segmento_outro;
+const campoSegmentoOutro = document.getElementById("campo-segmento-outro");
 const whatsapp = form.elements.whatsapp;
 const senha = form.elements.senha;
 const repetirSenha = form.elements.confirmar_senha;
@@ -209,10 +212,19 @@ for (const olho of form.querySelectorAll("[data-senha]")) {
   });
 }
 
+function atualizarSegmento() {
+  const mostrarOutro = segmento.value === "Outro";
+  campoSegmentoOutro.hidden = segmentoOutro.disabled = !mostrarOutro;
+  if (!mostrarOutro) erroCampo("segmento_outro", "");
+}
+
 function validar() {
   const mensagens = {
     empresa: "Informe o nome da empresa com pelo menos 2 caracteres.",
     nome: "Informe seu nome com pelo menos 2 caracteres.",
+    segmento: "Selecione o segmento da empresa.",
+    cargo: "Selecione seu cargo.",
+    segmento_outro: "Informe o segmento em até 60 caracteres.",
     whatsapp: "Confira o número e o país do WhatsApp.",
     email: "Informe um e-mail válido.",
     senha: "Confira os requisitos da senha.",
@@ -223,6 +235,9 @@ function validar() {
   const correto = {
     empresa: campos.empresa.value.trim().length >= 2,
     nome: campos.nome.value.trim().length >= 2,
+    segmento: !segmento.validity.valueMissing,
+    cargo: !campos.cargo.validity.valueMissing,
+    segmento_outro: segmentoOutro.disabled || !segmentoOutro.validity.tooLong,
     whatsapp: telefoneValido(),
     email: campos.email.validity.valid && campos.email.value.includes("."),
     senha: requisitos(senha.value).every(Boolean),
@@ -249,6 +264,7 @@ form.addEventListener("input", (event) => {
 function abrirFormulario() {
   document.getElementById("comece")?.classList.remove("cadastro-fechado");
   montarPaises();
+  atualizarSegmento();
   atualizarSenha();
   tentarConfig.hidden = true;
   enviar.disabled = false;
@@ -257,6 +273,8 @@ paisWhatsApp.addEventListener("change", () => {
   erroCampo("whatsapp", "");
   mascaraWhatsApp();
 });
+segmento.addEventListener("change", atualizarSegmento);
+window.addEventListener("pageshow", atualizarSegmento);
 tentarConfig.addEventListener("click", retomar);
 
 form.addEventListener("submit", async (event) => {
