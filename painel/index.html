@@ -863,6 +863,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 .part .info b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .part .info small{color:var(--sub);font-size:12.5px}
 .part .adm{font-size:11px;color:var(--verde);border:1px solid var(--verde);border-radius:6px;padding:1px 6px}
+#info:has(#perfil-conversa){max-width:100%;box-sizing:border-box}
+#info-corpo:has(#perfil-conversa){min-width:0;overflow-wrap:anywhere}
+#perfil-detalhes .info-linha div{overflow-wrap:anywhere;word-break:normal}
+#perfil-conversa{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;max-width:100%;margin-top:12px;padding:8px 18px;background:var(--verde);border-color:var(--verde);color:#fff;font-weight:600}
+#perfil-conversa:disabled{opacity:.65}
 .info-acoes{padding:16px 22px;background:var(--painel);margin-top:8px}
 .gc-box{background:var(--painel);border-bottom:1px solid var(--borda);padding:12px 0 6px}
 .gc-box>small{display:block;color:var(--sub);font-size:13px;padding:0 22px 6px}
@@ -4087,27 +4092,32 @@ async function abrirPerfilMembro(jid, nome, telefone = "", mensagem = ""){
   const grupo = st.jid;
   if(!jid || !grupo?.endsWith("@g.us")) return;
   const sub = mostrarCabecalhoInfo(jid, nome || "Membro do grupo", "Perfil do membro");
-  const mais = $("#info-mais");
-  mais.innerHTML = `<div id="perfil-detalhes"></div><div class="info-acoes">
-    <button type="button" class="pill" id="perfil-grupo">Dados do grupo</button>
-    <button type="button" class="pill" id="perfil-conversa" hidden>Abrir conversa</button></div>`;
+  sub.insertAdjacentHTML("afterend", `<button type="button" class="pill prim" id="perfil-conversa" disabled>${luc("message-square-text", 18)}Abrir conversa</button>`);
+  $("#info-mais").innerHTML = `<div id="perfil-detalhes"></div><div class="info-acoes">
+    <button type="button" class="pill" id="perfil-grupo">Dados do grupo</button></div>`;
   const conversa = $("#perfil-conversa"), detalhes = $("#perfil-detalhes");
+  const conta = window.__WA_ACCOUNT_ID;
+  const atual = () => sub.isConnected && !$("#info").hidden && st.jid === grupo && window.__WA_ACCOUNT_ID === conta;
   $("#perfil-grupo").onclick = abrirInfo;
   let d;
   try {
     const q = new URLSearchParams({jid, grupo, msg: mensagem});
     d = await get("/api/info?" + q);
   } catch(e){ d = {success: false}; }
-  if(!sub.isConnected || $("#info").hidden || st.jid !== grupo) return;
-  const num = String(d.phone || telefone || "").replace(/\D/g, "");
-  sub.textContent = fmtTel(num) || (d.success === false ? "Dados adicionais indisponíveis" : "");
+  if(!atual()) return;
+  const jids = [d.jid, jid].filter(j => /^\d+@(lid|s\.whatsapp\.net)$/.test(j || ""));
+  const telefoneJid = jids.find(j => j.endsWith("@s.whatsapp.net"))?.split("@")[0];
+  const num = [d.phone, telefone, telefoneJid].map(n => String(n || "").replace(/\D/g, ""))
+    .find(n => /^[1-9]\d{7,14}$/.test(n) && !jids.includes(n + "@lid"));
+  const privado = jids.find(j => chatInfo(j));
+  sub.textContent = fmtTel(num) || (privado ? "" : "Telefone indisponível para abrir conversa");
   if(d.success !== false) detalhes.innerHTML = htmlDadosContato(d);
-  const contato = d.jid || jid;
-  const privado = chatInfo(contato) ? contato : (chatInfo(jid) ? jid : "");
-  if(privado || num){
-    conversa.hidden = false;
-    conversa.onclick = () => privado ? abrir(privado) : window.conversarNumero(num, conversa, nome);
-  }
+  conversa.disabled = !(privado || num);
+  conversa.onclick = async () => {
+    if(!atual()) return;
+    if(privado){ fecharInfo(); abrir(privado); }
+    else if(await window.conversarNumero(num, conversa, nome, atual)){ fecharInfo(); }
+  };
 }
 
 $("#msgs").addEventListener("click", e => {
