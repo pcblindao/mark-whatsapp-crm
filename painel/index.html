@@ -1617,9 +1617,11 @@ window.__WA_CONTAS_PRONTAS = (async function resolverConta(){
       if(!ids.length) throw Error("contas");
       let preferida = "";
       try { preferida = localStorage.getItem(chaveMarkCRM("painel.conta_ativa")) || ""; } catch(e) {}
-      const origem = new URLSearchParams(location.search);
-      if(origem.has("crm_chat") && origem.has("crm_msg") && ids.includes(origem.get("account_id")))
-        preferida = origem.get("account_id");
+      try {
+        const origem = new URLSearchParams(location.search);
+        if(origem.has("crm_chat") && origem.has("crm_msg") && ids.includes(origem.get("account_id")))
+          preferida = origem.get("account_id");
+      } catch(e) {}
       window.__WA_PRIMARY_ACCOUNT_ID = ids.includes(d.conta_atual) ? d.conta_atual : ids[0];
       window.__WA_ACCOUNT_IDS = ids;
       window.__WA_ACCOUNT_ID = ids.includes(preferida) ? preferida : window.__WA_PRIMARY_ACCOUNT_ID;
