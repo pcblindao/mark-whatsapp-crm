@@ -1596,6 +1596,27 @@ body:has(#info:not([hidden])) #toasts,body:has(#lightbox.on) #toasts{top:72px} /
 #msgs .avisos-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style>
 <!-- DIALOGOS_PAINEL -->
+<style>
+html:not(.mcp-titular) .mcp-sec,html:not(.mcp-ativo) .mcp-sec{display:none!important}
+.cfg-mod-item.mcp-mod{flex-wrap:wrap}
+#mcp-dialogo{box-sizing:border-box;width:min(580px,calc(100% - 24px));max-height:88dvh;margin:auto;padding:0;border:1px solid var(--borda);border-radius:16px;background:var(--painel);color:var(--texto);box-shadow:0 18px 60px #0004}
+#mcp-dialogo[open]{display:flex;flex-direction:column}
+#mcp-dialogo::backdrop{background:#08141ab0}
+#mcp-dialogo header,.mcp-linha{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#mcp-dialogo header{padding:15px 20px;border-bottom:1px solid var(--borda)}
+#mcp-dialogo h2,#mcp-dialogo h3,#mcp-dialogo p{margin:0}
+#mcp-dialogo h2{font-size:18px}#mcp-dialogo h3{font-size:15px}
+.mcp-corpo{overflow:auto;padding:20px;display:grid;gap:18px;overflow-wrap:anywhere}
+.mcp-corpo section,.mcp-corpo form,.mcp-corpo label,.mcp-chave{display:grid;gap:8px;min-width:0}
+.mcp-corpo p,.mcp-corpo small{color:var(--sub)}
+.mcp-corpo input,.mcp-corpo select,.mcp-corpo code{box-sizing:border-box;width:100%;border:1px solid var(--borda);background:var(--bg);color:var(--texto);border-radius:8px;padding:9px;font:inherit}
+.mcp-corpo code{font-family:monospace}
+.mcp-chave{border-top:1px solid var(--borda);padding-top:10px}
+.mcp-permissoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:10px}
+#mcp-dialogo button{min-height:38px}
+#mcp-dialogo .mcp-principal{background:var(--verde);color:white;justify-self:start}
+#mcp-dialogo .mcp-erro{color:var(--err-txt)}
+</style>
 </head>
 <body><script id="conta-request-guard">
 // All API calls carry the active account context; the browser never navigates to a worker.
@@ -5457,6 +5478,7 @@ $("#bt-cfg").onclick = async () => { const seqCfg = ++window.__cfgAbrirSeq; wind
       <div class="cfg-lin"><span>Tratamento da voz<small>“Voz natural” evita o ajuste automático do navegador; o painel também equilibra a nota antes do envio.</small></span><select id="cfg-microfone"><option value="natural">Voz natural (recomendado)</option><option value="padrao">Padrão do navegador</option></select></div></div>
     <div class="cfg-sec"><h4>Acompanhamento de orçamento</h4>
       <div class="cfg-lin"><span>Retorno automático<small>Quando o cliente disser que vai avaliar um orçamento enviado, programe a mensagem após 24 horas. Respostas ou novo contato manual cancelam o envio.</small></span><button type="button" class="pill" id="cfg-orcamento">Configurar</button></div></div>
+    <div class="cfg-sec mcp-sec"><h4>Conectar uma IA (MCP)</h4><div class="cfg-lin"><span>Acesso de uma IA externa<small>Escolha quais áreas ela pode consultar ou alterar.</small></span><button type="button" class="pill" id="cfg-mcp">Gerenciar chaves</button></div></div>
     <div class="cfg-sec"><h4>API e Webhooks</h4><div class="cfg-lin"><span>Chaves de API por módulo e notificações assinadas<small>Conversas, CRM, estoque e financeiro</small></span><button type="button" class="pill" id="cfg-integracoes-api">Configurar</button></div></div>
     <div class="cfg-sec"><h4>Recuperação por e-mail</h4><div class="cfg-lin"><span>SMTP para redefinir senha<small>Senha armazenada cifrada e nunca exibida após salvar.</small></span><button type="button" class="pill" id="cfg-smtp-reset">Configurar</button></div></div>
     <div class="cfg-sec"><h4>Uso e limites da conta</h4>
@@ -5481,6 +5503,7 @@ $("#bt-cfg").onclick = async () => { const seqCfg = ++window.__cfgAbrirSeq; wind
   $("#cfg-espera").onchange = e => lsSet("painel.alertaEspera", e.target.value);
   $("#cfg-microfone").onchange = e => lsSet("painel.microfone.v2", e.target.value);
   $("#cfg-orcamento").onclick = configurarAcompanhamentoOrcamento;
+  $("#cfg-mcp").onclick = abrirMcp;
   $("#cfg-integracoes-api").onclick = configurarIntegracoesAPI;
   $("#cfg-smtp-reset").onclick = () => { location.href = "/login#smtp"; };
   const av = $("#cfg-avisos"); if(av) av.onclick = () => $("#notif-ativar").click();
@@ -5488,6 +5511,99 @@ $("#bt-cfg").onclick = async () => { const seqCfg = ++window.__cfgAbrirSeq; wind
   $("#cfg-acesso").onclick = () => editarAcessoPainel(c.email_login || "");
   if(typeof window.__renderizarCfgModulos === "function") window.__renderizarCfgModulos();
 };
+
+function abrirMcp(){
+  if(window.__acc?.tipo !== "dono" || !window.__modulosAtivos?.mcp || document.getElementById("mcp-dialogo")) return;
+  const dlg = document.createElement("dialog");
+  dlg.id = "mcp-dialogo";
+  dlg.setAttribute("aria-labelledby","mcp-titulo");
+  dlg.innerHTML = `<header><h2 id="mcp-titulo">Conectar uma IA (MCP)</h2><button type="button" class="pill">Fechar</button></header><div class="mcp-corpo"></div>`;
+  const corpo = dlg.querySelector(".mcp-corpo");
+  const fechar = () => dlg.close();
+  dlg.querySelector("header button").onclick = fechar;
+  dlg.onclose = () => {
+    corpo.replaceChildren();
+    dlg.remove();
+    window.removeEventListener("pagehide", fechar);
+    window.removeEventListener("wa:conta-trocada", fechar);
+  };
+  document.body.append(dlg);
+  dlg.showModal();
+  window.addEventListener("pagehide", fechar);
+  window.addEventListener("wa:conta-trocada", fechar);
+  const botao = (texto, acao, classe="") => `<button type="button" class="pill ${classe}" data-mcp="${acao}">${texto}</button>`;
+  const data = valor => valor ? new Date(valor).toLocaleDateString("pt-BR") : null;
+  async function copiar(campo, aviso){
+    try { await navigator.clipboard.writeText(campo.value); aviso.textContent = "Copiado."; }
+    catch { campo.focus(); campo.select(); aviso.textContent = "Selecione Copiar no seu aparelho."; }
+  }
+  async function carregar(){
+    corpo.textContent = "Carregando chaves…";
+    let dados;
+    try {
+      const resposta = await fetch("/api/mcp",{cache:"no-store"});
+      if(exigeLogin(resposta)) return fechar();
+      dados = await resposta.json();
+      if(!resposta.ok || !dados.success) throw new Error(dados.erro || "Falha ao consultar chaves.");
+    } catch(e){
+      if(!dlg.open) return;
+      corpo.innerHTML = `<p role="alert">${esc(e.message)}</p>${botao("Tentar novamente","repetir")}`;
+      corpo.querySelector("button").onclick = carregar;
+      return;
+    }
+    if(!dlg.open) return;
+    const nomes = new Map(dados.areas.map(a => [a.id,a.nome]));
+    corpo.innerHTML = `<section><h3>Endereço para conectar</h3>
+      <input readonly aria-label="URL do MCP" value="${esc(dados.url)}">
+      <p>Na sua IA, informe esta URL e use o cabeçalho <b>Authorization: Bearer &lt;chave&gt;</b>.</p></section>
+      <section><div class="mcp-linha"><h3>Chaves de acesso</h3>${botao("Criar chave","nova","mcp-principal")}</div>
+      ${dados.chaves.map((c,i) => `<div class="mcp-chave"><div class="mcp-linha"><strong>${esc(c.nome)}</strong>${botao("Revogar","revogar-"+i)}</div>
+        <p>${Object.entries(c.permissoes).map(([id,v]) => esc(nomes.get(id) || id)+" · "+(v==="editar"?"Ler e editar":"Ler")).join(" / ")}</p>
+        <small>Criada em ${data(c.criada_em) || "data indisponível"} · Último uso: ${data(c.ultimo_uso) || "nenhum"}</small></div>`).join("") || "<p>Nenhuma chave criada.</p>"}</section>`;
+    corpo.querySelector('[data-mcp="nova"]').onclick = () => formulario(dados.areas);
+    dados.chaves.forEach((chave,i) => {
+      corpo.querySelector(`[data-mcp="revogar-${i}"]`).onclick = () => {
+        corpo.innerHTML = `<h3>Revogar chave?</h3><p>A IA que usa <strong>${esc(chave.nome)}</strong> perderá o acesso imediatamente.</p><div class="mcp-linha">${botao("Cancelar","voltar")}${botao("Revogar chave","confirmar")}</div><p role="alert"></p>`;
+        corpo.querySelector('[data-mcp="voltar"]').onclick = carregar;
+        corpo.querySelector('[data-mcp="confirmar"]').onclick = async e => {
+          const btn = e.currentTarget;
+          corpo.querySelectorAll("button").forEach(b => b.disabled = true);
+          try { await post("/api/mcp",{acao:"revogar",id:chave.id}); if(dlg.open) await carregar(); }
+          catch(err){ if(btn.isConnected){ corpo.querySelector("[role=alert]").textContent = err.message; corpo.querySelectorAll("button").forEach(b => b.disabled = false); } }
+        };
+      };
+    });
+  }
+  function formulario(areas){
+    corpo.innerHTML = `<form><h3>Nova chave</h3><label>Nome da chave<input required name="nome" autocomplete="off" placeholder="Ex.: Assistente de projetos"></label>
+      <h3>Permissões por área</h3><p>Escolha pelo menos uma área. Editar também permite ler.</p>
+      <div class="mcp-permissoes">${areas.map(a => `<label>${esc(a.nome)}<select data-area="${esc(a.id)}"><option value="">Sem acesso</option><option value="ler">Ler</option>${a.escrita === true ? '<option value="editar">Ler e editar</option>' : ""}</select></label>`).join("")}</div>
+      <p class="mcp-erro" role="alert"></p><div class="mcp-linha">${botao("Voltar","voltar")}<button class="pill mcp-principal" type="submit">Criar chave</button></div></form>`;
+    const form = corpo.querySelector("form");
+    form.elements.nome.focus();
+    form.querySelector('[data-mcp="voltar"]').onclick = carregar;
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const nome = form.elements.nome.value.trim();
+      const permissoes = Object.fromEntries([...form.querySelectorAll("select")].filter(s => s.value).map(s => [s.dataset.area,s.value]));
+      const aviso = form.querySelector("[role=alert]");
+      if(!nome || !Object.keys(permissoes).length){ aviso.textContent = "Informe um nome e selecione pelo menos uma permissão."; return; }
+      if(form.dataset.enviando) return;
+      form.dataset.enviando = "1";
+      form.querySelectorAll("button,input,select").forEach(b => b.disabled = true);
+      try {
+        const r = await post("/api/mcp",{acao:"criar",nome,permissoes});
+        if(!dlg.open) return;
+        if(!r.token) throw new Error("A resposta não trouxe a chave. Confira a lista antes de tentar novamente.");
+        corpo.innerHTML = `<h3>Chave criada</h3><p>Copie a chave agora. Ela só aparece uma vez.</p><input readonly aria-label="Chave criada" autocomplete="off"><div class="mcp-linha">${botao("Copiar chave","copiar","mcp-principal")}${botao("Concluir","concluir")}</div><p role="status"></p>`;
+        corpo.querySelector("input").value = r.token;
+        corpo.querySelector('[data-mcp="copiar"]').onclick = () => copiar(corpo.querySelector("input"),corpo.querySelector("[role=status]"));
+        corpo.querySelector('[data-mcp="concluir"]').onclick = carregar;
+      } catch(err){ aviso.textContent = err.message; delete form.dataset.enviando; form.querySelectorAll("button,input,select").forEach(b => b.disabled = false); }
+    };
+  }
+  carregar();
+}
 
 async function configurarIntegracoesAPI(){
   let atual;
@@ -13693,7 +13809,7 @@ function avisarCRM(conta){
     const GESTAO = [["estoque", "Produtos e serviços", "cfg-package"], ["financeiro", "Financeiro", "cfg-wallet"], ["fiscal", "Nota fiscal", "file-text"], ["consulta", "Consultar dados", "search"]];
 
     function grupoDe(sec){ const h = sec.querySelector("h4"); const t = semAcento(h ? h.textContent : "");
-      if(sec.classList.contains("canais-cfg")) return "canais"; if(sec.classList.contains("auto-cfg")) return "automacoes"; if(sec.classList.contains("crm-cfg")) return "crm"; if(sec.classList.contains("acc-cfg")) return "acessos"; if(sec.classList.contains("perfil-cfg")) return "perfil"; if(sec.classList.contains("ia-sec") || sec.classList.contains("mkc-sec")) return "integracoes"; if(sec.classList.contains("sd-cfg")) return "sistema"; if(sec.classList.contains("log-cfg")) return "log";
+      if(sec.classList.contains("canais-cfg")) return "canais"; if(sec.classList.contains("auto-cfg")) return "automacoes"; if(sec.classList.contains("crm-cfg")) return "crm"; if(sec.classList.contains("acc-cfg")) return "acessos"; if(sec.classList.contains("perfil-cfg")) return "perfil"; if(sec.classList.contains("mcp-sec") || sec.classList.contains("ia-sec") || sec.classList.contains("mkc-sec")) return "integracoes"; if(sec.classList.contains("sd-cfg")) return "sistema"; if(sec.classList.contains("log-cfg")) return "log";
       return (GRUPOS.find(g => g[4](t)) || GRUPOS[GRUPOS.length - 1])[0]; }
 
     function montar(){
@@ -13727,7 +13843,7 @@ function avisarCRM(conta){
           pags.insertBefore(p, depois || null); }
         p.appendChild(sec); }
       // dentro de cada área, o principal primeiro
-      const ORDEM = ["conexoes de anuncios", "ia do painel", "aparencia", "avisos", "microfone", "automac", "orcamento", "acesso pela rede", "recuperacao", "api", "sistema"];
+      const ORDEM = ["conectar uma ia (mcp)", "conexoes de anuncios", "ia do painel", "aparencia", "avisos", "microfone", "automac", "orcamento", "acesso pela rede", "recuperacao", "api", "sistema"];
       const peso = sec => { if(sec.classList.contains("canais-cfg")) return 0; const t = semAcento(sec.querySelector("h4") ? sec.querySelector("h4").textContent : ""); const i = ORDEM.findIndex(o => t.includes(o)); return i < 0 ? 99 : i; };
       pags.querySelectorAll(".cfg-pag").forEach(p => { const ss = [...p.querySelectorAll(":scope > .cfg-sec")];
         const ord = ss.slice().sort((a, b) => peso(a) - peso(b)); if(ord.some((x, i) => x !== ss[i])) ord.forEach(x => p.appendChild(x)); });
@@ -17320,7 +17436,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
     esconde("#bt-pergunte-ia", !g); esconde("#aba-conversas", n.conversas < 1); esconde("#dlg2-corpo>.aprov-cfg", !g);
     esconde('[data-cfg-gestao="estoque"]', n.estoque < 1); esconde('[data-cfg-gestao="financeiro"]', n.financeiro < 1); esconde('[data-cfg-gestao="fiscal"]', n.financeiro < 1);
     esconde('[data-cfg-gestao="consulta"]', n.estoque < 1 && n.financeiro < 1);
-    for(const [grupo, ver] of [["automacoes", n.automacoes < 1], ["crm", n.crm < 3], ["acesso", !g], ["integracoes", n.configuracoes < 3 && n.ia < 3], ["sistema", n.sistema < 1], ["acessos", !g], ["log", !g]]){
+    for(const [grupo, ver] of [["automacoes", n.automacoes < 1], ["crm", n.crm < 3], ["acesso", !g], ["integracoes", eu.tipo !== "dono" && n.configuracoes < 3 && n.ia < 3], ["sistema", n.sistema < 1], ["acessos", !g], ["log", !g]]){
       esconde(`[data-cfg-grupo="${grupo}"]`, ver); esconde(`.cfg-pag[data-pag="${grupo}"]`, ver); }
     if(!g){ esconde(".cfg-menu-tit", n.estoque < 1 && n.financeiro < 1); }
     let st = document.getElementById("acc-ocultar"); if(!st){ st = document.createElement("style"); st.id = "acc-ocultar"; document.head.appendChild(st); }
@@ -17358,7 +17474,7 @@ button.fx-num{cursor:pointer}button.fx-num:hover{background:var(--sel)}button.fx
       catch(err){ er.textContent = err.message; bt.disabled = false; } }); }
 
   // ---------- liga na tela de Configurações ----------
-  const fimEu = get("/api/acessos/eu").then(r => { A.eu = r; window.__acc = r; if(r.success && r.trocar_senha) pedirTroca(); aplicarPermissoes(); }).catch(() => {});
+  const fimEu = get("/api/acessos/eu").then(r => { A.eu = r; window.__acc = r; document.documentElement.classList.toggle("mcp-titular", r.success && r.tipo === "dono"); if(r.success && r.trocar_senha) pedirTroca(); aplicarPermissoes(); }).catch(() => {});
   const antes = document.getElementById("bt-cfg").onclick;
   document.getElementById("bt-cfg").onclick = async function(){
     await antes.apply(this, arguments); await fimEu;
@@ -19456,6 +19572,7 @@ aplicarMenuAuto();
 <script>
 (() => {
   const MODULOS_DEF = [
+    { id: "mcp", aba: "cfg-mcp", nome: "Conectar uma IA (MCP)" },
     { id: "integracao", aba: "cfg-integracoes-api", nome: "API e webhooks" },
     { id: "sociais", aba: "bt-canais-sociais", nome: "Canais sociais" },
     { id: "oficial", aba: "oficial-lista-status", nome: "WhatsApp oficial" },
@@ -19476,6 +19593,7 @@ aplicarMenuAuto();
   ];
   const ABA_PARA_MODULO = Object.fromEntries(MODULOS_DEF.map(m => [m.aba, m.id]));
   const PADRAO = Object.fromEntries(MODULOS_DEF.map(m => [m.id, true]));
+  PADRAO.mcp = false;
   window.__modulosAtivos = { ...PADRAO };
   window.__modulosGerir = false;
   let estado = "carregando", ciclo = 0, salvando = false;
@@ -19575,6 +19693,9 @@ aplicarMenuAuto();
         if(m.id in modulos) mapa[m.id] = modulos[m.id] !== false;
       }
     }
+    mapa.mcp = modulos?.mcp === true && !pago("mcp");
+    document.documentElement?.classList.toggle("mcp-ativo", mapa.mcp);
+    if(!mapa.mcp) document.getElementById("mcp-dialogo")?.close();
     window.__modulosAtivos = mapa;
     if(typeof gerir === "boolean") window.__modulosGerir = gerir;
 
@@ -19685,6 +19806,11 @@ aplicarMenuAuto();
       aviso.textContent = podeGerir ? "" : "Somente administradores podem alterar módulos.";
     }
     lista.innerHTML = MODULOS_DEF.map(m => {
+      if(m.id === "mcp"){
+        const status = moduloAtivo("mcp") ? "Ativo" : "Sob consulta";
+        const acao = moduloAtivo("mcp") ? "" : `<a class="pill" target="_blank" rel="noopener noreferrer" href="${urlVendas("Olá, quero contratar o módulo MCP no Mark CRM.")}">Contratar pelo WhatsApp</a>`;
+        return `<div class="cfg-mod-item mcp-mod"><span>${m.nome}<small>${status}</small></span>${acao}</div>`;
+      }
       const checked = moduloAtivo(m.id) ? " checked" : "";
       const comprado = !pago(m.id);
       if(!comprado) return `<div class="cfg-mod-item"><span>${m.nome}<small>Pago à parte</small></span><button type="button" class="pill modulo-pago" data-contratar="${m.id}">Contratar </button></div>`;
