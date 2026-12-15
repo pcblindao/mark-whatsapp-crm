@@ -40,11 +40,11 @@ verificar_modo() {
   curl -fsS --retry 4 --retry-all-errors --max-time 8 "$origem/api/cadastro/config" |
     python3 -B -c 'import json, sys
 c = json.load(sys.stdin)
-modo = sys.argv[1]
+modo, checkout = sys.argv[1:]
 esperado = (c.get("simulacao") is True) if modo == "simulacao" else (
     not c.get("simulacao") and bool(c.get("cadastro_abre_em_breve")) == (modo == "privado")
-    and c["termos_versao"] == c["privacidade_versao"] == "1.0")
-sys.exit(0 if esperado and c["checkout"] == "" else "Configuração pública diferente da esperada.")' "$1"
+    and (c["termos_versao"], c["privacidade_versao"]) == ("2.0", "1.0"))
+sys.exit(0 if esperado and c["checkout"] == checkout else "Configuração pública diferente da esperada.")' "$1" "${2:-}"
 }
 
 if [[ "$modo" == --fechar-teste ]]; then
@@ -77,14 +77,12 @@ from contextlib import closing
 from pathlib import Path
 from urllib.request import urlopen
 
-from configuracao import Mailer, ler_conf
+from configuracao import Mailer
 
 problemas = []
 smtp = Path("/etc/markcloud/smtp.conf")
 if not smtp.is_file() or stat.S_IMODE(smtp.stat().st_mode) != 0o600 or not Mailer(smtp).configurado():
     problemas.append("Configure o SMTP do cadastro em arquivo 0600.")
-if ler_conf(Path("/etc/markcloud/cobranca.conf")).get("COBRANCA_SIMULACAO") != "1":
-    problemas.append("Mantenha a cobrança automática em simulação durante a operação manual.")
 capacidade = Path("/var/lib/markcloud-entrada-indice/capacidade.json")
 try:
     dados = json.loads(capacidade.read_text(encoding="utf-8"))
@@ -96,14 +94,14 @@ banco = "file:/var/lib/markcloud-cadastro/cadastro.sqlite3?mode=ro"
 with closing(sqlite3.connect(banco, uri=True, timeout=5)) as conn:
     if conn.execute("SELECT 1 FROM cadastros WHERE email LIKE '%.invalid' LIMIT 1").fetchone():
         problemas.append("Encerre os cadastros fictícios antes de habilitar o envio real.")
-for rota in ("termos.html", "privacidade.html"):
+for rota, versao in (("termos.html", "2.0"), ("privacidade.html", "1.0")):
     try:
         with urlopen(f"https://crm.markcloud.com.br/legal/{rota}", timeout=8) as resposta:
             documento = resposta.read(200_000).decode("utf-8")
-            if ("<strong>Versão:</strong> 1.0" not in documento
+            if (not re.search(rf"<strong>Versão:</strong>\s*{re.escape(versao)}(?=\s|<)", documento)
                     or "Versão preliminar." in documento
                     or re.search(r"<(?:strong|b)>\s*\[", documento)):
-                problemas.append(f"Publique a versão 1.0 preenchida de {rota}.")
+                problemas.append(f"Publique a versão {versao} preenchida de {rota}.")
     except (OSError, UnicodeError):
         problemas.append(f"Documento público indisponível em /legal/{rota}.")
 if problemas:
@@ -127,14 +125,17 @@ fi
 backup="$(mktemp -d /root/cadastro-manual-XXXXXXXX)"
 cp -a "$conf" "$backup/cadastro.conf"
 if [[ -e "$dropin" ]]; then cp -a "$dropin" "$backup/smtp.conf"; fi
-awk -F= '$1 !~ /^(CADASTRO_SIMULACAO|CADASTRO_SIMULACAO_TOKEN|CADASTRO_COBRANCA_URL|COBRANCA_CHECKOUT_TOKEN|CADASTRO_MAX_TESTES|CADASTRO_HOMOLOGACAO_(HASH|EMAIL|EXPIRA_EM)|TERMOS_VERSAO|PRIVACIDADE_VERSAO)$/' "$conf" > "$backup/novo.conf"
+awk -F= '$1 !~ /^[[:space:]]*(CADASTRO_SIMULACAO|CADASTRO_SIMULACAO_TOKEN|CADASTRO_COBRANCA_URL|COBRANCA_CHECKOUT_TOKEN|CADASTRO_MAX_TESTES|CADASTRO_HOMOLOGACAO_(HASH|EMAIL|EXPIRA_EM)|TERMOS_VERSAO|PRIVACIDADE_VERSAO)[[:space:]]*$/' "$conf" > "$backup/novo.conf"
 cat >> "$backup/novo.conf" <<'CONF'
 CADASTRO_SIMULACAO=0
 CADASTRO_MAX_TESTES=1
-CADASTRO_COBRANCA_URL=
-TERMOS_VERSAO=1.0
+TERMOS_VERSAO=2.0
 PRIVACIDADE_VERSAO=1.0
 CONF
+if [[ "$modo" == --abrir ]] && ! grep -Eq '^[[:space:]]*CADASTRO_SIMULACAO[[:space:]]*=[[:space:]]*1[[:space:]]*$' "$conf"; then
+  # Conserva o checkout legado quando já configurado fora da simulação.
+  awk -F= '$1 ~ /^[[:space:]]*(CADASTRO_COBRANCA_URL|COBRANCA_CHECKOUT_TOKEN)[[:space:]]*$/' "$conf" >> "$backup/novo.conf"
+fi
 if [[ "$modo" == --abrir-teste ]]; then
   verificar_modo simulacao
   python3 -B - "$backup" <<'PY'
@@ -164,7 +165,11 @@ with (backup / "novo.conf").open("a") as conf:
 PY
 fi
 
-python3 -B -c 'from configuracao import Config; from pathlib import Path; import sys; Config.carregar(Path(sys.argv[1]))' "$backup/novo.conf"
+checkout="$(python3 -B -c 'import sys
+from pathlib import Path
+from configuracao import Config
+config = Config.carregar(Path(sys.argv[1]))
+print("/api/cadastro/checkout" if config.cobranca_url else "")' "$backup/novo.conf")"
 if [[ "$modo" == --abrir-teste ]]; then ln -s -- "$backup" "$teste_atual"; fi
 trap 'reverter' ERR
 install -d -m 0755 "$(dirname "$dropin")"
@@ -208,7 +213,7 @@ with urlopen(Request(api + "config", headers={"Cookie": f"{cookie.key}={cookie.v
 PY
   echo "Janela privada válida por uma hora. Convite em $backup/convite.txt."
 else
-  verificar_modo publico
-  echo "Cadastro público aberto com um teste de 24 horas por vez e cobrança manual. Configuração anterior em $backup."
+  verificar_modo publico "$checkout"
+  echo "Cadastro público aberto no plano Grátis. Configuração anterior em $backup."
 fi
 trap - ERR

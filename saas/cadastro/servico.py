@@ -22,7 +22,8 @@ DIA = 24 * HORA
 VIDA_CODIGO = 15 * MINUTO
 INTERVALO_REENVIO = MINUTO
 PENDENTE = "pendente"
-LOTADO = "Os testes estão ocupados agora. Fale com a gente pelo WhatsApp: 5511970530923."
+GRATIS = "gratis"
+LOTADO = "O cadastro está sem vagas agora. Fale com a gente pelo WhatsApp: 5511970530923."
 CAPACIDADE = Path("/var/lib/markcloud-entrada-indice/capacidade.json")
 
 def daqui_a_12_meses(agora):
@@ -58,6 +59,7 @@ class Cadastro:
                 ("entrada_hash", "TEXT"),
                 ("boas_vindas_pendente", "INTEGER NOT NULL DEFAULT 0"),
                 ("whatsapp_contato", "TEXT"),
+                ("plano_inicial", "TEXT NOT NULL DEFAULT 'teste'"),
             ):
                 if coluna not in colunas:
                     conn.execute(f"ALTER TABLE cadastros ADD COLUMN {coluna} {tipo}")
@@ -241,11 +243,11 @@ class Cadastro:
                 """INSERT INTO cadastros (
                     token_hash, slug, email, whatsapp_hash, whatsapp_contato, empresa, nome, senha_hash, codigo_hash,
                     codigo_expira_em, criado_em, aceite_em, termos_versao, privacidade_versao,
-                    confirmacao_link_hash, reenvio_liberado_em
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    confirmacao_link_hash, reenvio_liberado_em, plano_inicial
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (token_hash, slug, email, phone_hash, whatsapp, empresa, nome, senha_hash, codigo_hash,
                  agora + VIDA_CODIGO, agora, agora, self.config.termos_versao, self.config.privacidade_versao,
-                 chave_hash, agora + INTERVALO_REENVIO),
+                 chave_hash, agora + INTERVALO_REENVIO, GRATIS),
             )
         if not self.enviar_confirmacao(token_hash, email, codigo, chave, chave_hash):
             with self.conexao(escrita=True) as conn:
@@ -398,7 +400,7 @@ class Cadastro:
                     return None
             if row["estado"] == "criando" and row["verificado_em"]:
                 raise ErroCadastro(425, "Estamos preparando o acesso ao painel.")
-            if row["estado"] == "teste" and row["verificado_em"] and self.agora() < row["trial_expira_em"]:
+            if row["verificado_em"] and self.situacao(row)["estado"] in ("teste", GRATIS):
                 return {"slug": row["slug"], "pedido": row["token_hash"]}
 
     def enviar_link_acesso(self, dados, ip):
@@ -406,7 +408,7 @@ class Cadastro:
         agora = self.agora()
         with self.conexao(escrita=True) as conn:
             row = self.localizar_link(conn, dados) if dados.get("chave") else self.localizar(conn, dados)
-            if not row["verificado_em"] or self.situacao(row)["estado"] not in ("criando", "teste"):
+            if not row["verificado_em"] or self.situacao(row)["estado"] not in ("criando", "teste", GRATIS):
                 return {"enviado": False}
             envio = row["link_acesso_em"] or 0
             if envio > 0:
@@ -415,10 +417,12 @@ class Cadastro:
                 return {"enviado": False}
             # Guarda o envio em curso antes de sair da transação para falar com o SMTP.
             conn.execute("UPDATE cadastros SET link_acesso_em=? WHERE id=?", (-agora, row["id"]))
+        plano = ("Sua conta é gratuita e não tem prazo de expiração." if row["plano_inicial"] == GRATIS
+                 else "O teste de 24 horas começa quando o painel estiver pronto.")
         try:
             enviar(self.mailer, row["email"], "Como abrir seu painel do Mark CRM", [
                 "Seu e-mail já foi confirmado. Assim que o painel estiver pronto, entre com seu e-mail e senha.",
-                "O teste de 24 horas começa quando o painel estiver pronto.",
+                plano,
             ], "Entrar no Mark CRM", f"{self.config.origem}/entrar/", suporte=True)
         except (OSError, ValueError, KeyError):
             with self.conexao(escrita=True) as conn:
@@ -437,7 +441,7 @@ class Cadastro:
         result = {"estado": estado}
         if estado == PENDENTE:
             result.update(email=row["email"], reenvio_em=self.segundos_reenvio(row))
-        if estado in ("teste", "pago"):
+        if estado in ("teste", "pago", GRATIS):
             result["url"] = f"{self.config.origem}/entrar/"
         if estado == "bloqueado":
             result["slug"] = row["slug"]
@@ -497,6 +501,8 @@ class Cadastro:
                 raise ErroCadastro(403, "Confirme o acesso à conta por e-mail.")
             if row["estado"] == "pago":
                 return {"estado": "pago"}
+            if row["plano_inicial"] == GRATIS:
+                raise ErroCadastro(409, "O plano Grátis não tem assinatura.")
             if row["estado"] == "encerrando":
                 raise ErroCadastro(409, "O encerramento desta conta já começou.")
             if row["estado"] not in ("teste", "bloqueado"):
@@ -527,6 +533,6 @@ class Cadastro:
             row = conn.execute("SELECT estado, trial_expira_em FROM cadastros WHERE slug=?", (slug,)).fetchone()
         if not row or row["estado"] in (PENDENTE, "criando"):
             return 503
-        if row["estado"] == "pago" or (row["estado"] == "teste" and self.agora() < row["trial_expira_em"]):
+        if row["estado"] in ("pago", GRATIS) or (row["estado"] == "teste" and self.agora() < row["trial_expira_em"]):
             return 204
         return 303

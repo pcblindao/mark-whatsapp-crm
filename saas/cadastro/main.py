@@ -256,7 +256,7 @@ def executar_api(cadastro):
 
 
 def main():
-    cli = argparse.ArgumentParser(description="Cadastro e teste de 24 horas do Mark CRM")
+    cli = argparse.ArgumentParser(description="Cadastro de contas do Mark CRM")
     cli.add_argument("--config", type=Path, default=Path("/etc/markcloud/cadastro.conf"))
     cmds = cli.add_subparsers(dest="cmd", required=True)
     cmds.add_parser("api")

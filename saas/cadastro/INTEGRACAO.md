@@ -1,18 +1,20 @@
 # Cadastro e teste de 24 horas do Mark CRM
 
-O site confirma o e-mail, a fila cria o cliente e o prazo começa quando o painel responde. O teste oferece todos os recursos do Essencial por 24 horas. Após o bloqueio, a conta pode ser reativada com pagamento confirmado até o encerramento. O verificador envia os avisos e encerra contas sem pagamento após o prazo configurado, de sete dias por padrão.
+O site confirma o e-mail e a fila cria a conta no plano Grátis. Ao concluir, a API retorna `estado: "gratis"` e o link de entrada. A conta tem 1 usuário, 500 contatos, 500.000.000 bytes de armazenamento, 1 agenda e 1 número de WhatsApp. Inclui CRM e IA com a conta do cliente e não expira nem passa pelo checkout. O limite de capacidade do host continua valendo.
+
+Pedidos do cadastro feitos antes da atualização seguem o fluxo de 24 horas abaixo. Os contratos Essencial existentes continuam com as condições de antes. Publique o cadastro junto com o site que reconhece `gratis` e com a matriz de limites que mantém a franquia após sincronizar, conta contatos e agendas e aplica os módulos contratados.
 
 ## Ganchos para juntar
 
 ### Infraestrutura e painel
 
-1. Instale o catálogo de saas/planos.json pelo fluxo existente. O plano teste já tem os mesmos recursos do Essencial, incluindo 1 WhatsApp, 5 GB, 1 GB de memória e 0,5 CPU. A oferta gratuita dura 24 horas. Use a mesma disponibilidade de módulos nos dois planos, incluindo IA, automações e marketing. O Compose aplica memória e CPU. Use a mesma quota do Essencial no volume do cliente quando houver quota de disco configurada.
+1. Instale `saas/planos.json` pelo fluxo existente. O `markctl novo` grava a franquia inicial do plano `gratis` em `/data/quota-plano.json` antes de subir o painel. O registro usa `plano=gratis` e `mensal=0.00`. Para pedidos antigos, `teste` mantém os recursos originais do Essencial, incluindo 1 WhatsApp, 5 GiB, 1 GB de memória e 0,5 CPU.
 
-2. Suporte `markctl novo <slug> --plano teste --cadastro-stdin`. A fila entrega uma linha JSON em stdin com `pedido` (64 hex), `email`, `empresa`, `nome` e `senha_hash`. Preserve a forma de criação manual. Valide os campos, trate os valores como dados ao gerar Compose e o arquivo de ambiente e configure o acesso inicial usando o hash em formato PBKDF2 do painel. A rotina atual em painel/server.py usa MARK_ADMIN_SENHA_INICIAL, então o painel precisa aceitar o hash no bootstrap. Grave-o diretamente no armazenamento de credenciais do painel ou use uma entrada de bootstrap protegida, removida após uso. A senha em texto nunca chega ao markctl. A fila apaga o hash do SQLite após a criação.
+2. Use `markctl novo <slug> --plano gratis --cadastro-stdin` para os novos cadastros. `--plano teste` segue aceito para pedidos anteriores. A fila entrega uma linha JSON em stdin com `pedido` (64 hex), `email`, `empresa`, `nome` e `senha_hash`. Preserve a forma de criação manual. Valide os campos, trate os valores como dados ao gerar Compose e o arquivo de ambiente e configure o acesso inicial usando o hash em formato PBKDF2 do painel. A rotina atual em painel/server.py usa MARK_ADMIN_SENHA_INICIAL, então o painel precisa aceitar o hash no bootstrap. Grave-o diretamente no armazenamento de credenciais do painel ou use uma entrada de bootstrap protegida, removida após uso. A senha em texto nunca chega ao markctl. A fila apaga o hash do SQLite após a criação.
 
    Vincule o slug a `pedido` antes de provisionar. Em caso de repetição, conclua ou confirme a mesma criação sem sobrescrever credenciais. Recuse slugs pertencentes a outro pedido ou a um cadastro manual. O comando só deve retornar sucesso com os recursos de teste aplicados e o painel pronto. Durante a inicialização, confira o login pela rede interna do contêiner.
 
-3. No site ativo de cada conta deste fluxo, coloque o `forward_auth` de cadastro.caddy.example antes de rotear para o painel. Use o slug validado e fixo em X-Cadastro-Conta. Novas conexões são negadas a partir de trial_expira_em. O timer para o contêiner no próximo ciclo de cinco minutos em condições normais. A configuração de teste limita cada WebSocket a cinco minutos para forçar nova checagem na reconexão, inclusive durante uma falha da cobrança. O acesso fica fechado se a API ficar indisponível. Contas manuais mantêm o roteamento normal.
+3. No site ativo de cada conta em teste, coloque o `forward_auth` de cadastro.caddy.example antes de rotear para o painel. Use o slug validado e fixo em X-Cadastro-Conta. Novas conexões são negadas a partir de trial_expira_em. O timer para o contêiner no próximo ciclo de cinco minutos em condições normais. A configuração de teste limita cada WebSocket a cinco minutos para forçar nova checagem na reconexão, inclusive durante uma falha da cobrança. O acesso fica fechado se a API ficar indisponível. Contas manuais mantêm o roteamento normal.
 
 4. Suporte `markctl suspender <slug> --motivo teste-expirado`. Use o fluxo existente de suspensão e, para esse motivo, reescreva a resposta para /teste-expirado.html. Instale o arquivo novo em /srv/markcloud/edge/errors/. Use Cache-Control no-store e retorne sucesso somente após parar o contêiner e aplicar a configuração do Caddy. A chamada repetida deve concluir a mesma suspensão.
 
@@ -36,8 +38,8 @@ O site confirma o e-mail, a fila cria o cliente e o prazo começa quando o paine
 
 ### Site e documentos
 
-- Aponte o botão de teste do site principal para /cadastro/. Publique site/cadastro/, site/planos/ e os arquivos novos cadastro* em site/assets/.
-- Publique saas/legal/termos.md e saas/legal/privacidade.md em site/legal/. Os Termos descrevem o teste, o bloqueio, o prazo de sete dias sem pagamento, os avisos e a exclusão dos dados. A Política de Privacidade e o DPA descrevem a retenção de backups e identificadores de prevenção de abuso. Mantenha as versões em cadastro.conf alinhadas com os arquivos publicados.
+- Aponte o botão de cadastro do site principal para `/cadastro/`. Publique `site/cadastro/`, `site/planos/` e os arquivos `cadastro*` em `site/assets/` que reconhecem a conta Grátis.
+- Publique os Termos 2.0 e a Política de Privacidade 1.0 em `site/legal/`. Mantenha as versões em `cadastro.conf` alinhadas com os arquivos publicados.
 - O formulário gera o identificador interno pelo nome da empresa e acrescenta um número quando necessário. A entrada é sempre em `/entrar/` na origem configurada. Publique o cadastro e seus arquivos estáticos junto com a API e a entrada central.
 
 ## Como ligar no host após integrar os ganchos
@@ -50,11 +52,11 @@ Para registrar uma quitação fictícia, um operador usa a rota privada `POST /i
 
 Quando o SMTP estiver aprovado e configurado, mantenha `/etc/markcloud/smtp.conf` como `0600` e entregue a configuração à API com um ajuste da unidade systemd `LoadCredential=smtp.conf:/etc/markcloud/smtp.conf`. Reinicie a API após alterar essa credencial. Com `CADASTRO_SIMULACAO=0`, o formulário abre automaticamente quando a configuração SMTP está legível, completa e usa `no-reply@markcloud.com.br`. Confirme a entrega na homologação antes de abrir cadastro público. O modo explícito `CADASTRO_SIMULACAO=1` continua reservado à operação com cobrança e correio fictícios. A cobrança real exige configuração e validação próprias. A exclusão de um teste em cobrança real permanece bloqueada até existir confirmação segura do provedor.
 
-### Abertura com cobrança manual
+### Abertura do cadastro gratuito
 
-Na VPS, rode `sudo bash saas/host/abrir-cadastro-manual.sh --verificar` para conferir a configuração sem abrir o cadastro. Depois do teste ponta a ponta e da autorização de publicação, use o mesmo comando com `--abrir`. A ativação requer uma vaga no host e Termos e Política de Privacidade publicados. Ela guarda a configuração anterior, habilita o e-mail de confirmação e deixa a cobrança automática em simulação, com o pagamento online desabilitado.
+Na VPS, rode `sudo bash saas/host/abrir-cadastro-manual.sh --verificar` para conferir a configuração sem abrir o cadastro. Depois do teste ponta a ponta e da autorização de publicação, use o mesmo comando com `--abrir`. A ativação requer uma vaga no host e Termos e Política de Privacidade publicados. Ela guarda a configuração anterior e habilita o e-mail de confirmação com Termos 2.0 e Política de Privacidade 1.0. O checkout legado é preservado quando já estava configurado em produção.
 
-O teste começa quando o painel fica pronto e dura 24 horas. Até a integração de cobrança entrar em produção, a equipe acompanha manualmente os pedidos de contratação e o encerramento após o bloqueio. A exclusão automática exige confirmação de cobrança, indisponível no modo manual.
+A equipe pode testar a criação no plano Grátis e a entrada sem assinatura antes de abrir o cadastro. A exclusão automática de testes legados continua exigindo confirmação da cobrança.
 
 ### Teste de ponta a ponta antes da abertura
 

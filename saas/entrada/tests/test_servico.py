@@ -8,13 +8,60 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from indexar import email_id
+from indexar import contas, email_id
 with patch.object(socketserver, "UnixStreamServer", getattr(socketserver, "UnixStreamServer", socketserver.TCPServer),
                   create=True):
-    from servico import COOKIE, DIA, ESCOLHA, SESSAO, SESSAO_MAXIMA, Controle, Handler, Sessao
+    from servico import COOKIE, DIA, ESCOLHA, SESSAO, SESSAO_MAXIMA, Controle, Handler, Sessao, teste_aberto
 
 
 class EntradaCadastroTest(unittest.TestCase):
+    def test_indice_distingue_gratis_de_teste_legado(self):
+        raiz = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        chave = raiz / "entrada.key"
+        chave.write_text("ab" * 32)
+        registro = raiz / "registro.tsv"
+        registro.write_text("slug\tplano\testado\tempresa\n"
+                            "loja-gratis\tgratis\tativo\tLoja Grátis\n"
+                            "loja-teste\tessencial\tativo\tLoja Teste\n"
+                            "loja-essencial\tessencial\tativo\tLoja Essencial\n", encoding="utf-8")
+        pedidos = raiz / "pedidos-cadastro"
+        pedidos.mkdir()
+        for slug in ("loja-gratis", "loja-teste", "loja-essencial"):
+            tenant = raiz / "tenants" / slug
+            tenant.mkdir(parents=True)
+            (tenant / "tenant.env").write_text("CRM_DOMAIN=crm.markcloud.com.br\n", encoding="utf-8")
+            (pedidos / slug).touch()
+        (raiz / "tenants/loja-essencial/assinatura-ativa").touch()
+        with patch("indexar.APP", raiz), patch("indexar.CHAVE", chave), \
+                patch("indexar.destino", return_value="192.0.2.2"):
+            indice = contas()
+        self.assertEqual({slug: (row["teste"], row["cadastro_gratis"]) for slug, row in indice.items()}, {
+            "loja-gratis": (False, True), "loja-teste": (True, False), "loja-essencial": (False, False),
+        })
+        with patch("servico.UnixHTTP") as http:
+            self.assertTrue(teste_aberto("loja-gratis", indice["loja-gratis"]))
+            http.assert_not_called()
+
+    def test_gratis_aceita_concessao_de_entrada_do_cadastro(self):
+        raiz = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        indice = raiz / "contas.json"
+        slug, pedido = "loja-gratis", "a" * 64
+        indice.write_text(json.dumps({slug: {"teste": False, "cadastro_gratis": True}}), encoding="utf-8")
+        controle = Controle(b"chave-da-sessao", b"chave-ficticia", arquivo=indice, db=raiz / "sessoes.sqlite3")
+        (raiz / f"{slug}.json").write_text(json.dumps({
+            "pedido": pedido, "expira": int(time.time()) + 120, "nativa": "sessao-ficticia",
+        }), encoding="utf-8")
+        handler = Handler.__new__(Handler)
+        handler.server = SimpleNamespace(controle=controle)
+        handler.headers = {"X-MarkCloud-Cadastro": "chave-ficticia"}
+        handler.dados = Mock(return_value={"slug": slug, "pedido": pedido})
+        handler.responder = Mock()
+        with patch("servico.CONCESSOES", raiz), patch("servico.painel_pronto", return_value=True):
+            handler.entrada_cadastro()
+            self.assertEqual(handler.responder.call_args.args[:2], (200, {"url": "/app/"}))
+            handler.entrada_cadastro()
+            handler.responder.assert_called_with(410)
+
     def test_concessao_espera_painel_e_so_vale_uma_vez_para_o_pedido(self):
         with tempfile.TemporaryDirectory() as temporario:
             raiz = Path(temporario)

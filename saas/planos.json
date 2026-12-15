@@ -1,5 +1,18 @@
 {
+  "gratis": {
+    "nome": "Grátis",
+    "preco_mensal": 0.00,
+    "usuarios_incluidos": 1,
+    "contatos_incluidos": 500,
+    "disco_limite_bytes": 500000000,
+    "agendas_incluidas": 1,
+    "numeros_incluidos": 1,
+    "modulos": ["crm", "contatos", "agenda", "ia"],
+    "mem_limit": "1g",
+    "cpus": "0.5"
+  },
   "essencial": {
+    "legado": true,
     "nome": "Plano Mark CRM 1 WhatsApp",
     "preco_mensal": 97.00,
     "numeros_incluidos": 1,
@@ -8,6 +21,7 @@
     "cpus": "0.5"
   },
   "teste": {
+    "legado": true,
     "nome": "Teste de 24 horas do Essencial",
     "preco_mensal": 0.00,
     "numeros_incluidos": 1,

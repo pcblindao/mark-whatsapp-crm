@@ -136,6 +136,8 @@ class Pedido:
         plano = dados.get("plano", "essencial")
         if not isinstance(plano, str) or plano not in tabela or plano == "addons":
             raise EntradaInvalida("Plano inválido.")
+        if plano == "gratis":
+            raise EntradaInvalida("O plano Grátis não tem assinatura.")
         oferta = tabela[plano]
         minimo = oferta["numeros_incluidos"]
         numeros = inteiro(dados.get("numeros", minimo), minimo, 999, "números")
