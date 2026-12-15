@@ -1,4 +1,5 @@
 [
+  {"id":"2026-12-15-mapa-mental-claro","data":"2026-12-15","titulo":"Mapa mental sempre com fundo branco","itens":["O mapa mantém o fundo branco mesmo com o tema escuro do aparelho. O fundo também fica branco nas imagens e no PDF exportados."]},
   {"id":"2026-12-14-foto-contato","data":"2026-12-14","titulo":"Foto na ficha do contato","itens":["Ao abrir um contato, a foto aparece redonda e centralizada. Se n?o houver foto, a ficha mostra as iniciais."]},
   {"id":"2026-12-14-ficha-busca","data":"2026-12-14","titulo":"Saldo da reserva e busca de mensagens","itens":["A ficha do Hotel voltou a mostrar pagamentos, saldo, hóspedes, pedidos e histórico. O check-out considera os pagamentos registrados.","Quando a busca encontra mensagens, o aviso de lista vazia desaparece."]},
   {"id":"2026-12-14-busca-tipo","data":"2026-12-14","titulo":"Busca de mensagens por tipo de conversa","itens":["Em Conversas, a pesquisa mostra só mensagens individuais. Em Grupos, só as dos grupos. Troque o filtro sem precisar digitar de novo."]},

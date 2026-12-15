@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mapa mental · Mark CRM</title>
 <style>
-:root{font:14px/1.4 system-ui,sans-serif;color-scheme:light;--papel:#f6f8f6;--painel:#fff;--texto:#162922;--ajuda:#52655c;--borda:#dce5df;--marca:#087650;--marca-txt:#fff;--hover:#edf5ef;--grade:#cbd9d0;--erro:#a6283d}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--papel:#101a16;--painel:#18251e;--texto:#e4efe8;--ajuda:#adc2b5;--borda:#33463b;--marca:#55c69b;--marca-txt:#0b2b1d;--hover:#23372d;--grade:#34483d;--erro:#ff9ba8}}
+:root{font:14px/1.4 system-ui,sans-serif;color-scheme:light;--papel:#fff;--painel:#fff;--texto:#162922;--ajuda:#52655c;--borda:#dce5df;--marca:#087650;--marca-txt:#fff;--hover:#edf5ef;--grade:#cbd9d0;--erro:#a6283d}
 *{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--papel);color:var(--texto)}button,input,select,textarea{font:inherit;color:inherit}button,summary{cursor:pointer}button,a,input,select,textarea,summary{touch-action:manipulation}:focus-visible{outline:2px solid var(--marca);outline-offset:2px}[hidden]{display:none!important}
 button,a.btn,summary.btn{border:1px solid var(--borda);border-radius:8px;background:var(--painel);padding:7px 10px;min-height:34px;text-decoration:none;white-space:nowrap}button:hover,a.btn:hover,summary.btn:hover{background:var(--hover)}button:disabled{opacity:.48;cursor:default}button.primario{background:var(--marca);border-color:var(--marca);color:var(--marca-txt);font-weight:650}button.perigo{color:var(--erro)}button[aria-pressed=true]{background:var(--hover);border-color:var(--marca);color:var(--marca)}
 input,textarea,select{display:block;width:100%;min-width:0;padding:8px 9px;border:1px solid var(--borda);border-radius:8px;background:var(--painel)}textarea{min-height:85px;resize:vertical}label{display:grid;gap:5px;font-size:13px;font-weight:600}small,.vazio{color:var(--ajuda)}h1,h2,p{margin:0}h1{font-size:20px;letter-spacing:-.025em}h2{font-size:14px}.fora{display:flex;flex-direction:column;height:100%;min-height:0}.topo{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;background:var(--painel);border-bottom:1px solid var(--borda);z-index:4}.topo h1{margin-right:auto}.topo h1 span{color:var(--marca);font-size:18px}.topo-acoes,.linha,.ferramentas,.pe-acoes{display:flex;gap:6px;align-items:center;flex-wrap:wrap}html.embutido #sair{display:none}
@@ -1969,7 +1968,7 @@ function mapaSvg(){
     return `<g transform="translate(${n.x},${n.y})">${contorno}${textos}${img}</g>`;
   }).join('');
   const tintaSvg=tracos().map(t=>`<polyline points="${t.pontos.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${xml(t.cor)}" stroke-width="${Number(t.largura)*(t.marca?3:1)}" opacity="${t.marca?.32:1}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
-  const svg=`<svg xmlns="${ns}" width="${w}" height="${h}" viewBox="${b.x-folga} ${b.y-folga} ${w} ${h}" font-family="system-ui,sans-serif"><title>${xml(dados.mapa.titulo)}</title><rect x="${b.x-folga}" y="${b.y-folga}" width="${w}" height="${h}" fill="#f6f8f6"/>${edges}${tintaSvg}${caixas}</svg>`;
+  const svg=`<svg xmlns="${ns}" width="${w}" height="${h}" viewBox="${b.x-folga} ${b.y-folga} ${w} ${h}" font-family="system-ui,sans-serif"><title>${xml(dados.mapa.titulo)}</title><rect x="${b.x-folga}" y="${b.y-folga}" width="${w}" height="${h}" fill="#fff"/>${edges}${tintaSvg}${caixas}</svg>`;
   return {svg,w,h};
 }
 async function pdfDeCanvas(c){
