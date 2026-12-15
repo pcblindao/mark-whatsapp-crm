@@ -86,7 +86,7 @@ def contratados():
         # No primeiro login o cadastro já entregou a franquia numérica.
         # A primeira sincronização da matriz acrescenta a lista explícita.
         franquia = "contatos_incluidos" in quota and "agendas_incluidas" in quota
-        lista = quota.get("modulos", ["crm", "contatos", "agenda", "ia"] if franquia else list(TODOS))
+        lista = quota.get("modulos", ["crm", "tarefas", "contatos", "agenda", "ia"] if franquia else list(TODOS))
     except ValueError:
         return set()
     return set(TODOS).intersection(m for m in lista if isinstance(m, str)) if isinstance(lista, list) else set()

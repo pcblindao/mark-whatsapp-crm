@@ -531,7 +531,7 @@ class CadastroTest(unittest.TestCase):
         plano = planos["gratis"]
         self.assertEqual(plano["nome"], "Grátis")
         self.assertEqual(plano["preco_mensal"], 0)
-        self.assertEqual(plano["modulos"], ["crm", "contatos", "agenda", "ia"])
+        self.assertEqual(plano["modulos"], ["crm", "tarefas", "contatos", "agenda", "ia"])
         self.assertTrue(planos["essencial"]["legado"])
         resultado = subprocess.run(
             [sys.executable, "-B", str(saas / "cadastro/markctl_dados.py"), "franquia-gratis", str(catalogo)],

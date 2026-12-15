@@ -119,7 +119,7 @@ class LimitesUso(unittest.TestCase):
 
     def test_primeiro_login_antes_da_sincronizacao(self):
         self.arq.write_text('{"contatos_incluidos":500,"agendas_incluidas":1}')
-        self.assertEqual(modulos.contratados(), {"crm","contatos","agenda","ia"})
+        self.assertEqual(modulos.contratados(), {"crm","tarefas","contatos","agenda","ia"})
         with patch.dict(os.environ, SLUG="marcos"):
             self.assertEqual(modulos.contratados(), set(modulos.TODOS))
 

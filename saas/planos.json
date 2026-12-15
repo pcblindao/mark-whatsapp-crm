@@ -7,7 +7,7 @@
     "disco_limite_bytes": 500000000,
     "agendas_incluidas": 1,
     "numeros_incluidos": 1,
-    "modulos": ["crm", "contatos", "agenda", "ia"],
+    "modulos": ["crm", "tarefas", "contatos", "agenda", "ia"],
     "mem_limit": "1g",
     "cpus": "0.5"
   },
