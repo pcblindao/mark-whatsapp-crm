@@ -1597,7 +1597,16 @@ body:has(#info:not([hidden])) #toasts,body:has(#lightbox.on) #toasts{top:72px} /
 </style>
 <!-- DIALOGOS_PAINEL -->
 <style>
-html:not(.mcp-titular) .mcp-sec,html:not(.mcp-ativo) .mcp-sec{display:none!important}
+html:not(.mcp-titular.mcp-ativo) :is(.mcp-sec,[data-cfg-grupo="mcp"],.cfg-pag[data-pag="mcp"]){display:none!important}
+.mcp-sec .cfg-lin{flex-wrap:wrap}
+/* Se Automações não carregou, o lembrete avulso não pertence à página MCP. */
+#dlg2-corpo:has(> .cfg-app[data-atual="mcp"]) > .aprov-cfg{display:none}
+.mcp-sec .cfg-lin>span{flex:1 1 260px}
+#cfg-mcp{min-height:40px;white-space:nowrap}
+@media(max-width:760px){
+  #cfg-mcp{width:100%;min-height:44px}
+  #dlg2.cfg-full .cfg-menu-grupos [data-cfg-grupo]{min-height:44px}
+}
 .cfg-mod-item.mcp-mod{flex-wrap:wrap}
 #mcp-dialogo{box-sizing:border-box;width:min(580px,calc(100% - 24px));max-height:88dvh;margin:auto;padding:0;border:1px solid var(--borda);border-radius:16px;background:var(--painel);color:var(--texto);box-shadow:0 18px 60px #0004}
 #mcp-dialogo[open]{display:flex;flex-direction:column}
@@ -5478,7 +5487,7 @@ $("#bt-cfg").onclick = async () => { const seqCfg = ++window.__cfgAbrirSeq; wind
       <div class="cfg-lin"><span>Tratamento da voz<small>“Voz natural” evita o ajuste automático do navegador; o painel também equilibra a nota antes do envio.</small></span><select id="cfg-microfone"><option value="natural">Voz natural (recomendado)</option><option value="padrao">Padrão do navegador</option></select></div></div>
     <div class="cfg-sec"><h4>Acompanhamento de orçamento</h4>
       <div class="cfg-lin"><span>Retorno automático<small>Quando o cliente disser que vai avaliar um orçamento enviado, programe a mensagem após 24 horas. Respostas ou novo contato manual cancelam o envio.</small></span><button type="button" class="pill" id="cfg-orcamento">Configurar</button></div></div>
-    <div class="cfg-sec mcp-sec"><h4>Conectar uma IA (MCP)</h4><div class="cfg-lin"><span>Acesso de uma IA externa<small>Escolha quais áreas ela pode consultar ou alterar.</small></span><button type="button" class="pill" id="cfg-mcp">Gerenciar chaves</button></div></div>
+    <div class="cfg-sec mcp-sec"><h4>Chaves de acesso</h4><div class="cfg-lin"><span>Crie uma chave para cada IA<small>Escolha o que ela pode ler ou editar e revogue o acesso quando quiser.</small></span><button type="button" class="pill" id="cfg-mcp" aria-haspopup="dialog">Gerenciar chaves</button></div></div>
     <div class="cfg-sec"><h4>API e Webhooks</h4><div class="cfg-lin"><span>Chaves de API por módulo e notificações assinadas<small>Conversas, CRM, estoque e financeiro</small></span><button type="button" class="pill" id="cfg-integracoes-api">Configurar</button></div></div>
     <div class="cfg-sec"><h4>Recuperação por e-mail</h4><div class="cfg-lin"><span>SMTP para redefinir senha<small>Senha armazenada cifrada e nunca exibida após salvar.</small></span><button type="button" class="pill" id="cfg-smtp-reset">Configurar</button></div></div>
     <div class="cfg-sec"><h4>Uso e limites da conta</h4>
@@ -13784,6 +13793,7 @@ function avisarCRM(conta){
     const ICO = {
       "cfg-shield": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
       "cfg-plug": '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
+      "cfg-mcp": '<circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/>',
       "cfg-activity": '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
       "cfg-package": '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/>',
       "cfg-wallet": '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
@@ -13804,12 +13814,13 @@ function avisarCRM(conta){
       ["acesso", "Acesso e segurança", "cfg-shield", "Login, aparelhos conectados e recuperação de senha.", t => /acesso pela rede|recuperacao|login/.test(t)],
       ["log", "Log de atividades", "scroll-text", "Tudo o que foi feito no painel, por quem e quando.", t => false],   // [log-atividades 10/12]
       ["integracoes", "Integrações", "cfg-plug", "IA do painel, chaves de API e webhooks para ligar o painel a outros sistemas.", t => /api|webhook/.test(t)],
+      ["mcp", "MCP", "cfg-mcp", "Conecte uma IA externa ao Mark CRM e defina quais áreas ela pode acessar.", () => false],
       ["sistema", "Sistema", "cfg-activity", "Saúde do servidor, disco e backup.", t => /sistema|saude/.test(t)],
       ["outros", "Outros", "settings", "Demais opções.", () => true]];
     const GESTAO = [["estoque", "Produtos e serviços", "cfg-package"], ["financeiro", "Financeiro", "cfg-wallet"], ["fiscal", "Nota fiscal", "file-text"], ["consulta", "Consultar dados", "search"]];
 
     function grupoDe(sec){ const h = sec.querySelector("h4"); const t = semAcento(h ? h.textContent : "");
-      if(sec.classList.contains("canais-cfg")) return "canais"; if(sec.classList.contains("auto-cfg")) return "automacoes"; if(sec.classList.contains("crm-cfg")) return "crm"; if(sec.classList.contains("acc-cfg")) return "acessos"; if(sec.classList.contains("perfil-cfg")) return "perfil"; if(sec.classList.contains("mcp-sec") || sec.classList.contains("ia-sec") || sec.classList.contains("mkc-sec")) return "integracoes"; if(sec.classList.contains("sd-cfg")) return "sistema"; if(sec.classList.contains("log-cfg")) return "log";
+      if(sec.classList.contains("canais-cfg")) return "canais"; if(sec.classList.contains("auto-cfg")) return "automacoes"; if(sec.classList.contains("crm-cfg")) return "crm"; if(sec.classList.contains("acc-cfg")) return "acessos"; if(sec.classList.contains("perfil-cfg")) return "perfil"; if(sec.classList.contains("mcp-sec")) return "mcp"; if(sec.classList.contains("ia-sec") || sec.classList.contains("mkc-sec")) return "integracoes"; if(sec.classList.contains("sd-cfg")) return "sistema"; if(sec.classList.contains("log-cfg")) return "log";
       return (GRUPOS.find(g => g[4](t)) || GRUPOS[GRUPOS.length - 1])[0]; }
 
     function montar(){
@@ -13843,7 +13854,7 @@ function avisarCRM(conta){
           pags.insertBefore(p, depois || null); }
         p.appendChild(sec); }
       // dentro de cada área, o principal primeiro
-      const ORDEM = ["conectar uma ia (mcp)", "conexoes de anuncios", "ia do painel", "aparencia", "avisos", "microfone", "automac", "orcamento", "acesso pela rede", "recuperacao", "api", "sistema"];
+      const ORDEM = ["conexoes de anuncios", "ia do painel", "aparencia", "avisos", "microfone", "automac", "orcamento", "acesso pela rede", "recuperacao", "api", "sistema"];
       const peso = sec => { if(sec.classList.contains("canais-cfg")) return 0; const t = semAcento(sec.querySelector("h4") ? sec.querySelector("h4").textContent : ""); const i = ORDEM.findIndex(o => t.includes(o)); return i < 0 ? 99 : i; };
       pags.querySelectorAll(".cfg-pag").forEach(p => { const ss = [...p.querySelectorAll(":scope > .cfg-sec")];
         const ord = ss.slice().sort((a, b) => peso(a) - peso(b)); if(ord.some((x, i) => x !== ss[i])) ord.forEach(x => p.appendChild(x)); });
@@ -13947,6 +13958,7 @@ function avisarCRM(conta){
       periodo.onchange=sel.onchange=card.querySelector("[data-uso-atualizar]").onclick=carregar;
     }
     function mostrar(id, clicou){
+      if(id === "mcp" && !document.documentElement.matches(".mcp-titular.mcp-ativo")) id = "geral";
       if((id === "crm" || id === "automacoes") && window.__modulosAtivos?.[id] === false) id = "modulos";
       const app = document.querySelector("#dlg2-corpo > .cfg-app"); if(!app || !id) return;
       if(app.dataset.atual !== id && ["canais","integracoes"].includes(id)) window.ppTela?.(id==="canais"?"whatsapp":"ia");
@@ -13956,7 +13968,8 @@ function avisarCRM(conta){
         montarUsoIA(app.querySelector('[data-pag="integracoes"]')); }
       app.querySelectorAll(".cfg-pag").forEach(p => p.hidden = p.dataset.pag !== id);
       app.querySelectorAll("[data-cfg-grupo]").forEach(b => { const on = b.dataset.cfgGrupo === id; b.classList.toggle("on", on); b.setAttribute("aria-current", on ? "page" : "false"); });
-      if(clicou){ const cx = document.querySelector("#dlg2 .caixa"); if(cx) cx.scrollTop = 0;
+      if(clicou){ const cx = document.querySelector("#dlg2 .caixa"); if(cx) cx.scrollTop = 0; }
+      if(clicou || (id === "mcp" && matchMedia("(max-width:760px)").matches)){
         const b = app.querySelector(`[data-cfg-grupo="${id}"]`); if(b && b.scrollIntoView) b.scrollIntoView({block: "nearest", inline: "nearest"}); }
     }
     const cfgM = document.getElementById("bt-cfg").onclick;
@@ -19739,7 +19752,7 @@ aplicarMenuAuto();
     for(const id of ["estoque","financeiro","automacoes","crm","integracao","campanhas","relatorios"])
       document.documentElement?.classList.toggle("sem-" + id, !moduloAtivo(id));
     const grupo = document.querySelector?.("#dlg2-corpo > .cfg-app")?.dataset.atual;
-    if((grupo === "crm" || grupo === "automacoes") && !moduloAtivo(grupo))
+    if((grupo === "crm" || grupo === "automacoes" || grupo === "mcp") && !moduloAtivo(grupo))
       document.querySelector('[data-cfg-grupo="modulos"]')?.click();
     if(estado === "pronto") verificarUrlModulo();
   };

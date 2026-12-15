@@ -73,7 +73,17 @@ def conferir(browser, largura, tema, destino):
         if destino:
             pagina.screenshot(path=destino/f"{largura}-{tema}-{nome}.png")
     abrir()
+    menu = pagina.locator('[data-cfg-grupo="integracoes"] + [data-cfg-grupo="mcp"]')
     entrada = pagina.locator("#cfg-mcp")
+    expect(entrada).to_be_hidden()
+    expect(menu).to_be_visible()
+    menu.click()
+    expect(menu).to_have_attribute("aria-current", "page")
+    expect(pagina.locator('[data-pag="mcp"] #cfg-mcp')).to_be_visible()
+    expect(pagina.locator('[data-pag="integracoes"] #cfg-mcp')).to_have_count(0)
+    expect(pagina.locator("#dlg2-corpo > .aprov-cfg")).to_be_hidden()
+    assert entrada.evaluate("el => el.scrollWidth <= el.clientWidth")
+    foto("menu")
     entrada.click()
     dlg = pagina.locator("#mcp-dialogo")
     expect(dlg.get_by_label("URL do MCP")).to_have_value(ORIGEM+"/mcp")
@@ -120,6 +130,7 @@ def conferir(browser, largura, tema, destino):
     ativo = False
     pagina.evaluate("carregarModulosPainel()")
     expect(linha.get_by_text("Sob consulta")).to_be_visible()
+    expect(menu).to_be_hidden()
     linha.scroll_into_view_if_needed()
     foto("contratacao")
     assert "wa.me/" in linha.get_by_role("link").get_attribute("href")
@@ -128,6 +139,7 @@ def conferir(browser, largura, tema, destino):
     ativo, titular = True, False
     abrir()
     expect(entrada).to_be_hidden()
+    expect(menu).to_be_hidden()
     assert not erros, erros
     ctx.close()
 
