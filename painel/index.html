@@ -10705,6 +10705,10 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     corpo.innerHTML = `<div class="cd-stats"><div class="cd-stat"><b>${r.ativas}</b><span>ativas${r.pausadas ? ` (+${r.pausadas} pausadas)` : ""}</span></div>
         <div class="cd-stat${r.paradas_resposta ? " alerta" : ""}"><b>${r.paradas_resposta}</b><span>paradas por resposta</span></div><div class="cd-stat"><b>${r.concluidas}</b><span>concluídas</span></div>
         <div class="cd-stat${r.avisos_nao_lidos ? " alerta" : ""}"><b>${r.avisos_nao_lidos}</b><span>avisos não lidos</span></div></div>
+      ${r.avisos_nao_lidos ? `<section class="cd-home-lista" aria-label="Avisos não lidos">
+        <div class="cd-home-item"><strong>Avisos não lidos</strong><div class="cd-home-acoes"><button type="button" class="pill" data-a="dispensar-todos">Dispensar todos</button></div></div>
+        ${d.avisos.map(av => `<div class="cd-home-item"><span><b>${esc(av.cadencia || "Cadência")}</b><small>${esc(av.texto)}</small></span>
+          <button type="button" class="pill" data-a="dispensar" data-aid="${esc(av.id)}">Dispensar</button></div>`).join("")}</section>` : ""}
       <div class="cd-barra"><nav class="cd-abas" role="tablist">${[["ativas", "Ativas (" + a.length + ")"], ["historico", "Histórico (" + h.length + ")"]].map(([k, t]) => `<button type="button" role="tab" data-aba="${k}" class="${CD.aba === k ? "on" : ""}" aria-selected="${CD.aba === k}">${t}</button>`).join("")}</nav>${filtro}</div>
       <div class="cd-lista">${its.map(htmlCard).join("") || `<div class="cd-vazio">${luc("calendar-clock", 32)}<b>${CD.aba === "historico" ? "Nada no histórico" : "Nenhuma cadência ativa"}</b><span>${CD.aba === "historico" ? "Cadências concluídas, paradas por resposta ou canceladas aparecem aqui." : "Crie uma sequência de toques para um contato: ela para sozinha se a pessoa responder."}</span>${CD.aba === "historico" ? "" : `<button type="button" class="cd-btn cd-prim" data-a="nova">${luc("plus", 16)}Nova cadência</button>`}</div>`}</div>
       <p class="cd-nota">Os envios saem deste computador (precisa estar ligado e com o painel aberto). Mínimo de ${d.limites.gap} s entre dois envios; toque com mais de ${d.limites.atraso_min} min de atraso é pulado e avisado. A cadência para sozinha quando a pessoa responde (reação e ligação não contam). Conversas não são marcadas como lidas.</p>`;
@@ -10713,6 +10717,12 @@ a.num-link:focus-visible{outline:2px solid var(--link);outline-offset:1px}
     const aba = t.closest("[data-aba]"); if(aba){ CD.aba = aba.dataset.aba; CD.filtroSt = ""; desenhar(); return; }
     const a = t.closest("[data-a]"), card = t.closest(".cd-card"), id = card && card.dataset.id, c = id && lista().find(x => x.id === id);
     if(a){ const k = a.dataset.a;
+      if(k === "dispensar" || k === "dispensar-todos"){
+        a.disabled = true;
+        try { await post("/api/cadencias", {acao: "dispensar_aviso", id: a.dataset.aid, todos: k === "dispensar-todos"}); await carregar(); }
+        catch(err){ toast(err.message, "erro"); } finally { a.disabled = false; }
+        return;
+      }
       if(k === "nova"){ abrirNovo({}); return; }
       if(k === "limpar"){ CD.filtroJid = ""; CD.filtroSt = ""; desenhar(); return; }
       if(k === "conversa"){ fecharTela(); abrir(a.dataset.jid); return; }

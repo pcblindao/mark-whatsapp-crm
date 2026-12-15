@@ -10931,7 +10931,8 @@ def cad_api_listar(q=None):
         lista = [c for c in lista if c["id"] == q["id"][0]]
     ativas = sorted([c for c in lista if c["status"] in CAD_STATUS_ATIVOS], key=lambda c: (c["proximo"] or {}).get("quando", "9999"))
     resto = sorted([c for c in lista if c["status"] not in CAD_STATUS_ATIVOS], key=lambda c: c.get("criada_em", ""), reverse=True)
-    avisos = [a for a in ce["avisos"] if not a.get("lido")]
+    ids_existentes = {c["id"] for c in ce["lista"]}
+    avisos = [a for a in ce["avisos"] if not a.get("lido") and a.get("cadencia_id") in ids_existentes]
     cont = lambda s: sum(1 for c in lista if c["status"] == s)
     return {"success": True, "agora": agora_s, "cadencias": ativas + resto, "avisos": avisos[-30:],
             "resumo": {"ativas": cont("ativa"), "pausadas": cont("pausada"), "paradas_resposta": cont("parada_resposta"), "concluidas": cont("concluida"),
@@ -11064,6 +11065,7 @@ def cad_api_post(d, origem="painel", ip="", via=""):
             if c["status"] in CAD_STATUS_ATIVOS:
                 raise ErroEnvio("cancele a cadência antes de apagar")
             ce["lista"].remove(c)
+            ce["avisos"] = [a for a in ce["avisos"] if a.get("cadencia_id") != cid]
             estado_gravar(e)
         return {"success": True}
     raise ErroEnvio("ação inválida")
