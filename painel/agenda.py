@@ -134,14 +134,15 @@ class Agenda:
             self._cache = (marca, dados)
             return dados
 
-    def _catalogo(self, c, whatsapp, aliases, *, incluir_crm=True):
+    def _catalogo(self, c, whatsapp, aliases):
+        clientes = {r["id"]: dict(r) for r in c.execute(
+            "select id,jid,nome,telefone,email,empresa from clientes where arquivado=0")}
+        return self._montar_catalogo(c, whatsapp, aliases, clientes)
+
+    def _montar_catalogo(self, c, whatsapp, aliases, clientes):
         resultado = {}
         usados = set()
         vinculados = set()
-        clientes = {}
-        if incluir_crm:
-            clientes = {r["id"]: dict(r) for r in c.execute(
-                "select id,jid,nome,telefone,email,empresa from clientes where arquivado=0")}
         por_jid, por_tel = {}, {}
         for item in clientes.values():
             j = _jid(item["jid"])
@@ -207,7 +208,8 @@ class Agenda:
     def listar(self, busca="", origem="agenda", pagina=1, atualizar=False, filtros=None, *, incluir_crm=True):
         whatsapp, aliases, disponivel, lido = self._whatsapp(atualizar)
         with self.crm.db() as c:
-            contatos = list(self._catalogo(c, whatsapp, aliases, incluir_crm=incluir_crm).values())
+            catalogo = self._catalogo(c, whatsapp, aliases) if incluir_crm else self._montar_catalogo(c, whatsapp, aliases, {})
+            contatos = list(catalogo.values())
         f = _filtros_limpos(filtros)
         tags = self._etiquetas_por_contato()
         for item in contatos:
@@ -316,7 +318,8 @@ class Agenda:
             raise ValueError("Ação desconhecida.")
         whatsapp, aliases, _, _ = self._whatsapp()
         with self._gravacao() as c:
-            catalogo = self._catalogo(c, whatsapp, aliases, incluir_crm=not somente_contatos)
+            catalogo = (self._montar_catalogo(c, whatsapp, aliases, {}) if somente_contatos
+                        else self._catalogo(c, whatsapp, aliases))
             item = catalogo.get(chave) if chave else None
             if not item and chave.startswith("wa:"):
                 anterior = _jid(chave[3:])

@@ -275,6 +275,23 @@ class TestMCPRotina(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.chamar("crm_criar_oportunidade", titulo="Teste", cliente_id=ident)
 
+    def test_versao_vazia_permite_editar_registro_legado_uma_vez(self):
+        with self.crm.db() as c:
+            c.execute("INSERT INTO tarefas(id,titulo) VALUES('tarefa-antiga','Tarefa antiga')")
+            c.execute("INSERT INTO clientes(id,nome) VALUES('cliente-antigo','Cliente antigo')")
+        for ident, listar, editar, campo in (
+            ("tarefa-antiga", "tarefas_listar", "tarefas_editar", "titulo"),
+            ("cliente-antigo", "crm_listar_clientes", "crm_editar_cliente", "nome"),
+        ):
+            with self.subTest(ident=ident):
+                antigo, = self.itens(listar, id=ident)
+                self.assertEqual(antigo["atualizado"], "")
+                self.chamar(editar, id=ident, versao="", **{campo: "Revisto"})
+                with self.assertRaises(ValueError):
+                    self.chamar(editar, id=ident, versao="", **{campo: "Conflito"})
+                atual, = self.itens(listar, id=ident)
+                self.assertEqual(atual[campo], "Revisto")
+
     def test_paginacao_e_erro_interno_sem_caminho_ou_dados_da_conexao(self):
         for nome in ("Contato Um", "Contato Dois", "Contato Três"):
             self.chamar("crm_criar_cliente", nome=nome)

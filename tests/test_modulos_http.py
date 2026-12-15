@@ -199,7 +199,13 @@ class TestModulosHTTP(unittest.TestCase):
         arquivo = Path(self.tmp.name) / "quota-teste.json"
         a, b = self.ids
         for conta in (a, b):
-            for rota in ("/mcp", "/api/mcp", "/api/mcp/config?x=1"):
+            # O transporte externo recusa o Host local e cabeçalhos de troca de
+            # número antes de consultar a assinatura. Sua resposta é JSON-RPC.
+            codigo, protocolo = self.pedido("/mcp", conta)
+            self.assertEqual(codigo, 403)
+            self.assertEqual(protocolo["error"]["code"], -32000)
+            self.assertEqual(protocolo["error"]["message"], "Origem inválida.")
+            for rota in ("/api/mcp", "/api/mcp/config?x=1"):
                 codigo, dados = self.pedido(rota, conta)
                 self.assertEqual(codigo, 403, dados)
                 self.assertEqual(dados["modulo_desligado"], "mcp")

@@ -141,8 +141,6 @@ class Servidor:
         areas = self.areas()
         if not post:
             url = f"https://{CENTRAL}/mcp/{self.empresa}"
-            if self.empresa == "marcos" and self.g["PROXY"] and self.g["PROXY"] != CENTRAL:
-                url = "https://" + self.g["PROXY"] + "/mcp"
             return req.json(dict(success=True, url=url, chaves=self.chaves.listar(),
                                  areas=[dict(id=a, nome=NOMES[a], escrita=e) for a, e in areas.items()]))
         try:
@@ -229,7 +227,10 @@ class Servidor:
         h = req.headers
         host = h.get("Host", "").lower()
         peer = getattr(req, "_peer", req.client_address[0])
+        # A entrada central reescreve Host para o endereço da conta. O domínio
+        # legado de integrações da matriz não participa deste fluxo.
         if (len(h.get_all("Host", [])) != 1 or host not in self.g["PROXY_HOSTS"]
+                or host not in (CENTRAL, f"{self.empresa}.{CENTRAL}")
                 or not self.g["ip_cliente_ok"](peer) or not self.g["_pa_confiavel"]()
                 or h.get_all("X-Forwarded-Proto", []) != ["https"]
                 or h.get_all("Origin", []) not in ([], ["https://" + host])

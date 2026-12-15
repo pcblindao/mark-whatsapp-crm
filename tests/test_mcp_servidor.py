@@ -32,7 +32,8 @@ class Modulos:
 
 def contexto(pasta):
     return dict(AQUI=pasta, CONTA_ID="principal", _mapas_mod=mapas_mentais, _modulos_mod=Modulos(),
-                PROXY="painel.example", PROXY_HOSTS={"painel.example"}, ip_cliente_ok=lambda ip: True,
+                PROXY="painel.example", PROXY_HOSTS={"painel.example", "marcos." + mcp_servidor.CENTRAL},
+                ip_cliente_ok=lambda ip: True,
                 _pa_confiavel=lambda: True, registrar=lambda *a, **kw: None,
                 sessao_valida=lambda s: s == "titular")
 
@@ -44,7 +45,7 @@ class Pedido:
     def __init__(self, path, corpo, token=None, usuario="titular", **cab):
         self.path, self.usuario = path, usuario
         self.headers = Message()
-        self.headers["Host"] = "painel.example"
+        self.headers["Host"] = "marcos." + mcp_servidor.CENTRAL
         self.headers["Content-Type"] = "application/json"
         self.headers["X-Forwarded-Proto"] = "https"
         if token:
@@ -120,6 +121,9 @@ class TestMCP(unittest.TestCase):
         for t in ("", "invalida", self.token + "x"):
             self.assertEqual(self.rpc("ping", token=t)[0], 401)
         self.assertEqual(self.rpc("ping", Origin="https://outro.example")[0], 403)
+        legado = self.req("/mcp", {}, self.token)
+        legado.headers.replace_header("Host", "painel.example")
+        self.assertEqual(legado.do_POST()[0], 403)
         self.assertEqual(self.rpc("ping", **{"X-WhatsApp-Account-ID": "outra"})[0], 403)
         self.assertEqual(self.req("/mcp?token=x", {}, self.token).do_POST()[0], 403)
         self.assertEqual(self.rpc("ping", Authorization="Bearer outra")[0], 401)
@@ -129,6 +133,7 @@ class TestMCP(unittest.TestCase):
     def test_revogacao_e_isolamento(self):
         self.rpc("ping")
         info = self.req("/api/mcp", {}).do_GET()[1]
+        self.assertEqual(info["url"], "https://" + mcp_servidor.CENTRAL + "/mcp/marcos")
         self.assertTrue(info["chaves"][0]["ultimo_uso"])
         self.assertNotIn(self.token, str(info) + str(self.logs))
         self.assertNotIn(self.token.encode(), self.s.chaves.arquivo.read_bytes())

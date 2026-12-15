@@ -28,7 +28,7 @@ def _opcoes(*valores):
 
 
 _ID = _texto(100, vazio=False)
-_VERSAO = _texto(64, vazio=False)
+_VERSAO = _texto(64)
 _DATA = _texto(10, padrao=r"(?:[0-9]{4}-[0-9]{2}-[0-9]{2})?")
 _INSTANTE = _texto(25, vazio=False, padrao=(
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2})?"
@@ -284,7 +284,17 @@ def ferramentas(g):
         if d.get("responsavel") and d["responsavel"] not in g["usuarios_do_painel"]():
             raise ValueError("Selecione um responsável ativo deste número.")
         _validar_data(d.get("previsao"), "previsão")
-        return {"id": g["_crm_domain"].salvar(dict(d, entidade=entidade))["id"]}
+        crm = g["_crm_domain"]
+        pedido = dict(d, entidade=entidade)
+        if d.get("versao") == "":
+            # Registros antigos podem ter versão vazia, que o CRM trata como ausência de versão.
+            with crm.db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                r = con.execute(f"SELECT atualizado FROM {entidade} WHERE id=? AND arquivado=0", (d["id"],)).fetchone()
+                if not r or r["atualizado"] != "":
+                    raise ValueError("O registro está indisponível ou foi alterado. Consulte novamente.")
+                return {"id": crm.salvar(pedido, conexao=con)["id"]}
+        return {"id": crm.salvar(pedido)["id"]}
 
     def listar_funis(_):
         crm = g["_crm_domain"]
