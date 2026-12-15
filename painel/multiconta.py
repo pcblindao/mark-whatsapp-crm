@@ -93,7 +93,7 @@ def install(handler_class, context):
 
     def dispatch(self, method):
         path = urlsplit(self.path).path
-        if path == "/api/tarefas/equipe":
+        if path in ("/api/tarefas/equipe", "/api/primeiros-passos"):
             return original[method](self)
         # Company management data belongs to the central panel, never to a WhatsApp worker.
         if path.startswith(("/api/gestao/", "/api/social/")) or path in ("/api/mapas-mentais", "/api/social", "/api/marketing/conteudo", "/api/crm/arquivos", "/api/novidades", "/api/perfil", "/api/perfil/foto"):

@@ -2515,6 +2515,7 @@ async function oficialHistorico(anteriores = false){
         ref = el;
       }
     }
+    if(a.ordem.length) window.ppConversa?.();
     if(anteriores || !a.temMaisDefinido){ a.mais = d.mais; a.temMaisDefinido = true; }
     $("#oficial-historico").hidden = !a.mais;
     if(anteriores) box.scrollTop = topo + box.scrollHeight - altura;
@@ -4217,6 +4218,7 @@ function selecionarSecaoPainel(id){
     const atual = document.querySelector(".agenda-nav > button.on");
     if(atual && atual.id !== "aba-configuracoes" && atual.id !== "bt-cfg") window.__cfgAnteriorId = atual.id;
   }
+  window.ppTela?.(id.replace(/^aba-/, ""));
   if(id !== "aba-conversas") oficialFechar();
   const saas = $("#saas-painel");
   if(saas){
@@ -5116,7 +5118,7 @@ function fecharConversa(){ if(!st.jid) return; salvarVista(); guardarAnexos(st.j
   $("#app").classList.remove("aberta"); $("#lista").querySelectorAll(".chat.sel").forEach(el => el.classList.remove("sel")); renderLista(); renderResumo(); }
 
 // ---------- 🏠 início: volta para a visão do dia de qualquer lugar ----------
-function irInicio(){ if(st.jid) fecharConversa(); else renderResumo();
+function irInicio(manterResumo){ if(st.jid) fecharConversa(); else if(manterResumo !== true) renderResumo();
   oficialFechar();
   selecionarSecaoPainel("aba-inicio");
   if(window.innerWidth <= 700){ $("#app").classList.add("aberta"); $("#voltar").style.display = "inline-flex"; $("#titulo").textContent = "Início"; }
@@ -5908,7 +5910,7 @@ async function buscarNoCelular(bt){
   }
 }
 // mantém o fim da conversa visível quando a área muda de tamanho (caixa de texto crescendo, barra de resposta, janela)
-new ResizeObserver(() => { const box = $("#msgs"); if(R.preso) box.scrollTop = box.scrollHeight; pilula(); }).observe($("#msgs"));
+new ResizeObserver(() => { const box = $("#msgs"); if(R.preso && (st.jid || !document.getElementById("pp-guia"))) box.scrollTop = box.scrollHeight; pilula(); }).observe($("#msgs"));
 let seqConv = 0; // só a resposta do pedido mais recente é desenhada (uma antiga chegando depois não "volta no tempo")
 let aberturaTrecho = 0, toastTrecho = null;   // [rolagem-v4] geracao de abertura: o "Tentar de novo" so reabre na abertura em que falhou
 async function carregarConv(){
@@ -5922,7 +5924,7 @@ async function carregarConv(){
     const ult = c.mensagens.length ? c.mensagens[c.mensagens.length - 1] : {};
     const assin = c.mensagens.length + "|" + c.total + "|" + (ult.id || "") + "|" + c.mensagens.filter(m => m.transcricao).length + "|" + (c.versao || 0) + "|" + sigNomes(c.mensagens);
     if(assin === st.assinatura && R.jid === jid) return;
-    st.assinatura = assin; aplicarDados(c); const gf = st.grupoFim === true; marcarNaoLidas(gf);
+    st.assinatura = assin; aplicarDados(c); if(c.mensagens.length) window.ppConversa?.(); const gf = st.grupoFim === true; marcarNaoLidas(gf);
     if(st.irPara){ const alvo = st.irPara; st.irPara = null; st.irParaDe = null; st.fixar = irPara(alvo) ? alvo : null; if(!st.fixar) toast("Mensagem não encontrada nesta conversa", ""); else { const b = $("#msgs").querySelector(`.b[data-id="${CSS.escape(alvo)}"]`); if(b) b.classList.add("achada"); } }
     st.grupoFim = null;
   } catch(e){ if(jid !== st.jid || seq !== seqConv) return;
@@ -13831,6 +13833,7 @@ function avisarCRM(conta){
     function mostrar(id, clicou){
       if((id === "crm" || id === "automacoes") && window.__modulosAtivos?.[id] === false) id = "modulos";
       const app = document.querySelector("#dlg2-corpo > .cfg-app"); if(!app || !id) return;
+      if(app.dataset.atual !== id && ["canais","integracoes"].includes(id)) window.ppTela?.(id==="canais"?"whatsapp":"ia");
       app.dataset.atual = id; if(clicou && id !== "gestao"){ lsSet("painel.cfgArea", id); app.dataset.escolhido = id; }
       if(id !== "gestao") app.querySelectorAll("[data-cfg-gestao]").forEach(b => b.classList.remove("on"));
       if(id === "integracoes"){ const sIA = app.querySelector(".ia-sec"); if(sIA && !sIA.dataset.pronto){ sIA.dataset.pronto = "1"; embutirIA(); }
@@ -18474,7 +18477,7 @@ aplicarMenuAuto();
     // 1) o que os módulos puseram direto no Início vai para o bloco certo
     let cur = null, leg = false;
     for(const el of [...box.children]){
-      if(el.matches("h2, .rs-cards, .ini-topo, .ini-grade, .ini-guarda, .ini-boas, .ini-esq, .ini-erro")){ cur = null; continue; }
+      if(el.matches("h2, .rs-cards, .ini-topo, .ini-grade, .ini-guarda, .ini-boas, .ini-esq, .ini-erro, #pp-guia")){ cur = null; continue; }
       let k = classe(el);
       if(k === "seguir") k = cur; else { leg = k === "ranking!"; if(leg) k = "ranking"; cur = k || null; }
       if(!k) continue;
@@ -18643,6 +18646,7 @@ aplicarMenuAuto();
     if(escolher && !boas){ boas = document.createElement("div"); boas.className = "ini-boas"; boas.innerHTML = htmlBoas(); box.querySelector(":scope > .ini-topo").after(boas); sondarModelos(boas, MT.gw); }
     if(!escolher && boas) boas.remove();
     if(escolher || !dlgG.hidden) atualizarPrevias();
+    window.ppMontar?.();
     restaurarFoco(box); }
   // a tela inicial é refeita de tempos em tempos: devolve o foco para o mesmo botão
   function descreverFoco(el){ if(!el || !el.closest) return null;
@@ -18654,7 +18658,7 @@ aplicarMenuAuto();
     if(!MT.foco || (a && a !== document.body)) return;
     if(!MT.foco.ativo && Date.now() - MT.foco.t > 1500) return;
     const el = box.querySelector(MT.foco.sel); if(el){ try { el.focus({preventScroll: true}); } catch(e){} } }
-  function preparar(box){ if(box.dataset.ini) return; box.dataset.ini = "1";
+  function preparar(box){ window.ppMontar?.(); if(box.dataset.ini) return; box.dataset.ini = "1";
     const obs = new MutationObserver(recs => { if(st.jid || !box.isConnected) return;
       if(!recs.some(r => r.target === box || (r.target.classList && (r.target.classList.contains("rs-cards") || r.target.classList.contains("ini-corpo"))))) return;
       if(++MT.passes > 40) return; if(MT.passes === 1) setTimeout(() => { MT.passes = 0; }, 0);
@@ -18845,6 +18849,7 @@ aplicarMenuAuto();
   document.addEventListener("click", e => { const t = e.target; if(!t || !t.closest || st.jid) return;
     if(!t.closest(".ini-ferr")) fecharMenus();
     const box = t.closest("#msgs .resumo"); if(!box) return;
+    if(t.closest("#pp-guia")) return;
     const g = t.closest(".ini-boas [data-g]"); if(g){ e.stopPropagation(); e.preventDefault(); acaoBoas(g); return; }
     const b = t.closest("[data-mt], [data-ini]");
     if(b){ e.stopPropagation(); e.preventDefault(); const a = b.dataset.mt || b.dataset.ini;
@@ -19277,6 +19282,175 @@ aplicarMenuAuto();
   atualizarCota();
   document.addEventListener('visibilitychange',atualizarCota);
   setInterval(atualizarCota,300000);
+})();
+</script>
+<style>
+#pp-guia{background:var(--painel);color:var(--texto);border:1px solid var(--borda);border-radius:16px;padding:18px;box-shadow:var(--sombra);container-type:inline-size;min-width:0}
+#pp-guia button,#pp-atalho{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:6px 12px;border:1px solid var(--borda);border-radius:10px;background:var(--painel);color:var(--texto);line-height:1.3;font-family:inherit;font-size:14px;cursor:pointer}
+#pp-guia button:hover,#pp-atalho:hover{background:var(--sel)}
+#pp-guia .pp-linha{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#pp-guia .pp-titulo{font-size:18px;font-weight:650;line-height:1.3}
+#pp-guia .pp-conta{color:var(--verde-txt);font-weight:600;font-size:13px;margin-top:3px}
+#pp-guia .pp-trilha{height:6px;background:var(--sel);border-radius:6px;overflow:hidden;margin:14px 0}
+#pp-guia .pp-trilha i{display:block;height:100%;background:var(--verde)}
+#pp-guia .pp-foco{padding:14px;background:var(--sel-tint);border-radius:12px;display:flex;align-items:center;gap:14px;justify-content:space-between}
+#pp-guia .pp-foco strong{font-size:16px}
+#pp-guia p{font-size:14px;line-height:1.45;margin:5px 0 0;color:var(--texto)}
+#pp-guia .pp-acoes{display:flex;gap:6px;flex-shrink:0}
+#pp-guia .pp-ir{background:#006c58;color:#fff;border-color:transparent;font-weight:600}
+#pp-guia .pp-ir:hover{background:#005847}
+#pp-guia ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));list-style:none;margin:12px 0 0;padding:0;gap:6px}
+#pp-guia .pp-item{width:100%;text-align:left;justify-content:flex-start}
+#pp-guia .pp-num{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--sel);font-weight:600;font-size:13px}
+#pp-guia [aria-current=step]{border-color:var(--verde)}
+#pp-guia .pp-feito .pp-num{background:#006c58;color:white}
+#pp-guia small{margin-left:auto;color:var(--sub);font-size:12px}
+#pp-guia.pp-mini{padding:6px 12px}
+#pp-guia.pp-mini .pp-titulo{font-size:14px}
+#pp-atalho{display:none}
+#toasts:has(.pp-dica){z-index:99999}
+#toasts .pp-dica{display:flex;gap:10px;align-items:center;font-size:14px;line-height:1.45}
+.pp-dica button{border:1px solid currentColor;background:transparent;color:inherit;padding:9px;border-radius:8px;cursor:pointer}
+@container (max-width:620px){
+  #pp-guia .pp-foco{align-items:stretch;flex-direction:column}
+  #pp-guia .pp-acoes button{flex:1}
+  #pp-guia ol{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+  #pp-guia{padding:12px}
+  #pp-guia button,#pp-atalho,.pp-dica button{min-height:44px}
+  #esq:not(.modo-agenda) #pp-atalho:not([hidden]){display:flex;margin:4px 12px;color:var(--verde-txt)}
+}
+</style>
+<script>
+// [primeiros-passos] Os textos são fixos. O servidor só devolve as marcas da conta.
+(function(){
+  const etapas = {
+    whatsapp:["Conectar o WhatsApp","Em Canais, escolha Conectar com QR Code e leia o código pelo WhatsApp do celular. Para a API oficial, use a conta da sua empresa na Meta.","canais"],
+    conversas:["Ler uma conversa","Abra uma conversa com mensagens. Se a lista estiver vazia, peça a alguém que escreva para o número conectado."],
+    crm:["Criar uma oportunidade","Registre uma venda em andamento no CRM. Dê um título, como Orçamento da loja, escolha a etapa e salve."],
+    tarefas:["Criar uma tarefa","Em Nova tarefa, anote o próximo passo, como Ligar para o cliente amanhã. Escolha o prazo e salve."],
+    agenda:["Marcar uma reunião","Em Nova reunião, escolha o dia e a hora do atendimento e salve. Confira os convidados antes de enviar convites."],
+    ia:["Conectar sua IA","Em Integrações, procure IA do painel. Conecte sua própria conta, escolha o serviço e salve. Você pode usar o CRM sem IA.","integracoes"]
+  };
+  const ids = Object.keys(etapas);
+  const guia = document.createElement("section");
+  guia.id = "pp-guia";
+  guia.setAttribute("aria-label","Primeiros passos");
+  const atalho = document.createElement("button");
+  atalho.id = "pp-atalho";
+  atalho.type = "button";
+  atalho.onclick = () => irInicio(guia.isConnected);
+  let estado, escolha, expandir = false, assinatura, dica, lendo = false, conversa = false;
+  const feito = k => estado.feitos.includes(k);
+  const pulado = k => estado.pulados.includes(k);
+  const pendente = k => !feito(k) && !pulado(k);
+  const fim = () => !ids.slice(0,5).some(pendente);
+  function montar(){
+    const box = document.querySelector("#msgs .resumo");
+    if(!box || !estado) return;
+    const titulo = box.querySelector(":scope > h2");
+    if(titulo && titulo.nextElementSibling !== guia) titulo.after(guia);
+    else if(!titulo && guia.parentNode !== box) box.prepend(guia);
+  }
+  function pintar(){
+    const n = estado.feitos.filter(k => k !== "ia").length;
+    const resumo = n + " de 5 concluídos";
+    const mini = estado.fechado || (fim() && !expandir);
+    atalho.hidden = mini;
+    atalho.textContent = "Primeiros passos · " + resumo;
+    const atual = escolha || ids.find(pendente) || estado.pulados[0] || "ia";
+    const chave = JSON.stringify([estado.feitos,estado.pulados,mini,atual]);
+    montar();
+    if(chave === assinatura) return;
+    assinatura = chave;
+    const foco = guia.contains(document.activeElement);
+    guia.classList.toggle("pp-mini",mini);
+    const titulo = n === 5 ? "Primeiros passos concluídos" : "Primeiros passos";
+    const cab = '<div class="pp-linha"><div><div class="pp-titulo">'+titulo+'</div><div class="pp-conta" role="status">'+resumo+'</div></div>';
+    if(mini){
+      guia.innerHTML = cab+'<button type="button" data-acao="retomar">'+(fim()?"Ver guia":"Retomar")+'</button></div>';
+    } else {
+      const [nome,texto] = etapas[atual];
+      const linhas = ids.map((k,i) => '<li><button type="button" class="pp-item '+(feito(k)?"pp-feito":"")+'" data-etapa="'+k+'" '+(k===atual?'aria-current="step"':'')+'><span class="pp-num">'+(feito(k)?'✓':k==="ia"?"＋":i+1)+'</span>'+etapas[k][0]+(feito(k)?'<small>Feito</small>':pulado(k)?'<small>Pulado</small>':k==="ia"?'<small>Opcional</small>':'')+'</button></li>').join("");
+      guia.innerHTML = cab+'<button type="button" data-acao="fechar">Fechar</button></div>'+
+        '<div class="pp-trilha"><i style="width:'+n*20+'%"></i></div>'+
+        '<div class="pp-foco"><div><strong>'+nome+(atual==="ia"?" (opcional)":"")+'</strong><p>'+texto+'</p></div>'+
+        '<div class="pp-acoes"><button type="button" class="pp-ir" data-abrir="'+atual+'">Abrir</button>'+
+        (feito(atual)?'':'<button type="button" data-acao="'+(pulado(atual)?'voltar':'pular')+'">'+(pulado(atual)?'Retomar':'Pular')+'</button>')+'</div></div><ol>'+linhas+'</ol>';
+    }
+    if(foco) guia.querySelector("[aria-current],button[data-acao=retomar]")?.focus({preventScroll:true});
+  }
+  let fila = Promise.resolve();
+  function salvar(acao,passo){
+    fila = fila.then(async () => {
+      const r = await post("/api/primeiros-passos",{acao,passo});
+      if(!r.ativo){ guia.remove(); atalho.remove(); estado = null; return; }
+      estado = r;
+      if(acao === "pular" || (acao === "verificar" && feito(escolha))) escolha = null;
+      if(acao === "fechar" || !fim()) expandir = false;
+      if(acao === "retomar") expandir = fim();
+      pintar();
+    }).catch(() => {
+      if(acao === "conversa") conversa = false;
+      if(estado && acao !== "verificar") toast("Não foi possível salvar o progresso. Tente de novo.","erro");
+    });
+    return fila;
+  }
+  function verificar(){
+    if(!estado || lendo || estado.feitos.length===ids.length) return;
+    lendo = true;
+    salvar("verificar").finally(() => { lendo = false; });
+  }
+  function orientar(k){
+    if(dica?.isConnected && dica.dataset.etapa === k) return;
+    dica?.remove();
+    if(!estado || estado.fechado || (fim() && !expandir) || !etapas[k] || !pendente(k) || estado.dicas.includes(k)) return;
+    dica = toast(etapas[k][1],"pp-dica",{ms:11000});
+    dica.dataset.etapa = k;
+    const ok = document.createElement("button");
+    ok.type = "button";
+    ok.textContent = "Entendi";
+    ok.onclick = () => dica.remove();
+    dica.append(ok);
+    salvar("dica",k);
+  }
+  guia.onclick = e => {
+    const b = e.target.closest("button");
+    if(!b) return;
+    const {etapa,acao,abrir} = b.dataset;
+    if(etapa){ escolha = etapa; pintar(); return; }
+    if(acao){
+      if(acao === "fechar") dica?.remove();
+      salvar(acao,guia.querySelector("[aria-current]")?.dataset.etapa);
+      return;
+    }
+    const grupo = etapas[abrir][2];
+    if(grupo){
+      lsSet("painel.cfgArea",grupo);
+      document.getElementById("bt-cfg").click();
+      selecionarSecaoPainel("aba-configuracoes");
+    } else {
+      document.getElementById("aba-"+abrir).click();
+      if(abrir==="conversas" && innerWidth<=700) document.getElementById("voltar").click();
+    }
+  };
+  salvar("ler").then(() => {
+    if(!estado) return;
+    document.getElementById("lista").before(atalho);
+    window.ppMontar = montar;
+    window.ppConversa = () => {
+      if(!estado || conversa || feito("conversas")) return;
+      conversa = true;
+      salvar("conversa");
+    };
+    window.ppTela = k => {
+      if(k==="inicio") verificar();
+      orientar(k);
+    };
+    if((st.jid && R.jid === st.jid && st.ids?.length) || OficialConv.ativa?.ordem?.length) window.ppConversa();
+    verificar();
+  });
 })();
 </script>
 <script>
