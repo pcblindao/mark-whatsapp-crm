@@ -40,6 +40,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .filters input{width:100%;max-width:440px;min-height:46px;border:1px solid var(--borda);border-radius:var(--r-campo);padding:8px 13px;background:var(--sel);color:var(--texto);font:inherit}
 .filters input::placeholder{color:var(--sub);opacity:1}
 .categories{display:flex;flex-wrap:wrap;gap:7px}
+.categories{align-items:center}
+.categories strong{flex-basis:100%;font-size:.9rem}
+.classificacao{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.article-head .classificacao{margin-bottom:11px}
+.article-head .classificacao .tag{margin:0}
+.formato{display:inline-block;padding:2px 9px;border-radius:var(--r-pill);background:var(--sel);color:var(--sub);font-size:.78rem;font-weight:600}
 .categories button,.reset{background:var(--sel);border:1px solid var(--borda);border-radius:var(--r-pill);min-height:40px;padding:5px 13px;font-size:.92rem}
 .categories button:hover,.reset:hover{border-color:var(--verde-txt)}
 .categories button[aria-pressed=true]{background:var(--eu);color:var(--verde-txt);border-color:var(--verde-txt);font-weight:700}

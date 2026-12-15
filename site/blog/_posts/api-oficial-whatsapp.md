@@ -3,6 +3,7 @@ titulo: Como conectar a API oficial do WhatsApp (Cloud API da Meta) ao Mark CRM
 descricao: Passo a passo com prints para criar o app na Meta, gerar o token permanente, pegar a chave secreta e ligar o número oficial no Mark CRM.
 categoria: Primeiros passos
 categoria_extra: Conversas
+formato: Aula passo a passo
 data: 2026-12-11
 imagem: api-oficial
 alt: Exemplo fictício com as três etapas da API oficial: app na Meta, token permanente e conexão no Mark CRM.

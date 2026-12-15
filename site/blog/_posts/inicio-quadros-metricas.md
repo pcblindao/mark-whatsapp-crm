@@ -2,6 +2,7 @@
 titulo: Como montar seu Início com quadros e métricas
 descricao: Crie quadros para atendimento e vendas, adicione indicadores e organize os blocos da sua tela inicial.
 categoria: Primeiros passos
+formato: Aula passo a passo
 data: 2026-12-10
 imagem: inicio
 alt: Quadro fictício Atendimento com blocos de conversas do dia e primeira resposta.

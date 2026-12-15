@@ -3,6 +3,7 @@ titulo: CRM com IA na prática, de 24 para 89 agendamentos em um mês
 descricao: Veja o caso apresentado no canal e aprenda a medir seus próprios agendamentos ao testar IA no atendimento.
 categoria: CRM
 categoria_extra: IA
+formato: Case real
 data: 2026-12-10
 video: d8DC00twzKk
 capa: CRM com IA | e agendamentos

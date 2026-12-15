@@ -3,6 +3,7 @@ titulo: Como conectar CRM e tráfego pago na rotina de vendas
 descricao: Acompanhe as conversas que vêm dos anúncios e use o funil para entender onde elas viram oportunidades e vendas.
 categoria: Marketing
 categoria_extra: CRM
+formato: Vídeo explicativo
 data: 2026-12-10
 video: BYTTCrHVtkI
 capa: CRM e | tráfego pago

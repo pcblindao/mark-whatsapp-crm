@@ -19,6 +19,9 @@ CHANNEL = "https://www.youtube.com/@crmcommarcos"
 AUTHOR = "Marcos Roberto"
 CATEGORIES = ("Primeiros passos", "Conversas", "Funil", "IA", "Automações",
               "Agenda", "Financeiro", "Estoque", "CRM", "Marketing")
+FORMATOS = ("Review de ferramenta", "Vídeo explicativo", "Aula passo a passo", "Case real",
+           "Opinião e tendências", "Comparativo", "Erros comuns e checklist",
+           "Perguntas e respostas", "Novidades do Mark CRM")
 FIRST = "primeiro-acesso-whatsapp"
 SUPPORT = ("https://wa.me/5511970530923?"
            "text=Ol%C3%A1%2C%20preciso%20de%20suporte%20no%20Mark%20CRM")
@@ -82,6 +85,7 @@ class Post:
     title: str
     description: str
     categories: tuple
+    formato: str
     published: date
     image: str
     alt: str
@@ -110,6 +114,8 @@ def read_post(path):
     categories = (info["categoria"],)
     if "categoria_extra" in info:
         categories += (info["categoria_extra"],)
+    if info.get("formato") not in FORMATOS:
+        raise ValueError(f"{path.name}: formato ausente ou desconhecido.")
     video = info.get("video", "")
     numbers = [re.match(r"(\d+)\. ", section.title) for section in sections[:-1]]
     if video:
@@ -128,7 +134,7 @@ def read_post(path):
     if not 2 <= len(cover_lines) <= 3 or any(not line for line in cover_lines):
         raise ValueError(f"{path.name}: informe 2 ou 3 linhas de capa, separadas por |.")
     words = len(strip_markdown(body).split())
-    return Post(path.stem, info["titulo"], info["descricao"], categories,
+    return Post(path.stem, info["titulo"], info["descricao"], categories, info["formato"],
                 date.fromisoformat(info["data"]), info["imagem"], info["alt"], video, cover_lines,
                 tuple(item.strip() for item in info["relacionados"].split(",")),
                 chunks[0].strip(), sections, max(1, (words + 179) // 180))
@@ -268,9 +274,9 @@ def page(title, description, url, prefix, body, post=None):
 def card(post):
     categories = "|".join(post.categories)
     labels = " · ".join(post.categories)
-    return f"""<article class="card" data-categorias="{escape(categories)}">
+    return f"""<article class="card" data-categorias="{escape(categories)}" data-formato="{escape(post.formato)}">
 <a href="{post.slug}/">{cover_image(post, "")}<div class="card-body">
-<p class="tag">{escape(labels)}</p><h2>{escape(post.title)}</h2>
+<div class="classificacao"><p class="tag">{escape(labels)}</p><span class="formato">{escape(post.formato)}</span></div><h2>{escape(post.title)}</h2>
 <p>{escape(post.description)}</p><p class="meta">{post.minutes} min de leitura</p>
 </div></a></article>"""
 
@@ -279,6 +285,10 @@ def home(posts, featured):
     buttons = ['<button type="button" aria-pressed="true" data-categoria="">Todas</button>']
     buttons += [f'<button type="button" aria-pressed="false" data-categoria="{c}">{c}</button>'
                 for c in CATEGORIES]
+    usados = {post.formato for post in posts}
+    formatos = ['<button type="button" aria-pressed="true" data-formato="">Todos</button>']
+    formatos += [f'<button type="button" aria-pressed="false" data-formato="{f}">{f}</button>'
+                 for f in FORMATOS if f in usados]
     body = f"""<main class="wrap" id="conteudo">
 <section class="intro" aria-labelledby="titulo">
   <div><p class="tag">Blog do Mark CRM</p><h1 id="titulo">Aprenda a usar o Mark CRM</h1>
@@ -289,7 +299,8 @@ def home(posts, featured):
 <form class="filters" id="filtros" role="search" aria-label="Buscar no blog" hidden>
   <label for="busca">Buscar no blog</label>
   <input type="search" id="busca" placeholder="Ex.: etiquetas, reuniões, estoque">
-  <div class="categories" role="group" aria-label="Categorias">{''.join(buttons)}</div>
+  <div class="categories" role="group" aria-labelledby="assunto"><strong id="assunto">Assunto</strong>{''.join(buttons)}</div>
+  <div class="categories" role="group" aria-labelledby="formato"><strong id="formato">Formato</strong>{''.join(formatos)}</div>
 </form>
 <p class="result" id="resultados" role="status"></p>
 <button type="button" class="reset" id="limpar" hidden>Limpar filtros</button>
@@ -322,7 +333,7 @@ def article(post, posts):
 <nav class="crumb" aria-label="Localização"><a href="../">← Todos os artigos</a></nav>
 <article>
   <header class="article-head">
-    <p class="tag">{escape(' · '.join(post.categories))}</p>
+    <div class="classificacao"><p class="tag">{escape(' · '.join(post.categories))}</p><span class="formato">{escape(post.formato)}</span></div>
     <h1>{escape(post.title)}</h1>
     <p class="introline">{escape(post.description)}</p>
     <p class="meta"><time datetime="{post.published.isoformat()}">{day}</time> · {post.minutes} min de leitura · {AUTHOR}</p>
@@ -373,7 +384,7 @@ def feeds(posts):
         add(item, "description", post.description)
         ET.SubElement(item, "media:thumbnail", url=post.cover_url, width=str(WIDTH), height=str(HEIGHT))
         add(item, "pubDate", format_datetime(datetime.combine(post.published, time(), tzinfo=timezone.utc), usegmt=True))
-        for category in post.categories:
+        for category in (*post.categories, post.formato):
             add(item, "category", category)
     xml_output("sitemap.xml", sitemap)
     xml_output("rss.xml", rss)

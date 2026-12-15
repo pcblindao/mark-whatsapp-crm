@@ -2,6 +2,7 @@
 titulo: Como criar uma automação de lembrete de retorno
 descricao: Monte um fluxo que avisa no painel quando uma conversa de orçamento fica esperando resposta.
 categoria: Automações
+formato: Aula passo a passo
 data: 2026-12-10
 imagem: automacao
 alt: Fluxo fictício com gatilho de cliente sem resposta, condição de etiqueta e aviso no painel.

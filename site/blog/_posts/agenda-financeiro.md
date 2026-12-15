@@ -3,6 +3,7 @@ titulo: Como usar Agenda e Financeiro na rotina da empresa
 descricao: Agende uma reunião, lance um valor a receber e registre a entrada quando o pagamento cair.
 categoria: Agenda
 categoria_extra: Financeiro
+formato: Aula passo a passo
 data: 2026-12-10
 imagem: agenda
 alt: Exemplo fictício de reunião na Agenda e um lançamento a receber no Financeiro.

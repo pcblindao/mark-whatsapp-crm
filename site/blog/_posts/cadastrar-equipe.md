@@ -2,6 +2,7 @@
 titulo: Como cadastrar sua equipe no Mark CRM
 descricao: Crie um acesso por pessoa e escolha a função e os números de WhatsApp que cada uma pode ver.
 categoria: Primeiros passos
+formato: Aula passo a passo
 data: 2026-12-10
 imagem: equipe
 alt: Exemplo de cadastro de acesso com função Atendente e permissão para o número da loja.

@@ -15,6 +15,7 @@
       <pubDate>Fri, 11 Dec 2026 00:00:00 GMT</pubDate>
       <category>Primeiros passos</category>
       <category>Conversas</category>
+      <category>Aula passo a passo</category>
     </item>
     <item>
       <title>Como entrar no Mark CRM e conectar o WhatsApp pelo QR Code</title>
@@ -24,6 +25,7 @@
       <media:thumbnail url="https://crm.markcloud.com.br/blog/capas/primeiro-acesso-whatsapp.jpg" width="1200" height="630" />
       <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
       <category>Primeiros passos</category>
+      <category>Aula passo a passo</category>
     </item>
     <item>
       <title>Como usar Agenda e Financeiro na rotina da empresa</title>
@@ -34,6 +36,7 @@
       <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
       <category>Agenda</category>
       <category>Financeiro</category>
+      <category>Aula passo a passo</category>
     </item>
     <item>
       <title>Como criar uma automação de lembrete de retorno</title>
@@ -43,6 +46,7 @@
       <media:thumbnail url="https://crm.markcloud.com.br/blog/capas/automacao-lembrete.jpg" width="1200" height="630" />
       <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
       <category>Automações</category>
+      <category>Aula passo a passo</category>
     </item>
     <item>
       <title>Como cadastrar sua equipe no Mark CRM</title>
@@ -52,6 +56,7 @@
       <media:thumbnail url="https://crm.markcloud.com.br/blog/capas/cadastrar-equipe.jpg" width="1200" height="630" />
       <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
       <category>Primeiros passos</category>
+      <category>Aula passo a passo</category>
     </item>
     <item>
       <title>CRM com IA na prática, de 24 para 89 agendamentos em um mês</title>
@@ -62,6 +67,7 @@
       <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
       <category>CRM</category>
       <category>IA</category>
+      <category>Case real</category>
     </item>
     <item>
       <title>Como conectar CRM e tráfego pago na rotina de vendas</title>
@@ -72,6 +78,7 @@
       <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
       <category>Marketing</category>
       <category>CRM</category>
+      <category>Vídeo explicativo</category>
     </item>
     <item>
       <title>Quanto custa colocar IA no WhatsApp da sua empresa?</title>
@@ -82,6 +89,7 @@
       <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
       <category>CRM</category>
       <category>IA</category>
+      <category>Vídeo explicativo</category>
     </item>
     <item>
       <title>Como montar seu Início com quadros e métricas</title>
@@ -91,6 +99,7 @@
       <media:thumbnail url="https://crm.markcloud.com.br/blog/capas/inicio-quadros-metricas.jpg" width="1200" height="630" />
       <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
       <category>Primeiros passos</category>
+      <category>Aula passo a passo</category>
     </item>
     <item>
       <title>Como montar seu funil de vendas no Mark CRM</title>
@@ -100,6 +109,7 @@
       <media:thumbnail url="https://crm.markcloud.com.br/blog/capas/montar-funil-vendas.jpg" width="1200" height="630" />
       <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
       <category>Funil</category>
+      <category>Aula passo a passo</category>
     </item>
     <item>
       <title>Como organizar conversas com etiquetas e atendentes</title>
@@ -109,6 +119,7 @@
       <media:thumbnail url="https://crm.markcloud.com.br/blog/capas/organizar-conversas.jpg" width="1200" height="630" />
       <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
       <category>Conversas</category>
+      <category>Aula passo a passo</category>
     </item>
     <item>
       <title>Como usar o Pergunte à IA no Mark CRM</title>
@@ -118,6 +129,7 @@
       <media:thumbnail url="https://crm.markcloud.com.br/blog/capas/pergunte-a-ia.jpg" width="1200" height="630" />
       <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
       <category>IA</category>
+      <category>Aula passo a passo</category>
     </item>
     <item>
       <title>O prejuízo oculto de não ter um CRM</title>
@@ -127,6 +139,7 @@
       <media:thumbnail url="https://crm.markcloud.com.br/blog/capas/prejuizo-oculto-sem-crm.jpg" width="1200" height="630" />
       <pubDate>Thu, 10 Dec 2026 00:00:00 GMT</pubDate>
       <category>CRM</category>
+      <category>Vídeo explicativo</category>
     </item>
   </channel>
 </rss>

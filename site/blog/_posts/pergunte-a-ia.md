@@ -2,6 +2,7 @@
 titulo: Como usar o Pergunte à IA no Mark CRM
 descricao: Faça perguntas sobre o painel e consulte conversas, vendas, estoque e financeiro com exemplos práticos.
 categoria: IA
+formato: Aula passo a passo
 data: 2026-12-10
 imagem: ia
 alt: Exemplo fictício da IA explicando onde encontrar Cadências no painel.

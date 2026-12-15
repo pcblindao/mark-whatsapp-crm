@@ -5,7 +5,7 @@ O blog fica em `/blog/`. Os textos editáveis estão em `_posts/`. O gerador mon
 ## Adicionar um artigo
 
 1. Duplique um arquivo de `_posts/`. Use um nome como `criar-respostas-rapidas.md`, com letras minúsculas e hífens. O nome vira o endereço do artigo.
-2. Entre as linhas `---`, preencha `titulo`, `descricao`, `categoria`, `data` (`AAAA-MM-DD`), `imagem`, `alt`, `capa` e `relacionados`. Separe os nomes dos artigos relacionados por vírgula, sem `.md`. Em `capa`, escreva um título curto em 2 ou 3 linhas separadas por `|`. Se o artigo couber em duas categorias, use `categoria_extra`.
+2. Entre as linhas `---`, preencha `titulo`, `descricao`, `categoria`, `formato` (um dos valores de `FORMATOS` em `_gerador/gerar.py`), `data` (`AAAA-MM-DD`), `imagem`, `alt`, `capa` e `relacionados`. Separe os nomes dos artigos relacionados por vírgula, sem `.md`. Em `capa`, escreva um título curto em 2 ou 3 linhas separadas por `|`. Se o artigo couber em duas categorias, use `categoria_extra`.
 3. Escreva uma introdução e os passos com títulos como `## 1. Abra Configurações`, numerados em sequência. Termine com `## Dicas`. O gerador aceita parágrafos, listas com `- ` e negrito com `**`.
    Para artigos com vídeo, adicione `video` com o ID do YouTube. A capa continua usando a ilustração cadastrada em `imagem`. Escreva as seções com títulos `##` livres. O player abre quando a pessoa clica na miniatura do vídeo.
 4. Confira nomes, permissões e limites em `painel/guia_ferramenta.md` e `painel/novidades.json`. Cadastre a ilustração em `_gerador/ilustracoes.py` e descreva o que ela mostra em `alt`. Use somente dados fictícios na demonstração.

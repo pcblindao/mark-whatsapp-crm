@@ -22,11 +22,13 @@ const filters = document.querySelector("#filtros");
 
 if (filters) {
   const search = document.querySelector("#busca");
-  const categories = [...filters.querySelectorAll("button")];
+  const categories = [...filters.querySelectorAll("[data-categoria]")];
+  const formats = [...filters.querySelectorAll("[data-formato]")];
   const cards = [...document.querySelectorAll("[data-categorias]")];
   const results = document.querySelector("#resultados");
   const reset = document.querySelector("#limpar");
   let currentCategory = "";
+  let currentFormat = "";
 
   function normalize(value) {
     return value.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p{M}/gu, "");
@@ -43,7 +45,8 @@ if (filters) {
     let count = 0;
     for (const entry of searchable) {
       const inCategory = !currentCategory || entry.categories.includes(currentCategory);
-      entry.card.hidden = !inCategory || !words.every(word => entry.text.includes(word));
+      const inFormat = !currentFormat || entry.card.dataset.formato === currentFormat;
+      entry.card.hidden = !inCategory || !inFormat || !words.every(word => entry.text.includes(word));
       if (!entry.card.hidden) count++;
     }
     results.textContent = count === 0 ? "Nenhum artigo encontrado." :
@@ -51,20 +54,28 @@ if (filters) {
     reset.hidden = count !== 0;
   }
 
-  function selectCategory(selected) {
-    currentCategory = selected.dataset.categoria;
-    for (const button of categories) {
+  function markSelected(group, selected) {
+    for (const button of group) {
       button.setAttribute("aria-pressed", String(button === selected));
     }
-    refresh();
   }
 
-  for (const button of categories) button.addEventListener("click", () => selectCategory(button));
+  for (const group of [categories, formats]) {
+    for (const button of group) button.addEventListener("click", () => {
+      if (group === categories) currentCategory = button.dataset.categoria;
+      else currentFormat = button.dataset.formato;
+      markSelected(group, button);
+      refresh();
+    });
+  }
   search.addEventListener("input", refresh);
   filters.addEventListener("submit", event => event.preventDefault());
   reset.addEventListener("click", () => {
     search.value = "";
-    selectCategory(categories[0]);
+    currentCategory = currentFormat = "";
+    markSelected(categories, categories[0]);
+    markSelected(formats, formats[0]);
+    refresh();
     search.focus();
   });
   filters.hidden = false;

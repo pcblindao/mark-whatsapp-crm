@@ -2,6 +2,7 @@
 titulo: Como montar seu funil de vendas no Mark CRM
 descricao: Crie um funil, organize as etapas da negociação e acompanhe uma oportunidade do WhatsApp até o fechamento.
 categoria: Funil
+formato: Aula passo a passo
 data: 2026-12-10
 imagem: funil
 alt: Funil fictício com as colunas Primeiro contato, Proposta enviada e Ganha.

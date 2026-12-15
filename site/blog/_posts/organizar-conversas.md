@@ -2,6 +2,7 @@
 titulo: Como organizar conversas com etiquetas e atendentes
 descricao: Separe retornos por etiqueta e defina quem vai acompanhar cada negociação no CRM.
 categoria: Conversas
+formato: Aula passo a passo
 data: 2026-12-10
 imagem: conversas
 alt: Lista fictícia de conversas com etiquetas de orçamento e retorno.

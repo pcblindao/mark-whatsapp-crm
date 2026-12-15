@@ -2,6 +2,7 @@
 titulo: Como entrar no Mark CRM e conectar o WhatsApp pelo QR Code
 descricao: Acesse o painel, leia o QR Code pelo celular e confira se o número certo aparece em Conversas.
 categoria: Primeiros passos
+formato: Aula passo a passo
 data: 2026-12-10
 imagem: whatsapp
 alt: Exemplo de uma tela de conexão com símbolo ilustrativo no lugar do QR Code.

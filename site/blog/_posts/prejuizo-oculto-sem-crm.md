@@ -2,6 +2,7 @@
 titulo: O prejuízo oculto de não ter um CRM
 descricao: Descubra onde sua empresa perde oportunidades entre a primeira conversa, o orçamento e o retorno ao cliente.
 categoria: CRM
+formato: Vídeo explicativo
 data: 2026-12-10
 video: TW5Ij1PrOck
 capa: O custo de | ficar sem CRM

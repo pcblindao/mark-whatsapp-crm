@@ -3,6 +3,7 @@ titulo: Quanto custa colocar IA no WhatsApp da sua empresa?
 descricao: Separe implantação, mensalidade, consumo de IA e revisão da equipe para comparar propostas com clareza.
 categoria: CRM
 categoria_extra: IA
+formato: Vídeo explicativo
 data: 2026-12-10
 video: tfArXzGMQzI
 capa: Quanto custa IA | no WhatsApp?
