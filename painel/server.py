@@ -6362,6 +6362,15 @@ class Handler(BaseHTTPRequestHandler):
             if not gestao_livre:
                 if post:
                     self.close_connection = True  # corpo não lido: não dá para reaproveitar a conexão
+                if not post and caminho in REDIRECIONAMENTOS_LOGIN and not self._token() and \
+                        "entrar=1" not in (urlparse(self.path).query or ""):
+                    # [samesite] vindo de link de outro site, o navegador não manda o cookie Strict.
+                    # Uma volta dentro do próprio site faz ele mandar; sem cookie de novo, aí sim vai ao login.
+                    alvo = self.path + ("&" if "?" in self.path else "?") + "entrar=1"
+                    alvo = alvo.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;").replace(">", "&gt;")
+                    self.enviar(200, f'<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url={alvo}"><title>Mark CRM</title>',
+                                "text/html; charset=utf-8", {"Cache-Control": "no-store", "Referrer-Policy": "same-origin"})
+                    return False
                 registrar("sessao_vencida" if self._token() else "sem_login", ip, repetir=600, rota=caminho)
                 if not post and caminho in REDIRECIONAMENTOS_LOGIN:
                     self.enviar(302, "", "text/plain; charset=utf-8", {"Location": REDIRECIONAMENTOS_LOGIN[caminho]})
