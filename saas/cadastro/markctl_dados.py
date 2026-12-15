@@ -59,7 +59,10 @@ def franquia_gratis(catalogo):
     quota = {campo: plano[campo] for campo in campos}
     if any(type(valor) is not int or valor < 1 for valor in quota.values()):
         raise ValueError
-    json.dump(quota, sys.stdout, sort_keys=True)
+    modulos = plano["modulos"]
+    if not isinstance(modulos, list) or not modulos or not all(isinstance(m, str) and m for m in modulos):
+        raise ValueError("Módulos do plano Grátis inválidos.")
+    json.dump(dict(quota, modulos=modulos), sys.stdout, sort_keys=True)
 
 
 def confirmar_exclusao(slug, pedido, trava, caminho=Path("/etc/markcloud/cadastro.conf")):

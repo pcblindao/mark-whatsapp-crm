@@ -1,6 +1,6 @@
 """Módulos do painel ligados ou desligados por conta.
 
-Todos vêm ligados por padrão. Só /api/modulos muda o estado: GET mostra, POST liga ou desliga
+Só os contratados vêm ligados por padrão. /api/modulos mostra ou muda a preferência
 (só gestor). O estado fica em modulos.json da própria conta. Desligado, a portaria recusa a página
 e as rotas do módulo na conta local, e o worker da conta recusa o repasse. Ligar um módulo não
 liga disparos, IA nem integrações: só libera o acesso ao módulo.
@@ -9,7 +9,7 @@ import http.client
 import json
 import os
 import threading
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 IDS = ("crm", "prospeccao", "hotel", "tarefas", "contatos", "agenda", "estoque", "financeiro", "automacoes",
        "campanhas", "relatorios", "agentes", "mapas", "ia")
@@ -20,14 +20,24 @@ ARQ = "modulos.json"
 LIMITE_POST = 2048
 _LOCK = threading.Lock()
 
+PAGINA_BLOQUEADA = """<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Módulo indisponível | Mark CRM</title>
+<style>body{color-scheme:light dark;background:Canvas;color:CanvasText;font:16px/1.5 system-ui;
+display:grid;min-height:90vh;place-items:center}main{max-width:25em;padding:1.5em}h1{font-size:1.4em}
+a{display:inline-block;margin:.5em .5em 0 0;padding:.65em 1em;border-radius:1em;color:white;
+background:#00745f;text-decoration:none}</style><main><h1>Este módulo está bloqueado</h1>
+<p>Confira se ele está ativo em Configurações → Módulos. Para contratar, fale com o suporte.</p>
+<a href="/" target="_top">Voltar ao painel</a>
+<a href="https://crm.markcloud.com.br/planos/" target="_blank" rel="noopener noreferrer">Ver planos</a></main></html>"""
+
 # (caminho, módulo, aceita subcaminhos). Caminho exato ou, quando marcado, prefixo com "/".
-# Só rotas de módulo: conversas, configurações, perfil, sistema e a integração pública ficam fora.
+# Conversas, configurações básicas, perfil e sistema ficam livres.
 _ROTAS = (
     ("/api/integrations", "integracao", True), ("/api/v1", "integracao", True),
     ("/api/canais/oficial", "oficial", True), ("/api/conversas-oficiais", "oficial", True),
     ("/conversas-sociais", "sociais", True), ("/api/social", "sociais", True),
     ("/crm", "crm", True), ("/crm.html", "crm", False), ("/modulos/funil", "crm", False),
-    ("/api/crm", "crm", True), ("/api/orcamento-auto", "crm", False),
+    ("/api/crm", "crm", True), ("/api/orcamento-auto", "automacoes", False),
     ("/api/crm/contatos", "contatos", True), ("/api/contatos", "contatos", True), ("/api/ficha", "contatos", True),
     ("/modulos/prospeccao", "prospeccao", False), ("/api/prospeccao", "prospeccao", True),
     ("/modulos/hotel", "hotel", False), ("/api/hotel", "hotel", True),
@@ -35,18 +45,39 @@ _ROTAS = (
     ("/api/agendamento", "agenda", True),
     ("/api/gestao/estoque", "estoque", True), ("/api/gestao/financeiro", "financeiro", True),
     ("/api/automacoes", "automacoes", True), ("/api/cadencias", "automacoes", True),
-    ("/api/campanhas", "campanhas", True), ("/marketing", "campanhas", False), ("/marketing/painel", "campanhas", False),
+    ("/api/campanhas", "campanhas", True), ("/marketing", "campanhas", False),
     ("/api/marketing/conteudo", "campanhas", True),
     ("/api/relatorios", "relatorios", True), ("/api/marketing/visao", "relatorios", True),
-    ("/api/marketing/clientes", "relatorios", True),
     ("/agentes", "agentes", False), ("/api/agentes", "agentes", True),
     ("/mapas-mentais", "mapas", True), ("/api/mapas-mentais", "mapas", True),
     ("/api/ia", "ia", True), ("/api/conhecimento", "ia", True), ("/api/autonomia", "ia", True),
+    ("/api/gestao/assistente", "ia", True),
 )
+
+# Telas e serviços usados por dois produtos vendidos separadamente.
+_ANUNCIOS = ("campanhas", "relatorios")
+_GESTAO = ("estoque", "financeiro")
+
+
+def modulos_da_rota(url):
+    """Uma das opções precisa estar ativa. Tupla vazia indica rota sem exigência comercial."""
+    u = urlsplit(url)
+    c = u.path.rstrip("/")
+    if c == "/marketing/painel":
+        vista = parse_qs(u.query).get("v", ["visao"])[0]
+        return _ANUNCIOS if vista in ("clientes", "conexoes") else ("relatorios",)
+    modulo = modulo_da_rota(c)
+    if modulo:
+        return (modulo,)
+    if c in ("/api/marketing", "/api/meta-eventos") or c.startswith(("/api/marketing/", "/api/meta-eventos/")):
+        return _ANUNCIOS
+    if c in ("/gestao", "/api/gestao/ia", "/api/gestao/login", "/api/gestao/eu", "/api/gestao/usuarios"):
+        return _GESTAO
+    return ()
 
 
 def modulo_da_rota(caminho):
-    """Id do módulo dono do caminho, ou None (rota de navegação essencial ou de Configurações)."""
+    """Dono exclusivo do caminho. Para autorização, use modulos_da_rota, que inclui páginas compartilhadas."""
     c = urlsplit(caminho).path.rstrip("/") or "/"
     melhor = None
     for pref, modulo, sub in _ROTAS:
@@ -83,10 +114,9 @@ def contratados():
         from painel import quota_plano
     try:
         quota = quota_plano.documento()
-        # No primeiro login o cadastro já entregou a franquia numérica.
-        # A primeira sincronização da matriz acrescenta a lista explícita.
+        # Compatibilidade com o cadastro antigo que só entregava a franquia numérica.
         franquia = "contatos_incluidos" in quota and "agendas_incluidas" in quota
-        lista = quota.get("modulos", ["crm", "tarefas", "contatos", "agenda", "ia"] if franquia else list(TODOS))
+        lista = quota.get("modulos", list(quota_plano.MODULOS_GRATIS if franquia else TODOS))
     except ValueError:
         return set()
     if not isinstance(lista, list):

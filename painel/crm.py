@@ -506,6 +506,7 @@ def instalar_crm(Handler,g):
    if p=='/api/crm' and result.get('success') and g.get('_emit_integracao'):g['_emit_integracao']('crm.updated',{'id':result.get('id')})
    return self.json(result)
   except Conflito as e:return self.json({'success':False,'erro':str(e)},409)
+  except PermissionError:return self.json({'success':False,'erro':'Catálogo indisponível. Confira o módulo Estoque em Configurações.','sem_permissao':True},403)
   except (ValueError,TypeError) as e:return self.json({'success':False,'erro':str(e)},400)
   except sqlite3.Error:return self.json({'success':False,'erro':'Falha ao salvar o registro'},500)
  Handler.do_GET,Handler.do_POST=get,post

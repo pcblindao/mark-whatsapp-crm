@@ -123,6 +123,29 @@ class LimitesUso(unittest.TestCase):
         with patch.dict(os.environ, SLUG="marcos"):
             self.assertEqual(modulos.contratados(), set(modulos.TODOS))
 
+    def test_gratis_sem_arquivo_parcial_contratado_e_matriz(self):
+        catalogo = json.loads((Path(__file__).resolve().parents[1] / "saas/planos.json").read_bytes())
+        gratis = catalogo["gratis"]
+        with patch.dict(os.environ, MARK_PLANO="gratis"):
+            self.arq.unlink()
+            for campo in ("usuarios_incluidos", "numeros_incluidos", "agendas_incluidas",
+                          "disco_limite_bytes", "contatos_incluidos"):
+                self.assertEqual(quota_plano.limite(campo), gratis[campo])
+            self.assertCountEqual(modulos.contratados(), gratis["modulos"])
+            self.arq.write_text('{"usuarios_incluidos":null}')
+            self.assertEqual(quota_plano.limite("usuarios_incluidos"), 1)
+            self.assertFalse(modulos.ativo(self.paineis[0], "financeiro"))
+            self.arq.write_text('{"usuarios_incluidos":3,"modulos":["financeiro","crm"]}')
+            self.assertTrue(modulos.ativo(self.paineis[0], "financeiro"))
+            self.assertEqual(quota_plano.limite("usuarios_incluidos"), 3)
+            self.arq.write_text('{')
+            self.assertFalse(modulos.ativo(self.paineis[0], "financeiro"))
+            with self.assertRaises(ValueError):
+                quota_plano.limite("usuarios_incluidos")
+            with patch.dict(os.environ, MARK_TENANT_SLUG="marcos", SLUG="marcos"):
+                self.assertCountEqual(modulos.contratados(), modulos.TODOS)
+                self.assertIsNone(quota_plano.limite("usuarios_incluidos"))
+
     def test_franquia_adicionais_e_legado(self):
         base = dict(usuarios_incluidos=1, contatos_incluidos=500, agendas_incluidas=1,
                     numeros_incluidos=1, disco_limite_bytes=500000000, modulos=["crm", "ia"])

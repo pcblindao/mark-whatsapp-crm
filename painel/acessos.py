@@ -611,6 +611,12 @@ def instalar_crm(crm):
 
     def listar():
         r = listar0()
+        # O mesmo catálogo é sincronizado com a Gestão. Propostas continuam
+        # disponíveis com itens digitados à mão e seus valores históricos.
+        if not _modulos.ativo(AQUI, "estoque"):
+            r["catalogo_bloqueado"] = True
+            r["produtos"] = []
+            r["historico"] = [h for h in r.get("historico", []) if h.get("entidade") != "produtos"]
         q = getattr(_tl, "quem", None)
         if not _proprio(q):
             return r
@@ -625,6 +631,8 @@ def instalar_crm(crm):
         return r
 
     def salvar(d, conexao=None):
+        if isinstance(d, dict) and d.get("entidade") == "produtos" and not _modulos.ativo(AQUI, "estoque"):
+            raise PermissionError("O catálogo de produtos e serviços requer o módulo Estoque.")
         q = getattr(_tl, "quem", None)
         if q and q["tipo"] == "pessoa" and isinstance(d, dict):
             if d.get("acao") == "configurar" and nivel(q, "crm") < 3:
@@ -811,15 +819,20 @@ def instalar(Handler, g):
             return False
         # Módulo desligado na conta pedida: a conta local confere aqui; uma conta remota é perguntada ao worker dela
         # (rota servida pelo central, como /api/prospeccao, não chega ao worker, então confere-se aqui).
-        modulo = _modulos.modulo_da_rota(caminho)
-        if modulo:
+        opcoes = _modulos.modulos_da_rota(self.path)
+        if opcoes:
             conta_pedida = _conta_pedida(self)
             if conta_pedida == g["CONTA_ID"]:
-                desligado = not _modulos.ativo(AQUI, modulo)
+                ligado = any(_modulos.ativo(AQUI, m) for m in opcoes)
             else:
-                desligado = not _modulos.ativo_remoto(g, conta_pedida, modulo)
-            if desligado:
-                return negar(self, post, "Este módulo está indisponível. Confira a contratação e a ativação em Configurações.", modulo_desligado=modulo)
+                ligado = any(_modulos.ativo_remoto(g, conta_pedida, m) for m in opcoes)
+            if not ligado:
+                if not post and not caminho.startswith("/api/") and "text/html" in self.headers.get("Accept", ""):
+                    self.enviar(403, _modulos.PAGINA_BLOQUEADA, "text/html; charset=utf-8",
+                                {"Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
+                    return False
+                return negar(self, post, "Confira o módulo em Configurações → Módulos. Para contratar, fale com o suporte.",
+                             modulo_desligado=opcoes[0])
         if quem is None or quem["tipo"] == "dono":
             return True
         if caminho in ("/saas", "/api/saas/clientes"):
@@ -862,7 +875,7 @@ def instalar(Handler, g):
         ac = user.get("_ac") if isinstance(user, dict) else None
         if ac is None:
             return allowed0(user, module, permission)
-        if module not in gm.PERMS or permission not in gm.PERMS[module]:
+        if module not in gm.PERMS or permission not in gm.PERMS[module] or not _modulos.ativo(AQUI, module):
             return False
         area = "nota_fiscal" if (module == "financeiro" and getattr(_ctx, "fiscal", False)) else module
         return int(ac.get(area, 0)) >= {"read": 1, "write": 2, "admin": 3}[permission]

@@ -14853,6 +14853,8 @@ def _fx_varrer_pagamentos(por):
 # ---- webhook recebido: POST /gancho/<código> (público, com limite por minuto) ----
 def fx_gancho_receber(token, corpo, evento=""):
     """Só confirma o recebimento depois de gravar na fila."""
+    if not modulos_comerciais.ativo(AQUI, "automacoes"):
+        return 404, "não encontrado"
     if not re.fullmatch(r"[0-9a-f]{32}", token or ""):
         return 404, "não encontrado"
     alvos = sorted({f["id"] for f in _fx_dados()["fluxos"] if f.get("ativo")
@@ -15674,7 +15676,7 @@ def rasc_cob_cfg(e=None):  # noqa: F811 — migrado: o lembrete de cobrança vir
 
 
 def orcamento_auto_tick():  # noqa: F811 — migrado: o retorno de orçamento virou fluxo
-    if _fx_migrado("orcamento"):
+    if not modulos_comerciais.ativo(AQUI, "automacoes") or _fx_migrado("orcamento"):
         return 0
     return _fx_orc_tick0()
 

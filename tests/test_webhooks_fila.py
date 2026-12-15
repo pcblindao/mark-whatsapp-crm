@@ -18,6 +18,7 @@ from tests.test_responsavel import carregar
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "painel"))
 import integracoes
+import modulos
 import webhooks_fila as fila
 
 
@@ -55,6 +56,7 @@ class FilasTest(unittest.TestCase):
     def test_gancho_so_responde_sucesso_apos_gravar(self):
         codigo = "a" * 32
         g = carregar({"_fx_gancho", "fx_gancho_receber"}, {
+            "modulos_comerciais": modulos, "AQUI": self.pasta,
             "urlparse": urlparse, "json": json, "re": re, "hmac": hmac, "sqlite3": sqlite3, "_webhooks_fila": fila,
             "FX_GANCHO_MIN": 20, "FX_GANCHO_MIN_TOTAL": 120, "_fx_evento": threading.Event(), "registrar": Mock(),
             "_fx_dados": lambda: {"fluxos": [{"id": "f1", "ativo": True,
@@ -65,6 +67,9 @@ class FilasTest(unittest.TestCase):
                                   rfile=io.BytesIO(b"{}"), json=lambda corpo, estado: (estado, corpo))
             return g["_fx_gancho"](req)
 
+        with patch.object(modulos, "contratados", return_value={"crm"}), patch.object(fila, "receber") as receber:
+            self.assertEqual(chamar()[0], 404)
+            receber.assert_not_called()
         with patch.object(fila, "receber", side_effect=sqlite3.OperationalError):
             self.assertEqual(chamar()[0], 503)
             self.assertFalse(g["_fx_evento"].is_set())

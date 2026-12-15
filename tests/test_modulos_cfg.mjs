@@ -169,4 +169,23 @@ for (const id of ["crm","automacoes","estoque","financeiro"]) {
   sandbox.aplicarModulosPainel({[id]:true},true);
   assert.equal(rootClasses.contains("sem-" + id),false);
 }
+// Contratação e preferência local têm estados diferentes.
+const convite = elements["convite-plano"] = makeEl("convite-plano");
+convite.showModal = () => { convite.open = true; };
+elements["convite-nome"] = makeEl("convite-nome");
+sandbox.get = async () => ({...(await getOriginal()), contratados:["crm","tarefas","contatos","agenda","ia","oficial"]});
+await sandbox.carregarModulosPainel();
+assert.equal(elements["aba-hotel"].hidden,false);
+assert.equal(elements["aba-hotel"].disabled,false);
+assert.equal(elements["aba-hotel"].classList.contains("modulo-pago"),true);
+assert.ok(elements["cfg-modulos-lista"].innerHTML.includes('data-contratar="hotel"'));
+let interceptado=false;
+listeners["win:click"]({target:{closest:s=>s.includes(".agenda-nav")?elements["aba-hotel"]:null},
+  preventDefault(){},stopImmediatePropagation(){interceptado=true;}});
+assert.ok(interceptado && convite.open);
+assert.equal(elements["convite-nome"].textContent,"Hotel");
+sandbox.get = getOriginal;
+await sandbox.carregarModulosPainel();
+assert.equal(elements["aba-hotel"].classList.contains("modulo-pago"),false);
+assert.equal(elements["aba-hotel"].hidden,true);
 console.log("test_modulos_cfg.mjs: OK");

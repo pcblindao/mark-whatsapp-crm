@@ -115,7 +115,18 @@ function rows(t){return (data[t]||[]).filter(x=>(archived?!!x.arquivado:!x.arqui
 const btn=(text,action,id='',type='')=>`<button type="button" class="btn small ${type}" data-action="${action}" data-id="${esc(id)}">${text}</button>`;
 const wa=c=>c?.jid?btn('Conversa','conversation',c.id)+`<a class="btn small" target="_top" href="/?crm_chat=${encodeURIComponent(c.jid)}">WhatsApp ↗</a>`:'';
 function metrics(){const ops=active('oportunidades').filter(o=>!fsel||fnOf(o)===fsel),open=ops.filter(o=>stageType(o.etapa,fnOf(o))==='aberta'),won=ops.filter(o=>stageType(o.etapa,fnOf(o))==='ganho'),lost=ops.filter(o=>stageType(o.etapa,fnOf(o))==='perdido'),due=active('tarefas').filter(t=>!t.concluida&&t.prazo&&t.prazo<=today());return {ops,open,won,lost,due};}
-function render(){if(!pages[page])page='oportunidades';const [title,sub]=pages[page];$('#page-title').textContent=title;$('#subtitle').textContent=sub;$('#nav').innerHTML=Object.entries(pages).map(([k,v])=>`<button class="${k===page?'active':''}" data-page="${k}">${v[0]}</button>`).join('');const isEntity=!!data[page]&&page!=='historico';$('#actions').innerHTML=btn('Atualizar','refresh')+(isEntity?btn('Exportar CSV','export')+(page==='oportunidades'?'':btn('+ Novo','new','','primary')):'')+(page==='clientes'?btn('Do WhatsApp','contacts')+btn('Importar CSV','import'):'');
+function render(){
+  if(!pages[page] || (page==='produtos' && data.catalogo_bloqueado))page='oportunidades';
+  const [title,sub]=pages[page];$('#page-title').textContent=title;$('#subtitle').textContent=sub;
+  $('#nav').innerHTML=Object.entries(pages).map(([k,v])=>k==='produtos' && data.catalogo_bloqueado
+    ? '<button type="button" id="catalogo-bloqueado">🔒 Produtos e serviços</button>'
+    : `<button class="${k===page?'active':''}" data-page="${k}">${v[0]}</button>`).join('');
+  $('#catalogo-bloqueado')?.addEventListener('click',()=>{
+    const aba=window.parent.document.getElementById('aba-estoque');
+    if(aba && !aba.disabled) aba.click();
+    else toast('Confira o módulo Estoque em Configurações → Módulos.');
+  });
+  const isEntity=!!data[page]&&page!=='historico';$('#actions').innerHTML=btn('Atualizar','refresh')+(isEntity?btn('Exportar CSV','export')+(page==='oportunidades'?'':btn('+ Novo','new','','primary')):'')+(page==='clientes'?btn('Do WhatsApp','contacts')+btn('Importar CSV','import'):'');
 $('#filters').innerHTML=fnBar()+(isEntity?`<input type="search" id="search" placeholder="Pesquisar ${title.toLowerCase()}" value="${esc(query)}" aria-label="Pesquisar"><select id="owner" aria-label="Responsável"><option value="">Todos os responsáveis</option>${[...new Set([...(data[page]||[]).map(x=>x.responsavel),...(data.usuarios||[])])].filter(Boolean).map(x=>`<option ${owner===x?'selected':''}>${esc(x)}</option>`).join('')}</select>${['oportunidades','tarefas','propostas'].includes(page)?`<select id="status" aria-label="Situação"><option value="">Todas as situações</option>${(page==='oportunidades'?statusNames():page==='tarefas'?['Pendentes','Vencidas','Concluídas']:['Rascunho','Enviada','Aceita','Recusada']).map(x=>`<option ${status===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:''}<label class="check"><input type="checkbox" id="archived" ${archived?'checked':''}>Arquivados</label>`:'');
 if($('#funil-novo'))$('#funil-novo').onclick=()=>{page='configuracoes';location.hash=page;query=owner=status='';archived=false;render();$('#funnel-section')?.scrollIntoView({block:'start'});};if($('#funil-sel'))$('#funil-sel').onchange=e=>{fsel=e.target.value;status='';try{localStorage.setItem('crm.funil',fsel);}catch{}render();};if($('#search')){$('#search').oninput=e=>{query=e.target.value;renderContent();};$('#owner').onchange=e=>{owner=e.target.value;renderContent();};$('#archived').onchange=e=>{archived=e.target.checked;render();};if($('#status'))$('#status').onchange=e=>{status=e.target.value;renderContent();};}renderContent();}
 function renderContent(){if(page==='configuracoes'){renderSettings();return;}let html='';const m=metrics();
@@ -410,6 +421,7 @@ function openEditor(t,o={}){
     <p class="error" id="form-error" role="alert"></p><div class="footer"><button type="button" class="btn" id="cancel">Cancelar</button><button class="btn primary" id="save">Salvar</button></div></form>`;
   const form=$("#edit-form"),save=$("#save"),erro=$("#form-error");
   if(t==="propostas"){
+    $("#catalog").hidden=!!data.catalogo_bloqueado;
     (o.itens?.length?o.itens:[{nome:"",quantidade:1,valor_centavos:0}]).forEach(addItem);
     $("#catalog").onchange=e=>{const p=active("produtos").find(x=>x.id===e.target.value);if(p)addItem({nome:p.nome,quantidade:1,valor_centavos:p.valor_centavos});e.target.value="";};
     form.oninput=proposalTotal;proposalTotal();

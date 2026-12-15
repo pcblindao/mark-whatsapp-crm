@@ -97,6 +97,75 @@ class TestModulosHTTP(unittest.TestCase):
 
     # ----- padrão e ligar/desligar -----
 
+    def test_gratis_e_contratacao_por_modulo(self):
+        arquivo = Path(self.tmp.name) / "quota-teste.json"
+        plano = json.loads((base.ROOT / "saas/planos.json").read_bytes())["gratis"]
+        arquivo.write_text(json.dumps(plano))
+        a, b = self.ids
+        rotas = {
+            "estoque": ("/gestao", "/api/gestao/estoque"),
+            "financeiro": ("/api/gestao/financeiro", "/api/gestao/ia"),
+            "automacoes": ("/api/automacoes", "/api/cadencias", "/api/orcamento-auto"),
+            "campanhas": ("/marketing", "/api/campanhas", "/api/marketing/conteudo"),
+            "relatorios": ("/marketing/painel?v=relatorios", "/api/relatorios", "/api/marketing/visao"),
+            "prospeccao": ("/modulos/prospeccao", "/api/prospeccao"),
+            "hotel": ("/modulos/hotel", "/api/hotel"),
+            "agentes": ("/agentes", "/api/agentes"),
+            "mapas": ("/mapas-mentais", "/api/mapas-mentais"),
+            "integracao": ("/api/integrations",),
+            "sociais": ("/conversas-sociais", "/api/social"),
+        }
+        for modulo, caminhos in rotas.items():
+            with self.subTest(modulo=modulo):
+                self.assertEqual(self.ligar(a, modulo, True)[0], 400)
+                for caminho in caminhos:
+                    self.assertEqual(self.bruto(caminho, a)[0], 403, caminho)
+        for rota, corpo in (("/api/marketing/oauth", {}), ("/api/marketing/oauth/app", {}),
+                            ("/api/marketing/conexoes", None), ("/api/marketing/meta", {}),
+                            ("/api/marketing/clientes", None), ("/api/meta-eventos/status", None),
+                            ("/api/meta-eventos/enviar", {}), ("/marketing/painel?v=conexoes", None),
+                            ("/api/gestao/usuarios", {}), ("/api/gestao/login", {})):
+            self.assertEqual(self.bruto(rota, a, corpo=corpo)[0], 403, rota)
+        self.assertEqual(self.bruto("/api/marketing/conexoes", b)[0], 403)
+        self.assertEqual(self.bruto("/modulos/hotel", b)[0], 403)
+        pagina = urllib.request.Request(self.urls[0] + "/modulos/hotel", headers={"Accept": "text/html"})
+        with self.assertRaises(urllib.error.HTTPError) as negado:
+            urllib.request.urlopen(pagina, timeout=5)
+        with negado.exception as erro:
+            self.assertEqual(erro.code, 403)
+            self.assertEqual(erro.headers.get_content_type(), "text/html")
+            self.assertIn(b"Ver planos", erro.read())
+        self.assertCountEqual(self.pedido(ROTA, a)[1]["contratados"], plano["modulos"])
+        for caminho in ("/", "/modulos/funil", "/modulos/tarefas", "/api/crm", "/api/contas"):
+            self.assertEqual(self.bruto(caminho, a)[0], 200, caminho)
+
+        def contratar(modulo):
+            arquivo.write_text(json.dumps(dict(plano, modulos=plano["modulos"] + [modulo])))
+
+        item = {"entidade": "produtos", "nome": "Item de teste", "valor_centavos": 1200}
+        self.assertEqual(self.pedido("/api/crm", a, corpo=item)[0], 403)
+        contratar("estoque")
+        self.assertEqual(self.pedido("/api/crm", a, corpo=item)[0], 200)
+        self.assertEqual(len(self.pedido("/api/crm", a)[1]["produtos"]), 1)
+        contratar("relatorios")
+        crm = self.pedido("/api/crm", a)[1]
+        self.assertTrue(crm["catalogo_bloqueado"])
+        self.assertEqual(crm["produtos"], [])
+        self.assertFalse(any(h["entidade"] == "produtos" for h in crm["historico"]))
+        for rota in ("/marketing/painel?v=relatorios", "/api/marketing/conexoes", "/api/relatorios"):
+            self.assertEqual(self.bruto(rota, a)[0], 200, rota)
+        self.assertEqual(self.bruto("/marketing", a)[0], 403)
+        contratar("campanhas")
+        self.assertEqual(self.bruto("/marketing", a)[0], 200)
+        self.assertEqual(self.bruto("/marketing/painel?v=relatorios", a)[0], 403)
+        self.assertEqual(self.bruto("/api/relatorios", a)[0], 403)
+        contratar("hotel")
+        self.assertEqual(self.bruto("/modulos/hotel", a)[0], 200)
+        self.assertEqual(self.bruto("/modulos/hotel", b)[0], 200)
+        self.assertEqual(self.bruto("/api/marketing/conexoes", a)[0], 403)
+        self.assertEqual(self.ligar(a, "hotel", False)[0], 200)
+        self.assertEqual(self.bruto("/modulos/hotel", a)[0], 403)
+
     def test_contrato_comercial_no_painel(self):
         a = self.ids[0]
         arquivo = Path(self.tmp.name) / "quota-teste.json"

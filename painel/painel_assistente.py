@@ -378,6 +378,8 @@ def ask(g, data, anexos=None, imagens=None, fala="", quem=None):
             crm = _account_get(g, aid, "/api/crm") if _liberado(g, quem, "crm", 1) else {}
             account["crm"] = {}
             for table in ("clientes", "oportunidades", "tarefas", "propostas", "atividades", "produtos", "equipe"):
+                if table == "produtos" and not _liberado(g, quem, "estoque", 1):
+                    continue
                 rows = [r for r in crm.get(table, []) if not r.get("arquivado")]
                 account["crm"][table] = {"total": len(rows), "registros": [_trim(x, ("id", "nome", "empresa", "jid", "notas", "titulo", "cliente_id", "etapa", "valor_centavos", "previsao", "prazo", "concluida", "status", "total_centavos", "tipo", "descricao", "email", "funcao")) for x in _pick(rows, terms, 20)] if want_people else []}
             if want_people and aid == selected and jid and any(c.get("jid") == jid for c in chats):

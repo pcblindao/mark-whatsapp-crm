@@ -580,7 +580,7 @@ class CadastroTest(unittest.TestCase):
         )
         self.assertEqual(json.loads(resultado.stdout), {
             "usuarios_incluidos": 1, "contatos_incluidos": 500, "disco_limite_bytes": 500_000_000,
-            "agendas_incluidas": 1, "numeros_incluidos": 1,
+            "agendas_incluidas": 1, "numeros_incluidos": 1, "modulos": plano["modulos"],
         })
 
     def test_provisionamento_de_cadastro_alimenta_catalogo_da_matriz(self):

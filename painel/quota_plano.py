@@ -7,20 +7,32 @@ from pathlib import Path
 
 ARQUIVO = Path("/data/quota-plano.json")
 
+# Piso conhecido para o intervalo sem arquivo da matriz. A imagem do painel
+# não leva o catálogo do host. O teste de contrato compara ambos.
+FRANQUIA_GRATIS = dict(usuarios_incluidos=1, contatos_incluidos=500, agendas_incluidas=1,
+                        numeros_incluidos=1, disco_limite_bytes=500_000_000)
+MODULOS_GRATIS = ("crm", "tarefas", "contatos", "agenda", "ia", "oficial")
+
 
 def documento():
     slugs = (os.getenv("MARK_TENANT_SLUG"), os.getenv("SLUG"))
-    if not any(slugs) or "marcos" in slugs:
+    gratis = os.getenv("MARK_PLANO") == "gratis"
+    if "marcos" in slugs or (not any(slugs) and not gratis):
         return {}
     try:
         doc = json.loads(ARQUIVO.read_bytes())
         if not isinstance(doc, dict):
             raise ValueError
-        return doc
     except FileNotFoundError:
-        return {}
+        doc = {}
     except (OSError, ValueError, AttributeError):
         raise ValueError("Não foi possível conferir os limites do plano. Tente novamente.") from None
+    if gratis:
+        # Ausência ou entrega parcial nunca transforma uma conta por uso em legado.
+        for campo, base in FRANQUIA_GRATIS.items():
+            if doc.get(campo) is None:
+                doc[campo] = base
+    return doc
 
 
 def limite(campo):
