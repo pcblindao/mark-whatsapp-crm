@@ -11,8 +11,10 @@ const paginas = ["../site/index.html", "../site/planos/index.html"].map(caminho 
 for (const [i, pagina] of paginas.entries()) {
   test("preços e exemplos da página " + (i + 1), () => {
     const itens = [...pagina.matchAll(/data-item="([^"]+)" data-centavos="(\d+)"/g)];
-    assert.equal(itens.length, 17);
-    for (const [nome, esperado] of Object.entries({ solo: 0, loja: 17640, hotel: 31580 })) {
+    assert.equal(itens.length, 16);
+    assert.ok(!itens.some(([, id]) => id === "oficial"));
+    assert.equal(exemplosDeUso.hotel.agenda ?? 0, 0);
+    for (const [nome, esperado] of Object.entries({ solo: 0, loja: 17640, hotel: 29600 })) {
       const selecao = exemplosDeUso[nome];
       const total = mensalidadeEmCentavos(itens.map(([, id, centavos]) => ({
         quantidade: selecao[id] || 0, centavos: Number(centavos),

@@ -20,7 +20,7 @@ Avise a MarkCloud pelo botão de Suporte dentro do painel ou pelo canal de atend
 
 Contas novas têm acesso grátis ao CRM sem prazo. A franquia inclui 1 usuário, 500 contatos, 500 MB de armazenamento, 1 agenda e 1 número de WhatsApp. A IA usa a conta do próprio Cliente, que paga diretamente ao provedor conforme as condições dele.
 
-Os adicionais são mensais. Cada usuário extra custa R$ 19,90, cada bloco de 1.000 contatos custa R$ 9,90, cada bloco de 10 GB custa R$ 29,90, cada agenda extra custa R$ 9,90 e cada número extra custa R$ 47,00. MB e GB usam unidades decimais. O Cliente pode escolher módulos separados pelos preços da página de planos. Tarifas da Meta são cobradas à parte quando aplicáveis. A implementação é opcional, contratada à parte e cobrada em pagamento único.
+Os adicionais são mensais. Cada usuário extra custa R$ 19,90 e já inclui 1 agenda. Além da agenda de cada usuário, cada agenda adicional custa R$ 9,90 por mês. Mensalmente, cada bloco de 1.000 contatos custa R$ 9,90, cada bloco de 10 GB custa R$ 29,90 e cada número extra custa R$ 47,00. MB e GB usam unidades decimais. O Cliente pode escolher módulos separados pelos preços da página de planos. A conexão com a API oficial do WhatsApp é grátis. O Cliente configura o Business Manager da própria empresa e paga eventuais tarifas diretamente à Meta. A implementação é opcional, contratada à parte e cobrada em pagamento único.
 
 Clientes atuais mantêm as condições contratadas até aceitarem expressamente a migração. A equipe apresenta o valor e as condições antes da contratação. Alterações futuras serão comunicadas com antecedência. O Cliente pode pedir cancelamento pelo Suporte do painel ou pelo atendimento do site.
 

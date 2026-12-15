@@ -3,7 +3,7 @@
 const exemplosDeUso = {
   solo: {},
   loja: { usuario: 2, contatos: 1, disco: 1, numero: 1, estoque: 1, financeiro: 1 },
-  hotel: { usuario: 4, contatos: 2, disco: 2, agenda: 2, numero: 1, hotel: 1, agentes: 1 },
+  hotel: { usuario: 4, contatos: 2, disco: 2, numero: 1, hotel: 1, agentes: 1 },
 };
 
 function mensalidadeEmCentavos(itens) {
