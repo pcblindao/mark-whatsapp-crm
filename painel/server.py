@@ -5047,11 +5047,11 @@ def chamar_ponte(rota, corpo, timeout=180):
         return {"success": True, "message": txt[:200]}
 
 
-def enviar_mensagem(dados):
+def enviar_mensagem(dados, *, proprio=False):
     jid = str(dados.get("jid") or "")
     texto = str(dados.get("texto") or "")
     path = caminho_upload(dados.get("path") or "")
-    if not jid or not (jid_conhecido(jid) or numero_liberado(jid)):  # [numeros] 1ª mensagem para número confirmado
+    if not jid or not (proprio or jid_conhecido(jid) or numero_liberado(jid)):  # [numeros] 1ª mensagem para número confirmado
         raise ErroEnvio("conversa desconhecida")
     local, contato = dados.get("local"), dados.get("contato")
     if not texto.strip() and not path and not local and not contato:
@@ -5105,6 +5105,10 @@ def enviar_mensagem(dados):
     if DRYRUN or dados.get("dry_run"):
         return {"success": True, "dry_run": True, "enviaria": {"/api/send": corpo, "/api/read": {"chat_jid": jid}}}
     with reservar_documento_grande(documento_grande):
+        if proprio:
+            atual, conectado = _tarefas_canal_proprio()
+            if not conectado or atual != jid:
+                return {"cancelado": True} if atual and atual != jid else {"success": False}
         r = chamar_ponte("/api/send", corpo, timeout=3500 if documento_grande else 180)
     if not r.get("success"):
         raise ErroEnvio(r.get("message") or "falha no envio", 502)
@@ -10064,7 +10068,7 @@ def _pa_do_POST(self, conta_qr=None):
             else:
                 _pa_registrar(self, "pareamento_iniciar")
             aid = conta_qr or CONTA_ID
-            with _quota_numero(aid, substituir=forcar):
+            with _tarefas_trava_pareamento(aid), _quota_numero(aid, substituir=forcar):
                 if conta_qr:
                     st, b = _cn_req(aid, "POST", "/api/pair/start", {"force": forcar}, timeout=15)
                 else:
@@ -16472,7 +16476,7 @@ def _cn_acao(self, d, quem):
             raise ErroEnvio("Este número já está ligado a um celular. Para ler outro QR é preciso desvincular o aparelho.", 409)
         else:
             reg("canais_qr_iniciar")
-        with _quota_numero(aid, substituir=forcar):
+        with _tarefas_trava_pareamento(aid), _quota_numero(aid, substituir=forcar):
             st, b = _cn_req(aid, "POST", "/api/pair/start", {"force": forcar}, timeout=15)
         _cn_cache.pop(("me", aid), None)
         dd = _cn_json(b)
@@ -16624,8 +16628,39 @@ _hotel_mod.instalar(Handler, globals())
 
 import tarefas as _tarefas_mod
 import tarefas_ia as _tarefas_ia_mod
+_tarefas_travas_canal = {}
+
+
+def _tarefas_trava_canal(conta):
+    return _tarefas_travas_canal.setdefault(conta, threading.Lock())
+
+
+@contextmanager
+def _tarefas_trava_pareamento(conta):
+    trava = _tarefas_trava_canal(conta)
+    if not trava.acquire(blocking=False):
+        raise ErroEnvio("Há uma operação no WhatsApp em andamento. Tente novamente em instantes.", 409)
+    try:
+        yield
+    finally:
+        trava.release()
+
+
+def _tarefas_canal_proprio():
+    me = _cn_me(CONTA_ID) or {}
+    jid = me.get("jid")
+    if (me.get("success") is not True or me.get("account_id") not in (None, "", CONTA_ID)
+            or not isinstance(jid, str) or not _tarefas_mod.JID_PROPRIO.fullmatch(jid)):
+        return "", False
+    return jid, me.get("connected") is True and me.get("pair_state") != "qr"
+
+
+def _tarefas_enviar_notas(jid, notas):
+    return enviar_mensagem({"jid": jid, "texto": notas, "sem_ler": True}, proprio=True)
+
+
 _tarefas_domain = _tarefas_mod.instalar(Handler, globals())
-_tarefas_ciclo_ia, _tarefas_ciclo_resumo = _tarefas_ia_mod.instalar(_tarefas_domain, globals())
+_tarefas_ciclo_ia, _tarefas_ciclo_resumo, _tarefas_ciclo_notas = _tarefas_ia_mod.instalar(_tarefas_domain, globals())
 
 _multi_spec = _crm_import.spec_from_file_location("mark_multiconta", os.path.join(AQUI, "multiconta.py"))
 _multi_mod = _crm_import.module_from_spec(_multi_spec)
@@ -16777,6 +16812,7 @@ if __name__ == "__main__":
     threading.Thread(target=_agendador, daemon=True).start()
     threading.Thread(target=_sd_robusto(_tarefas_ciclo_ia, "tarefas-ia"), daemon=True, name="tarefas-ia").start()
     threading.Thread(target=_sd_robusto(_tarefas_ciclo_resumo, "tarefas-resumo"), daemon=True, name="tarefas-resumo").start()
+    threading.Thread(target=_sd_robusto(_tarefas_ciclo_notas, "tarefas-notas"), daemon=True, name="tarefas-notas").start()
     threading.Thread(target=_campanhas_loop, daemon=True).start()  # [campanhas] só envia campanhas ligadas pelo Marcos
     threading.Thread(target=_limpeza, daemon=True).start()
     threading.Thread(target=_backup, daemon=True).start()
