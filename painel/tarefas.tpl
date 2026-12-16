@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <title>Tarefas · Mark CRM</title>
 <style>
   :root{font:15px/1.45 system-ui,sans-serif;color:#18332c;background:#f6f8f5;--fundo:#f6f8f5;--papel:#fff;--linha:#dce5de;--suave:#51665c;--verde:#14624b;--verde-escuro:#123b30}
@@ -55,6 +55,12 @@
   .origem{grid-column:1/-1;padding:9px 12px;background:#f1f5f1;border-radius:8px;color:#3e594d;overflow-wrap:anywhere;white-space:pre-line}
   .origem span{display:block;margin-bottom:3px;font-size:.83rem;font-weight:650;color:#3a574a}
   .notas{grid-column:1/-1;white-space:pre-line;overflow-wrap:anywhere;color:var(--suave)}
+  .leitura{grid-column:1/-1;min-width:0;border-top:1px solid var(--linha)}
+  .leitura summary{cursor:pointer;color:var(--verde-escuro);font-weight:650;line-height:44px}
+  .leitura .notas{max-width:72ch;line-height:1.65;color:inherit;padding-bottom:8px;white-space:pre-wrap}
+  .vazio button{margin:8px 0 0;display:block}
+  .filtros{align-items:end}
+  .check,button,.acao{min-height:44px}
   .vazio,.aviso{border:1px solid var(--linha);background:var(--papel);border-radius:10px;padding:16px}
   .aviso{margin:14px 0;background:#eaf2eb}
   .erro{background:#fff1eb;color:#822c20;border-color:#e9b9ae}
@@ -99,6 +105,15 @@
     h2{font-size:21px}
     dialog{padding:14px}
   }
+  @media(prefers-color-scheme:dark){
+    :root{color:#edf6f1;background:#0f1b18;--fundo:#0f1b18;--papel:#172822;--linha:#3b554a;--suave:#b6cac1;--verde:#80dbb9;--verde-escuro:#c6f6e0}
+    .topo,.marca-icone,.quantidade,.aviso,.origem,button:hover,.acao:hover{background:#233c32;color:inherit;border-color:var(--linha)}
+    .origem span{color:var(--suave)}
+    .primario,.primario:hover{color:#092b20;background:var(--verde)}
+    .aba[aria-pressed=true],.aba[aria-pressed=true] .quantidade{background:#234d40;color:#effff7}
+    .erro{color:#ffdcd2;background:#492922;border-color:#985648}
+    input:not([type=checkbox]),select,textarea,dialog{background:var(--papel);border-color:var(--linha)}
+  }
 </style>
 </head>
 <body data-conta="__WA_ACCOUNT_ID__">
@@ -116,7 +131,7 @@
   <div id="quadro" hidden>
     <nav class="navegacao" id="abas" aria-label="Listas de tarefas"></nav>
     <div class="filtros">
-      <label>Cliente ou empresa<input id="busca" type="search" placeholder="Pesquisar por nome"></label>
+      <label>Buscar tarefas<input id="busca" type="search" placeholder="Título ou notas" aria-description="Também busca por cliente e empresa"></label>
       <label>Responsável<select id="responsavel"><option value="">Todos</option></select></label>
     </div>
     <div class="linha-titulo"><h2 id="titulo-lista">Hoje e atrasadas</h2><span class="apoio" id="total"></span></div>
@@ -144,7 +159,9 @@ const labelsSituacao = {a_fazer:"A fazer",fazendo:"Fazendo",esperando:"Esperando
 const secoes = {
   hoje:"Hoje e atrasadas", proximas:"Próximos 7 dias", esperando:"Esperando alguém", todas:"Todas", sugestoes:"Sugestões da IA"
 };
-const tela = {aba:new URLSearchParams(location.search).get("aba") === "sugestoes" ? "sugestoes" : "hoje",
+const parametros = new URLSearchParams(location.search);
+$("busca").value = (parametros.get("busca") || "").slice(0,200);
+const tela = {aba:Object.hasOwn(secoes,parametros.get("aba")) ? parametros.get("aba") : "hoje",
               dados:null, pessoas:[], edicao:null, config:false, ocupado:false};
 const esc = valor => String(valor ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const normal = valor => String(valor || "").normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
@@ -157,7 +174,8 @@ async function api(sufixo="", corpo){
   const req = corpo ? {method:"POST",headers:{"Content-Type":"application/json","X-Painel":"1","X-WhatsApp-Account-ID":conta},body:JSON.stringify(corpo)} : {};
   const resposta = await fetch(url, {...req, cache:"no-store"});
   const dados = await resposta.json().catch(() => ({}));
-  if(!resposta.ok || !dados.success) throw new Error(dados.erro || "Não foi possível carregar. Tente novamente.");
+  if(resposta.status === 403) throw new Error(dados.erro || "Seu perfil não tem acesso. Peça a liberação ao gestor.");
+  if(!resposta.ok || !dados.success) throw new Error(dados.erro || "Não foi possível carregar as tarefas. Tente novamente.");
   return dados;
 }
 function mensagem(texto, erro=false, tentar){
@@ -221,7 +239,7 @@ const estadosNotas = {agendado:"Agendado", enviando:"Em andamento", enviado:"Env
   falhou:"Falhou", incerto:"Sem confirmação", cancelado:"Cancelado"};
 function estadoNotas(t){
   const estado = estadosNotas[t.envio_notas_status];
-  if(!estado || !tela.dados.pode_enviar_notas) return "";
+  if(!estado || tela.dados.usuario_atual !== "dono") return "";
   const data = new Date(t.envio_notas_em || "");
   let quando = "";
   if(Number.isFinite(data.getTime()) && tela.dados.fuso){
@@ -229,16 +247,19 @@ function estadoNotas(t){
       quando = " · " + data.toLocaleString("pt-BR",{timeZone:tela.dados.fuso,dateStyle:"short",timeStyle:"short"}) + " (" + tela.dados.fuso + ")";
     }catch{}
   }
-  return "Envio das notas: " + estado + quando;
+  return "WhatsApp · " + estado + quando;
 }
 function cartaoTarefa(t){
   const urg = ["Urgente","Alta","Normal","Baixa"].includes(t.urgencia) ? t.urgencia : "";
   const dados = metadados(t,[labelsSituacao[t.situacao],labelsTipo[t.tipo],prazo(t),nomeResponsavel(t),estadoNotas(t),t.aviso ? "⏰ Lembrete" : ""]);
   const botoes = origem(t) + (t.pode_editar ? botao("editar",t.id,"Editar") +
     (t.situacao !== "feita" ? botao("feita",t.id,"Marcar feita") : "") : "");
+  const texto = t.notas ? '<p class="notas">' + esc(t.notas) + '</p>' : "";
+  const notas = (t.notas || "").length > 280
+    ? '<details class="leitura"><summary>Ler notas completas</summary>' + texto + '</details>' : texto;
   return `<article class="cartao" data-urgencia="${urg}"><div><h3>${esc(t.titulo)}</h3>
     <div class="metadados"><span class="selo ${urg}">${urg}</span>${dados}</div></div>
-    ${botoes ? '<div class="botoes">' + botoes + '</div>' : ""}${t.notas ? '<p class="notas">' + esc(t.notas) + '</p>' : ""}</article>`;
+    ${botoes ? '<div class="botoes">' + botoes + '</div>' : ""}${notas}</article>`;
 }
 function cartaoSugestao(s){
   const proposta = s.acao === "concluir" ? "Marcar como feita" : s.acao === "atualizar" ? "Atualizar tarefa" :
@@ -260,20 +281,25 @@ function render(){
   const filtradas = grupos[chave].filter(t => {
     const atual = t.tarefa_id ? tela.dados.tarefas.find(a => a.id === t.tarefa_id) : t;
     return (!pessoa || atual && chaveResponsavel(atual) === pessoa)
-      && (!termo || normal([t.cliente_nome,t.pessoa,t.empresa].join(" ")).includes(termo));
+      && (!termo || normal([t.titulo,t.notas,t.cliente_nome,t.pessoa,t.empresa].join(" ")).includes(termo));
   }).sort((a,b) => (a.prazo || "9999").localeCompare(b.prazo || "9999") ||
     (a.prazo_hora || "24:00").localeCompare(b.prazo_hora || "24:00"));
   $("abas").innerHTML = Object.entries(secoes).filter(([a]) => a !== "sugestoes" || tela.dados.conversas)
     .map(([a,n]) => `<button type="button" class="aba" data-aba="${a}" aria-pressed="${a === chave}">${n}<span class="quantidade">${grupos[a].length}</span></button>`).join("");
   $("titulo-lista").textContent = secoes[chave];
   $("total").textContent = filtradas.length === 1 ? "1 item" : `${filtradas.length} itens`;
-  const vazia = termo || pessoa ? "Nenhum item para esses filtros." : {
+  const vazia = termo || pessoa ? 'Nenhuma tarefa encontrada. Tente outro termo ou responsável.<button id="limpar" type="button">Limpar filtros</button>' : {
     hoje:"Nenhuma tarefa para hoje ou em atraso.",proximas:"Nenhuma tarefa vence nos próximos 7 dias.",
     esperando:"Nenhuma tarefa está esperando alguém.",todas:"Ainda não há tarefas.",
     sugestoes:tela.dados.ia_ligada ? "Nenhuma sugestão para revisar." : "A leitura pela IA está desligada."
   }[chave];
   $("lista").innerHTML = filtradas.length ? filtradas.map(ehSugestao ? cartaoSugestao : cartaoTarefa).join("") :
-    `<p class="vazio apoio">${vazia}</p>`;
+    `<div class="vazio apoio">${vazia}</div>`;
+  if($("limpar")) $("limpar").onclick = () => {
+    $("busca").value = $("responsavel").value = "";
+    render();
+    $("busca").focus();
+  };
 }
 async function carregar(aviso=""){
   $("config").hidden = true;
