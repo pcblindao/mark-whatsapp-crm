@@ -217,9 +217,23 @@ function metadados(t, partes){
   if(t.quem_pediu && t.quem_pediu !== cliente) partes.push("Pedido por " + t.quem_pediu);
   return partes.filter(Boolean).map(x => `<span>${esc(x)}</span>`).join("");
 }
+const estadosNotas = {agendado:"Agendado", enviando:"Em andamento", enviado:"Enviado",
+  falhou:"Falhou", incerto:"Sem confirmação", cancelado:"Cancelado"};
+function estadoNotas(t){
+  const estado = estadosNotas[t.envio_notas_status];
+  if(!estado || !tela.dados.pode_enviar_notas) return "";
+  const data = new Date(t.envio_notas_em || "");
+  let quando = "";
+  if(Number.isFinite(data.getTime()) && tela.dados.fuso){
+    try{
+      quando = " · " + data.toLocaleString("pt-BR",{timeZone:tela.dados.fuso,dateStyle:"short",timeStyle:"short"}) + " (" + tela.dados.fuso + ")";
+    }catch{}
+  }
+  return "Envio das notas: " + estado + quando;
+}
 function cartaoTarefa(t){
   const urg = ["Urgente","Alta","Normal","Baixa"].includes(t.urgencia) ? t.urgencia : "";
-  const dados = metadados(t,[labelsSituacao[t.situacao],labelsTipo[t.tipo],prazo(t),nomeResponsavel(t),t.aviso ? "⏰ Lembrete" : ""]);
+  const dados = metadados(t,[labelsSituacao[t.situacao],labelsTipo[t.tipo],prazo(t),nomeResponsavel(t),estadoNotas(t),t.aviso ? "⏰ Lembrete" : ""]);
   const botoes = origem(t) + (t.pode_editar ? botao("editar",t.id,"Editar") +
     (t.situacao !== "feita" ? botao("feita",t.id,"Marcar feita") : "") : "");
   return `<article class="cartao" data-urgencia="${urg}"><div><h3>${esc(t.titulo)}</h3>
@@ -316,6 +330,23 @@ function abrirEditor(tarefa=null, sugestao=null){
     ${input("pessoa","Pessoa citada",t.pessoa,"text",'maxlength="160"')}
     ${input("cliente_nome","Nome do cliente citado",t.cliente_nome,"text",'maxlength="160"')}
     <label class="largo">Notas<textarea name="notas" maxlength="10000">${esc(t.notas)}</textarea></label>`;
+  const final = String(tela.dados.numero_proprio_final || "");
+  const estado = estadoNotas(t);
+  const travado = ["enviado","incerto","enviando"].includes(t.envio_notas_status);
+  if(!sugestao && estado){
+    const aviso = document.createElement("p");
+    aviso.className = "largo apoio";
+    aviso.textContent = estado;
+    $("campos-editor").append(aviso);
+  }
+  if(tela.dados.pode_enviar_notas === true && !sugestao && !t.conversa_jid && !t.mensagem_id &&
+      !travado && /^[0-9]{4}$/.test(final) && tela.dados.fuso){
+    $("campos-editor").insertAdjacentHTML("beforeend", `<div id="opcao-notas" class="largo">
+      ${check("enviar_notas","Enviar as notas para meu WhatsApp no prazo",t.enviar_notas === true)}
+      <p class="apoio">Somente o texto das notas será enviado ao número •••• ${esc(final)}, no prazo da tarefa (${esc(tela.dados.fuso)}).
+      Para cancelar antes do envio, desmarque a opção e salve.</p></div>`);
+    atualizarOpcaoNotas();
+  }
   $("editor").showModal();
 }
 async function alterar(pedido, textoOk, dialogo=false){
@@ -335,14 +366,27 @@ async function alterar(pedido, textoOk, dialogo=false){
     tela.ocupado = false;
   }
 }
+function atualizarOpcaoNotas(){
+  const f = $("formulario").elements;
+  if(!f.enviar_notas) return;
+  const disponivel = !f.cliente_id.value && f.responsavel_id.value === tela.dados.usuario_atual && f.situacao.value !== "feita";
+  $("opcao-notas").hidden = !disponivel;
+  if(!disponivel) f.enviar_notas.checked = false;
+  const agendar = disponivel && f.enviar_notas.checked;
+  f.prazo.required = f.prazo_hora.required = f.notas.required = agendar;
+  f.notas.setCustomValidity(agendar && !f.notas.value.trim() ? "Escreva as notas que deseja enviar." : "");
+}
+$("formulario").addEventListener("input", atualizarOpcaoNotas);
 function limparHora(form){ if(!form.elements.prazo.value) form.elements.prazo_hora.value = ""; }
 $("formulario").addEventListener("change", e => {
+  atualizarOpcaoNotas();
   if(e.target.name === "prazo") limparHora(e.currentTarget);
 });
 $("formulario").addEventListener("submit", e => {
   e.preventDefault();
   limparHora(e.currentTarget);
   const campos = Object.fromEntries(new FormData(e.currentTarget));
+  if(e.currentTarget.elements.enviar_notas) campos.enviar_notas = e.currentTarget.elements.enviar_notas.checked;
   const {sugestao,tarefa} = tela.edicao;
   if(sugestao) return alterar({acao:"aprovar",id:sugestao.id,revisao:sugestao.revisao,campos},"Sugestão aprovada.",true);
   return alterar({acao:"salvar",id:tarefa?.id,versao:tarefa?.atualizado,campos},"Tarefa salva.",true);
