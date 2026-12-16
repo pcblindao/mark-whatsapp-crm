@@ -145,6 +145,12 @@ dialog { width:min(720px,calc(100% - 24px)); max-height:calc(100dvh - 24px); bor
 dialog::backdrop { background:#101f18a6 }
 dialog header { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:13px 17px; border-bottom:1px solid var(--linha) }
 dialog h2 { font-size:1.13rem }
+#gravacao { border-bottom:1px solid var(--linha); padding:14px 17px }
+#gravacao h3 { margin:0; font-size:1rem }
+#gravacao p { margin:0 }
+#gravacao .grupo { align-items:center }
+#gravacao label.opcao-whatsapp { display:flex; align-items:center; gap:8px }
+#gravacao label.opcao-whatsapp input { width:18px; min-height:0; margin:0 }
 dialog .fechar { min-height:32px; line-height:1; padding:4px 9px }
 .formulario { padding:14px 17px; display:grid; gap:12px }
 .campos { border:0; margin:0; padding:0; min-width:0; display:grid; gap:10px }
@@ -261,6 +267,24 @@ dialog .fechar { min-height:32px; line-height:1; padding:4px 9px }
 
 <dialog id="editor" aria-labelledby="editor-titulo">
   <header><h2 id="editor-titulo">Novo conteúdo</h2><button id="fechar" type="button" class="fechar" aria-label="Fechar editor">×</button></header>
+  <form id="gravacao" class="campos" aria-labelledby="gravacao-titulo" hidden>
+    <h3 id="gravacao-titulo">Tarefa de gravação</h3>
+    <p id="gravacao-aviso" class="editor-aviso" role="status"></p>
+    <fieldset id="gravacao-campos" class="campos" aria-label="Dados da gravação">
+      <label>Roteiro <textarea id="gravacao-notas" rows="7" maxlength="10000"></textarea></label>
+      <div class="colunas">
+        <label>Prazo da gravação <input id="gravacao-prazo" type="date"></label>
+        <label>Hora <input id="gravacao-hora" type="time"></label>
+        <label>Situação <select id="gravacao-situacao">
+          <option value="a_fazer">A fazer</option><option value="fazendo">Em andamento</option>
+          <option value="esperando">Aguardando</option><option value="feita">Gravada</option>
+        </select></label>
+      </div>
+      <p id="gravacao-whatsapp"></p>
+      <label id="gravacao-opcao" class="opcao-whatsapp" hidden><input id="gravacao-envio" type="checkbox"> Enviar o roteiro para meu WhatsApp no prazo</label>
+    </fieldset>
+    <div class="grupo"><button id="gravacao-salvar" type="submit" class="primario">Salvar gravação</button></div>
+  </form>
   <form class="formulario" id="formulario">
     <p id="editor-aviso" class="editor-aviso" role="status"></p>
     <fieldset id="campos" class="campos" aria-label="Dados do conteúdo">
@@ -274,7 +298,7 @@ dialog .fechar { min-height:32px; line-height:1; padding:4px 9px }
       </div>
       <fieldset id="plataformas" class="plataformas"><legend>Plataformas</legend></fieldset>
       <label>Briefing <textarea id="briefing" name="briefing" rows="3" maxlength="3000" placeholder="Tema, público, objetivo e tom do conteúdo"></textarea></label>
-      <label>Roteiro ou texto do rascunho <textarea id="texto" name="texto" rows="5" maxlength="12000" placeholder="Escreva o roteiro, a legenda ou o texto do conteúdo"></textarea></label>
+      <label id="rotulo-texto">Roteiro ou texto do rascunho <textarea id="texto" name="texto" rows="5" maxlength="12000" placeholder="Escreva o roteiro, a legenda ou o texto do conteúdo"></textarea></label>
       <section class="midias" aria-labelledby="midias-titulo">
         <strong id="midias-titulo">Imagens e vídeos</strong>
         <label id="midias-adicionar">Adicionar arquivos <input id="midias-arquivos" type="file" multiple accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,.jpg,.jpeg,.png,.gif,.webp,.mp4,.webm" aria-describedby="midias-limites"></label>
@@ -369,7 +393,11 @@ const st = {
   configQuadro: null, movendo: new Set(), arrastando: '',
 };
 
-const contaAtiva = () => localStorage.getItem('painel.conta_ativa') || '__WA_ACCOUNT_ID__';
+const parametros = new URLSearchParams(location.search);
+const mesInicial = parametros.get('mes');
+if (modos.includes(parametros.get('vista'))) st.modo = parametros.get('vista');
+if (/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(mesInicial || '')) st.data = mesInicial + '-01';
+const contaAtiva = () => parametros.get('account_id') || localStorage.getItem('painel.conta_ativa') || '__WA_ACCOUNT_ID__';
 function urlConteudo(query) {
   return `/api/marketing/conteudo${query ? '?' + new URLSearchParams(query) : ''}`;
 }
@@ -602,7 +630,8 @@ function card(item) {
   botao.append(el('strong', item.titulo), el('small', nomesPlataformas(item)), rotulo(item));
   if (item.trecho) botao.append(el('span', item.trecho, 'card-trecho'));
   const dia = item.data ? diaCurto.format(deChave(item.data)) : 'Sem data';
-  const info = [dia, item.hora, item.imagens && `${item.imagens} ${item.imagens === 1 ? 'imagem' : 'imagens'}`,
+  const info = [dia, item.hora, item.tarefa_id && 'Tarefa de gravação',
+    item.imagens && `${item.imagens} ${item.imagens === 1 ? 'imagem' : 'imagens'}`,
     item.videos && `${item.videos} ${item.videos === 1 ? 'vídeo' : 'vídeos'}`].filter(Boolean);
   botao.append(el('small', info.join(' · ')));
   no.append(botao);
@@ -817,15 +846,101 @@ function configurarEditor() {
   for (const campo of $('campos').querySelectorAll('select,input[type=checkbox],input[type=file]')) campo.disabled = !escritura;
   $('data').required = $('status').value === 'planejado';
   $('midias-adicionar').hidden = $('midias-limites').hidden = !escritura;
-  $('gerar').hidden = !escritura || !st.permissoes.ia;
+  $('rotulo-texto').hidden = Boolean(item.tarefa_id);
+  $('gerar').hidden = !escritura || !st.permissoes.ia || Boolean(item.tarefa_id);
   $('salvar').hidden = !escritura;
   $('arquivar').hidden = !st.permissoes.editar || !item.revisao;
   $('arquivar').textContent = item.arquivado ? 'Restaurar' : 'Arquivar';
   for (const id of ['fechar', 'gerar', 'salvar', 'arquivar', 'usar-sugestao', 'descartar-sugestao']) $(id).disabled = st.ocupado;
-  $('copiar').disabled = st.ocupado || !$('texto').value.trim();
+  $('copiar').disabled = st.ocupado || !(item.tarefa_id ? $('gravacao-notas') : $('texto')).value.trim();
   $('usar-sugestao').textContent = $('texto').value.trim() ? 'Substituir rascunho' : 'Usar sugestão';
   formulario.setAttribute('aria-busy', String(st.ocupado));
 }
+
+async function apiGravacao(pedido) {
+  const headers = {'X-WhatsApp-Account-ID': contaAtiva(), 'X-Painel':'1'};
+  const opcoes = {headers, cache:'no-store'};
+  if (pedido) {
+    headers['Content-Type'] = 'application/json';
+    opcoes.method = 'POST';
+    opcoes.body = JSON.stringify(pedido);
+  }
+  const r = await fetch('/api/tarefas?' + new URLSearchParams({account_id:contaAtiva()}), opcoes);
+  const dados = await r.json().catch(() => null);
+  if (!r.ok || !dados?.success) throw new Error(dados?.erro || 'A gravação está indisponível. Tente novamente.');
+  return dados;
+}
+
+function camposGravacao() {
+  const campos = {notas:$('gravacao-notas').value, prazo:$('gravacao-prazo').value,
+    prazo_hora:$('gravacao-hora').value, situacao:$('gravacao-situacao').value};
+  if (!$('gravacao-opcao').hidden) campos.enviar_notas = $('gravacao-envio').checked && campos.situacao !== 'feita';
+  return campos;
+}
+
+async function carregarGravacao(item, mensagem = '') {
+  $('gravacao').hidden = !item.tarefa_id;
+  if (!item.tarefa_id) return;
+  item.gravacao = null;
+  $('gravacao-notas').value = item.texto;
+  $('gravacao-prazo').value = $('gravacao-hora').value = $('gravacao-whatsapp').textContent = '';
+  $('gravacao-campos').disabled = $('gravacao-salvar').hidden = $('gravacao-opcao').hidden = true;
+  aviso('gravacao-aviso', 'Carregando gravação…');
+  try {
+    const dados = await apiGravacao();
+    if (st.editor !== item) return;
+    const tarefa = dados.tarefas.find(t => t.id === item.tarefa_id);
+    if (!tarefa || tarefa.responsavel_id !== 'dono' || tarefa.cliente_id || tarefa.conversa_jid || tarefa.mensagem_id) {
+      throw new Error('A tarefa de gravação vinculada está indisponível.');
+    }
+    const edita = st.permissoes.editar && tarefa.pode_editar && !item.arquivado;
+    const final = tarefa.envio_notas_final || dados.numero_proprio_final;
+    const estados = {agendado:'Agendado', enviando:'Em andamento', enviado:'Enviado',
+      falhou:'Falhou', incerto:'Sem confirmação', cancelado:'Cancelado'};
+    const estado = estados[tarefa.envio_notas_status];
+    item.gravacao = tarefa;
+    $('gravacao-notas').value = tarefa.notas;
+    $('gravacao-prazo').value = tarefa.prazo;
+    $('gravacao-hora').value = tarefa.prazo_hora;
+    $('gravacao-situacao').value = tarefa.situacao;
+    $('gravacao-whatsapp').textContent = estado ? 'WhatsApp · ' + estado +
+      (tarefa.envio_notas_final ? ' · Final ' + tarefa.envio_notas_final + ' · ' + dados.fuso : '') : '';
+    $('gravacao-opcao').hidden = !(edita && final && (dados.pode_enviar_notas || tarefa.envio_notas_final)
+      && !['enviando','enviado','falhou','incerto'].includes(tarefa.envio_notas_status));
+    $('gravacao-envio').checked = tarefa.enviar_notas;
+    $('gravacao-campos').disabled = $('gravacao-salvar').hidden = !edita;
+    item.gravacaoInicial = JSON.stringify(camposGravacao());
+    aviso('gravacao-aviso', mensagem);
+  } catch (e) {
+    if (st.editor === item) aviso('gravacao-aviso', e.message, true);
+  }
+  if (st.editor === item) configurarEditor();
+}
+
+$('gravacao').addEventListener('input', configurarEditor);
+$('gravacao').addEventListener('submit', async e => {
+  e.preventDefault();
+  const item = st.editor;
+  const tarefa = item.gravacao;
+  if (!tarefa || st.ocupado || $('gravacao-campos').disabled) return;
+  const campos = camposGravacao();
+  if (campos.enviar_notas && (!campos.notas.trim() || !campos.prazo || !campos.prazo_hora)) {
+    aviso('gravacao-aviso', 'Preencha roteiro, data e hora para agendar o WhatsApp.', true);
+    return;
+  }
+  setOcupado(true);
+  $('gravacao-campos').disabled = $('gravacao-salvar').disabled = true;
+  try {
+    await apiGravacao({acao:'salvar', id:tarefa.id, versao:tarefa.atualizado, campos});
+    await carregarGravacao(item, 'Gravação salva.');
+  } catch (e) {
+    $('gravacao-campos').disabled = false;
+    aviso('gravacao-aviso', e.message, true);
+  } finally {
+    $('gravacao-salvar').disabled = false;
+    setOcupado(false);
+  }
+});
 
 function desenharMidias() {
   const item = st.editor;
@@ -955,6 +1070,7 @@ async function abrirEditor(id = '', dia = '', coluna = '') {
   $('editor-titulo').textContent = item.revisao ? 'Conteúdo editorial' : 'Novo conteúdo';
   configurarEditor();
   editor.showModal();
+  carregarGravacao(st.editor);
   (st.permissoes.editar && !item.arquivado ? $('titulo') : $('fechar')).focus();
 }
 
@@ -976,7 +1092,12 @@ function pedirFechamento() {
 }
 
 function temAlteracoes() {
-  return JSON.stringify(valoresForm()) !== st.editor.inicial || st.editor.pendentes.length > 0 || st.editor.retiradas.size > 0;
+  return JSON.stringify(valoresForm()) !== st.editor.inicial || st.editor.pendentes.length > 0 ||
+    st.editor.retiradas.size > 0 || gravacaoAlterada();
+}
+
+function gravacaoAlterada() {
+  return st.editor?.gravacao && JSON.stringify(camposGravacao()) !== st.editor.gravacaoInicial;
 }
 
 function setOcupado(ocupado) {
@@ -1053,7 +1174,7 @@ async function gerar() {
 }
 
 async function copiar() {
-  const campo = $('texto');
+  const campo = $(st.editor.tarefa_id ? 'gravacao-notas' : 'texto');
   try {
     await navigator.clipboard.writeText(campo.value);
   } catch {
@@ -1063,7 +1184,7 @@ async function copiar() {
     try { copiado = document.execCommand('copy'); } catch {}
     if (!copiado) return aviso('editor-aviso', 'Texto selecionado. Use o comando de copiar do navegador.');
   }
-  aviso('editor-aviso', 'Rascunho copiado.');
+  aviso(st.editor.tarefa_id ? 'gravacao-aviso' : 'editor-aviso', 'Roteiro copiado.');
 }
 
 for (const modo of modos) $('aba-' + modo).addEventListener('click', () => mudarVista(modo));
@@ -1098,14 +1219,23 @@ formulario.addEventListener('input', configurarEditor);
 formulario.addEventListener('submit', e => {
   e.preventDefault();
   if (st.ocupado || !st.permissoes.editar || st.editor.arquivado) return;
+  if (gravacaoAlterada()) {
+    aviso('gravacao-aviso', 'Salve a gravação antes de salvar os dados do conteúdo.', true);
+    $('gravacao-salvar').focus();
+    return;
+  }
   const campos = valoresForm();
   if (!campos.plataformas.length) { avisarPlataformas(); return; }
   alterar('salvar', campos);
 });
 $('arquivar').addEventListener('click', () => {
   if (st.editor.arquivado) alterar('restaurar');
-  else confirmar('Arquivar conteúdo?', temAlteracoes() ? 'A versão salva ficará em Arquivados. As alterações deste editor serão descartadas.' :
-    'O conteúdo ficará disponível no filtro Arquivados.', 'Arquivar', () => alterar('arquivar'));
+  else {
+    const texto = temAlteracoes() ? 'A versão salva ficará em Arquivados. As alterações deste editor serão descartadas.' :
+      'O conteúdo ficará disponível no filtro Arquivados.';
+    const gravacao = st.editor.tarefa_id ? ' Para cancelar o WhatsApp, desmarque o envio e salve a gravação antes de arquivar.' : '';
+    confirmar('Arquivar conteúdo?', texto + gravacao, 'Arquivar', () => alterar('arquivar'));
+  }
 });
 $('gerar').addEventListener('click', gerar);
 $('usar-sugestao').addEventListener('click', () => {

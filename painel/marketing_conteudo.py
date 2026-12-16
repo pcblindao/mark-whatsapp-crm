@@ -30,7 +30,7 @@ STATUS = {
     'planejado': 'Planejado', 'publicado': 'Publicado',
 }
 CAMPOS = ('titulo', 'canal', 'formato', 'status', 'data', 'hora', 'briefing', 'texto')
-RESUMO = 'id, revisao, titulo, canal, formato, status, data, hora, arquivado, coluna, plataformas'
+RESUMO = 'id, revisao, titulo, canal, formato, status, data, hora, arquivado, coluna, plataformas, tarefa_id'
 MAX_COLUNAS = 12
 MAX_MIDIAS = 6
 MAX_IMAGEM = 6 * 1024 * 1024
@@ -194,6 +194,10 @@ class CalendarioEditorial:
                 banco.execute("ALTER TABLE conteudo_editorial ADD COLUMN coluna TEXT NOT NULL DEFAULT ''")
             if 'plataformas' not in campos:
                 banco.execute("ALTER TABLE conteudo_editorial ADD COLUMN plataformas TEXT NOT NULL DEFAULT '[]'")
+            if 'tarefa_id' not in campos:
+                banco.execute("ALTER TABLE conteudo_editorial ADD COLUMN tarefa_id TEXT NOT NULL DEFAULT ''")
+            banco.execute("""CREATE UNIQUE INDEX IF NOT EXISTS editorial_tarefa
+                             ON conteudo_editorial (dono, tarefa_id) WHERE tarefa_id <> ''""")
 
     def conectar(self):
         banco = sqlite3.connect(self.caminho, timeout=5)
@@ -343,7 +347,7 @@ class CalendarioEditorial:
             filtro.append('status = ?')
             valores.append(opcao(status, STATUS, 'Status'))
         where = ' AND '.join(filtro)
-        extras = ''' , substr(texto, 1, 165) AS trecho,
+        extras = ''' , CASE WHEN tarefa_id = '' THEN substr(texto, 1, 165) ELSE '' END AS trecho,
                      (SELECT count(*) FROM editorial_midias AS m WHERE m.dono = c.dono AND m.conteudo = c.id
                        AND m.mime LIKE 'image/%') AS imagens,
                      (SELECT count(*) FROM editorial_midias AS m WHERE m.dono = c.dono AND m.conteudo = c.id
@@ -363,6 +367,25 @@ class CalendarioEditorial:
             raise ValueError('Escolha uma coluna disponível no Kanban.')
         return coluna
 
+    def vincular_gravacao(self, dono, id_, revisao, tarefa):
+        id_ = identificador(id_)
+        with closing(self.conectar()) as banco, banco:
+            banco.execute('BEGIN IMMEDIATE')
+            item = self.registro(banco, dono, id_)
+            if item['tarefa_id'] == tarefa['id']:
+                return item
+            if item['arquivado'] or item['revisao'] != revisao or item['tarefa_id']:
+                raise Conflito('O conteúdo mudou. Reabra o cartão antes de vincular a gravação.')
+            if item['texto'] != tarefa['notas']:
+                raise Conflito('Confira a fala do conteúdo e da tarefa antes de vinculá-los.')
+            if banco.execute('SELECT 1 FROM conteudo_editorial WHERE dono = ? AND tarefa_id = ?',
+                              (dono, tarefa['id'])).fetchone():
+                raise Conflito('Esta tarefa já está vinculada a outro conteúdo.')
+            banco.execute('''UPDATE conteudo_editorial SET tarefa_id = ?, revisao = revisao + 1,
+                             atualizado = CURRENT_TIMESTAMP WHERE dono = ? AND id = ?''',
+                          (tarefa['id'], dono, id_))
+            return self.registro(banco, dono, id_)
+
     def alterar(self, dono, acao, id_, revisao, dados):
         if type(revisao) is not int or not 0 <= revisao < 2**63 - 1:
             raise ValueError('Revisão de conteúdo inválida.')
@@ -374,6 +397,8 @@ class CalendarioEditorial:
             if acao == 'salvar':
                 novo = validar_conteudo(dados)
                 atual = self.registro(banco, dono, id_) if revisao else None
+                if atual and atual['tarefa_id']:
+                    novo['texto'] = atual['texto']
                 if atual and 'plataformas' not in dados and atual['canal'] == novo['canal']:
                     novo['plataformas'] = atual['plataformas']
                 padrao = atual['coluna'] if atual else novo['status']
@@ -553,6 +578,19 @@ def instalar(Handler, g):
                 return responder(req, {'success': True, 'quadro': quadro})
             if acao == 'retirar_midia':
                 item = calendario.alterar_midia(dono, dados.get('id'), dados.get('midia'), dados.get('revisao'))
+                return responder(req, {'success': True, 'conteudo': item})
+            if acao == 'vincular_gravacao':
+                if dono != 'dono' or nivel(quem, 'tarefas') < 2:
+                    raise PermissionError('Só o titular pode vincular uma tarefa de gravação.')
+                tarefas, modulo = g['_tarefas'], g['_tarefas_mod']
+                if not g['_modulos_mod'].ativo(g['AQUI'], 'tarefas'):
+                    raise PermissionError('Ative o módulo Tarefas para vincular uma gravação.')
+                with tarefas.crm.db() as banco:
+                    tarefa = banco.execute('SELECT * FROM tarefas WHERE id = ?',
+                                           (str(dados.get('tarefa_id', '')),)).fetchone()
+                if tarefa is None or not modulo.tarefa_manual_propria(tarefa, tarefas.conta):
+                    raise ValueError('Escolha uma tarefa manual sua, sem vínculo com cliente.')
+                item = calendario.vincular_gravacao(dono, dados.get('id'), dados.get('revisao'), tarefa)
                 return responder(req, {'success': True, 'conteudo': item})
             item = calendario.alterar(dono, acao, dados.get('id'), dados.get('revisao', 0), dados)
             return responder(req, {'success': True, 'conteudo': item})

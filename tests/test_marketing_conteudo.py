@@ -64,6 +64,22 @@ class TestCalendarioEditorial(unittest.TestCase):
         self.assertEqual(self.calendario.obter('p:1', id_)['status'], 'rascunho')
         self.assertEqual(self.calendario.obter('p:1', id_)['texto'], CONTEUDO['texto'])
 
+    def test_vinculo_de_gravacao_preserva_roteiro_e_impede_repeticao(self):
+        c = self.calendario
+        primeiro = c.alterar('dono', 'salvar', None, 0, CONTEUDO)
+        segundo = c.alterar('dono', 'salvar', None, 0, CONTEUDO)
+        tarefa = {'id': 'tarefa-a', 'notas': CONTEUDO['texto']}
+        with self.assertRaises(Conflito):
+            c.vincular_gravacao('dono', primeiro['id'], 1, dict(tarefa, notas='Outro roteiro'))
+        vinculado = c.vincular_gravacao('dono', primeiro['id'], 1, tarefa)
+        self.assertEqual(c.vincular_gravacao('dono', primeiro['id'], 1, tarefa), vinculado)
+        with self.assertRaises(Conflito):
+            c.vincular_gravacao('dono', segundo['id'], 1, tarefa)
+        alterado = c.alterar('dono', 'salvar', primeiro['id'], vinculado['revisao'],
+                             dict(CONTEUDO, texto='Edição pelo campo antigo'))
+        self.assertEqual(alterado['tarefa_id'], tarefa['id'])
+        self.assertEqual(alterado['texto'], CONTEUDO['texto'])
+
     def test_recusa_data_hora_e_status_invalidos(self):
         for alteracao in ({'data': '2027-02-29'}, {'hora': '24:00'}, {'data': ''},
                           {'data': '', 'hora': '', 'status': 'planejado'}, {'status': 'enviar'},
