@@ -8,9 +8,11 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 
 if __package__:
-    from .tarefas import JID, TELEFONE, TIPOS, fuso, ler_preferencias, mudancas_sugeridas, normalizar, vencimento
+    from .tarefas import (JID, JID_PROPRIO, TELEFONE, TIPOS, fuso, ler_preferencias,
+                          mudancas_sugeridas, normalizar, notas_enviaveis, vencimento)
 else:
-    from tarefas import JID, TELEFONE, TIPOS, fuso, ler_preferencias, mudancas_sugeridas, normalizar, vencimento
+    from tarefas import (JID, JID_PROPRIO, TELEFONE, TIPOS, fuso, ler_preferencias,
+                         mudancas_sugeridas, normalizar, notas_enviaveis, vencimento)
 
 DIAS = ("segunda", "terca", "quarta", "quinta", "sexta", "sabado", "domingo")
 MESES = ("janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto",
@@ -452,6 +454,91 @@ def enviar_resumo(tarefas, ativo, enviar, agora=None):
     return status == "enviado"
 
 
+def _confirmar_reserva(tarefas, tarefa, em, agora):
+    """Revalida a reserva antes da chamada de rede, inclusive após uma edição pelo CRM."""
+    with tarefas.crm.db() as con:
+        zona = fuso(ler_preferencias(con)["fuso"])
+        atual = con.execute("""SELECT t.* FROM tarefas t JOIN tarefas_envio_notas e ON e.tarefa_id=t.id
+                               WHERE t.id=? AND e.conta=? AND e.status='enviando'
+                               AND e.habilitado=1 AND e.jid=? AND e.em=?""",
+                            (tarefa["id"], tarefas.conta, tarefa["jid"], em)).fetchone()
+    agora = (agora or datetime.now(timezone.utc)).astimezone(zona)
+    return (atual is not None and notas_enviaveis(atual, tarefas.conta)
+            and atual["prazo"] == agora.date().isoformat()
+            and all(atual[k] == tarefa[k] for k in ("notas", "prazo", "prazo_hora"))
+            and vencimento(atual, zona).astimezone(timezone.utc) <= agora)
+
+
+def enviar_notas_pendentes(tarefas, ativo, enviar, agora=None):
+    """Reserva um envio por vez. Uma tentativa sem confirmação nunca volta à fila."""
+    consulta = """SELECT t.*,e.jid FROM tarefas_envio_notas e JOIN tarefas t ON t.id=e.tarefa_id
+                  WHERE e.conta=? AND e.status='agendado' AND e.habilitado=1"""
+    if not ativo():
+        return False
+    instante_atual = (agora or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    em = instante_atual.isoformat()
+    with tarefas.crm.db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        zona = fuso(ler_preferencias(con)["fuso"])
+        dia = instante_atual.astimezone(zona).date().isoformat()
+        # Após reiniciar, uma reserva abandonada pode já ter chegado ao WhatsApp.
+        con.execute("""UPDATE tarefas_envio_notas SET status='incerto',em=?
+                       WHERE conta=? AND status='enviando' AND em<=?""",
+                    (em, tarefas.conta, (instante_atual - timedelta(minutes=5)).isoformat()))
+        con.execute("""UPDATE tarefas_envio_notas SET habilitado=0,status='cancelado',em=?
+                       WHERE conta=? AND status='agendado'
+                       AND tarefa_id IN (SELECT id FROM tarefas WHERE coalesce(prazo,'')<?)""",
+                    (em, tarefas.conta, dia))
+        if not con.execute(consulta + " AND t.prazo=? AND t.prazo_hora<=? LIMIT 1",
+                           (tarefas.conta, dia, instante_atual.astimezone(zona).strftime("%H:%M"))).fetchone():
+            return False
+    jid, conectado = tarefas.canal_proprio()
+    if not ativo():
+        return False
+    with tarefas.crm.db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        zona = fuso(ler_preferencias(con)["fuso"])
+        instante_atual = (agora or datetime.now(timezone.utc)).astimezone(timezone.utc)
+        hoje = instante_atual.astimezone(zona).date().isoformat()
+        em = instante_atual.isoformat()
+        for tarefa in con.execute(consulta + " AND t.prazo=? AND t.prazo_hora<=? ORDER BY t.prazo_hora,t.id",
+                                  (tarefas.conta, hoje, instante_atual.astimezone(zona).strftime("%H:%M"))):
+            ident, destino = tarefa["id"], tarefa["jid"]
+            if (not notas_enviaveis(tarefa, tarefas.conta) or not JID_PROPRIO.fullmatch(destino)
+                    or (jid and jid != destino)):
+                con.execute("""UPDATE tarefas_envio_notas SET habilitado=0,status='cancelado',em=?
+                               WHERE tarefa_id=?""", (em, ident))
+            elif conectado and jid == destino and vencimento(tarefa, zona).astimezone(timezone.utc) <= instante_atual:
+                con.execute("UPDATE tarefas_envio_notas SET status='enviando',em=? WHERE tarefa_id=?", (em, ident))
+                break
+        else:
+            return False
+    mid = ""
+    try:
+        resposta = {"cancelado": True}
+        if ativo() and _confirmar_reserva(tarefas, tarefa, em, agora):
+            resposta = enviar(destino, tarefa["notas"])
+        status = "incerto"
+        if isinstance(resposta, dict):
+            if resposta.get("cancelado") is True:
+                status = "cancelado"
+            elif resposta.get("success") is False:
+                status = "falhou"
+            elif resposta.get("success") is True and not resposta.get("dry_run"):
+                mid = resposta.get("id")
+                if isinstance(mid, str) and 0 < len(mid.strip()) <= 200:
+                    status = "enviado"
+    except Exception:
+        status = "incerto"
+    fim = (agora or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat()
+    with tarefas.crm.db() as con:
+        con.execute("""UPDATE tarefas_envio_notas SET status=?,em=?,mensagem_id=?,
+                       habilitado=CASE WHEN ?='cancelado' THEN 0 ELSE habilitado END
+                       WHERE tarefa_id=? AND conta=? AND status='enviando' AND em=?""",
+                    (status, fim, mid.strip() if status == "enviado" else "", status, ident, tarefas.conta, em))
+    return status == "enviado"
+
+
 def instalar(tarefas, g):
     def ligado():
         return g["_modulos_mod"].ativo(g["AQUI"], "tarefas")
@@ -484,4 +571,11 @@ def instalar(tarefas, g):
             enviar_resumo(tarefas, ligado, enviar)
             time.sleep(30)
 
-    return ciclo_ia, ciclo_resumo
+    def ciclo_notas():
+        while True:
+            if not g["DRYRUN"]:
+                with g["_tarefas_trava_canal"](tarefas.conta):
+                    enviar_notas_pendentes(tarefas, ligado, g["_tarefas_enviar_notas"])
+            time.sleep(30)
+
+    return ciclo_ia, ciclo_resumo, ciclo_notas

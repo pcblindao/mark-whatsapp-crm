@@ -24,6 +24,7 @@ REPASSE = "X-Painel-Contexto-Tarefas"
 LIMITE_POST = 32_768
 JID = re.compile(r"[0-9]{5,25}@(s\.whatsapp\.net|lid|g\.us)")
 TELEFONE = re.compile(r"[1-9][0-9]{7,14}")
+JID_PROPRIO = re.compile(r"[1-9][0-9]{7,14}@s\.whatsapp\.net")
 HORARIO = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]")
 TIPOS = ("me_pediram", "eu_prometi", "estou_esperando")
 SITUACOES = ("a_fazer", "fazendo", "esperando", "feita")
@@ -54,6 +55,25 @@ CREATE TABLE IF NOT EXISTS tarefas_varredura (
 CREATE TABLE IF NOT EXISTS tarefas_diario (
     dia TEXT PRIMARY KEY, chamadas INTEGER NOT NULL DEFAULT 0, resumo TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS tarefas_envio_notas (
+    tarefa_id TEXT PRIMARY KEY REFERENCES tarefas(id) ON DELETE CASCADE,
+    conta TEXT NOT NULL, autor_titular INTEGER NOT NULL, jid TEXT NOT NULL DEFAULT '', habilitado INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT '', em TEXT NOT NULL DEFAULT '', mensagem_id TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_tarefas_envio_notas ON tarefas_envio_notas(conta, status);
+-- Alterações pelo CRM, MCP ou outro autor não podem mudar um envio já autorizado.
+CREATE TRIGGER IF NOT EXISTS cancelar_envio_notas_ao_editar
+AFTER UPDATE ON tarefas
+WHEN NEW.notas IS NOT OLD.notas OR NEW.prazo IS NOT OLD.prazo
+  OR NEW.prazo_hora IS NOT OLD.prazo_hora OR NEW.cliente_id IS NOT OLD.cliente_id
+  OR NEW.cliente_nome IS NOT OLD.cliente_nome OR NEW.responsavel_id IS NOT OLD.responsavel_id
+  OR NEW.responsavel IS NOT OLD.responsavel OR NEW.conta_origem IS NOT OLD.conta_origem
+  OR NEW.conversa_jid IS NOT OLD.conversa_jid OR NEW.mensagem_id IS NOT OLD.mensagem_id
+  OR NEW.concluida IS NOT OLD.concluida OR NEW.arquivado IS NOT OLD.arquivado
+BEGIN
+    UPDATE tarefas_envio_notas SET habilitado=0,status='cancelado',em=strftime('%Y-%m-%dT%H:%M:%f+00:00','now')
+    WHERE tarefa_id=NEW.id AND status='agendado';
+END;
 """
 
 
@@ -142,7 +162,8 @@ def ator_da_requisicao(req, g, conta, pedido=None):
     if not atual:
         raise Problema("Você não tem acesso a este número de WhatsApp.", 403)
     ator = dict(atual, nivel=ac.nivel(quem, "tarefas"), gestor=bool(quem.get("gestor")),
-               conversas=ac.nivel(quem, "conversas") >= 1, proprio=ac._proprio(quem), atribuido=None)
+               conversas=ac.nivel(quem, "conversas") >= 1, proprio=ac._proprio(quem), atribuido=None,
+               titular=quem.get("tipo") == "dono")
     if pedido:
         campos = pedido.get("campos", {})
         if not isinstance(campos, dict):
@@ -169,13 +190,29 @@ def visivel(registro, cliente, ator, *, editar=False):
     return bool(cliente and eu and normalizar(cliente["responsavel"]) == eu)
 
 
+def pode_gerir_envio(ator):
+    return ator.get("titular") is True and ator["id"] == "dono" and ator["nivel"] >= 2
+
+
+def tarefa_manual_propria(tarefa, conta):
+    return (tarefa["conta_origem"] == conta and tarefa["responsavel_id"] == "dono"
+            and not any(tarefa[k] for k in ("cliente_id", "cliente_nome", "conversa_jid",
+                                           "mensagem_id", "concluida", "arquivado")))
+
+
+def notas_enviaveis(tarefa, conta):
+    return (tarefa_manual_propria(tarefa, conta) and bool(tarefa["prazo"])
+            and bool(HORARIO.fullmatch(tarefa["prazo_hora"]) and tarefa["notas"].strip()))
+
+
 class Tarefas:
-    def __init__(self, crm, conta, caminho_mensagens, normalizar_numero=None):
+    def __init__(self, crm, conta, caminho_mensagens, normalizar_numero=None, *, canal_proprio=None):
         self.crm = crm
         self.salvar_crm = crm.salvar
         self.conta = conta
         self.mensagens = Path(caminho_mensagens).resolve()
         self.normalizar_numero = normalizar_numero
+        self.canal_proprio = canal_proprio or (lambda: ("", False))
         with crm.db() as con:
             con.executescript(TABELAS)
 
@@ -285,8 +322,12 @@ class Tarefas:
             clientes = self.clientes(con)
             tarefas = {}
             originais = {}
-            for linha in con.execute("SELECT * FROM tarefas WHERE arquivado=0 ORDER BY atualizado DESC,id"):
+            for linha in con.execute("""SELECT t.*, coalesce(e.habilitado,0) AS enviar_notas,
+                                       coalesce(e.status,'') AS envio_notas_status, coalesce(e.em,'') AS envio_notas_em
+                                       FROM tarefas t LEFT JOIN tarefas_envio_notas e ON e.tarefa_id=t.id AND e.conta=?
+                                       WHERE t.arquivado=0 ORDER BY t.atualizado DESC,t.id""", (self.conta,)):
                 tarefa = dict(linha)
+                tarefa["enviar_notas"] = bool(tarefa["enviar_notas"])
                 cliente = clientes.get(tarefa["cliente_id"])
                 if visivel(tarefa, cliente, ator):
                     originais[tarefa["id"]] = dict(tarefa)
@@ -313,10 +354,49 @@ class Tarefas:
                                                         else ator["nivel"] >= 2)))
             opcoes = [{"id": c["id"], "nome": c["nome"], "empresa": c["empresa"]} for c in clientes.values()
                       if visivel({}, c, ator)]
-            return {"tarefas": list(tarefas.values()), "sugestoes": sugestoes, "clientes": opcoes,
-                    "hoje": agora.date().isoformat(), "em_sete_dias": (agora.date() + timedelta(days=7)).isoformat(),
-                    "avisos": avisos, "ia_ligada": cfg["ia_ligada"], "editar": ator["nivel"] >= 2,
-                    "gerir": ator["gestor"], "usuario_atual": ator["id"], "conversas": ator["conversas"]}
+        jid, conectado = self.canal_proprio() if pode_gerir_envio(ator) else ("", False)
+        return {"tarefas": list(tarefas.values()), "sugestoes": sugestoes, "clientes": opcoes,
+                "hoje": agora.date().isoformat(), "em_sete_dias": (agora.date() + timedelta(days=7)).isoformat(),
+                "avisos": avisos, "ia_ligada": cfg["ia_ligada"], "editar": ator["nivel"] >= 2,
+                "gerir": ator["gestor"], "usuario_atual": ator["id"], "conversas": ator["conversas"],
+                "pode_enviar_notas": bool(conectado), "numero_proprio_final": jid.split("@")[0][-4:] if conectado else "",
+                "fuso": cfg["fuso"]}
+
+    def _ajustar_envio_notas(self, con, ident, anterior, pedido, canal, agora):
+        if not anterior or not anterior["autor_titular"]:
+            if pedido is True:
+                raise Problema("Só suas tarefas manuais deste número podem enviar notas.")
+            return
+        status = anterior["status"]
+        if status in ("enviando", "enviado", "falhou", "incerto"):
+            if (pedido is True and not anterior["habilitado"]) or (pedido is False and status == "enviando"):
+                raise Problema("O envio desta tarefa já foi iniciado.", 409)
+            if pedido is False:
+                con.execute("UPDATE tarefas_envio_notas SET habilitado=0 WHERE tarefa_id=?", (ident,))
+            return
+        if pedido is False:
+            if status == "agendado":
+                con.execute("""UPDATE tarefas_envio_notas SET habilitado=0,status='cancelado',em=?
+                               WHERE tarefa_id=?""", (agora.astimezone(timezone.utc).isoformat(), ident))
+            return
+        tarefa = con.execute("SELECT * FROM tarefas WHERE id=?", (ident,)).fetchone()
+        if not notas_enviaveis(tarefa, self.conta):
+            if pedido is True and status != "agendado":
+                raise Problema("Para enviar notas, informe o texto, a data e a hora em uma tarefa sua sem cliente.")
+            return  # A alteração da tarefa já cancela o agendamento pelo gatilho.
+        jid = anterior["jid"]
+        if status != "agendado":
+            jid, conectado = canal
+            if not conectado or not JID_PROPRIO.fullmatch(jid):
+                raise Problema("Conecte seu WhatsApp para agendar o envio.", 409)
+            if vencimento(tarefa, agora.tzinfo).astimezone(timezone.utc) <= agora:
+                raise Problema("Escolha uma data e hora futuras para enviar as notas.")
+        elif pedido is True and canal[0] and canal[0] != jid:
+            raise Problema("O número conectado mudou. Cancele o agendamento antes de marcar de novo.", 409)
+        elif tarefa["prazo"] < agora.date().isoformat():
+            return
+        con.execute("""UPDATE tarefas_envio_notas SET jid=?,habilitado=1,status='agendado',em=''
+                       WHERE tarefa_id=?""", (jid, ident))
 
     def _salvar(self, con, campos, anterior, origem, ator, clientes):
         dados = {**(anterior or {}), **(origem or {})}
@@ -367,7 +447,7 @@ class Tarefas:
                     (*detalhes.values(), salvo["id"]))
         return salvo["id"]
 
-    def alterar(self, pedido, ator):
+    def alterar(self, pedido, ator, agora=None):
         acao = pedido.get("acao")
         if acao not in ("salvar", "aprovar", "descartar"):
             raise Problema("Ação desconhecida.")
@@ -375,6 +455,14 @@ class Tarefas:
         campos = pedido.get("campos", {})
         if not isinstance(campos, dict):
             raise Problema("Confira os dados da tarefa.")
+        manual_titular = acao == "salvar" and pode_gerir_envio(ator)
+        envio_pedido = campos.get("enviar_notas")
+        if "enviar_notas" in campos:
+            if type(envio_pedido) is not bool:
+                raise Problema("Confira a opção de enviar notas.")
+            if not manual_titular:
+                raise Problema("Só o titular pode mudar o envio de notas.", 403)
+        canal = self.canal_proprio() if envio_pedido is True else ("", False)
         with self.crm.db() as con:
             con.execute("BEGIN IMMEDIATE")
             clientes = self.clientes(con)
@@ -392,7 +480,7 @@ class Tarefas:
                 ident = sugestao["tarefa_id"]
                 if not ident and not visivel({}, clientes.get(origem.get("cliente_id")), ator):
                     raise Problema("Seu perfil não pode revisar esta sugestão.", 403)
-            anterior = None
+            anterior = envio = None
             if ident:
                 linha = con.execute("SELECT * FROM tarefas WHERE id=? AND arquivado=0", (ident,)).fetchone()
                 if not linha:
@@ -400,6 +488,8 @@ class Tarefas:
                 anterior = dict(linha)
                 if not visivel(anterior, clientes.get(anterior["cliente_id"]), ator, editar=True):
                     raise Problema("Seu perfil não pode alterar esta tarefa.", 403)
+                envio = con.execute("SELECT * FROM tarefas_envio_notas WHERE tarefa_id=? AND conta=?",
+                                    (ident, self.conta)).fetchone()
             if sugestao and (sugestao["estado"] != "pendente" or pedido.get("revisao") != sugestao["revisao"]):
                 raise Problema("A sugestão mudou. Atualize a lista e tente novamente.", 409)
             if acao == "salvar" and anterior and pedido.get("versao") != anterior["atualizado"]:
@@ -414,6 +504,21 @@ class Tarefas:
                         campos = {**mudancas, **campos}
                     origem = None
                 ident = self._salvar(con, campos, anterior, origem, ator, clientes)
+                if not envio and (not anterior or envio_pedido is True):
+                    # Tarefas antigas não registram o autor. O próprio titular precisa optar de novo,
+                    # e o registro anterior à edição já precisa identificar uma tarefa manual dele.
+                    origem_manual = manual_titular and (
+                        not anterior or (tarefa_manual_propria(anterior, self.conta) and not con.execute(
+                            "SELECT 1 FROM tarefas_sugestoes WHERE tarefa_id=? LIMIT 1", (ident,)).fetchone()))
+                    con.execute("""INSERT INTO tarefas_envio_notas(tarefa_id,conta,autor_titular) VALUES(?,?,?)
+                                   ON CONFLICT(tarefa_id) DO NOTHING""", (ident, self.conta, int(origem_manual)))
+                    envio = con.execute("SELECT * FROM tarefas_envio_notas WHERE tarefa_id=? AND conta=?",
+                                        (ident, self.conta)).fetchone()
+                if manual_titular:
+                    if envio_pedido is True or (envio and (envio_pedido is False or envio["status"] == "agendado")):
+                        zona = fuso(ler_preferencias(con)["fuso"])
+                        momento = agora.astimezone(zona) if agora else datetime.now(zona)
+                        self._ajustar_envio_notas(con, ident, envio, envio_pedido, canal, momento)
             if sugestao:
                 estado = "descartada" if acao == "descartar" else "aprovada"
                 con.execute("UPDATE tarefas_sugestoes SET estado=?, tarefa_id=? WHERE id=?",
@@ -422,7 +527,8 @@ class Tarefas:
 
 
 def instalar(handler, g):
-    tarefas = Tarefas(g["_crm_domain"], g["CONTA_ID"], g["MSG_DB"], g["numero_normalizar"])
+    tarefas = Tarefas(g["_crm_domain"], g["CONTA_ID"], g["MSG_DB"], g["numero_normalizar"],
+                      canal_proprio=lambda: g["_tarefas_canal_proprio"]())
     g["_tarefas"] = tarefas
     get_anterior, post_anterior = handler.do_GET, handler.do_POST
     pagina = Path(__file__).with_name("tarefas.tpl")

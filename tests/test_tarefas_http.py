@@ -73,6 +73,28 @@ class TestTarefasHTTP(unittest.TestCase):
         self.assertEqual(self.pedido("/api/tarefas", a, pessoa)[1]["tarefas"], [])
         self.assertEqual({t["id"] for t in self.pedido("/api/crm", b)[1]["tarefas"]}, {criado["id"], outra["id"]})
 
+    def test_agendamento_de_notas_so_para_titular_no_canal_conectado(self):
+        a, b = self.ids
+        equipe = self.perfil("Editar Tarefas Teste", 2)
+        for conta, cookie, pode, final in ((a, None, True, "0001"), (b, None, False, ""), (a, equipe, False, "")):
+            codigo, dados = self.pedido("/api/tarefas", conta, cookie)
+            self.assertEqual(codigo, 200, dados)
+            self.assertIs(dados["pode_enviar_notas"], pode)
+            self.assertEqual(dados["numero_proprio_final"], final)
+            self.assertEqual(dados["fuso"], "America/Sao_Paulo")
+        pedido = {"acao": "salvar", "campos": {"titulo": "Roteiro sintético", "notas": "Notas fictícias.",
+                                               "prazo": "2099-01-01", "prazo_hora": "10:00", "enviar_notas": True}}
+        self.assertEqual(self.pedido("/api/tarefas", a, equipe, pedido)[0], 403)
+        self.assertEqual(self.pedido("/api/tarefas", b, corpo=pedido)[0], 409)
+        codigo, criado = self.pedido("/api/tarefas", a, corpo=pedido)
+        self.assertEqual(codigo, 200, criado)
+        tarefa, = self.pedido("/api/tarefas", a)[1]["tarefas"]
+        self.assertIs(tarefa["enviar_notas"], True)
+        self.assertEqual(tarefa["envio_notas_status"], "agendado")
+        self.assertEqual(tarefa["envio_notas_em"], "")
+        self.assertNotIn(self.numbers[0] + "@s.whatsapp.net", repr(tarefa))
+        self.assertEqual(self.pedido("/api/tarefas", b)[1]["tarefas"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
