@@ -60,4 +60,3 @@ with sync_playwright() as pw:
         assert "enviar_notas" not in pedidos[-1]["campos"]
         page.close()
     browser.close()
-

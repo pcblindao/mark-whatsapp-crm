@@ -358,18 +358,19 @@ function abrirEditor(tarefa=null, sugestao=null){
     <label class="largo">Notas<textarea name="notas" maxlength="10000">${esc(t.notas)}</textarea></label>`;
   const final = String(tela.dados.numero_proprio_final || "");
   const estado = estadoNotas(t);
-  const travado = ["enviado","incerto","enviando"].includes(t.envio_notas_status);
+  const travado = ["enviado","incerto","enviando","falhou"].includes(t.envio_notas_status);
   if(!sugestao && estado){
     const aviso = document.createElement("p");
     aviso.className = "largo apoio";
     aviso.textContent = estado;
     $("campos-editor").append(aviso);
   }
-  if(tela.dados.pode_enviar_notas === true && !sugestao && !t.conversa_jid && !t.mensagem_id &&
-      !travado && /^[0-9]{4}$/.test(final) && tela.dados.fuso){
+  const destino = String(t.envio_notas_final || final);
+  if((tela.dados.pode_enviar_notas === true || t.envio_notas_final) && !sugestao && !t.conversa_jid && !t.mensagem_id &&
+      !travado && /^[0-9]{4}$/.test(destino) && tela.dados.fuso){
     $("campos-editor").insertAdjacentHTML("beforeend", `<div id="opcao-notas" class="largo">
       ${check("enviar_notas","Enviar as notas para meu WhatsApp no prazo",t.enviar_notas === true)}
-      <p class="apoio">Somente o texto das notas será enviado ao número •••• ${esc(final)}, no prazo da tarefa (${esc(tela.dados.fuso)}).
+      <p class="apoio">Somente o texto das notas será enviado ao número •••• ${esc(destino)}, no prazo da tarefa (${esc(tela.dados.fuso)}).
       Para cancelar antes do envio, desmarque a opção e salve.</p></div>`);
     atualizarOpcaoNotas();
   }

@@ -322,12 +322,15 @@ class Tarefas:
             clientes = self.clientes(con)
             tarefas = {}
             originais = {}
-            for linha in con.execute("""SELECT t.*, coalesce(e.habilitado,0) AS enviar_notas,
+            for linha in con.execute("""SELECT t.*, e.jid AS destino_agendado, coalesce(e.habilitado,0) AS enviar_notas,
                                        coalesce(e.status,'') AS envio_notas_status, coalesce(e.em,'') AS envio_notas_em
                                        FROM tarefas t LEFT JOIN tarefas_envio_notas e ON e.tarefa_id=t.id AND e.conta=?
                                        WHERE t.arquivado=0 ORDER BY t.atualizado DESC,t.id""", (self.conta,)):
                 tarefa = dict(linha)
                 tarefa["enviar_notas"] = bool(tarefa["enviar_notas"])
+                destino = tarefa.pop("destino_agendado")
+                if pode_gerir_envio(ator) and tarefa["envio_notas_status"] == "agendado":
+                    tarefa["envio_notas_final"] = destino.split("@")[0][-4:]
                 cliente = clientes.get(tarefa["cliente_id"])
                 if visivel(tarefa, cliente, ator):
                     originais[tarefa["id"]] = dict(tarefa)

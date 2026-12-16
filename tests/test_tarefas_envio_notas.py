@@ -54,6 +54,18 @@ class TestEnvioNotas(unittest.TestCase):
     def estado(self, ident):
         return self.item(ident)["envio_notas_status"]
 
+    def test_destino_mascarado_fixo_e_cancelamento_sem_conexao(self):
+        ident = self.salvar()
+        self.canal.return_value = (OUTRO, True)
+        self.assertEqual(self.item(ident)["envio_notas_final"], "0001")
+        self.assertNotIn("envio_notas_final", self.listar(EQUIPE)["tarefas"][0])
+        self.canal.return_value = ("", False)
+        self.assertEqual(self.item(ident)["envio_notas_final"], "0001")
+        self.salvar({"enviar_notas": False}, ident)
+        self.assertEqual(self.estado(ident), "cancelado")
+        self.assertFalse(self.rodar())
+        self.enviar.assert_not_called()
+
     def test_opt_in_com_prazo_fuso_notas_atuais_e_sem_resumo_ou_ia(self):
         ident = self.salvar()
         self.assertTrue(self.item(ident)["enviar_notas"])
