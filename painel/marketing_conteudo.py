@@ -431,6 +431,18 @@ class CalendarioEditorial:
                                           revisao = revisao + 1, atualizado = CURRENT_TIMESTAMP
                                           WHERE dono = ? AND id = ? AND revisao = ? AND arquivado = ?''',
                                        (arquivar, dono, id_, revisao, not arquivar))
+            elif acao == 'excluir' and revisao:
+                item = banco.execute('''SELECT revisao, tarefa_id FROM conteudo_editorial
+                                        WHERE dono = ? AND id = ?''', (dono, id_)).fetchone()
+                if item is None:
+                    raise FileNotFoundError('Conteúdo não encontrado.')
+                if item['revisao'] != revisao:
+                    raise Conflito('O cartão mudou em outra aba. Confira antes de excluir.')
+                if item['tarefa_id']:
+                    raise Conflito('O cartão tem uma tarefa de gravação vinculada. Use Arquivar no editor.')
+                banco.execute('DELETE FROM editorial_midias WHERE dono = ? AND conteudo = ?', (dono, id_))
+                banco.execute('DELETE FROM conteudo_editorial WHERE dono = ? AND id = ?', (dono, id_))
+                return {'id': id_}
             else:
                 raise ValueError('Ação de conteúdo inválida.')
             item = self.registro(banco, dono, id_)

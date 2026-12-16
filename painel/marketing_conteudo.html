@@ -119,8 +119,11 @@ h1 { font-size:clamp(23px,3vw,33px); line-height:1.15; letter-spacing:-.035em }
 .card-abre small,.card-trecho { color:var(--suave); font-size:.78rem; font-weight:450; overflow-wrap:anywhere }
 .card-trecho { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
 .card-abre .estado { justify-self:start }
-.card-move { margin-top:8px; padding-top:8px; border-top:1px solid var(--linha); display:grid; gap:3px; color:var(--suave); font-size:.77rem }
+.card-acoes { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px; margin-top:8px; padding-top:8px; border-top:1px solid var(--linha) }
+.card-move { display:grid; gap:3px; min-width:0; color:var(--suave); font-size:.77rem }
+.card-move:only-child { grid-column:1 / -1 }
 .card-move select { width:100%; min-height:34px; color:var(--texto); padding:4px 6px; font-size:.81rem }
+.card-excluir { grid-column:2; min-height:34px; padding:4px 8px; color:var(--erro); font-size:.81rem }
 .plataformas { border:1px solid var(--linha); border-radius:8px; padding:5px 9px 8px; margin:0; min-width:0; display:flex; flex-wrap:wrap; gap:3px 12px }
 .plataformas legend { color:var(--suave); font-size:.82rem; font-weight:650; padding:0 4px }
 .plataformas label { display:inline-flex; align-items:center; gap:5px; min-height:27px }
@@ -170,6 +173,8 @@ dialog .fechar { min-height:32px; line-height:1; padding:4px 9px }
 #confirmacao { width:min(416px,calc(100% - 24px)) }
 #confirmacao section { padding:15px 17px; display:grid; gap:14px }
 #confirmacao .grupo { justify-content:flex-end }
+#confirmacao p { overflow-wrap:anywhere }
+#confirmar-acao.perigo { color:var(--painel); background:var(--erro); border-color:var(--erro) }
 @media(max-width:850px){
   .workspace { grid-template-columns:minmax(0,1fr) 215px }
   .celula { min-height:81px }
@@ -189,7 +194,7 @@ dialog .fechar { min-height:32px; line-height:1; padding:4px 9px }
   .abas button { flex:1; padding-inline:7px }
   .quadro { grid-auto-columns:minmax(242px,79%); scroll-snap-type:x proximity }
   .quadro-coluna { scroll-snap-align:start }
-  .card-move select { min-height:40px }
+  .card-move select,.card-excluir { min-height:44px }
   .dia-numero { min-height:34px; padding-inline:1px }
   .semana span { padding-inline:2px }
   #lista-itens .item { grid-template-columns:minmax(0,1fr) auto }
@@ -390,7 +395,7 @@ const modos = ['kanban', 'calendario', 'lista', 'sem-data'];
 const st = {
   data: hojeChave(), modo: 'kanban', lista: [], catalogos: null, permissoes: {}, colunas: [], revisaoQuadro: 0,
   editor: null, ocupado: false, seq: 0, seqEditor: 0, carregando: true, falhou: false,
-  configQuadro: null, movendo: new Set(), arrastando: '',
+  configQuadro: null, processandoCards: new Set(), arrastando: '',
 };
 
 const parametros = new URLSearchParams(location.search);
@@ -588,10 +593,10 @@ function focarCard(id) {
 }
 
 async function moverCard(item, destino, focado = false) {
-  if (!st.permissoes.editar || item.arquivado || item.coluna === destino || st.movendo.has(item.id)) return;
+  if (!st.permissoes.editar || item.arquivado || item.coluna === destino || st.processandoCards.has(item.id)) return;
   const anterior = item.coluna;
   item.coluna = destino;
-  st.movendo.add(item.id);
+  st.processandoCards.add(item.id);
   desenharKanban();
   aviso('resultado', 'Movendo conteúdo…');
   try {
@@ -605,10 +610,31 @@ async function moverCard(item, destino, focado = false) {
     item.coluna = anterior;
     await carregar(e.message, true);
   } finally {
-    st.movendo.delete(item.id);
+    st.processandoCards.delete(item.id);
     if (st.modo === 'kanban' && !st.carregando) {
       desenharKanban();
       if (focado) focarCard(item.id);
+    }
+  }
+}
+
+async function excluirCard(item) {
+  if (!st.permissoes.editar || item.tarefa_id || st.processandoCards.has(item.id)) return;
+  st.processandoCards.add(item.id);
+  desenharKanban();
+  aviso('resultado', 'Excluindo cartão…');
+  try {
+    await api(null, { acao:'excluir', id:item.id, revisao:item.revisao });
+    st.lista = st.lista.filter(c => c.id !== item.id);
+    aviso('resultado', 'Cartão excluído.');
+  } catch (e) {
+    await carregar(e.message, true);
+  } finally {
+    st.processandoCards.delete(item.id);
+    if (st.modo === 'kanban' && !st.carregando) {
+      desenharKanban();
+      const coluna = $('quadro').querySelector(`.quadro-coluna[data-coluna="${CSS.escape(item.coluna)}"]`);
+      (coluna?.querySelector('.card-abre') || coluna?.querySelector('header button') || $('aba-kanban')).focus({preventScroll:true});
     }
   }
 }
@@ -617,8 +643,11 @@ function card(item) {
   const no = el('li', undefined, 'card');
   no.dataset.id = item.id;
   const botao = el('button', undefined, 'card-abre');
-  const podeMover = st.permissoes.editar && !item.arquivado && !st.movendo.has(item.id) && st.colunas.length > 1;
+  const ocupado = st.processandoCards.has(item.id);
+  const mostraMover = st.permissoes.editar && !item.arquivado && st.colunas.length > 1;
+  const podeMover = mostraMover && !ocupado;
   botao.type = 'button';
+  botao.disabled = ocupado;
   botao.draggable = podeMover;
   botao.addEventListener('click', () => abrirEditor(item.id));
   botao.addEventListener('dragstart', e => {
@@ -635,15 +664,26 @@ function card(item) {
     item.videos && `${item.videos} ${item.videos === 1 ? 'vídeo' : 'vídeos'}`].filter(Boolean);
   botao.append(el('small', info.join(' · ')));
   no.append(botao);
-  if (st.permissoes.editar && !item.arquivado && st.colunas.length > 1) {
+  const acoes = el('div', undefined, 'card-acoes');
+  if (mostraMover) {
     const rotuloMover = el('label', 'Mover para', 'card-move');
     const sel = selecaoColunas(st.colunas, item.coluna);
     sel.setAttribute('aria-label', `Mover ${item.titulo} para outra coluna`);
     sel.disabled = !podeMover;
     sel.addEventListener('change', () => moverCard(item, sel.value, true));
     rotuloMover.append(sel);
-    no.append(rotuloMover);
+    acoes.append(rotuloMover);
   }
+  if (st.permissoes.editar && !item.tarefa_id) {
+    const excluir = el('button', 'Excluir', 'card-excluir');
+    excluir.type = 'button';
+    excluir.disabled = ocupado;
+    excluir.setAttribute('aria-label', `Excluir cartão: ${item.titulo}`);
+    excluir.addEventListener('click', () => confirmar('Excluir cartão?',
+      `“${item.titulo}” e seus anexos serão excluídos definitivamente.`, 'Excluir cartão', () => excluirCard(item), true));
+    acoes.append(excluir);
+  }
+  if (acoes.childElementCount) no.append(acoes);
   return no;
 }
 
@@ -1074,10 +1114,11 @@ async function abrirEditor(id = '', dia = '', coluna = '') {
   (st.permissoes.editar && !item.arquivado ? $('titulo') : $('fechar')).focus();
 }
 
-function confirmar(titulo, texto, acao, executar) {
+function confirmar(titulo, texto, acao, executar, perigo = false) {
   $('confirmacao-titulo').textContent = titulo;
   $('confirmacao-texto').textContent = texto;
   $('confirmar-acao').textContent = acao;
+  $('confirmar-acao').classList.toggle('perigo', perigo);
   confirmacao.returnValue = 'cancelar';
   confirmacao.addEventListener('close', () => {
     if (confirmacao.returnValue === 'confirmar') executar();

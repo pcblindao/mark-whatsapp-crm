@@ -80,6 +80,33 @@ class TestCalendarioEditorial(unittest.TestCase):
         self.assertEqual(alterado['tarefa_id'], tarefa['id'])
         self.assertEqual(alterado['texto'], CONTEUDO['texto'])
 
+    def test_excluir_remove_apenas_o_cartao_confirmado_e_seus_anexos(self):
+        c = self.calendario
+        id_ = c.alterar('dono', 'salvar', None, 0, CONTEUDO)['id']
+        midia = 'a' * 32
+        anexado = c.alterar_midia('dono', id_, midia, 1, 'capa.png', PNG)
+        outro = c.alterar('p:1', 'salvar', id_, 0, CONTEUDO)
+        c.alterar_midia('p:1', id_, midia, outro['revisao'], 'capa.png', PNG)
+        with self.assertRaises(Conflito):
+            c.alterar('dono', 'excluir', id_, 1, {})
+        self.assertEqual(c.midia('dono', id_, midia, '')[1], PNG)
+        self.assertEqual(c.alterar('dono', 'excluir', id_, anexado['revisao'], {}), {'id': id_})
+        with self.assertRaises(FileNotFoundError):
+            c.obter('dono', id_)
+        with self.assertRaises(FileNotFoundError):
+            c.midia('dono', id_, midia, '')
+        self.assertEqual(c.midia('p:1', id_, midia, '')[1], PNG)
+
+    def test_excluir_protege_cartao_com_gravacao_vinculada(self):
+        c = self.calendario
+        id_ = c.alterar('dono', 'salvar', None, 0, CONTEUDO)['id']
+        vinculado = c.vincular_gravacao('dono', id_, 1, {'id': 'tarefa-a', 'notas': CONTEUDO['texto']})
+        with self.assertRaises(Conflito):
+            c.alterar('dono', 'excluir', id_, vinculado['revisao'], {})
+        arquivado = c.alterar('dono', 'arquivar', id_, vinculado['revisao'], {})
+        with self.assertRaises(Conflito):
+            c.alterar('dono', 'excluir', id_, arquivado['revisao'], {})
+
     def test_recusa_data_hora_e_status_invalidos(self):
         for alteracao in ({'data': '2027-02-29'}, {'hora': '24:00'}, {'data': ''},
                           {'data': '', 'hora': '', 'status': 'planejado'}, {'status': 'enviar'},
