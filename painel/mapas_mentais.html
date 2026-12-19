@@ -197,7 +197,7 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
 <body>
 <div class="fora">
   <header class="topo">
-    <a class="btn" id="sair" href="/">‹ Voltar ao painel</a>
+    <a class="btn" id="sair" href="/?painel=1">‹ Voltar ao painel</a>
     <button type="button" class="mobile edita" id="abrir-biblioteca" aria-controls="biblioteca">Meus mapas</button>
     <h1><span aria-hidden="true">◇</span> Mapa mental</h1>
     <input id="mapa-nome" class="edita requer-mapa" aria-label="Nome do mapa" maxlength="120" placeholder="Nome do mapa" disabled>
@@ -221,7 +221,7 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
     <aside id="biblioteca" class="biblioteca" aria-label="Biblioteca de mapas">
       <div class="biblioteca-conteudo">
         <header class="biblioteca-topo">
-          <div><a class="btn" id="inicio-voltar-painel" href="/">‹ Voltar ao painel</a><h2 id="biblioteca-titulo" tabindex="-1">Meus mapas</h2></div>
+          <div><a class="btn" id="inicio-voltar-painel" href="/?painel=1">‹ Voltar ao painel</a><h2 id="biblioteca-titulo" tabindex="-1">Meus mapas</h2></div>
           <div class="linha">
             <div class="linha" id="novos-mapas-acoes"><button type="button" id="novo" class="primario">+ Novo mapa</button><button type="button" id="importar">Importar</button><button type="button" id="criar-com-ia" hidden>Criar com IA</button></div>
             <button type="button" id="lixeira">Lixeira</button>
@@ -863,11 +863,32 @@ function curva(a,b) {
   const d=Math.max(18,Math.min(100,Math.hypot(b.x-a.x,b.y-a.y)/2));
   return `M${a.x},${a.y} C${a.x+a.dx*d},${a.y+a.dy*d} ${b.x+(b.dx||0)*d},${b.y+(b.dy||0)*d} ${b.x},${b.y}`;
 }
+// Caixas empilhadas sob o mesmo tópico: um tronco só, ao lado delas, em vez de um fio até cada uma passando por trás das outras.
+function troncos(ligacoes) {
+  const grupos=new Map();
+  for(const l of ligacoes)if(l.ladoA==='baixo')grupos.set(l.a,[...(grupos.get(l.a)||[]),l]);
+  for(const [a,g] of grupos){
+    const xs=g.map(l=>l.b.x), w=n=>elementos.get(n.id).offsetWidth;
+    if(g.length<2||Math.max(...xs)-Math.min(...xs)>12)continue;
+    const aoLado=g[0].b.x+w(g[0].b)/2<a.x+w(a)/2;
+    const x=aoLado?Math.max(...g.map(l=>l.b.x+w(l.b)))+12:Math.min(...xs)-12;
+    const base=a.y+elementos.get(a.id).offsetHeight;
+    if(x<a.x+6||x>a.x+w(a)-6||g.some(l=>l.b.y<base))continue;
+    for(const l of g)l.tronco=x;
+  }
+  return ligacoes;
+}
+function tracado(l) {
+  const [a,b]=extremos(l);
+  if(l.tronco===undefined)return curva(a,b);
+  const e=elementos.get(l.b.id), y=l.b.y+e.offsetHeight/2, lado=l.b.x>l.tronco?1:-1, fim=lado>0?l.b.x:l.b.x+e.offsetWidth;
+  return `M${l.tronco},${l.a.y+elementos.get(l.a.id).offsetHeight} V${y-8} Q${l.tronco},${y} ${l.tronco+8*lado},${y} H${fim}`;
+}
 function ligas(lista) {
   const ids=new Set(lista.map(n=>n.id));
   const normais=lista.filter(n=>!n.livre&&ids.has(n.pai)).map(n=>({a:no(n.pai),b:n,cor:cores[n.cor],ladoA:n.lado_pai,ladoB:ladoOposto[n.lado_pai]}));
   const extras=dados.mapa.ligacoes.filter(l=>ids.has(l.a)&&ids.has(l.b)).map(l=>({...l,a:no(l.a),b:no(l.b),cor:'#738579',extra:true}));
-  return [...normais,...extras];
+  return [...troncos(normais),...extras];
 }
 function extremos({a,b,ladoA,ladoB}) {
   const ida=a.x<=b.x;
@@ -877,7 +898,7 @@ function desenharLinhas(lista=visiveis()) {
   arestas.replaceChildren(); if(!dados.mapa) return;
   for(const l of ligas(lista)) {
     const [a,b]=extremos(l),path=document.createElementNS(ns,'path');
-    path.setAttribute('d',curva(a,b));path.setAttribute('fill','none');path.setAttribute('stroke',l.cor);path.setAttribute('stroke-width','2.4');
+    path.setAttribute('d',tracado(l));path.setAttribute('fill','none');path.setAttribute('stroke',l.cor);path.setAttribute('stroke-width','2.4');
     if(l.extra)path.setAttribute('stroke-dasharray','6 5');arestas.append(path);
     if(l.rotulo){const t=document.createElementNS(ns,'text');t.setAttribute('x',(a.x+b.x)/2);t.setAttribute('y',(a.y+b.y)/2-6);t.setAttribute('text-anchor','middle');t.setAttribute('font-size','12');t.setAttribute('fill','currentColor');t.textContent=l.rotulo;arestas.append(t);}
   }
@@ -1963,7 +1984,7 @@ function mapaSvg(){
   const lista=visiveis(), b=limites(lista), folga=30;
   const w=b.w+folga*2,h=b.h+folga*2;
   const ctx=document.createElement('canvas').getContext('2d');
-  const edges=ligas(lista).map(l=>{const [a,z]=extremos(l);return `<path fill="none" stroke="${l.cor}" stroke-width="2.4"${l.extra?' stroke-dasharray="6 5"':''} d="${curva(a,z)}"/>`+
+  const edges=ligas(lista).map(l=>{const [a,z]=extremos(l);return `<path fill="none" stroke="${l.cor}" stroke-width="2.4"${l.extra?' stroke-dasharray="6 5"':''} d="${tracado(l)}"/>`+
     (l.rotulo?`<text x="${(a.x+z.x)/2}" y="${(a.y+z.y)/2-7}" text-anchor="middle" font-size="12" fill="#304d41">${xml(l.rotulo)}</text>`:'');}).join('');
   const caixas=lista.map(n=>{
     const e=elementos.get(n.id),cw=e.offsetWidth,ch=e.offsetHeight,t=tipografia(n),passo=t.tamanho*t.entrelinha;

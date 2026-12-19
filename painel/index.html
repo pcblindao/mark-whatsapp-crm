@@ -1890,7 +1890,7 @@ window.__waTrocaTela = function(nome){
       <button data-f="favoritas" id="aba-favs" hidden title="Conversas que têm mensagem favorita">Favoritas</button>
       <button data-f="pendentes" id="aba-pend" title="Chats de trabalho esperando resposta sua (notificador)">Triagem</button>
       <select id="f-etiq" title="Filtrar por etiqueta"><option value="">Etiquetas</option></select>
-      <a id="menu-crm" href="/?modulo=crm" title="Clientes, vendas e acompanhamento">CRM</a>
+      <a id="menu-crm" href="?modulo=crm" title="Clientes, vendas e acompanhamento">CRM</a>
       
     </div></div></div>
     <div id="res-msgs" hidden></div>
@@ -4418,7 +4418,7 @@ function perfilAgenda(c){
     <div class="agenda-acoes">
       ${c.chat_jid || c.telefone ? '<button type="button" class="pill prim" id="agenda-conversar">Abrir conversa</button>' : ""}
       <button type="button" class="pill" id="agenda-editar">Editar cadastro</button>
-      ${c.crm_id ? `<a class="pill" href="/?modulo=crm&cliente=${encodeURIComponent(c.crm_id)}">Abrir CRM</a>` : '<button type="button" class="pill" id="agenda-vincular">Vincular ao CRM</button>'}
+      ${c.crm_id ? `<a class="pill" href="?modulo=crm&cliente=${encodeURIComponent(c.crm_id)}">Abrir CRM</a>` : '<button type="button" class="pill" id="agenda-vincular">Vincular ao CRM</button>'}
     </div>`, "Fechar", async () => {});
   if(c.wa_jid) pedirFoto(c.wa_jid);
   $("#agenda-editar").onclick = () => editarCadastroContato(c);
@@ -6853,7 +6853,7 @@ window.__waSelectAccount=async function(accountId,options){
   // A fresh page clears all account-specific home cards, caches and pending reads.
   lsSet(chaveMarkCRM("painel.conta_ativa"),accountId);
   try{
-    sessionStorage.removeItem("filaModo");sessionStorage.removeItem("dp2.neg");
+    window.__semRetomar=true;sessionStorage.removeItem("filaModo");sessionStorage.removeItem("dp2.neg");
     if(opts.pair)sessionStorage.setItem("painel.parear_apos_troca",accountId);
   }catch(e){}
   const opcao=[...($("#seletor-conta")?.options||[])].find(o=>o.value===accountId);
@@ -6891,7 +6891,7 @@ setInterval(() => { tick++; if(!aoVivo || tick % 15 === 0){ atualizar(); } }, 20
 (() => {
   let base = null, dispensado = null, ult = 0, voando = false;
   async function etagAtual(){
-    const r = await fetch("/", {cache: "no-cache", credentials: "same-origin"});
+    const r = await fetch(location.pathname, {cache: "no-cache", credentials: "same-origin"});
     try { if(r.body) r.body.cancel(); } catch(e){}
     // sessão vencida cai no /login (redirect): isso não é versão nova
     if(!r.ok || r.redirected || !/text\/html/.test(r.headers.get("Content-Type") || "")) return null;
@@ -11705,7 +11705,7 @@ function avisarCRM(conta){
   const header = document.querySelector("#conv .cab");
   if(header && !$("#crm-contact")){
     const a = document.createElement("a");
-    a.id = "crm-contact"; a.className = "pill"; a.textContent = "Ficha CRM"; a.href = "/?modulo=crm"; a.hidden = true;
+    a.id = "crm-contact"; a.className = "pill"; a.textContent = "Ficha CRM"; a.href = "?modulo=crm"; a.hidden = true;
     a.style.textDecoration = "none"; header.appendChild(a);
   }
   const crmLink = $("#crm-contact");
@@ -11867,7 +11867,7 @@ function avisarCRM(conta){
       const d = await get("/api/crm?conversa=" + encodeURIComponent(jid));
       if(!mostrar()) return;
       const c = d.cliente, corpo = $("#dlg2-corpo");
-      const url = "/?modulo=crm" + (c?.id ? "&cliente=" + encodeURIComponent(c.id) : "&jid=" + encodeURIComponent(jid) + "&nome=" + encodeURIComponent(chat.nome || ""));
+      const url = "?modulo=crm" + (c?.id ? "&cliente=" + encodeURIComponent(c.id) : "&jid=" + encodeURIComponent(jid) + "&nome=" + encodeURIComponent(chat.nome || ""));
       if(!Object.hasOwn(d,"cliente")){ location.assign(url); return; }
       const ops = d.oportunidades || [];
       const vazio = '<p>Esta conversa ainda não tem oportunidade vinculada.</p>';
@@ -11901,7 +11901,7 @@ function avisarCRM(conta){
     } catch(e){ if(mostrar()) $("#dlg2-corpo").textContent = "Não foi possível carregar a ficha: " + e.message; }
   });
   const original=abrir;
-  abrir=function(jid){const r=original.apply(this,arguments),a=document.getElementById('crm-contact'),c=st.chats.find(x=>x.jid===jid);if(a)a.href='/?modulo=crm&jid='+encodeURIComponent(jid)+'&nome='+encodeURIComponent(c?.nome||'');selecionarSecaoPainel('aba-conversas');return r;};
+  abrir=function(jid){const r=original.apply(this,arguments),a=document.getElementById('crm-contact'),c=st.chats.find(x=>x.jid===jid);if(a)a.href='?modulo=crm&jid='+encodeURIComponent(jid)+'&nome='+encodeURIComponent(c?.nome||'');selecionarSecaoPainel('aba-conversas');return r;};
   const target=new URLSearchParams(location.search).get('crm_chat');
   const origemTarefa = new URL(location.href);
   const msgTarefa = origemTarefa.searchParams.get("crm_msg");
@@ -14054,7 +14054,7 @@ function avisarCRM(conta){
     let mapaAntes;
     // [mapaf5] "/?modulo=mapas&mapa=…" no endereço: recarregar (F5) reabre o mesmo mapa
     const enderecoMapas = id => window.history.replaceState(window.history.state,'',
-      '/?modulo=mapas' + (/^[\w-]{1,64}$/.test(id || '') ? '&mapa=' + id : ''));
+      '?modulo=mapas' + (/^[\w-]{1,64}$/.test(id || '') ? '&mapa=' + id : ''));
     const fecharMapas = () => {
       if(!mapaModal.classList.contains('on')) return;
       mapaModal.classList.remove('on'); mapaModal.setAttribute('aria-hidden', 'true');
@@ -15007,7 +15007,7 @@ function avisarCRM(conta){
         const link = e.target.closest('a[href]');
         if(!link || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         const url = new URL(link.href);
-        if(url.origin !== location.origin || url.pathname !== '/' || url.searchParams.get('modulo') !== 'crm') return;
+        if(url.origin !== location.origin || url.pathname !== location.pathname || url.searchParams.get('modulo') !== 'crm') return;
         e.preventDefault(); navegarCrm(url);
       });
       abaCrm.addEventListener('click', () => {
@@ -15055,7 +15055,7 @@ function avisarCRM(conta){
       prospeccaoModal.classList.add('on');
       prospeccaoModal.setAttribute('aria-hidden','false');
       selecionarSecaoPainel('aba-prospeccao');
-      window.history.replaceState(window.history.state,'','/?modulo=prospeccao');
+      window.history.replaceState(window.history.state,'','?modulo=prospeccao');
     });
     if(new URL(location.href).searchParams.get('modulo') === 'prospeccao')
       window.__WA_CONTAS_PRONTAS.then(window.__aguardarModulos).then(()=>abaProspeccao.click());
@@ -15070,16 +15070,16 @@ function avisarCRM(conta){
       const retorno = texto => prospeccaoFrame.contentWindow.postMessage({tipo:'mark-prospeccao-retorno',texto,erro:true},location.origin);
       if(tipo === 'mark-prospeccao-fechar') fecharProspeccao();
       if(tipo === 'mark-prospeccao-crm' && /^[a-f0-9-]{36}$/i.test(resultado?.id || '')){
-        const destino = '/?modulo=crm&oportunidade=' + encodeURIComponent(resultado.id);
+        const destino = '?modulo=crm&oportunidade=' + encodeURIComponent(resultado.id);
         if(conta === window.__WA_ACCOUNT_ID && navegarCrmPainel){
-          fecharProspeccao(); navegarCrmPainel(new URL(destino,location.origin)); return;
+          fecharProspeccao(); navegarCrmPainel(new URL(destino,location.href)); return;
         }
         if(conta !== window.__WA_PRIMARY_ACCOUNT_ID){ retorno('Abra o CRM no número principal para ver a oportunidade.'); return; }
         abrindoProspeccao = true;
         window.history.replaceState(window.history.state,'',destino);
         try {
           if(!await window.__waSelectAccount(conta)){
-            window.history.replaceState(window.history.state,'','/?modulo=prospeccao');
+            window.history.replaceState(window.history.state,'','?modulo=prospeccao');
             retorno('A oportunidade foi salva. Abra o CRM no número principal quando puder trocar de número.');
           }
         } finally { abrindoProspeccao = false; }
@@ -15127,7 +15127,7 @@ function avisarCRM(conta){
       hotelModal.classList.add('on');
       hotelModal.setAttribute('aria-hidden','false');
       selecionarSecaoPainel('aba-hotel');
-      window.history.replaceState(window.history.state,'','/?modulo=hotel');
+      window.history.replaceState(window.history.state,'','?modulo=hotel');
     });
     if(new URL(location.href).searchParams.get('modulo') === 'hotel')
       window.__WA_CONTAS_PRONTAS.then(window.__aguardarModulos).then(()=>abaHotel.click());
@@ -15164,7 +15164,7 @@ function avisarCRM(conta){
       tarefasModal.classList.add("on");
       tarefasModal.setAttribute("aria-hidden","false");
       selecionarSecaoPainel("aba-tarefas");
-      window.history.replaceState(window.history.state,"","/?modulo=tarefas");
+      window.history.replaceState(window.history.state,"","?modulo=tarefas");
     });
     const contadorTarefas = document.getElementById("tarefas-avisos");
     async function lembrarTarefas(){
@@ -19994,6 +19994,43 @@ aplicarMenuAuto();
   new MutationObserver(aplicar).observe(app, {attributes:true, attributeFilter:["class"]});
   tela.addEventListener("change", aplicar);
   aplicar();
+})();
+</script>
+<script id="mark-retomar-js">
+// [retomar] F5 continua na mesma tela e conversa. Módulos que já vão no endereço (?modulo=…) se reabrem sozinhos.
+(() => {
+  const CHAVE = "painel.retomar";
+  const recarregou = performance.getEntriesByType("navigation")[0]?.type === "reload";
+  let salvo = null;
+  try { salvo = JSON.parse(sessionStorage.getItem(CHAVE)); sessionStorage.removeItem(CHAVE); } catch(e){}
+  let gestao = "";   // Produtos e Financeiro abrem em janela própria, sem marcar a aba
+  addEventListener("click", e => { const b = e.target.closest?.(".agenda-nav > button"); if(b) gestao = b.id; }, true);
+  window.addEventListener("pagehide", () => {
+    try {
+      if(window.__semRetomar) return;
+      const aba = (document.querySelector("#gestao-modal.on") ? gestao : document.querySelector(".agenda-nav > button.on")?.id) || "";
+      sessionStorage.setItem(CHAVE, JSON.stringify({aba, jid: st.jid || "", conta: window.__WA_ACCOUNT_ID}));
+    } catch(e){}
+  });
+  if(!recarregou || !salvo) return;
+  const q = new URLSearchParams(location.search);
+  if(["modulo","crm_chat","agenda","jid"].some(k => q.has(k))) return;
+  let mexeu = false;   // se a pessoa já clicou em algo, não puxa a tela de volta
+  const marcar = e => { if(e.isTrusted) mexeu = true; };
+  addEventListener("pointerdown", marcar, true); addEventListener("keydown", marcar, true);
+  window.__WA_CONTAS_PRONTAS.then(window.__aguardarModulos).then(() => {
+    if(mexeu || salvo.conta !== window.__WA_ACCOUNT_ID) return;
+    const reabrirAba = () => {
+      if(salvo.aba && !["aba-conversas","aba-inicio"].includes(salvo.aba)) document.getElementById(salvo.aba)?.click();
+    };
+    if(!salvo.jid || st.filaModo){ reabrirAba(); return; }
+    let tentativas = 0;
+    const espera = setInterval(() => {
+      if(mexeu || st.jid){ clearInterval(espera); return; }
+      if(st.chats.some(c => c.jid === salvo.jid)){ clearInterval(espera); abrir(salvo.jid); reabrirAba(); }
+      else if(++tentativas >= 60){ clearInterval(espera); reabrirAba(); }
+    }, 250);
+  });
 })();
 </script>
 </body>
