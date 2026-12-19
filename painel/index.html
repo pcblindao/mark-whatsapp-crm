@@ -1746,6 +1746,35 @@ window.__waFetchAccount = function(accountId, url, init){
   XMLHttpRequest.prototype.send=function(){if(this.__waApi)this.setRequestHeader("X-WhatsApp-Account-ID",this.__waAccountId);return send.apply(this,arguments)};
 })();
 </script>
+<style id="mark-abrindo">html.abrindo-tela::after{content:"Abrindo…";position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;background:var(--painel,#fff);color:var(--sub,#667781);font:15px system-ui,sans-serif}</style>
+<script id="mark-abrindo-js">
+// [abrindo] F5 numa tela que reabre sozinha: cobre o painel até ela aparecer, sem mostrar as conversas no caminho.
+(() => {
+  const q = new URLSearchParams(location.search), modulo = q.get("modulo");
+  let salvo = null;
+  try {
+    const t = localStorage.getItem("painel.tema");
+    if(t === "claro" || t === "escuro") document.documentElement.dataset.tema = t;
+    if(performance.getEntriesByType("navigation")[0]?.type === "reload") salvo = JSON.parse(sessionStorage.getItem("painel.retomar"));
+  } catch(e){}
+  const outraTela = salvo && !["crm_chat","agenda","jid"].some(k => q.has(k)) &&
+    (salvo.jid || (salvo.aba && !["aba-conversas","aba-inicio"].includes(salvo.aba)));
+  if(!modulo && !outraTela) return;
+  const raiz = document.documentElement;
+  raiz.classList.add("abrindo-tela");
+  const pronta = () => raiz.classList.remove("abrindo-tela");
+  // Telas em quadro próprio: prontas quando o quadro carrega. Sem quadro: assim que abrem (__telaAberta).
+  window.__telaAberta = () => { if(!document.querySelector("[id$='-modal'].on iframe")) pronta(); };
+  window.__telaPronta = pronta;
+  document.addEventListener("load", e => {
+    const f = e.target;
+    // o mapa mental avisa sozinho quando o desenho aparece
+    if(f.tagName === "IFRAME" && f.closest("[id$='-modal'].on:not(#mapas-modal)")) pronta();
+  }, true);
+  setTimeout(pronta, 8000);   // nunca prende a tela
+  if(modulo) window.__WA_CONTAS_PRONTAS.then(window.__aguardarModulos).then(() => setTimeout(window.__telaAberta, 100));
+})();
+</script>
 <style id="troca-numero-css">#troca-numero{position:fixed;inset:0;z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:var(--painel);color:var(--texto);font-size:16px}#troca-numero i{width:38px;height:38px;border-radius:50%;border:4px solid var(--borda);border-top-color:var(--verde);animation:troca-gira .8s linear infinite}@keyframes troca-gira{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){#troca-numero i{animation:none}}</style>
 <script id="troca-numero-js">
 // [troca-numero] Carregamento visível da troca de número: entra antes do reload, volta logo no começo da página
@@ -14082,6 +14111,7 @@ function avisarCRM(conta){
       if(e.origin !== location.origin || e.source !== mapaModal.querySelector('iframe').contentWindow ||
         e.data?.tipo !== 'mark-mapas-atual' || !mapaModal.classList.contains('on')) return;
       enderecoMapas(e.data.id);
+      window.__telaPronta?.();
     });
     if(new URL(location.href).searchParams.get('modulo') === 'mapas')
       window.__WA_CONTAS_PRONTAS.then(window.__aguardarModulos).then(()=>document.getElementById('aba-mapas').click());
@@ -20019,16 +20049,18 @@ aplicarMenuAuto();
   const marcar = e => { if(e.isTrusted) mexeu = true; };
   addEventListener("pointerdown", marcar, true); addEventListener("keydown", marcar, true);
   window.__WA_CONTAS_PRONTAS.then(window.__aguardarModulos).then(() => {
-    if(mexeu || salvo.conta !== window.__WA_ACCOUNT_ID) return;
+    if(mexeu || salvo.conta !== window.__WA_ACCOUNT_ID){ window.__telaPronta?.(); return; }
     const reabrirAba = () => {
       if(salvo.aba && !["aba-conversas","aba-inicio"].includes(salvo.aba)) document.getElementById(salvo.aba)?.click();
+      window.__telaAberta?.();
     };
     if(!salvo.jid || st.filaModo){ reabrirAba(); return; }
     let tentativas = 0;
     const espera = setInterval(() => {
-      if(mexeu || st.jid){ clearInterval(espera); return; }
-      if(st.chats.some(c => c.jid === salvo.jid)){ clearInterval(espera); abrir(salvo.jid); reabrirAba(); }
+      if(mexeu || st.jid){ clearInterval(espera); window.__telaPronta?.(); return; }
+      if(st.chats.some(c => c.jid === salvo.jid)){ clearInterval(espera); try{ abrir(salvo.jid); } finally{ reabrirAba(); } }
       else if(++tentativas >= 60){ clearInterval(espera); reabrirAba(); }
+      else if(st.chats.length) window.__telaPronta?.();   // conversa fora da lista: não segurar a tela
     }, 250);
   });
 })();
