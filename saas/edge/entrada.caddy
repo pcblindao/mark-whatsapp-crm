@@ -1,3 +1,11 @@
+# "/" sozinho é a página de apresentação. Com estes parâmetros é o painel pedindo
+# a própria tela (F5, "Ver mensagem", volta da agenda Google): segue para /app/.
+@painel_na_raiz {
+	path /
+	expression `{query.modulo} != "" || {query.crm_chat} != "" || {query.agenda} != "" || {query.painel} != ""`
+}
+redir @painel_na_raiz /app/?{query} 303
+
 @login_anterior path /login /login/
 redir @login_anterior /entrar/ 303
 
