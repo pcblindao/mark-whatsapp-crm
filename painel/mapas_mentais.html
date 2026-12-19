@@ -1047,11 +1047,20 @@ function desfazer(refazer=false) {
   if(!no(dados.ativo)) dados.ativo=central().id;
   alterado();desenhar();
 }
+// [mapaf5] o mapa aberto fica no endereço (e no do painel): recarregar (F5) volta para ele
+function lembrarMapa(){
+  if(dados.leitura)return;
+  const url=new URL(location.href);
+  if(dados.id)url.searchParams.set('mapa',dados.id);else url.searchParams.delete('mapa');
+  history.replaceState(history.state,'',url);
+  if(parent!==window)parent.postMessage({tipo:'mark-mapas-atual',id:dados.id},location.origin);
+}
 function ocupar(m) {
   fecharNotaQuadro();finalizarTexto(false);
   dados.conectar='';ladoConexao='';cancelarGestosExtras();
   clearTimeout(dados.temporizador); dados.troca++;
   dados.id=m?.id||'';dados.revisao=m?.revisao||0;dados.partilha=m?.partilha||'';
+  lembrarMapa();
   dados.mapa=m?{titulo:m.titulo,nos:m.nos,ligacoes:m.ligacoes||[],tracos:m.tracos||[]}:null;
   document.body.classList.toggle('biblioteca-inicial',!m&&!dados.leitura);
   marcarVinculoCRM(m?.vinculado_crm===true);
@@ -1076,7 +1085,7 @@ async function guardar() {
   dados.gravando=(async()=>{
     try{
       const r=await api('',{acao:'salvar',id:dados.id,revisao:dados.revisao,mapa:copia});
-      dados.id=r.id;dados.revisao=r.revisao;dados.salvo=atual;estado(limpo()?'Salvo':'Alterações pendentes');
+      dados.id=r.id;dados.revisao=r.revisao;dados.salvo=atual;lembrarMapa();estado(limpo()?'Salvo':'Alterações pendentes');
       const item={id:r.id,titulo:copia.titulo,revisao:r.revisao,atualizado:new Date().toISOString()};
       if(!dados.lixeira){dados.lista=dados.lista.filter(m=>m.id!==r.id);dados.lista.unshift(item);pintarLista();}
       if(!idAnterior) aviso();
@@ -2592,6 +2601,7 @@ async function iniciar(){
       document.title='Mapa mental · Mark CRM';
       await listar();
       await abrirMapa(mapa);
+      if(!dados.id)ocupar(null); // [mapaf5] mapa que não existe mais: fica a lista
     }
   }catch(e){aviso(e.message);}
 }

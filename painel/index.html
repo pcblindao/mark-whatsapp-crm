@@ -14052,9 +14052,17 @@ function avisarCRM(conta){
     mapaModal.innerHTML = '<header><strong>Mapa mental</strong><a class="pill" href="/mapas-mentais" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4h7v7m0-7-9 9m7 0v6H5V6h6"/></svg>Abrir em nova aba</a></header><iframe title="Editor de mapas mentais"></iframe>';
     document.body.appendChild(mapaModal);
     let mapaAntes;
+    // [mapaf5] "/?modulo=mapas&mapa=…" no endereço: recarregar (F5) reabre o mesmo mapa
+    const enderecoMapas = id => window.history.replaceState(window.history.state,'',
+      '/?modulo=mapas' + (/^[\w-]{1,64}$/.test(id || '') ? '&mapa=' + id : ''));
     const fecharMapas = () => {
       if(!mapaModal.classList.contains('on')) return;
       mapaModal.classList.remove('on'); mapaModal.setAttribute('aria-hidden', 'true');
+      const rota = new URL(location.href);
+      if(rota.searchParams.get('modulo') === 'mapas'){
+        rota.searchParams.delete('modulo'); rota.searchParams.delete('mapa');
+        window.history.replaceState(window.history.state,'',rota.pathname+rota.search+rota.hash);
+      }
       if(abaAtiva() === 'aba-mapas') selecionarSecaoPainel(mapaAntes || 'aba-conversas');
     };
     botaoVoltar(mapaModal.querySelector('header'), 'mapas-voltar', fecharMapas);
@@ -14063,10 +14071,20 @@ function avisarCRM(conta){
       const reabrindo = !mapaModal.classList.contains('on');
       if(reabrindo) mapaAntes = abaDeRetorno();
       mapaModal.classList.add('on'); mapaModal.setAttribute('aria-hidden', 'false');
-      if(!frame.getAttribute('src')) frame.src = '/mapas-mentais';
+      const rota = new URL(location.href);
+      const salvo = rota.searchParams.get('modulo') === 'mapas' ? rota.searchParams.get('mapa') : '';
+      if(!frame.getAttribute('src')) frame.src = '/mapas-mentais' + (salvo ? '?mapa=' + encodeURIComponent(salvo) : '');
       else if(reabrindo) frame.contentWindow?.postMessage({tipo:'mark-mapas-inicio'},location.origin);
       selecionarSecaoPainel('aba-mapas');
+      if(reabrindo) enderecoMapas(salvo);
     });
+    window.addEventListener('message', e => {
+      if(e.origin !== location.origin || e.source !== mapaModal.querySelector('iframe').contentWindow ||
+        e.data?.tipo !== 'mark-mapas-atual' || !mapaModal.classList.contains('on')) return;
+      enderecoMapas(e.data.id);
+    });
+    if(new URL(location.href).searchParams.get('modulo') === 'mapas')
+      window.__WA_CONTAS_PRONTAS.then(window.__aguardarModulos).then(()=>document.getElementById('aba-mapas').click());
     const agentesModal = document.createElement('section');
     agentesModal.id = 'agentes-modal';
     agentesModal.setAttribute('aria-label', 'Agentes');
