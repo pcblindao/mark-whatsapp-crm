@@ -2620,8 +2620,7 @@ async function iniciar(){
       const d=await api('?partilha='+encodeURIComponent(token));ocupar(d.mapa);document.title=d.mapa.titulo+' · Mapa mental';
     }else{
       document.title='Mapa mental · Mark CRM';
-      await listar();
-      await abrirMapa(mapa);
+      await Promise.all([listar(),abrirMapa(mapa)]); // [abrindo] o mapa não espera a lista
       if(!dados.id)ocupar(null); // [mapaf5] mapa que não existe mais: fica a lista
     }
   }catch(e){aviso(e.message);}
