@@ -14984,6 +14984,14 @@ def fx_gancho_receber(token, corpo, evento=""):
     except sqlite3.Error:
         return 503, "fila indisponível; tente novamente"
     _fx_evento.set()
+    try:
+        # [meta-integracao] Corpo com meta_evento também vai para o Pixel da Meta, em segundo plano. Nunca muda esta resposta;
+        # qualquer falha vira só uma linha no log (sem dados pessoais, sem token).
+        meta = globals().get("_meta_integracao")
+        if meta is not None and isinstance(corpo, dict) and corpo.get("meta_evento"):
+            meta.receber_webhook(corpo)
+    except Exception as e:
+        registrar("meta_pixel_erro", repetir=60, classe=type(e).__name__)
     return 200, "recebido"
 
 
@@ -15953,6 +15961,8 @@ def _fx_gancho(self):
         if not isinstance(corpo, dict):
             return self.json({"success": False, "erro": "envie um objeto JSON"}, 400)
     evento = self.headers.get("Idempotency-Key") or self.headers.get("X-Webhook-Event-Id") or ""
+    # [meta-integracao] quem chama o webhook costuma ser o servidor do site (ou a borda): o IP e o navegador dele não são os da
+    # pessoa, então a Meta só recebe os que vierem no corpo (ip, user_agent).
     cod, msg = fx_gancho_receber(token, corpo, evento)
     if cod != 200:
         registrar("automacoes_gancho_recusado", repetir=60, codigo=cod)
@@ -16659,6 +16669,12 @@ _mkrel_spec = _crm_import.spec_from_file_location("mark_marketing_relatorios", o
 _mkrel_mod = _crm_import.module_from_spec(_mkrel_spec)
 _mkrel_spec.loader.exec_module(_mkrel_mod)
 _mkrel_mod.instalar(Handler, globals())
+
+# [meta-integracao 19/12] Pixel + Conversions API: Lead/CompleteRegistration pelo webhook /gancho, configurado em Marketing > Conexões
+_mkin_spec = _crm_import.spec_from_file_location("mark_meta_integracao", os.path.join(AQUI, "meta_integracao.py"))
+_mkin_mod = _crm_import.module_from_spec(_mkin_spec)
+_mkin_spec.loader.exec_module(_mkin_mod)
+_mkin_mod.instalar(Handler, globals())
 
 # [marketing-oauth 10/12] Entrar com Facebook / Google / LinkedIn nas conexões do Marketing
 _mkoa_spec = _crm_import.spec_from_file_location("mark_marketing_oauth", os.path.join(AQUI, "marketing_oauth.py"))

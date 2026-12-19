@@ -117,6 +117,13 @@ tr:last-child td { border-bottom:0 }
 .item h3 { font-size:1rem }
 .item .sub { color:var(--suave); font-size:.86rem; margin-top:3px; overflow-wrap:anywhere }
 .item .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px }
+.px { margin-top:16px }
+.px h3 { font-size:1.05rem; margin-bottom:4px }
+.px .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px }
+.px h4 { font-size:.95rem }
+.px .tabela { margin-top:8px }
+.px pre { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--neutro); border:1px solid var(--linha); border-radius:10px; padding:10px; font-size:.82rem; margin:8px 0 0 }
+.px ol { margin:6px 0 0; padding-left:20px }
 dialog { border:1px solid var(--linha); border-radius:14px; background:var(--painel); color:var(--texto); padding:0; width:min(560px,calc(100vw - 24px)); max-height:calc(100vh - 32px) }
 dialog::backdrop { background:#0007 }
 /* Dentro de Configurações a janela fica no alto e sem rolagem própria: a caixa cresce até caber nela. */
@@ -252,6 +259,14 @@ dialog .rodape { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap
     <div id="cx-plats" class="plat-grade"></div>
     <div id="cx-status" class="status" role="status"></div>
     <div id="cx-lista" class="lista"></div>
+
+    <!-- PIXEL E EVENTOS: Meta Pixel + Conversions API (meta_integracao.py); o token e o envio ficam no servidor -->
+    <section class="superficie caixa px" id="px-caixa" aria-labelledby="px-titulo" hidden>
+      <h3 id="px-titulo">Pixel e eventos</h3>
+      <p class="ajuda">Avisa a Meta pelo servidor quando alguém deixa um contato (Lead) ou termina um cadastro (CompleteRegistration) na sua página. O anúncio passa a otimizar por esse resultado mesmo quando o navegador da pessoa bloqueia o pixel.</p>
+      <div id="px-status" class="status" role="status"></div>
+      <div id="px-corpo"></div>
+    </section>
   </section>
 </main>
 
@@ -586,6 +601,7 @@ $('dl-arquivar').addEventListener('click', async () => {
 // ---------- CONEXÕES
 const CX = { conexoes: [], plataformas: {}, perm: {}, editando: null, plataforma: '' };
 async function carregarConexoes() {
+  carregarPixel();   // a seção "Pixel e eventos" carrega por conta própria
   status('cx-status', 'Carregando…');
   try { const d = await api('/api/marketing/conexoes'); Object.assign(CX, { conexoes: d.conexoes, plataformas: d.plataformas, perm: d.permissoes });
     status('cx-status', ''); desenharConexoes();
@@ -637,7 +653,7 @@ async function abrirMetaWizard(conexao) {
     const list = () => { const f = $('meta-busca').value.trim().toLowerCase(); $('meta-itens').innerHTML = itens.filter(x => !f || `${x.nome} ${x.id}`.toLowerCase().includes(f)).map(x => `<button type="button" data-meta-id="${esc(x.id)}"><b>${esc(x.nome)}</b><small>${esc(x.id)}</small></button>`).join('') || '<p class="ajuda">Nenhum item encontrado.</p>'; };
     list(); $('meta-busca').oninput = list; $('meta-itens').onclick = e => { const b=e.target.closest('[data-meta-id]'); if(!b)return; escolha[chave]=b.dataset.metaId; escolha[nome]=b.querySelector('b').textContent; $('meta-itens').querySelectorAll('button').forEach(x=>x.classList.toggle('selecionado',x===b)); $('meta-avancar').disabled=false; };
     $('meta-voltar').onclick = () => { passo--; render(); };
-    $('meta-avancar').onclick = async () => { $('meta-avancar').disabled=true; $('meta-status').textContent='Carregando…'; try { if(passo===1){ const d=await api(`/api/marketing/meta?acao=contas&conexao_id=${encodeURIComponent(conexao.id)}&business_id=${encodeURIComponent(escolha.business_id)}`); contas=d.itens; passo=2; } else if(passo===2){ const d=await api(`/api/marketing/meta?acao=pixels&conexao_id=${encodeURIComponent(conexao.id)}&conta_id=${encodeURIComponent(escolha.conta_id)}`); pixels=d.itens; passo=3; } else { await api('/api/marketing/meta',{acao:'salvar_selecao',conexao_id:conexao.id,...escolha}); $('dc-campos').innerHTML=`<div class="aviso sucesso" role="status"><b>Meta conectada</b><br>BM: ${esc(escolha.business_nome)}<br>Conta: ${esc(escolha.conta_nome)}<br>Pixel: ${esc(escolha.pixel_nome)}<div class="grupo" style="margin-top:12px"><button type="button" id="meta-trocar">Trocar conta/pixel</button><button type="button" class="perigo" id="meta-desconectar">Desconectar</button></div></div>`; $('meta-trocar').onclick=()=>{passo=1;render();}; $('meta-desconectar').onclick=async()=>{await api('/api/marketing/meta',{acao:'desconectar_selecao',conexao_id:conexao.id}); $('dlg-conexao').close(); status('cx-status','Seleção Meta desconectada.');}; return; } render(); } catch(er){ $('meta-status').textContent=er.message||'Não foi possível carregar. Tente novamente.'; $('meta-status').classList.add('erro'); $('meta-avancar').disabled=false; } };
+    $('meta-avancar').onclick = async () => { $('meta-avancar').disabled=true; $('meta-status').textContent='Carregando…'; try { if(passo===1){ const d=await api(`/api/marketing/meta?acao=contas&conexao_id=${encodeURIComponent(conexao.id)}&business_id=${encodeURIComponent(escolha.business_id)}`); contas=d.itens; passo=2; } else if(passo===2){ const d=await api(`/api/marketing/meta?acao=pixels&conexao_id=${encodeURIComponent(conexao.id)}&conta_id=${encodeURIComponent(escolha.conta_id)}`); pixels=d.itens; passo=3; } else { await api('/api/marketing/meta',{acao:'salvar_selecao',conexao_id:conexao.id,...escolha}); carregarPixel(); $('dc-campos').innerHTML=`<div class="aviso sucesso" role="status"><b>Meta conectada</b><br>BM: ${esc(escolha.business_nome)}<br>Conta: ${esc(escolha.conta_nome)}<br>Pixel: ${esc(escolha.pixel_nome)}<div class="grupo" style="margin-top:12px"><button type="button" id="meta-trocar">Trocar conta/pixel</button><button type="button" class="perigo" id="meta-desconectar">Desconectar</button></div></div>`; $('meta-trocar').onclick=()=>{passo=1;render();}; $('meta-desconectar').onclick=async()=>{await api('/api/marketing/meta',{acao:'desconectar_selecao',conexao_id:conexao.id}); $('dlg-conexao').close(); status('cx-status','Seleção Meta desconectada.'); carregarPixel();}; return; } render(); } catch(er){ $('meta-status').textContent=er.message||'Não foi possível carregar. Tente novamente.'; $('meta-status').classList.add('erro'); $('meta-avancar').disabled=false; } };
   };
   try { const d=await api(`/api/marketing/meta?acao=bms&conexao_id=${encodeURIComponent(conexao.id)}`); bms=d.itens||[]; if(!bms.length) throw new Error('Nenhuma BM encontrada. Confira a permissão business_management.'); $('dlg-conexao').showModal(); render(); } catch(er) { status('cx-status',er.message,true); }
 }
@@ -652,10 +668,75 @@ $('cx-lista').addEventListener('click', async e => {
     catch (er) { status('cx-status', er.message, true); t.disabled = false; t.textContent = 'Testar'; } }
   if (ex) { const x = CX.conexoes.find(k => k.id === ex.dataset.excluir);
     if (!await confirmar('Remover conexão?', `<p><b>${esc(x.nome)}</b> será removida e as contas dela deixam de estar ligadas aos clientes. Os relatórios já gerados continuam guardados.</p>`, 'Remover')) return;
-    try { await api('/api/marketing/conexoes', { acao: 'excluir', id: x.id }); CX.conexoes = CX.conexoes.filter(k => k.id !== x.id); desenharConexoes(); status('cx-status', 'Conexão removida.'); }
+    try { await api('/api/marketing/conexoes', { acao: 'excluir', id: x.id }); CX.conexoes = CX.conexoes.filter(k => k.id !== x.id); desenharConexoes(); carregarPixel(); status('cx-status', 'Conexão removida.'); }
     catch (er) { status('cx-status', er.message, true); } }
 });
 function trocarCx(c) { const i = CX.conexoes.findIndex(x => x.id === c.id); if (i >= 0) CX.conexoes[i] = c; else CX.conexoes.push(c); desenharConexoes(); }
+// ---------- PIXEL E EVENTOS (Meta Pixel + Conversions API; token e envio ficam no servidor)
+const PX = { dados: null };
+async function carregarPixel() {
+  $('px-caixa').hidden = false; status('px-status', 'Carregando…');
+  try { PX.dados = await api('/api/marketing/pixel'); status('px-status', ''); desenharPixel(); }
+  catch (e) { status('px-status', e.message, true); $('px-corpo').innerHTML = ''; ajustarAltura(); }
+}
+function desenharPixel() {
+  const d = PX.dados, cx = d.conexao, pode = d.permissoes.editar;
+  const estado = `<div class="chips">${cx ? `<span class="chip ${d.pode_enviar ? 'ok' : ''}">Pixel · ${esc(cx.pixel_nome || 'Pixel')} (${esc(cx.pixel_id)})</span>` : '<span class="chip">Nenhum pixel escolhido</span>'}
+    <span class="chip ${d.pode_enviar ? 'ok' : d.ligado ? 'erro' : ''}">Envio ${d.pode_enviar ? 'ligado' : d.ligado ? 'ligado, mas sem pixel' : 'desligado'}</span></div>`;
+  const aviso = d.removida ? '<p class="ajuda" style="margin-top:6px;color:var(--erro)">A conexão Meta escolhida antes foi removida. Escolha outra e salve.</p>'
+    : cx ? '' : `<p class="ajuda" style="margin-top:6px">${d.opcoes.length ? 'Escolha o pixel na conexão Meta: clique em "Trocar conta/pixel" acima e volte aqui.' : 'Conecte a Meta Ads acima e escolha a conta e o pixel; depois volte aqui.'}</p>`;
+  const form = pode ? `<div class="duas" style="margin-top:12px">
+      <label class="campo">Conexão e pixel<select id="px-conexao">${d.opcoes.filter(o => o.pixel_id).map(o => `<option value="${esc(o.conexao_id)}"${cx && o.conexao_id === cx.conexao_id ? ' selected' : ''}>${esc(o.nome)} · ${esc(o.pixel_nome || o.pixel_id)}</option>`).join('')}</select></label>
+      <label class="campo">Código de teste (opcional)<input id="px-teste" value="${esc(d.test_event_code)}" placeholder="TEST12345" autocomplete="off" spellcheck="false" maxlength="64"></label>
+      <label class="campo">Endereço do site (opcional)<input id="px-site" value="${esc(d.site)}" placeholder="https://www.suaempresa.com.br" autocomplete="off" spellcheck="false" maxlength="300"></label></div>
+    <label class="grupo ajuda" style="margin-top:10px"><input type="checkbox" id="px-ligado" style="min-height:0"${d.ligado ? ' checked' : ''}> Enviar para a Meta os eventos Lead e CompleteRegistration que chegarem pelo webhook</label>
+    <p class="ajuda">Com o código de teste preenchido, tudo vai para a aba "Testar eventos" do Gerenciador de Eventos da Meta; depois de testar, apague o código e salve para voltar ao envio normal. O endereço do site é usado quando a página não manda a url no webhook.</p>
+    <div class="grupo" style="margin-top:10px">
+      <button type="button" class="primario" data-px="salvar">Salvar</button>
+      <button type="button" data-px="testar" title="Salva e manda para a Meta um evento com dados fictícios"${d.test_event_code && cx ? '' : ' disabled'}>Enviar evento de teste</button>
+      ${d.ligado ? '<button type="button" class="perigo" data-px="desconectar">Desconectar pixel</button>' : ''}</div>`
+    : '<p class="ajuda" style="margin-top:8px">Peça a quem administra Configurações para ligar o pixel.</p>';
+  const ult = d.ultimos.length ? `<div class="tabela"><table><thead><tr><th>Quando</th><th>Evento</th><th>Resultado</th></tr></thead><tbody>${d.ultimos.map(u => `<tr><td>${quando(u.criado)}</td><td>${esc(u.evento)}</td><td>${u.status === 'ok' ? '<span class="chip ok">Enviado</span>' : `<span class="chip erro">Erro</span> <span class="ajuda">${esc(u.erro)}</span>`}</td></tr>`).join('')}</tbody></table></div>`
+    : '<p class="ajuda" style="margin-top:6px">Nenhum envio até agora.</p>';
+  $('px-corpo').innerHTML = `${estado}${aviso}${form}<h4 style="margin-top:14px">Últimos envios</h4>${ult}
+    <details class="discreto"><summary>Como ligar a sua página a este pixel</summary>
+      <ol class="ajuda"><li>Na página, carregue o pixel da Meta como já faz e marque o evento com um <b>eventID</b> único para cada pessoa, por exemplo <code>fbq('track', 'Lead', {}, {eventID: id})</code>.</li>
+      <li>Quando o formulário for enviado, chame o endereço do webhook do CRM (Automações › fluxo com gatilho "Webhook") mandando JSON com o <b>mesmo eventID</b> e os dados da pessoa. Com o mesmo ID, a Meta conta uma vez só.</li></ol>
+      <pre>POST /gancho/&lt;código do webhook&gt;
+{
+  "meta_evento": "Lead",                  // ou "CompleteRegistration"
+  "event_id": "o mesmo eventID usado no pixel",
+  "telefone": "+5511999999999",
+  "email": "pessoa@example.com",
+  "fbclid": "valor de ?fbclid= na URL",
+  "fbc": "conteúdo do cookie _fbc", "fbp": "conteúdo do cookie _fbp",
+  "url": "https://www.suaempresa.com.br/obrigado",
+  "ip": "IP da pessoa", "user_agent": "navegador da pessoa"
+}</pre></details>`;
+  ajustarAltura();
+}
+$('px-corpo').addEventListener('input', e => { if (e.target.id === 'px-teste') { const b = $('px-corpo').querySelector('[data-px="testar"]'); if (b) b.disabled = !e.target.value.trim(); } });
+$('px-corpo').addEventListener('click', async e => {
+  const b = e.target.closest('[data-px]'); if (!b) return;
+  const acao = b.dataset.px;
+  if (acao === 'desconectar') {
+    if (!await confirmar('Desconectar pixel?', '<p>O CRM para de enviar eventos à Meta e esquece o pixel desta seção. A conexão Meta e os relatórios continuam em Conexões.</p>', 'Desconectar')) return;
+    try { Object.assign(PX.dados, (await api('/api/marketing/pixel', { acao })).config); desenharPixel(); status('px-status', 'Pixel desconectado.'); } catch (er) { status('px-status', er.message, true); }
+    return;
+  }
+  b.disabled = true; status('px-status', acao === 'testar' ? 'Salvando e enviando o evento de teste…' : 'Salvando…');
+  try {
+    const s = await api('/api/marketing/pixel', { acao: 'salvar', conexao_id: $('px-conexao')?.value || '', ligado: !!$('px-ligado')?.checked,
+      test_event_code: $('px-teste').value.trim(), site: $('px-site').value.trim() });
+    Object.assign(PX.dados, s.config); desenharPixel();
+    if (acao === 'testar') {
+      const nb = $('px-corpo').querySelector('[data-px="testar"]'); if (nb) nb.disabled = true;
+      const r = await api('/api/marketing/pixel', { acao });
+      PX.dados = await api('/api/marketing/pixel'); desenharPixel();   // traz o envio novo para "Últimos envios"
+      status('px-status', r.envio.status === 'ok' ? 'Evento de teste enviado. Confira na aba "Testar eventos" da Meta.' : 'A Meta recusou o evento de teste: ' + r.envio.erro, r.envio.status !== 'ok');
+    } else status('px-status', 'Salvo.');
+  } catch (er) { const nb = $('px-corpo').querySelector(`[data-px="${acao}"]`); if (nb) nb.disabled = false; status('px-status', er.message, true); }
+});
 function abrirConexao(x) {
   CX.editando = x; $('dc-tit').textContent = x ? 'Editar conexão' : 'Nova conexão'; status('dc-status', '');
   $('dc-escolha').hidden = !!x; $('dc-campos').hidden = !x; $('dc-salvar').hidden = !x;

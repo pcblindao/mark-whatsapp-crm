@@ -137,6 +137,7 @@ _r("/api/automacoes /api/cadencias", "automacoes", 1, 2)
 _r("/api/campanhas /marketing /api/marketing/conteudo", "campanhas", 1, 2)
 _r("/api/marketing/clientes /api/marketing/visao /api/relatorios", "campanhas", 1, 1)   # [marketing-relatorios] níveis finos no módulo
 _r("/marketing/painel /api/marketing/conexoes", ("campanhas", "configuracoes"), 1, 1)
+_r("/api/marketing/pixel", ("campanhas", "configuracoes"), 1, 1)   # [meta-integracao] Pixel e eventos: o módulo exige Configurações nível 3 para alterar
 _r("/api/marketing/oauth", ("campanhas", "configuracoes"), 1, 3)   # entrar com Facebook/Google/LinkedIn: o módulo confere o nível
 _r("/api/marketing/oauth/app", GESTOR, 0, 0)   # cadastro do app de cada plataforma: só gestor
 _r("/marketing/oauth/retorno", LIVRE, 0, 0)   # volta da plataforma (pública; o state é conferido no módulo)

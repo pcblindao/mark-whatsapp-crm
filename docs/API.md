@@ -145,6 +145,8 @@ Envie `POST` com um objeto JSON de até 32 KB ao endereço `/gancho/<código>` m
 
 Envie um `Idempotency-Key` único por evento e repita a mesma chave quando reenviar o mesmo pedido. O painel também aceita `X-Webhook-Event-Id` e guarda a chave por 30 dias. Sem chave, objetos JSON iguais recebidos pela mesma automação em até 5 minutos são tratados como repetição. Para disparar duas vezes com o mesmo corpo, use duas chaves diferentes.
 
+Quando o corpo também traz `meta_evento` (`Lead` ou `CompleteRegistration`) e o envio está ligado em **Marketing > Conexões > Pixel e eventos**, o painel avisa a Meta pelo servidor (Conversions API) em segundo plano; a resposta do webhook não muda. Veja os campos e o trecho para a página em [meta-integracao.md](meta-integracao.md).
+
 Se uma ação da automação foi interrompida após começar, o histórico mostra que o efeito precisa ser confirmado. O painel retoma o restante sem executar essa ação de novo.
 
 ### Verificar a assinatura
