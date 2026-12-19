@@ -285,7 +285,7 @@ body.leitura .escritorio{grid-template-columns:minmax(0,1fr) 254px}body.leitura 
           <div class="nota-acoes" id="nota-acoes" hidden><button type="button" id="nota-cancelar">Cancelar</button><button type="button" class="primario" id="nota-salvar">Salvar nota</button></div>
         </section>
         <div class="contexto edita" id="contexto" aria-label="Editar item selecionado" hidden></div>
-        <small class="ajuda-vis" id="ajuda-vis" hidden>Arraste o fundo para mover. Arraste um tópico para posicionar.</small>
+        <small class="ajuda-vis" id="ajuda-vis" hidden>Deslize dois dedos para mover. Pinça ou Ctrl + rolagem para zoom.</small>
         <button id="minimapa" title="Clique para navegar pelo mapa" aria-label="Ir ao tópico central ou clicar na visão geral" hidden><canvas width="304" height="192"></canvas></button>
         <div class="flutuantes" id="flutuantes" hidden><button id="menos" aria-label="Afastar">−</button><button id="mais" aria-label="Aproximar">+</button><button id="encaixar" title="Enquadrar o mapa">Enquadrar</button><button id="visao-geral" aria-label="Mostrar visão geral" aria-pressed="false" title="Visão geral">▧</button><small id="zoom"></small></div>
       </div>
@@ -359,6 +359,20 @@ const $ = id => document.getElementById(id);
 const ns = 'http://www.w3.org/2000/svg';
 </script>
 <script id="mapa-figuras">
+// Roda, touchpad e pinça, para o editor e para o link público.
+const gestoRoda={ate:0,mouse:false};
+function lerRoda(e){
+  // Ler deltaMode antes dos deltas faz o Firefox entregar a roda do mouse em linhas.
+  const unidade=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1, x=e.deltaX*unidade, y=e.deltaY*unidade;
+  // A pinça no touchpad chega como roda com Ctrl.
+  if(e.ctrlKey||e.metaKey)return {zoom:Math.exp(-Math.max(-25,Math.min(25,y))*.01)};
+  // A roda do mouse salta em passos grandes e só na vertical; dois dedos começam devagar ou também de lado.
+  if(e.timeStamp>gestoRoda.ate)gestoRoda.mouse=e.deltaMode!==0||(!x&&Math.abs(y)>=50);
+  else if(x)gestoRoda.mouse=false;
+  gestoRoda.ate=e.timeStamp+200;
+  if(e.shiftKey)return {x:x||y,y:0};
+  return gestoRoda.mouse?{roda:y}:{x,y};
+}
 const cores = {verde:'#16855d',azul:'#3276bd',lilas:'#765bc3',laranja:'#a95520',rosa:'#ac426e',cinza:'#586a74'};
 const situacoes={pendente:'Pendente',andamento:'Em andamento',concluido:'Concluído'};
 const fontes={sistema:'system-ui, sans-serif',arial:'Arial, sans-serif',serifa:'Georgia, serif',mono:'Consolas, monospace'};
@@ -2345,7 +2359,12 @@ visor.addEventListener('contextmenu',e=>{
   e.preventDefault();
   formatarItem(n);
 });
-visor.addEventListener('wheel',e=>{if(!dados.mapa||e.target.closest('#nota-quadro'))return;e.preventDefault();const r=visor.getBoundingClientRect();aproximar(Math.exp(-e.deltaY*.002),e.clientX-r.left,e.clientY-r.top);},{passive:false});
+visor.addEventListener('wheel',e=>{
+  if(!dados.mapa||e.target.closest('#nota-quadro'))return;
+  e.preventDefault();const g=lerRoda(e);
+  if(!g.zoom&&g.roda===undefined){dados.x-=g.x;dados.y-=g.y;camera();return;}
+  const r=visor.getBoundingClientRect();aproximar(g.zoom||Math.exp(-g.roda*.002),e.clientX-r.left,e.clientY-r.top);
+},{passive:false});
 visor.addEventListener('dragover',e=>{if(podeEditar()&&e.dataTransfer.types.includes('Files'))e.preventDefault();});
 visor.addEventListener('drop',e=>{if(podeEditar()&&e.dataTransfer.files.length){e.preventDefault();anexar(e.dataTransfer.files[0],e.target.closest('[data-no]')?.dataset.no||pontoQuadro(e.clientX,e.clientY));}});
 document.addEventListener('paste',e=>{
@@ -2428,6 +2447,9 @@ document.addEventListener('keydown',e=>{
     if(gesto?.selecao){gesto=null;$('selecao-quadro').hidden=true;visor.classList.remove('arrastando');}
     dados.conectar='';ladoConexao='';cancelarGestosExtras();fecharPaleta();definirModo('selecionar');aviso();controles();return;}
   if(['Enter',' '].includes(e.key)&&e.target.matches('[data-no]')){e.preventDefault();e.target.click();return;}
+  if(dados.mapa&&(e.ctrlKey||e.metaKey)&&!e.altKey&&['+','=','-','0'].includes(e.key)&&e.target.matches('body,#visor,[data-no]')){
+    e.preventDefault();if(e.key==='0')encaixar();else aproximar(e.key==='-'?1/1.2:1.2);return;
+  }
   if(!podeEditar())return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();document.activeElement.blur();guardar();return;}
   if(e.target.matches('input,textarea,select,[contenteditable]'))return;
@@ -2517,7 +2539,7 @@ $('n-entrelinha').onchange=e=>{const n=ativo();if(n)mudar(()=>n.entrelinha=Numbe
 $('n-quebra-automatica').onchange=e=>{const n=ativo();if(n)mudar(()=>n.quebra_automatica=e.target.checked);};
 $('ajuda').onclick=()=>{
   const ul=document.createElement('ul');ul.className='atalhos';
-  for(const [tecla,uso] of [['Clique direito ou Shift + F10','Formatar o texto do item'],['Insert','Adicionar subtópico com o mapa em foco'],['Arrastar no fundo','Selecionar vários itens'],['Shift + clique','Adicionar à seleção'],['Alt ao arrastar','Mover sem encaixe'],['Arrastar uma borda','Ajustar largura ou altura'],['Arrastar um canto','Redimensionar proporcionalmente'],['Ctrl + Z / Ctrl + Shift + Z','Desfazer e refazer'],['Ctrl + C / Ctrl + V','Copiar e colar ramos na área do mapa'],['Ctrl + S','Salvar'],['Roda do mouse ou pinça','Zoom'],['Colar ou arrastar imagem','Anexar ao tópico ativo']]){
+  for(const [tecla,uso] of [['Clique direito ou Shift + F10','Formatar o texto do item'],['Insert','Adicionar subtópico com o mapa em foco'],['Arrastar no fundo','Selecionar vários itens'],['Shift + clique','Adicionar à seleção'],['Alt ao arrastar','Mover sem encaixe'],['Arrastar uma borda','Ajustar largura ou altura'],['Arrastar um canto','Redimensionar proporcionalmente'],['Ctrl + Z / Ctrl + Shift + Z','Desfazer e refazer'],['Ctrl + C / Ctrl + V','Copiar e colar ramos na área do mapa'],['Ctrl + S','Salvar'],['Dois dedos no touchpad','Mover pelo mapa'],['Pinça, roda do mouse ou Ctrl + rolagem','Zoom'],['Ctrl + mais / Ctrl + menos / Ctrl + 0','Aproximar, afastar e enquadrar'],['Colar ou arrastar imagem','Anexar ao tópico ativo']]){
     const li=document.createElement('li'),kbd=document.createElement('kbd');kbd.textContent=tecla;li.append(kbd,document.createTextNode(' · '+uso));ul.append(li);
   }
   dialogo('Atalhos do mapa',ul);
