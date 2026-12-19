@@ -16,8 +16,12 @@ Agenda = _agenda_mod.Agenda
 
 ETAPAS=('Novo','Em atendimento','Proposta','Negociação','Ganho','Perdido')
 MOTIVOS_PERDA=('Preço fora do orçamento','Escolheu um concorrente','Sem retorno','Sem orçamento','Projeto adiado','Fora do perfil')
+# [meta-integracao] De onde o contato veio: UTM da página, clique do Facebook (fbclid), clique em anúncio da Meta (ctwa_clid) e o título do anúncio (campanha).
+ORIGEM_CAMPOS=('utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid','ctwa_clid','campanha')
+ORIGEM_LIMITES={'origem':120,'campanha':200,'utm_source':200,'utm_medium':200,'utm_campaign':200,'utm_content':200,'utm_term':200,'fbclid':512,'ctwa_clid':512}
+ORIGEM_ANUNCIO='Anúncio (Meta)'
 CAMPOS={
- 'clientes':('nome','telefone','email','empresa','jid','notas','origem','responsavel'),
+ 'clientes':('nome','telefone','email','empresa','jid','notas','origem',*ORIGEM_CAMPOS,'responsavel'),
  'oportunidades':('titulo','cliente_id','funil_id','etapa','valor_centavos','responsavel','notas','previsao','motivo_perda'),
  'tarefas':('titulo','cliente_id','prazo','concluida','notas','responsavel','prioridade'),
  'produtos':('nome','descricao','valor_centavos','tipo_item','unidade','recorrente'),
@@ -78,6 +82,7 @@ class CRM:
     c.execute('UPDATE configuracao SET dados=? WHERE id=1',(json.dumps(novo,ensure_ascii=False),))
     c.execute('INSERT INTO historico(entidade,registro_id,evento,em) VALUES(?,?,?,?)',('configuracao','1','Funis: o funil atual virou "Funil de vendas"',datetime.now(timezone.utc).isoformat()))
    c.execute("UPDATE oportunidades SET funil_id=? WHERE funil_id IS NULL OR funil_id=''",(self.config(c)['funil_padrao'],))
+   self.anuncio_da_conversa=None   # função(jids) -> {ctwa_clid, campanha, quando} | None; o painel liga na instalação (ponte QR + API oficial)
  @contextmanager
  def db(self):
   c=sqlite3.connect(self.path,timeout=15);c.row_factory=sqlite3.Row
@@ -122,6 +127,11 @@ class CRM:
    elif acao=='salvar':
     cfg=self.config(c)
     vals={k:d.get(k,antes[k] if antes else DEFAULTS.get(k,'')) for k in CAMPOS[t]}
+    if t=='clientes':
+     # Rastreamento de origem: edição que não traz o campo (ou traz vazio) mantém o que já estava gravado; o valor é cortado no limite.
+     vals.update({k:(str(d.get(k) or '').strip()[:ORIGEM_LIMITES[k]] or (str(antes[k] or '').strip() if antes else '')) for k in ORIGEM_CAMPOS})
+     if t=='clientes' and not antes and vals['jid']:   # contato novo de conversa que veio de anúncio da Meta já nasce com a origem
+      vals.update({k:v for k,v in self.origem_da_conversa([vals['jid']]).items() if not str(vals.get(k) or '').strip()})
     if t=='oportunidades':
      fid=d.get('funil_id') or (antes['funil_id'] if antes and antes['funil_id'] else '') or cfg['funil_padrao']
      funil=next((f for f in cfg['funis'] if f['id']==fid),None) if isinstance(fid,str) else None
@@ -203,6 +213,46 @@ class CRM:
   return c.execute('SELECT * FROM clientes WHERE arquivado=0 AND jid IN ('+placeholders+
                    ') ORDER BY (jid=?) DESC, atualizado DESC LIMIT 1', (*jids,jids[0])).fetchone()
 
+ @staticmethod
+ def cliente_por_telefone(c,numero):
+  """Cliente ativo pelo telefone (últimos 10 dígitos): para quem foi cadastrado sem conversa vinculada."""
+  numero=re.sub(r'\D','',str(numero or ''))
+  if len(numero)<10:return None
+  return next((r for r in c.execute('SELECT * FROM clientes WHERE arquivado=0 ORDER BY atualizado DESC')
+               if re.sub(r'\D','',r['telefone'] or '')[-10:]==numero[-10:]),None)
+
+ def origem_da_conversa(self,jids,valores=None,anuncio=None):
+  """Valores de origem a gravar no cliente da conversa: os que vieram de fora (webhook, formulário) e, se a conversa começou num
+  anúncio da Meta (QR ou API oficial), origem "Anúncio (Meta)", campanha (título do anúncio) e ctwa_clid. O que veio de fora tem
+  prioridade. Só chaves com valor; quem grava é completar_origem, que nunca sobrescreve campo preenchido."""
+  out={k:re.sub(r'[\x00-\x08\x0b-\x1f\x7f]','',str(v or '')).strip()[:ORIGEM_LIMITES[k]] for k,v in (valores or {}).items() if k in ORIGEM_LIMITES}
+  if anuncio is None and self.anuncio_da_conversa:
+   try:anuncio=self.anuncio_da_conversa(jids)
+   except Exception:anuncio=None
+  if anuncio:
+   for k,v in (('origem',ORIGEM_ANUNCIO),('campanha',anuncio.get('campanha')),('ctwa_clid',anuncio.get('ctwa_clid'))):
+    v=re.sub(r'[\x00-\x08\x0b-\x1f\x7f]','',str(v or '')).strip()[:ORIGEM_LIMITES[k]]
+    if v and not out.get(k):out[k]=v
+  return out
+
+ def completar_origem(self,c,cliente,valores):
+  """Grava no cliente só os campos de origem que ainda estão vazios. Devolve True se gravou algo."""
+  novo={k:v for k,v in valores.items() if v and k in ORIGEM_LIMITES and not str(cliente[k] or '').strip()}
+  if not novo:return False
+  agora=datetime.now(timezone.utc).isoformat()
+  c.execute('UPDATE clientes SET '+','.join(k+'=?' for k in novo)+',atualizado=? WHERE id=?',(*novo.values(),agora,cliente['id']))
+  c.execute('INSERT INTO historico(entidade,registro_id,evento,em) VALUES(?,?,?,?)',('clientes',cliente['id'],'Origem: '+' · '.join(novo.values())[:200],agora))
+  return True
+
+ def registrar_anuncio(self,jids,telefone='',anuncio=None,conexao=None):
+  """Clique em anúncio da Meta chegou para esta conversa: preenche a origem do cliente já cadastrado (pela conversa ou pelo telefone)."""
+  valores=self.origem_da_conversa(jids,anuncio=anuncio)
+  if not valores:return False
+  with (self.db() if conexao is None else nullcontext(conexao)) as c:
+   if conexao is None:c.execute('BEGIN IMMEDIATE')
+   r=self.cliente_da_conversa(c,list(jids)) or (self.cliente_por_telefone(c,telefone) if telefone else None)
+   return self.completar_origem(c,r,valores) if r else False
+
  def motivos_perda(self,c,cfg):
   historico=[r[0] for r in c.execute("SELECT DISTINCT motivo_perda FROM oportunidades WHERE motivo_perda<>'' ORDER BY motivo_perda")]
   motivos={}
@@ -263,6 +313,7 @@ class CRM:
   if oportunidade.get('novo_motivo_perda') is True:op['novo_motivo_perda']=True
   with self.db() as c:
    c.execute('BEGIN IMMEDIATE')
+   valores=self.origem_da_conversa(jids)   # anúncio da Meta na conversa: vai para o cliente novo ou já cadastrado
    atual=self.cliente_da_conversa(c,jids)
    if (atual['id'] if atual else '')!=(d.get('cliente_id') or ''):
     raise Conflito('O vínculo com o cliente mudou. Reabra o formulário antes de salvar.')
@@ -278,6 +329,7 @@ class CRM:
      self.salvar(dict(cli,id=cid,entidade='clientes'),c)
    else:
     cid=self.salvar(dict(cli,jid=jids[0],entidade='clientes'),c)['id']
+   if valores:self.completar_origem(c,c.execute('SELECT * FROM clientes WHERE id=?',(cid,)).fetchone(),valores)
    resultado=self.salvar(dict(op,cliente_id=cid,entidade='oportunidades'),c)
   return dict(resultado,cliente_id=cid)
 

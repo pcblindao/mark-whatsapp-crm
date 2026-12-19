@@ -217,10 +217,11 @@ def _sub(b):
         return []
 
 
-def ctwa_da_mensagem(raw):
-    """Message -> (qualquer tipo de mensagem) -> ContextInfo -> externalAdReply (28) -> ctwaClid (13)."""
+def anuncio_da_mensagem(raw):
+    """Message -> (qualquer tipo de mensagem) -> ContextInfo -> externalAdReply (28) -> ctwaClid (13) e title (1).
+    (ctwa_clid, título do anúncio) ou ('', '') quando a mensagem não veio de anúncio."""
     if not raw or b"\xe2\x01" not in raw:      # 0xE2 0x01 = chave do campo 28 (externalAdReply): filtro rápido
-        return ""
+        return "", ""
     for _, t1, v1 in _sub(bytes(raw)):
         if t1 != 2:
             continue
@@ -230,33 +231,50 @@ def ctwa_da_mensagem(raw):
             for n3, t3, v3 in _sub(v2):
                 if n3 != 28 or t3 != 2:
                     continue
+                clid, titulo = "", ""
                 for n4, t4, v4 in _sub(v3):
-                    if n4 == 13 and t4 == 2:
+                    if t4 != 2:
+                        continue
+                    if n4 == 13:
                         try:
                             s = v4.decode("ascii")
                         except UnicodeDecodeError:
                             continue
                         if CTWA.fullmatch(s):
-                            return s
-    return ""
+                            clid = s
+                    elif n4 == 1:
+                        titulo = re.sub(r"[\x00-\x1f\x7f]", " ", v4.decode("utf-8", "replace")).strip()[:200]
+                if clid:
+                    return clid, titulo
+    return "", ""
 
 
-def ctwa_das_mensagens(db, jids, limite=500):
-    """Último ctwa_clid nas mensagens recebidas da conversa (a mais recente vale: novo clique, novo anúncio)."""
+def ctwa_da_mensagem(raw):
+    return anuncio_da_mensagem(raw)[0]
+
+
+def anuncio_das_mensagens(db, jids, limite=500):
+    """Último clique em anúncio nas mensagens recebidas da conversa (a mais recente vale: novo clique, novo anúncio):
+    {ctwa_clid, campanha, quando} ou None."""
     if not jids:
-        return "", 0
+        return None
     marcas = ",".join("?" * len(jids))
     try:
         linhas = db.execute(f"SELECT raw, timestamp FROM messages WHERE chat_jid IN ({marcas}) AND is_from_me=0 "
                             f"AND raw IS NOT NULL ORDER BY timestamp DESC LIMIT ?", (*jids, int(limite))).fetchall()
     except sqlite3.Error:
-        return "", 0
+        return None
     for raw, quando in linhas:
         if isinstance(raw, (bytes, bytearray)) and len(raw) < 4_000_000:
-            c = ctwa_da_mensagem(raw)
-            if c:
-                return c, quando
-    return "", 0
+            clid, titulo = anuncio_da_mensagem(raw)
+            if clid:
+                return {"ctwa_clid": clid, "campanha": titulo, "quando": quando}
+    return None
+
+
+def ctwa_das_mensagens(db, jids, limite=500):
+    a = anuncio_das_mensagens(db, jids, limite)
+    return (a["ctwa_clid"], a["quando"]) if a else ("", 0)
 
 
 # ---------------------------------------------------------------- Graph API

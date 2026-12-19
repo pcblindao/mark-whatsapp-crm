@@ -216,6 +216,7 @@ class Oficial:
         self.pedir = pedir
         self._f = None
         self._trava = threading.Lock()
+        self.ao_chegar_anuncio = None   # função(telefone, {ctwa_clid, campanha, quando}) chamada quando a Meta avisa um clique em anúncio
         with self.db() as c:
             c.executescript("""
             CREATE TABLE IF NOT EXISTS numeros(id TEXT PRIMARY KEY, nome TEXT NOT NULL, phone_id TEXT NOT NULL UNIQUE,
@@ -229,7 +230,7 @@ class Oficial:
               recebido INTEGER NOT NULL, UNIQUE(numero_id, wamid, tipo, situacao));
             CREATE INDEX IF NOT EXISTS ev_num ON eventos(numero_id, id);
             CREATE TABLE IF NOT EXISTS anuncios(numero_id TEXT NOT NULL, telefone TEXT NOT NULL, ctwa_clid TEXT NOT NULL,
-              quando INTEGER NOT NULL, PRIMARY KEY(numero_id, telefone));
+              quando INTEGER NOT NULL, campanha TEXT NOT NULL DEFAULT '', PRIMARY KEY(numero_id, telefone));
             CREATE TABLE IF NOT EXISTS avisos_waba(id TEXT PRIMARY KEY, waba_id TEXT NOT NULL UNIQUE,
               verificacao TEXT NOT NULL, segredo BLOB NOT NULL, endereco TEXT NOT NULL DEFAULT '');""")
             c.execute("BEGIN IMMEDIATE")
@@ -244,6 +245,8 @@ class Oficial:
                 c.execute("UPDATE eventos SET phone_id=COALESCE((SELECT phone_id FROM numeros WHERE id=numero_id),'')")
             if "envio_ref" not in colunas:
                 c.execute("ALTER TABLE eventos ADD COLUMN envio_ref TEXT")
+            if "campanha" not in {r["name"] for r in c.execute("PRAGMA table_info(anuncios)")}:
+                c.execute("ALTER TABLE anuncios ADD COLUMN campanha TEXT NOT NULL DEFAULT ''")   # título do anúncio (referral.headline)
             c.execute("CREATE UNIQUE INDEX IF NOT EXISTS ev_envio_ref ON eventos(envio_ref) WHERE envio_ref IS NOT NULL")
             c.execute("CREATE INDEX IF NOT EXISTS ev_conversa ON eventos(numero_id, phone_id, de, tipo, quando)")
 
@@ -442,14 +445,14 @@ class Oficial:
 
     # ---- [meta-eventos] clique em anúncio (referral.ctwa_clid) por contato, para o "Evento Meta" da conversa
     def anuncio_de(self, telefone):
-        """Último clique em anúncio deste telefone: {ctwa_clid, waba_id, quando} ou None."""
+        """Último clique em anúncio deste telefone: {ctwa_clid, campanha, waba_id, quando} ou None."""
         tel = re.sub(r"\D", "", str(telefone or ""))[:20]
         if not tel:
             return None
         with self.db() as c:
-            r = c.execute("SELECT a.ctwa_clid, a.quando, n.waba_id FROM anuncios a JOIN numeros n ON n.id=a.numero_id "
+            r = c.execute("SELECT a.ctwa_clid, a.campanha, a.quando, n.waba_id FROM anuncios a JOIN numeros n ON n.id=a.numero_id "
                           "WHERE a.telefone=? ORDER BY a.quando DESC LIMIT 1", (tel,)).fetchone()
-        return {"ctwa_clid": r["ctwa_clid"], "waba_id": r["waba_id"], "quando": r["quando"]} if r else None
+        return {"ctwa_clid": r["ctwa_clid"], "campanha": r["campanha"], "waba_id": r["waba_id"], "quando": r["quando"]} if r else None
 
     def waba_unica(self):
         """ID da conta WhatsApp Business quando há só uma cadastrada (senão vazio)."""
@@ -790,8 +793,9 @@ class Oficial:
                         continue
                     ref = m.get("referral") if isinstance(m.get("referral"), dict) else {}
                     clid = str(ref.get("ctwa_clid") or "").strip()
+                    headline = str(ref.get("headline") or "").strip()[:200]   # título do anúncio
                     if de and re.fullmatch(r"[A-Za-z0-9_\-.=+/]{8,512}", clid):
-                        anuncios[de] = clid   # veio de anúncio de clique para o WhatsApp
+                        anuncios[de] = (clid, headline)   # veio de anúncio de clique para o WhatsApp
                     tipo = str(m.get("type") or "")
                     anexo = m.get(tipo) if tipo in MIDIAS else None
                     mid = str(anexo.get("id") or "") if isinstance(anexo, dict) else ""
@@ -832,12 +836,18 @@ class Oficial:
                 if ref and wamid and wamid != ref and sit in STATUS.values():
                     c.execute("""UPDATE eventos SET wamid=?, situacao=? WHERE envio_ref=? AND wamid=?
                                  AND numero_id=? AND phone_id=? AND de=?""", (wamid, sit, ref, ref, id_, r["phone_id"], de))
-            for de, clid in list(anuncios.items())[:200]:
-                c.execute("INSERT INTO anuncios(numero_id, telefone, ctwa_clid, quando) VALUES(?,?,?,?) ON CONFLICT"
-                          "(numero_id, telefone) DO UPDATE SET ctwa_clid=excluded.ctwa_clid, quando=excluded.quando",
-                          (id_, de, clid, agora))
+            for de, (clid, headline) in list(anuncios.items())[:200]:
+                c.execute("INSERT INTO anuncios(numero_id, telefone, ctwa_clid, quando, campanha) VALUES(?,?,?,?,?) ON CONFLICT"
+                          "(numero_id, telefone) DO UPDATE SET ctwa_clid=excluded.ctwa_clid, quando=excluded.quando, campanha=excluded.campanha",
+                          (id_, de, clid, agora, headline))
             if linhas:
                 c.execute("UPDATE numeros SET ultimo_evento=? WHERE id=?", (agora, id_))
+        if anuncios and self.ao_chegar_anuncio:
+            for de, (clid, headline) in list(anuncios.items())[:200]:
+                try:
+                    self.ao_chegar_anuncio(de, {"ctwa_clid": clid, "campanha": headline, "quando": agora})
+                except Exception:
+                    pass   # o aviso da Meta foi registrado; a origem no CRM é complementar
         return 200, "ok"
 
 

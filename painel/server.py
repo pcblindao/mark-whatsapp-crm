@@ -13851,8 +13851,87 @@ def _fx_crm():
     return globals().get("_crm_domain")
 
 
-def _fx_cliente(jid, criar=False, nome_=""):
-    """Cliente do CRM ligado a esta conversa (pela conversa ou pelo telefone). criar=True cria quando não existe."""
+def _crm_anuncio_da_conversa(jids):
+    """[meta-integracao] Clique em anúncio da Meta nesta conversa, o mais recente: pela ponte (QR: protobuf das mensagens) ou pela API
+    oficial (tabela anuncios). {ctwa_clid, campanha, quando} ou None. Ligada no CRM como crm.anuncio_da_conversa."""
+    jids = [j for j in (jids or []) if j]
+    jids = list(dict.fromkeys(a for j in jids for a in [j, *jids_da_conversa(j)]))   # telefone e @lid da mesma conversa
+    achados = []
+    try:
+        db = ro(MSG_DB)
+        try:
+            a = _mev_mod.anuncio_das_mensagens(db, jids)
+        finally:
+            db.close()
+        if a:
+            d = _auto_ts(a["quando"])
+            achados.append((d.timestamp() if d else 0.0, a))
+    except (sqlite3.Error, OSError, KeyError):
+        pass
+    oficial = globals().get("_whatsapp_oficial")
+    numero = next((j.split("@")[0] for j in jids if j.endswith("@s.whatsapp.net")), "")
+    if oficial is not None and numero:
+        try:
+            a = oficial.anuncio_de(numero)
+            if a:
+                achados.append((float(a.get("quando") or 0), a))
+        except (sqlite3.Error, AttributeError, OSError, TypeError):
+            pass
+    return max(achados, key=lambda x: x[0])[1] if achados else None
+
+
+def _crm_anuncio_oficial(telefone, anuncio):
+    """Aviso da API oficial com clique em anúncio: origem no cliente do CRM já cadastrado para este telefone."""
+    crm = _fx_crm()
+    if not crm or not anuncio:
+        return False
+    jid = re.sub(r"\D", "", str(telefone or "")) + "@s.whatsapp.net"
+    try:
+        return crm.registrar_anuncio(jids_da_conversa(jid), telefone=telefone, anuncio=anuncio)
+    except (sqlite3.Error, OSError, ValueError):
+        return False
+
+
+_crm_anuncio_mem = {"cursor": None, "vistos": set()}
+
+
+def _crm_anuncio_varrer():
+    """Mensagens recebidas pela ponte com clique em anúncio da Meta desde a última passada -> origem no cliente do CRM já cadastrado."""
+    crm = _fx_crm()
+    if not crm:
+        return 0
+    db = ro(MSG_DB)
+    try:
+        cursor = _crm_anuncio_mem["cursor"]
+        if cursor is None:   # primeira vez: só as últimas 24 h (não varre o histórico)
+            _crm_anuncio_mem["cursor"] = (_dt_auto.now() - _td_auto(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+            return 0
+        rows = db.execute("select id, chat_jid, timestamp from messages where is_from_me = 0 and timestamp >= ? "
+                          "and instr(coalesce(raw, x''), x'e201') > 0 order by timestamp desc limit 100", (cursor,)).fetchall()
+        feitos = 0
+        for mid, chat, _ in rows:
+            if mid in _crm_anuncio_mem["vistos"] or tipo_chat(chat) != "individual":
+                continue
+            try:
+                feitos += bool(crm.registrar_anuncio(jids_da_conversa(chat), telefone=re.sub(r"\D", "", chat.split("@")[0])))
+            except (sqlite3.Error, OSError, ValueError):
+                pass
+        if rows:
+            _crm_anuncio_mem["cursor"] = rows[0][2]
+            _crm_anuncio_mem["vistos"] = {r[0] for r in rows if r[2] == rows[0][2]}
+        return feitos
+    finally:
+        db.close()
+
+
+if globals().get("_crm_domain") is not None:
+    _crm_domain.anuncio_da_conversa = _crm_anuncio_da_conversa   # [meta-integracao] origem do contato vinda do anúncio da Meta
+
+
+def _fx_cliente(jid, criar=False, nome_="", origem="", campos=None):
+    """Cliente do CRM ligado a esta conversa (pela conversa ou pelo telefone). criar=True cria quando não existe.
+    origem/campos (UTM, fbclid, ctwa_clid, campanha) vindos do webhook só preenchem o que estiver vazio; conversa que começou num
+    anúncio da Meta grava origem "Anúncio (Meta)", campanha e ctwa_clid (também no contato já cadastrado)."""
     crm = _fx_crm()
     if not crm or not jid:
         return None
@@ -13863,12 +13942,17 @@ def _fx_cliente(jid, criar=False, nome_=""):
         for r in c.execute("select * from clientes where arquivado=0 order by atualizado desc"):
             tel = re.sub(r"\D", "", r["telefone"] or "")
             if r["jid"] in jids or (numero and len(tel) >= 10 and (numero.endswith(tel[-10:]) or tel.endswith(numero[-10:]))):
+                if origem or campos:
+                    crm.completar_origem(c, r, crm.origem_da_conversa(jids, dict(campos or {}, origem=origem)))
+                    return dict(c.execute("select * from clientes where id=?", (r["id"],)).fetchone())
                 return dict(r)
     if not criar:
         return None
     vinc = canon if re.fullmatch(r"[0-9]{5,25}@(s\.whatsapp\.net|lid|g\.us)", canon) else ""
-    r = crm.salvar({"entidade": "clientes", "acao": "salvar", "nome": (nome_ or ("+" + numero if numero else "Contato"))[:200],
-                    "telefone": numero, "jid": vinc, "origem": "Automação"})
+    valores = crm.origem_da_conversa(jids, dict(campos or {}, origem=origem))   # anúncio da Meta ganha do padrão "Automação"
+    d = {"entidade": "clientes", "acao": "salvar", "nome": (nome_ or ("+" + numero if numero else "Contato"))[:200],
+         "telefone": numero, "jid": vinc, **valores, "origem": valores.get("origem") or "Automação"}
+    r = crm.salvar(d)
     with crm.db() as c:
         row = c.execute("select * from clientes where id=?", (r["id"],)).fetchone()
     return dict(row) if row else None
@@ -14271,7 +14355,9 @@ def _fx_acao(f, a, ctx, chave):
         crm = _fx_crm()
         if not crm:
             raise FxErro("CRM indisponível")
-        cli = _fx_cliente(jid, criar=(t != "etapa_crm"), nome_=ctx.get("nome") or "")
+        cli = _fx_cliente(jid, criar=(t != "etapa_crm"), nome_=ctx.get("nome") or "", origem=ctx.get("origem") or "",
+                          campos={k: ctx[k] for k in ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term",
+                                                      "fbclid", "ctwa_clid", "campanha") if ctx.get(k)})
         if not cli:
             return None, "pulado: contato não está no CRM"
         if t == "tarefa":
@@ -14403,6 +14489,7 @@ def _fx_resultado(passos, esperando=False):
 
 
 _FX_CTX_GUARDA = ("jid", "nome", "texto", "evento", "mid", "hora", "ts", "empresa", "valor", "valor_num", "vencimento", "descricao",
+                  "origem", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "ctwa_clid", "campanha",
                   "etapa_de", "etapa_para", "gatilho_tipo", "pago_item", "_ficha_ok", "hotel_codigo", "hotel_entrada", "hotel_saida",
                   "hotel_checkin", "hotel_checkout", "hotel_total", "hotel_avaliacao_url")
 
@@ -14918,6 +15005,10 @@ def _fx_gancho_ctx(corpo):
     for k in ("empresa", "valor", "vencimento", "descricao"):
         if txt(k, 200):
             ctx[k] = txt(k, 200)
+    for k, n in (("origem", 120), ("utm_source", 200), ("utm_medium", 200), ("utm_campaign", 200), ("utm_content", 200),
+                 ("utm_term", 200), ("fbclid", 512), ("ctwa_clid", 512), ("campanha", 200)):   # origem do contato
+        if txt(k, n):
+            ctx[k] = " ".join(txt(k, n).split())
     try:
         ctx["valor_num"] = float(str(corpo.get("valor")).replace("R$", "").replace(".", "").replace(",", ".")) if corpo.get("valor") not in (None, "") else None
     except ValueError:
@@ -15060,6 +15151,10 @@ def _fx_laco():
                 ultimo_tempo = agora
         except Exception as ex:
             print("automações:", type(ex).__name__, ex, flush=True)
+        try:
+            _crm_anuncio_varrer()   # [meta-integracao] clique em anúncio da Meta (QR) -> origem no contato do CRM
+        except Exception as ex:
+            registrar("crm_origem_erro", repetir=300, erro=type(ex).__name__)
         _fx_evento.wait(15)
         _fx_evento.clear()
 
@@ -16589,6 +16684,7 @@ _wofi_spec = _crm_import.spec_from_file_location("mark_whatsapp_oficial", os.pat
 _wofi_mod = _crm_import.module_from_spec(_wofi_spec)
 _wofi_spec.loader.exec_module(_wofi_mod)
 _wofi_mod.instalar(Handler, globals())
+_whatsapp_oficial.ao_chegar_anuncio = _crm_anuncio_oficial   # [meta-integracao] clique em anúncio pela API oficial -> origem no contato do CRM
 
 # [meta-eventos 10/12] Conversa > "Evento Meta": resultado da conversa para a Meta (Conversions API for Business Messaging)
 _mev_spec = _crm_import.spec_from_file_location("mark_meta_eventos", os.path.join(AQUI, "meta_eventos.py"))
