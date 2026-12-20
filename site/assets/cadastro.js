@@ -166,6 +166,8 @@ function ligarPixel() {
   // manda o PageView e descarta os eventos seguintes. As chamadas já ficam na fila do fbq até ele carregar.
   if (document.readyState === "complete") document.head.append(script);
   else window.addEventListener("load", () => document.head.append(script), { once: true });
+  // Só os eventos marcados aqui: sem coleta automática de cliques e dados da página pela Meta.
+  fbq("set", "autoConfig", false, id);
   fbq("init", id);
   fbq("track", "PageView");
   for (const evento of conversoes) marcar(evento);
