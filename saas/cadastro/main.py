@@ -62,14 +62,17 @@ class Handler(BaseHTTPRequestHandler):
         if payload:
             self.wfile.write(payload)
 
-    def ip(self):
+    def endereco(self):
+        """IP da pessoa em texto (o X-Cadastro-IP que o Caddy põe), IPv4-mapped reduzido a IPv4."""
         value = self.headers.get("X-Cadastro-IP")
         try:
             addr = ipaddress.ip_address(value)
         except ValueError:
             raise ErroCadastro(400, "Não foi possível identificar a conexão.") from None
-        if addr.version == 6 and addr.ipv4_mapped:
-            addr = addr.ipv4_mapped
+        return str(addr.ipv4_mapped if addr.version == 6 and addr.ipv4_mapped else addr)
+
+    def ip(self):
+        addr = ipaddress.ip_address(self.endereco())
         chave = addr if addr.version == 4 else ipaddress.ip_network((addr, 64), strict=False)
         return self.server.cadastro.digest("ip", str(chave))
 
@@ -218,7 +221,11 @@ class Handler(BaseHTTPRequestHandler):
         if rota is None:
             return self.responder(404, {"erro": "Página não encontrada."})
         status, executar = rota
-        self.responder(status, executar(self.json_entrada(), self.ip()))
+        dados, ip = self.json_entrada(), self.ip()
+        if executar in (cadastro.confirmar, cadastro.confirmar_link):
+            # Só a confirmação avisa a conversão ao CRM: leva o IP e o navegador da pessoa, não o resumo do IP.
+            return self.responder(status, executar(dados, ip, self.endereco(), self.headers.get("User-Agent", "")))
+        self.responder(status, executar(dados, ip))
 
 
 class UnixHTTPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):

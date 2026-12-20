@@ -39,7 +39,9 @@ CREATE TABLE IF NOT EXISTS cadastros (
     armazenamento_extra INTEGER,
     pedido_preparado_em INTEGER,
     pago_em INTEGER,
-    proxima_tentativa INTEGER NOT NULL DEFAULT 0
+    proxima_tentativa INTEGER NOT NULL DEFAULT 0,
+    origem TEXT,
+    meta_event_id TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS testes_encerrados (

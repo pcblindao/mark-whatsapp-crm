@@ -102,6 +102,24 @@ Execute `sudo bash saas/host/abrir-cadastro-manual.sh --fechar-teste` ao termina
 4. Confira em homologação com dados de teste autorizados: código, login com a senha escolhida, recursos do Essencial, bloqueio, avisos, pagamento, reativação e encerramento de um teste separado. CADASTRO_EXCLUSAO_DIAS define o prazo dos novos bloqueios. O verificador envia um e-mail no bloqueio e outro um dia antes da exclusão. Se o aviso final atrasar, a conta fica bloqueada por pelo menos mais 24 horas a partir do envio. Contas bloqueadas em versões anteriores usam a data de suspensão já registrada e também recebem o aviso final antes da exclusão.
 
    Após excluir o painel, o verificador apaga o cadastro pessoal do SQLite. Os três identificadores protegidos por chave permanecem por 12 meses para evitar repetição abusiva. A rotação das cópias e snapshots de contas encerradas é limitada a 30 dias.
+5. Opcional: pixel da Meta na página e aviso da conversão ao CRM. As duas variáveis ficam fora do `cadastro.conf`, num arquivo lido só pela API. Depois de criar ou alterar, reinicie apenas a API.
+
+   ~~~sh
+   sudo install -o root -g markcloud-cadastro -m 0640 /dev/null /etc/markcloud/cadastro.env
+   # CADASTRO_META_PIXEL_ID=123456789012345      só números; vazio = nada da Meta na página
+   # CADASTRO_META_WEBHOOK_URL=https://crm.markcloud.com.br/gancho/<código>   automação com gatilho Webhook
+   sudo systemctl restart markcloud-cadastro.service
+   ~~~
+
+   Sem o arquivo, ou com os valores vazios, a página não carrega nenhum script, cookie ou pedido da Meta, `GET /api/cadastro/config` não traz `meta_pixel_id` e nenhum aviso é enviado. O Caddy do cadastro não muda.
+
+   **Origem da chegada.** Na abertura da página, `cadastro.js` guarda na sessão da aba o `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term` e o `fbclid` do endereço (vale o último endereço com marcações; uma volta ao formulário sem marcações mantém o anterior). No envio do formulário eles vão junto com os cookies `_fbc` e `_fbp`, se existirem no navegador, e com a `url` da página sem a consulta. Tudo isso ocupa no máximo 2 KB, dentro do limite de 4 KB da API. A API guarda a origem na coluna `origem` do cadastro e gera o `event_id` na hora (`meta_event_id`), reutilizado em todas as respostas e no aviso.
+
+   **Pixel no navegador.** Só com `CADASTRO_META_PIXEL_ID` o script carrega `https://connect.facebook.net/en_US/fbevents.js`, inicia o pixel e marca a visita. Quando o e-mail é confirmado, pelo código ou pelo link, a resposta de `confirmar`, `confirmar-link` e `status` traz o `event_id`; a página marca `CompleteRegistration` com esse `eventID` uma única vez por evento. Pelo link do e-mail a página busca a configuração em paralelo, só para o pixel. O HTML estático não tem nada da Meta.
+
+   **Aviso ao CRM.** Com `CADASTRO_META_WEBHOOK_URL`, a confirmação do e-mail dispara, depois de gravar, um POST em segundo plano (três tentativas, sem seguir redirecionamento) com `Idempotency-Key: <event_id>` e o JSON de `docs/meta-integracao.md`: `nome`, `telefone`, `email`, `origem` ("Cadastro no site"), `event_id`, os UTMs, `fbclid` e `url`; com o pixel configurado, também `meta_evento` "CompleteRegistration", `fbc`, `fbp`, `ip` (o IP da pessoa, do `X-Cadastro-IP` que o Caddy envia) e `user_agent`. Sem o pixel, `fbc`, `fbp`, `ip` e `user_agent` não saem. Uma falha do webhook nunca afeta o cadastro; o log registra só o tipo do erro, sem dados pessoais.
+
+   **CSP.** Hoje o site `crm.markcloud.com.br` não envia Content-Security-Policy, então nada muda ao ligar o pixel. Se o site passar a enviar uma, a página do cadastro precisa de `script-src https://connect.facebook.net`, `connect-src https://www.facebook.com`, `img-src https://www.facebook.com` e `frame-src https://www.facebook.com` além do que já libera.
 
 O painel usa o login único de `crm.markcloud.com.br/entrar/`. Depois de validar o e-mail por código ou link, a página mostra a preparação e aguarda até 100 segundos nesta tentativa. Quando o painel estiver pronto, `POST /api/cadastro/entrar` valida a prova do e-mail e pede uma sessão assinada a `POST /interno/entrada-cadastro` pelo socket do roteador. A concessão de uso único vincula a conta ao pedido, e o navegador recebe o cookie do login único antes de abrir `/app/`. Se a preparação passar do prazo da tela, o cadastro envia o link da entrada central em texto e HTML, e a pessoa pode conferir novamente. A fila também envia o link nas boas-vindas quando a conta estiver pronta, inclusive se o navegador for fechado. A senha do cadastro chega ao painel como hash e a concessão inicial tem 15 minutos de validade.
 

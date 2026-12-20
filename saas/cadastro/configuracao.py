@@ -11,6 +11,7 @@ from email.utils import formataddr
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from rastreio import pixel_valido, webhook_valido
 from regras import EMAIL
 
 REMETENTE_CADASTRO = "no-reply@markcloud.com.br"
@@ -48,6 +49,8 @@ class Config:
     homologacao_hash: str = ""
     homologacao_expira_em: int = 0
     homologacao_email: str = ""
+    meta_pixel_id: str = ""       # CADASTRO_META_PIXEL_ID: pixel da Meta na página; vazio = nada da Meta
+    meta_webhook_url: str = ""    # CADASTRO_META_WEBHOOK_URL: webhook do CRM para o aviso da conversão; vazio = não avisa
 
     @property
     def origem(self):
@@ -112,6 +115,8 @@ class Config:
             homologacao_hash=homologacao_hash,
             homologacao_expira_em=homologacao_expira_em,
             homologacao_email=homologacao_email,
+            meta_pixel_id=pixel_valido(os.environ.get("CADASTRO_META_PIXEL_ID")),
+            meta_webhook_url=webhook_valido(os.environ.get("CADASTRO_META_WEBHOOK_URL")),
         )
 
 

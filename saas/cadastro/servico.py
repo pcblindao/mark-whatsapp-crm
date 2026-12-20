@@ -13,6 +13,7 @@ from cobranca_cliente import Cobranca
 from configuracao import CorreioSimulado, Mailer, Markctl
 from emails import ASSINAR, WHATS_VENDAS, confirmacao, enviar
 from politica_senha import BASES_COMUNS
+from rastreio import EVENTO_ID, Rastreio, extrair_origem, novo_evento_id, origem_guardada
 from regras import (ErroCadastro, RESERVADOS, TOKEN, base_slug, texto, validar_dados, validar_email,
                     validar_segmento_cargo, validar_slug)
 from telefones import PAISES_PUBLICOS
@@ -37,7 +38,7 @@ def daqui_a_12_meses(agora):
 
 
 class Cadastro:
-    def __init__(self, config, *, mailer=None, markctl=None, cobranca=None, clock=time.time):
+    def __init__(self, config, *, mailer=None, markctl=None, cobranca=None, rastreio=None, clock=time.time):
         self.config = config
         if mailer is None:
             if config.simulacao_token:
@@ -47,6 +48,7 @@ class Cadastro:
         self.mailer = mailer
         self.markctl = markctl if markctl is not None else Markctl(config.markctl, bool(config.trava_cobranca))
         self.cobranca = cobranca if cobranca is not None else Cobranca(config)
+        self.rastreio = rastreio if rastreio is not None else Rastreio(config)
         self.clock = clock
         self.db = config.dados / "cadastro.sqlite3"
         with self.conexao() as conn:
@@ -62,6 +64,7 @@ class Cadastro:
                 ("whatsapp_contato", "TEXT"),
                 ("plano_inicial", "TEXT NOT NULL DEFAULT 'teste'"),
                 ("segmento", "TEXT"), ("segmento_outro", "TEXT"), ("cargo", "TEXT"),
+                ("origem", "TEXT"), ("meta_event_id", "TEXT NOT NULL DEFAULT ''"),
             ):
                 if coluna not in colunas:
                     conn.execute(f"ALTER TABLE cadastros ADD COLUMN {coluna} {tipo}")
@@ -136,6 +139,8 @@ class Cadastro:
             "paises_whatsapp": PAISES_PUBLICOS,
             "bases_senhas_comuns": BASES_COMUNS,
         }
+        if self.config.meta_pixel_id:
+            publico["meta_pixel_id"] = self.config.meta_pixel_id
         if self.config.simulacao_token:
             publico.update(simulacao=True, checkout="")
         elif not self.smtp_configurado():
@@ -235,6 +240,7 @@ class Cadastro:
         chave = secrets.token_urlsafe(32)
         chave_hash = self.digest("confirmar-link", chave)
         phone_hash = self.digest("whatsapp", whatsapp.removeprefix("+"))
+        rastro = extrair_origem(dados)   # UTM, fbclid, cookies da Meta e página: só o que veio preenchido
         agora = self.agora()
         with self.conexao(escrita=True) as conn:
             conn.execute("DELETE FROM cadastros WHERE estado=? AND criado_em<=?", (PENDENTE, agora - DIA))
@@ -246,11 +252,13 @@ class Cadastro:
                 """INSERT INTO cadastros (
                     token_hash, slug, email, whatsapp_hash, whatsapp_contato, empresa, nome, senha_hash, codigo_hash,
                     codigo_expira_em, criado_em, aceite_em, termos_versao, privacidade_versao,
-                    confirmacao_link_hash, reenvio_liberado_em, plano_inicial, segmento, segmento_outro, cargo
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    confirmacao_link_hash, reenvio_liberado_em, plano_inicial, segmento, segmento_outro, cargo,
+                    origem, meta_event_id
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (token_hash, slug, email, phone_hash, whatsapp, empresa, nome, senha_hash, codigo_hash,
                  agora + VIDA_CODIGO, agora, agora, self.config.termos_versao, self.config.privacidade_versao,
-                 chave_hash, agora + INTERVALO_REENVIO, GRATIS, segmento, segmento_outro, cargo),
+                 chave_hash, agora + INTERVALO_REENVIO, GRATIS, segmento, segmento_outro, cargo,
+                 json.dumps(rastro, ensure_ascii=False) if rastro else None, novo_evento_id()),
             )
         if not self.enviar_confirmacao(token_hash, email, codigo, chave, chave_hash):
             with self.conexao(escrita=True) as conn:
@@ -328,7 +336,7 @@ class Cadastro:
                 return row
         raise ErroCadastro(410, "O link expirou ou foi substituído. Volte ao cadastro e solicite um novo e-mail.")
 
-    def confirmar_link(self, dados, ip):
+    def confirmar_link(self, dados, ip, ip_pessoa="", user_agent=""):
         self.limite("confirmar", ip, 45, VIDA_CODIGO)
         with self.conexao(escrita=True) as conn:
             row = self.localizar_link(conn, dados)
@@ -336,20 +344,29 @@ class Cadastro:
                 return self.situacao(row)
             if row["codigo_enviado_em"] is None:
                 raise ErroCadastro(409, "O envio ainda está sendo confirmado. Abra o link novamente em instantes.")
-            situacao = self.verificar(conn, row)
+            situacao, aviso = self.verificar(conn, row, ip_pessoa, user_agent)
             conn.execute("UPDATE cadastros SET codigo_expira_em=? WHERE id=?",
                          (self.agora() + VIDA_CODIGO, row["id"]))
-            return situacao
+        self.rastreio.completar(*aviso)   # depois de gravar; a entrega é em segundo plano
+        return situacao
 
-    def verificar(self, conn, row):
+    def verificar(self, conn, row, ip_pessoa="", user_agent=""):
+        """E-mail confirmado: o cadastro passa a 'criando'. Devolve a situação e o aviso da conversão
+        (dados da pessoa, origem da chegada, IP e navegador), que o chamador entrega depois de gravar."""
         self.conferir_vaga(conn)
+        evento = row["meta_event_id"] if EVENTO_ID.fullmatch(row["meta_event_id"] or "") else novo_evento_id()
         conn.execute(
-            "UPDATE cadastros SET estado='criando', verificado_em=?, codigo_hash=NULL WHERE id=?",
-            (self.agora(), row["id"]),
+            "UPDATE cadastros SET estado='criando', verificado_em=?, codigo_hash=NULL, meta_event_id=? WHERE id=?",
+            (self.agora(), evento, row["id"]),
         )
-        return {"estado": "criando"}
+        situacao = {"estado": "criando"}
+        if self.config.meta_pixel_id:
+            situacao["event_id"] = evento   # o mesmo ID que a página manda ao pixel da Meta
+        confirmado = {"nome": row["nome"], "whatsapp_contato": row["whatsapp_contato"], "email": row["email"],
+                      "meta_event_id": evento}
+        return situacao, (confirmado, origem_guardada(row), ip_pessoa, user_agent)
 
-    def confirmar(self, dados, ip):
+    def confirmar(self, dados, ip, ip_pessoa="", user_agent=""):
         self.limite("confirmar", ip, 45, 15 * MINUTO)
         codigo = texto(dados, "codigo").strip()
         if not re.fullmatch(r"[0-9]{6}", codigo):
@@ -358,6 +375,7 @@ class Cadastro:
         if TOKEN.fullmatch(token):
             self.limite("tentativas_codigo", self.digest("token", token), 5, VIDA_CODIGO)
         agora = self.agora()
+        situacao = aviso = None
         with self.conexao(escrita=True) as conn:
             row = self.localizar(conn, dados)
             if row["estado"] != PENDENTE:
@@ -368,13 +386,16 @@ class Cadastro:
                 row["codigo_hash"], self.digest(row["token_hash"], codigo),
             )
             if certo:
-                situacao = self.verificar(conn, row)
-                entrada = secrets.token_urlsafe(32)
+                situacao, aviso = self.verificar(conn, row, ip_pessoa, user_agent)
+                situacao["entrada"] = entrada = secrets.token_urlsafe(32)
                 conn.execute("UPDATE cadastros SET entrada_hash=? WHERE id=?",
                              (self.digest("entrada", entrada), row["id"]))
-                return situacao | {"entrada": entrada}
-            conn.execute("UPDATE cadastros SET chances=chances-1 WHERE id=?", (row["id"],))
-        raise ErroCadastro(400, "O código não confere. Verifique o e-mail recebido.", "codigo")
+            else:
+                conn.execute("UPDATE cadastros SET chances=chances-1 WHERE id=?", (row["id"],))
+        if situacao is None:
+            raise ErroCadastro(400, "O código não confere. Verifique o e-mail recebido.", "codigo")
+        self.rastreio.completar(*aviso)   # depois de gravar; a entrega é em segundo plano
+        return situacao
 
     def progresso(self, dados, ip):
         self.limite("progresso", ip, 120, MINUTO)
@@ -442,6 +463,8 @@ class Cadastro:
         if estado == "teste" and self.agora() >= row["trial_expira_em"]:
             estado = "bloqueado"
         result = {"estado": estado}
+        if estado != PENDENTE and self.config.meta_pixel_id and row["meta_event_id"]:
+            result["event_id"] = row["meta_event_id"]   # a página marca o pixel com este mesmo ID
         if estado == PENDENTE:
             result.update(email=row["email"], reenvio_em=self.segundos_reenvio(row))
         if estado in ("teste", "pago", GRATIS):

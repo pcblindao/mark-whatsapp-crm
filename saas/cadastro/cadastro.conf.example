@@ -12,3 +12,7 @@ CADASTRO_TRAVA_COBRANCA=/var/lib/markcloud-cobranca/markctl.lock
 CADASTRO_EXCLUSAO_DIAS=7
 TERMOS_VERSAO=2.0
 PRIVACIDADE_VERSAO=1.0
+# Pixel da Meta e aviso da conversão NÃO ficam neste arquivo: são variáveis de ambiente do
+# serviço da API, em /etc/markcloud/cadastro.env (systemd EnvironmentFile, CHAVE=valor):
+#   CADASTRO_META_PIXEL_ID=     ID do pixel; vazio = a página não carrega nada da Meta
+#   CADASTRO_META_WEBHOOK_URL=  webhook do CRM; vazio = nenhum aviso de conversão é enviado

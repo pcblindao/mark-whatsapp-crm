@@ -9,6 +9,9 @@ User=markcloud-cadastro
 Group=markcloud-cadastro
 UMask=0077
 LoadCredential=cadastro.conf:/etc/markcloud/cadastro.conf
+# Opcional: CADASTRO_META_PIXEL_ID e CADASTRO_META_WEBHOOK_URL (CHAVE=valor, uma por linha).
+# Sem o arquivo, a página não carrega nada da Meta e nenhum aviso de conversão é enviado.
+EnvironmentFile=-/etc/markcloud/cadastro.env
 ExecStart=/usr/bin/python3 -B /opt/markcloud/cadastro/main.py --config %d/cadastro.conf api
 Restart=on-failure
 RestartSec=3s

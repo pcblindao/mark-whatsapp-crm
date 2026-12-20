@@ -26,6 +26,13 @@ const entradaProgresso = document.getElementById("entrada-progresso");
 const sessao = "markcrm.cadastro.token";
 const sessaoEntrada = "markcrm.cadastro.entrada";
 const sessaoLink = "markcrm.cadastro.link";
+const sessaoOrigem = "markcrm.cadastro.origem";
+const sessaoPixel = "markcrm.cadastro.pixel.";
+// Origem da chegada que segue no envio, na ordem de importância e com os mesmos limites do servidor.
+const LIMITES_ORIGEM = { fbc: 600, fbclid: 512, fbp: 64, utm_source: 200, utm_medium: 200, utm_campaign: 200,
+  utm_content: 200, utm_term: 200 };
+const LIMITE_ORIGEM = 2000;   // bytes: com o formulário, fica abaixo do limite de 4 KB da API
+const conversoes = [];        // event_id das conversões a marcar no pixel enquanto o script da Meta carrega
 const tokenValido = /^[A-Za-z0-9_-]{43}$/;
 const limitePreparo = 100000;
 const intervaloPreparo = 4000;
@@ -80,6 +87,101 @@ function lerSessao(campo) {
   } catch {
     return "";
   }
+}
+
+// ---- Origem da chegada (UTM, fbclid, cookies da Meta) e pixel da Meta ----
+
+function origemDaUrl() {
+  const parametros = new URLSearchParams(location.search);
+  const origem = {};
+  for (const campo of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid"]) {
+    const valor = (parametros.get(campo) || "").trim().slice(0, LIMITES_ORIGEM[campo]);
+    if (valor) origem[campo] = valor;
+  }
+  return origem;
+}
+
+function guardarOrigem() {
+  // Na chegada: UTM e fbclid do endereço ficam guardados para o envio. Vale o último endereço com marcações;
+  // uma volta ao formulário sem marcações (ex.: vindo de /planos/) mantém o anterior.
+  const origem = origemDaUrl();
+  if (Object.keys(origem).length) guardarSessao(sessaoOrigem, JSON.stringify(origem));
+}
+
+function lerCookie(nome) {
+  try {
+    return document.cookie.split("; ").find(linha => linha.startsWith(nome + "="))?.slice(nome.length + 1) || "";
+  } catch {
+    return "";
+  }
+}
+
+function origemParaEnviar() {
+  // UTM e fbclid guardados na chegada, mais os cookies _fbc/_fbp da Meta se existirem no navegador.
+  let campos = origemDaUrl();
+  const guardado = lerSessao(sessaoOrigem);
+  if (guardado) {
+    try {
+      campos = JSON.parse(guardado) || {};
+    } catch {
+      campos = {};
+    }
+  }
+  for (const [cookie, campo] of [["_fbc", "fbc"], ["_fbp", "fbp"]]) {
+    const valor = lerCookie(cookie);
+    if (valor) campos[campo] = valor;
+  }
+  const origem = {};
+  let tamanho = 0;
+  for (const [campo, limite] of Object.entries(LIMITES_ORIGEM)) {
+    const valor = String(campos[campo] ?? "").trim().slice(0, limite);
+    const bytes = valor ? new TextEncoder().encode(JSON.stringify({ [campo]: valor })).length : 0;
+    if (bytes && tamanho + bytes <= LIMITE_ORIGEM) {
+      origem[campo] = valor;
+      tamanho += bytes;
+    }
+  }
+  origem.url = location.origin + location.pathname;
+  return origem;
+}
+
+function ligarPixel() {
+  // Só com o ID do pixel na configuração da API (variável de ambiente no servidor): carrega o script da Meta e
+  // marca a visita. Sem o ID, nenhum script, cookie ou pedido da Meta acontece na página.
+  const id = config?.meta_pixel_id;
+  if (!id || !/^[0-9]{1,30}$/.test(id) || window.fbq) return;
+  // O mesmo ponto de entrada do trecho oficial da Meta: acumula as chamadas até o script carregar.
+  const fbq = window.fbq = function () {
+    return fbq.callMethod ? fbq.callMethod.apply(fbq, arguments) : fbq.queue.push(arguments);
+  };
+  if (!window._fbq) window._fbq = fbq;
+  fbq.push = fbq;
+  fbq.loaded = true;
+  fbq.version = "2.0";
+  fbq.queue = [];
+  const script = document.createElement("script");
+  script.async = true;
+  script.src = "https://connect.facebook.net/en_US/fbevents.js";
+  // Entra só depois do carregamento da página: antes disso, carregado no meio da página, o script da Meta
+  // manda o PageView e descarta os eventos seguintes. As chamadas já ficam na fila do fbq até ele carregar.
+  if (document.readyState === "complete") document.head.append(script);
+  else window.addEventListener("load", () => document.head.append(script), { once: true });
+  fbq("init", id);
+  fbq("track", "PageView");
+  for (const evento of conversoes) marcar(evento);
+}
+
+function marcar(eventId) {
+  window.fbq("track", "CompleteRegistration", {}, { eventID: eventId });
+}
+
+function marcarConversao(situacao) {
+  // Cadastro confirmado: o event_id que a API devolve (o mesmo do aviso ao CRM) vai para o pixel, uma vez.
+  const eventId = situacao?.event_id;
+  if (typeof eventId !== "string" || !eventId || conversoes.includes(eventId) || lerSessao(sessaoPixel + eventId)) return;
+  conversoes.push(eventId);
+  guardarSessao(sessaoPixel + eventId, "1");
+  if (window.fbq) marcar(eventId);
 }
 
 function guardarToken(novo) {
@@ -293,6 +395,7 @@ form.addEventListener("submit", async (event) => {
   enviar.textContent = "Enviando e-mail…";
   mensagemCadastro.textContent = "";
   const dados = Object.fromEntries(new FormData(form));
+  Object.assign(dados, origemParaEnviar());
   dados.aceite = form.elements.aceite.checked;
   dados.termos_versao = config.termos_versao;
   dados.privacidade_versao = config.privacidade_versao;
@@ -313,6 +416,7 @@ form.addEventListener("submit", async (event) => {
 });
 
 async function completar(situacao, tempo = 8000) {
+  marcarConversao(situacao);
   if (["gratis", "teste", "pago"].includes(situacao.estado)) {
     const url = new URL(situacao.url, location.origin);
     if (url.origin !== location.origin || url.pathname !== "/entrar/") return false;
@@ -369,6 +473,7 @@ async function completar(situacao, tempo = 8000) {
 }
 
 async function acompanhar(inicial) {
+  marcarConversao(inicial);
   const dados = chave ? { chave } : { token };
   const prazo = performance.now() + limitePreparo;
   const restante = () => Math.max(0, Math.ceil(prazo - performance.now()));
@@ -562,6 +667,7 @@ document.getElementById("tentar-link").addEventListener("click", confirmarPeloLi
 async function retomar() {
   tentarConfig.hidden = true;
   mensagemCadastro.textContent = "";
+  guardarOrigem();
   const fragmento = new URLSearchParams(location.hash.slice(1));
   if (fragmento.has("homologacao")) {
     history.replaceState(history.state, "", location.pathname + location.search);
@@ -584,6 +690,8 @@ async function retomar() {
   }
   chave = chave || lerSessao(sessaoLink);
   if (tokenValido.test(chave)) {
+    // Pelo link do e-mail a configuração não seria lida; busca-a só para o pixel, sem atrasar a confirmação.
+    api("config").then(resposta => { config = resposta; ligarPixel(); }, () => {});
     await confirmarPeloLink();
     return;
   }
@@ -599,6 +707,7 @@ async function retomar() {
       return;
     }
     if (!config.paises_whatsapp) throw { erro: "O cadastro está sendo atualizado. Tente novamente em instantes." };
+    ligarPixel();
     abrirFormulario();
     const salvo = lerSessao(sessao);
     if (tokenValido.test(salvo)) {
