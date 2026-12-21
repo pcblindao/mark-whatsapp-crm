@@ -56,19 +56,6 @@
   .pagina.pagina-precos { padding: 22px 14px 95px; }
 }
 
-.impl { margin: 48px 0 0; padding: 0; color: var(--texto); }
-.impl > p { color: var(--sub); max-width: 68ch; line-height: 1.55; margin: 10px 0 20px; }
-.impl h2 { font-size: clamp(1.7rem, 3.5vw, 2.5rem); }
-.impl-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; }
-.impl-card { display:flex; flex-direction:column; padding:16px; border:1px solid var(--borda,#cad6d1); border-radius:16px; background:var(--painel,white); min-width:0; }
-.impl-card h3 { margin:0; font-size:1.15rem; }
-.impl-card strong { color:var(--verde-txt); font-size:1.45rem; margin:6px 0; }
-.impl-card ul { line-height:1.45; padding-left:18px; margin:8px 0 16px; }
-.impl-card li + li { margin-top:6px; }
-.impl-card a { display:grid; place-items:center; min-height:3.6em; text-align:center; padding:6px; margin-top:auto; border:1px solid var(--verde-txt); border-radius:9px; color:var(--verde-txt); font-weight:600; text-decoration:none; }
-.uso-avulso { display:flex; justify-content:space-between; gap:8px; }
-@media(max-width:900px) { .impl-grid { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:1fr; } }
-@media(max-width:500px) { .impl-grid { grid-template-columns:1fr; grid-auto-rows:auto; } }
 @media(max-width:720px) {
   .uso-opcoes { display:contents; }
   .uso-opcoes > :first-child { order:-2; }

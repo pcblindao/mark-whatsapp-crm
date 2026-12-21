@@ -340,7 +340,7 @@ async function completar(situacao, tempo = 8000) {
       fim.textContent = "Seu painel ficará disponível até " + formatar.format(new Date(situacao.trial_expira_em)) + ".";
     } else {
       document.getElementById("titulo-sucesso").textContent = "Seu painel está pronto";
-      fim.textContent = situacao.estado === "gratis" ? "Sua conta grátis está ativa, sem prazo para terminar." : "Sua assinatura está ativa.";
+      fim.textContent = situacao.estado === "gratis" ? "Sua conta está ativa, sem prazo para terminar." : "Sua assinatura está ativa.";
     }
     mostrar("sucesso");
     return true;

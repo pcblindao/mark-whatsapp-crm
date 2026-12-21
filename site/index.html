@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mark CRM by MarkCloud | WhatsApp, vendas, agenda e financeiro em um só lugar</title>
-<meta name="description" content="O Mark CRM organiza as conversas do seu WhatsApp, acompanha cada venda no funil e lembra você de cobrar e responder. Peça uma demonstração.">
+<title>Mark CRM by MarkCloud | Implantação de IA para empresas</title>
+<meta name="description" content="A gente implanta inteligência artificial na sua empresa: comercial, financeiro, estoque e entrega. Começa pelo comercial, com a IA rodando em 14 dias.">
 <link rel="canonical" href="https://crm.markcloud.com.br/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/logo.png">
 <meta name="theme-color" content="#eae6df" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0c1317" media="(prefers-color-scheme:dark)">
-<meta property="og:title" content="Mark CRM: seu WhatsApp vendendo mais, sem bagunça">
-<meta property="og:description" content="Conversas, funil de vendas, agenda, estoque, financeiro e IA em um só painel.">
+<meta property="og:title" content="A gente implanta inteligência artificial na sua empresa.">
+<meta property="og:description" content="Comercial, financeiro, estoque e entrega. Começa pelo comercial, com a IA rodando em 14 dias.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://crm.markcloud.com.br/">
 <meta property="og:image" content="https://crm.markcloud.com.br/assets/prints/conversas.png">
@@ -46,10 +46,11 @@ section{padding:96px 0;position:relative}
 header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--painel) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--borda)}
 header .wrap{display:flex;align-items:center;gap:22px;height:68px}
 header .logo img{height:36px;width:auto}
-header nav{margin-left:auto;display:flex;gap:26px}
-header nav{align-items:center}
-header nav a{text-decoration:none;color:var(--sub);font-weight:500;font-size:.95rem;display:inline-flex;align-items:center;min-height:44px}
+header nav{margin-left:auto;display:flex;gap:22px;align-items:center}
+header nav a{text-decoration:none;color:var(--sub);font-weight:500;font-size:.95rem;display:inline-flex;align-items:center;min-height:44px;white-space:nowrap}
 header nav a:hover{color:var(--texto)}
+header nav a.nav-entrar{font-size:.88rem;color:var(--mudo);margin-left:4px}
+header nav a.nav-entrar:hover{color:var(--texto)}
 .mobile-trial{display:none}
 .menu-toggle{display:none;width:44px;height:44px;border:1px solid var(--borda);border-radius:12px;background:var(--painel);color:var(--texto);align-items:center;justify-content:center;cursor:pointer}
 .menu-toggle svg{width:22px;height:22px}
@@ -60,7 +61,7 @@ header nav a:hover{color:var(--texto)}
 .hero .wrap{position:relative;z-index:2;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
 .hero .lead{margin:24px 0 32px}
 .cta{display:flex;flex-wrap:wrap;gap:14px}
-.sel{display:flex;gap:18px;flex-wrap:wrap;margin-top:30px;color:var(--sub);font-size:.92rem;list-style:none;padding:0}
+.sel{display:flex;gap:14px 20px;flex-wrap:wrap;margin-top:30px;color:var(--sub);font-size:.92rem;list-style:none;padding:0}
 .sel li:before{content:"✓ ";color:var(--verde-txt);font-weight:700}
 /* mockup hero */
 .mock{position:relative;max-width:470px;margin-left:auto;width:100%}
@@ -74,8 +75,6 @@ header nav a:hover{color:var(--texto)}
 .b.ia{align-self:flex-end;background:color-mix(in srgb,var(--verde) 10%,var(--painel));border:1px dashed var(--verde);font-size:.85rem}
 .b.ia i{display:block;font-style:normal;font-size:.7rem;color:var(--verde-txt);font-weight:700;margin-bottom:3px}
 .b.on{opacity:1;transform:none}
-.dig{display:inline-flex;gap:4px;padding:11px 14px}.dig s{width:7px;height:7px;border-radius:50%;background:var(--mudo);animation:pulo 1s infinite}.dig s:nth-child(2){animation-delay:.15s}.dig s:nth-child(3){animation-delay:.3s}
-@keyframes pulo{50%{transform:translateY(-5px);opacity:.5}}
 .fl{position:absolute;background:color-mix(in srgb,var(--painel) 94%,transparent);border:1px solid var(--borda);border-radius:var(--r);padding:11px 15px;font-size:.84rem;box-shadow:var(--menu-sombra);opacity:0;transform:translateY(14px);transition:.6s;backdrop-filter:blur(6px)}
 .fl.on{opacity:1;transform:none;animation:flut 5s ease-in-out infinite .6s}
 .fl b{display:block;font-size:1.05rem}
@@ -99,6 +98,16 @@ header nav a:hover{color:var(--texto)}
 .antes li:before{content:"✕";background:color-mix(in srgb,var(--err-txt) 16%,transparent);color:var(--err-txt)}
 .depois li:before{content:"✓";background:color-mix(in srgb,var(--verde) 16%,transparent);color:var(--verde-txt)}
 .antes li{color:var(--texto)}
+/* áreas */
+.areas{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
+.area-card{background:var(--painel);border:1px solid var(--borda);border-radius:var(--r);padding:28px;display:flex;flex-direction:column;gap:10px;transition:transform .3s,border-color .3s}
+.area-card:hover{transform:translateY(-4px);border-color:var(--verde-txt)}
+.area-card:nth-child(1){grid-column:span 3;background:color-mix(in srgb,var(--verde) 7%,var(--painel));border-color:color-mix(in srgb,var(--verde) 40%,var(--borda))}
+.area-card:nth-child(2){grid-column:span 3}
+.area-card:nth-child(n+3){grid-column:span 2}
+.area-card h3{font-size:1.25rem}
+.area-card p{color:var(--sub);font-size:.98rem}
+.area-card .por-dentro{margin-top:auto;padding-top:10px;border-top:1px solid var(--linha);font-size:.88rem;color:var(--sub);font-style:italic}
 /* bento */
 .bento{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
 .bc{background:var(--painel);border:1px solid var(--borda);border-radius:var(--r);padding:28px;position:relative;overflow:hidden;transition:transform .3s,border-color .3s}
@@ -107,43 +116,16 @@ header nav a:hover{color:var(--texto)}
 .bc:nth-child(n+3){grid-column:span 2}
 .bc:last-child{grid-column:span 6}
 .bc .ic{width:46px;height:46px;border-radius:14px;background:color-mix(in srgb,var(--verde) 14%,transparent);color:var(--verde-txt);display:grid;place-items:center;font-size:1.4rem;margin-bottom:18px}
-.bc .ia-art{width:100%;max-width:240px;height:auto;margin:0 auto 14px}
 .bc p{color:var(--sub);margin-top:8px;font-size:.98rem}
 .tag{display:inline-block;margin-top:14px;font-size:.78rem;padding:3px 11px;border-radius:99px;background:var(--sel);color:var(--sub)}
-/* module walkthrough */
-.modules{display:grid;gap:26px}
-.module{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;padding:26px;border:1px solid var(--borda);border-radius:var(--r);background:var(--painel)}
-.module:nth-child(even) .module-copy{order:2}.module:nth-child(even) .module-preview{order:1}
-.module h3{font-size:1.45rem}.module p{color:var(--sub);margin:10px 0 14px}.module ul{margin:0;padding-left:20px;color:var(--texto);display:grid;gap:7px}
-.module-preview{width:100%;border:1px solid var(--borda);border-radius:12px;box-shadow:var(--sombra)}
-.module-illustration{width:100%;max-width:440px;margin:auto}
-/* plans */
-.plan-badge{display:inline-block;margin:18px 0 22px;padding:9px 14px;border-radius:99px;background:color-mix(in srgb,var(--verde) 12%,var(--painel));color:var(--verde-txt);font-weight:800}
-.plan-layout{display:grid;grid-template-columns:1fr 1.1fr;gap:24px;align-items:stretch}
-.plan-card,.plan-tools{padding:30px;border:1px solid var(--borda);border-radius:var(--r);background:var(--painel)}
-.plan-card{background:color-mix(in srgb,var(--verde) 8%,var(--painel));border-color:var(--verde-txt);box-shadow:0 24px 55px -38px color-mix(in srgb,var(--verde) 55%,transparent)}
-.plan-card h3{font-size:1.5rem}.plan-price{font-size:3.1rem;line-height:1.1;font-weight:800;color:var(--verde-txt);letter-spacing:-.05em;margin:12px 0 18px}.plan-price small{font-size:1rem;color:var(--sub);letter-spacing:0}
-.plan-list{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:11px}.plan-list li{padding-left:25px;position:relative}.plan-list li:before{content:"✓";position:absolute;left:0;color:var(--verde-txt);font-weight:800}
-.plan-list .users{font-weight:800;color:var(--verde-txt);background:var(--painel);border:1px solid color-mix(in srgb,var(--verde) 30%,var(--borda));border-radius:10px;padding:10px 12px 10px 36px}
-.trial-note{margin:12px 0 0;text-align:center;color:var(--sub);font-size:.9rem}
-.plan-tools h3{font-size:1.5rem}.plan-tools>p{color:var(--sub);margin:6px 0 18px}
-.plan-addons{display:grid;grid-template-columns:1fr 1fr;gap:12px}.addon-card{padding:16px;border:1px solid var(--borda);border-radius:12px;background:var(--bg)}.addon-head{display:flex;align-items:center;gap:10px}.addon-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:var(--verde-txt);background:color-mix(in srgb,var(--verde) 12%,var(--painel))}.addon-icon svg{width:23px;height:23px}.addon-price{font-size:1.35rem;font-weight:800;color:var(--verde-txt);white-space:nowrap}.addon-card p{margin:8px 0 12px;color:var(--sub);font-size:.9rem;min-height:2.6em}
-.counter{display:flex;align-items:center;justify-content:space-between;gap:8px}.counter button{width:44px;height:44px;min-width:44px;border:1px solid var(--borda);border-radius:12px;background:var(--painel);color:var(--texto);font:inherit;font-size:1.35rem;cursor:pointer}.counter button:hover{border-color:var(--verde-txt)}.counter output{font-size:1.2rem;font-weight:800;min-width:32px;text-align:center}
-.total-box{margin-top:14px;padding:16px;border-radius:12px;background:var(--fundo-conv);display:flex;justify-content:space-between;gap:14px;align-items:center}.total-box strong{font-size:1.6rem;color:var(--verde-txt);white-space:nowrap}.calc-example{color:var(--sub);font-size:.82rem;margin:10px 0 0!important}
-/* founder and video gallery */
-.authority{display:grid;grid-template-columns:280px 1fr;gap:36px;align-items:center}.authority img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:center 28%;border-radius:20px;box-shadow:var(--menu-sombra)}.authority h2{margin-bottom:12px}.authority p{color:var(--sub);font-size:1.08rem;max-width:60ch}.authority .btn{margin-top:20px}
-.videos{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.video-card{border:1px solid var(--borda);border-radius:14px;overflow:hidden;background:var(--painel)}.video-media{position:relative;aspect-ratio:16/9;background:var(--sel)}.video-media img,.video-media iframe{width:100%;height:100%;object-fit:cover;border:0}.play{position:absolute;inset:0;margin:auto;width:58px;height:42px;border:0;border-radius:12px;background:#d9232e;color:white;display:grid;place-items:center;cursor:pointer}.play svg{width:20px}.video-formato{display:inline-block;margin:14px 14px 0;padding:2px 9px;border-radius:99px;background:var(--sel);color:var(--sub);font-size:.8rem;font-weight:600}.video-card h3{padding:7px 14px 14px;font-size:1rem;min-height:68px}
-.footer-links{display:flex;gap:18px;flex-wrap:wrap}.footer-links a{color:var(--verde-txt);font-weight:600}
-.implementation-box{padding:38px;border:1px solid color-mix(in srgb,var(--verde) 38%,var(--borda));border-radius:var(--r);background:color-mix(in srgb,var(--verde) 7%,var(--painel));display:grid;grid-template-columns:1fr 1.15fr;gap:26px;align-items:center}
-.implementation-box h2{font-size:clamp(1.8rem,3vw,2.5rem);margin-bottom:12px}.implementation-box p{color:var(--sub)}
-.setup-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.setup-steps li{display:flex;align-items:center;gap:10px;padding:13px;border:1px solid var(--borda);border-radius:12px;background:var(--painel)}
-.setup-steps li span{display:grid;place-items:center;width:36px;height:36px;min-width:36px;border-radius:10px;background:color-mix(in srgb,var(--verde) 13%,var(--painel));color:var(--verde-txt)}.setup-steps li svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.implementation-foot{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}.implementation-foot strong{color:var(--sub)}
-.contact-section .box{padding:48px 30px;text-align:center;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--verde) 19%,transparent),transparent 65%),var(--painel);border:1px solid color-mix(in srgb,var(--verde) 35%,var(--borda));border-radius:var(--r)}
-.contact-section h2{margin:0 auto 14px}.contact-section .lead{margin:0 auto 22px}.contact-section .cta{justify-content:center}
+/* passos */
+.passos{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;counter-reset:p}
+.pa{padding:30px;border-radius:var(--r);border:1px solid var(--linha);background:var(--card);position:relative}
+.pa:before{counter-increment:p;content:counter(p);display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--verde);color:#fff;font-weight:700;font-size:1.3rem;margin-bottom:20px}
+.pa p{color:var(--sub);margin-top:10px}
+.pa:not(:last-child):after{content:"";position:absolute;top:54px;right:-22px;width:22px;border-top:2px dashed var(--borda)}
 /* galeria */
-.gal{background:var(--bg2);border-block:1px solid var(--linha)}
+.gal-wrap{margin-top:56px}
 .tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;margin-bottom:18px;scrollbar-width:thin}
 .tabs button{flex:none;font:inherit;font-weight:600;font-size:.95rem;padding:10px 18px;border-radius:99px;border:1px solid var(--borda);background:var(--painel);color:var(--sub);cursor:pointer;transition:.2s}
 .tabs button:hover{color:var(--texto);border-color:var(--verde-txt)}
@@ -158,33 +140,31 @@ header nav a:hover{color:var(--texto)}
 .nota{font-size:.82rem;color:var(--mudo)}
 .fade{animation:fd .5s}
 @keyframes fd{from{opacity:.2}to{opacity:1}}
-/* passos */
-.passos{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;counter-reset:p}
-.pa{padding:30px;border-radius:var(--r);border:1px solid var(--linha);background:var(--card);position:relative}
-.pa:before{counter-increment:p;content:counter(p);display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--verde);color:#fff;font-weight:700;font-size:1.3rem;margin-bottom:20px}
-.pa p{color:var(--sub);margin-top:10px}
-.pa:not(:last-child):after{content:"";position:absolute;top:54px;right:-22px;width:22px;border-top:2px dashed var(--borda)}
-/* planos */
-.planos{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;align-items:stretch}
-.pl{border:1px solid var(--linha);border-radius:var(--r);padding:34px 30px;background:var(--card);display:flex;flex-direction:column;position:relative}
-.pl.dest{background:color-mix(in srgb,var(--verde) 9%,var(--painel));border-color:var(--verde-txt);box-shadow:0 30px 70px -30px color-mix(in srgb,var(--verde) 55%,transparent)}
-.pl .sel2{position:absolute;top:-14px;left:30px;background:var(--verde);color:#fff;font-weight:700;font-size:.78rem;padding:4px 14px;border-radius:99px}
-.pp{display:grid;grid-template-columns:1.1fr 1fr;gap:26px;align-items:stretch}
-.preco b{font-size:3.6rem;letter-spacing:-.04em;line-height:1}.preco span{font-size:1.1rem;color:var(--sub);font-weight:500;margin-left:4px}
-.tb{border:1px dashed var(--verde);border-radius:var(--r);padding:34px 30px;display:flex;flex-direction:column;gap:18px;justify-content:center}
-.sb2{color:var(--sub);margin-top:-12px}
-.ad1{display:flex;gap:18px;align-items:center;background:var(--card);border:1px solid var(--linha);border-radius:var(--r);padding:18px 20px}
-.ad1>b{font-size:1.5rem;color:var(--verde-txt);white-space:nowrap;min-width:170px}.ad1>b span{font-size:.85rem;color:var(--sub);font-weight:500}
-.ad1 div{color:var(--sub);font-size:.95rem}.ad1 strong{color:var(--texto)}
-.mais{color:var(--sub)}.mais a{color:var(--verde-txt);font-weight:700}
-.pl h3{font-size:1.6rem}
-.preco{font-size:1.5rem;font-weight:700;margin:14px 0 4px;color:var(--verde-txt)}
-.pl .num{color:var(--sub);margin-bottom:18px}
-.pl ul{list-style:none;padding:0;margin:0 0 28px;display:grid;gap:11px;flex:1}
-.pl li{padding-left:28px;position:relative}
-.pl li:before{content:"✓";position:absolute;left:0;color:var(--verde-txt);font-weight:700}
-.pl li.h{color:var(--sub);font-size:.9rem;padding-left:0}.pl li.h:before{content:""}
-.pl .btn{justify-content:center}
+/* videos e autoridade */
+.videos{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.video-card{border:1px solid var(--borda);border-radius:14px;overflow:hidden;background:var(--painel)}
+.video-media{position:relative;aspect-ratio:16/9;background:var(--sel)}
+.video-media img,.video-media iframe{width:100%;height:100%;object-fit:cover;border:0}
+.play{position:absolute;inset:0;margin:auto;width:58px;height:42px;border:0;border-radius:12px;background:#d9232e;color:white;display:grid;place-items:center;cursor:pointer}
+.play svg{width:20px}
+.video-formato{display:inline-block;margin:14px 14px 0;padding:2px 9px;border-radius:99px;background:var(--sel);color:var(--sub);font-size:.8rem;font-weight:600}
+.video-card h3{padding:7px 14px 14px;font-size:1rem;min-height:68px}
+.authority{display:grid;grid-template-columns:280px 1fr;gap:36px;align-items:center}
+.authority img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:center 28%;border-radius:20px;box-shadow:var(--menu-sombra)}
+.authority h2{margin-bottom:12px}.authority p{color:var(--sub);font-size:1.08rem;max-width:60ch}.authority .btn{margin-top:20px}
+/* investimento */
+.inv-wrap{background:var(--painel);border:1px solid var(--borda);border-radius:var(--r);overflow:hidden}
+.inv-table{width:100%;border-collapse:collapse;text-align:left}
+.inv-table th,.inv-table td{padding:18px 22px;border-bottom:1px solid var(--linha);vertical-align:top}
+.inv-table thead th{font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;color:var(--sub);background:var(--bg2)}
+.inv-table tbody tr:last-child td{border-bottom:0}
+.inv-table tbody tr.dest{background:color-mix(in srgb,var(--verde) 7%,var(--painel))}
+.inv-table td:last-child{font-weight:700;color:var(--verde-txt);white-space:nowrap}
+.inv-sistema{margin-top:24px;padding:24px;border-radius:var(--r);border:1px solid var(--borda);background:var(--painel);display:grid;gap:12px}
+.inv-sistema p{color:var(--sub);max-width:74ch}
+.inv-sistema strong{color:var(--texto)}
+.inv-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-top:24px}
+.inv-link{font-size:.92rem;color:var(--verde-txt);font-weight:600}
 /* faq */
 .faq{max-width:820px}
 details{border-bottom:1px solid var(--linha);padding:4px 0}
@@ -193,6 +173,7 @@ summary::-webkit-details-marker{display:none}
 summary:after{content:"+";position:absolute;right:6px;top:14px;font-size:1.8rem;color:var(--verde-txt);transition:.25s}
 details[open] summary:after{transform:rotate(45deg)}
 details p{color:var(--sub);padding:0 0 22px;max-width:68ch}
+details p a{color:var(--verde-txt);font-weight:600}
 /* cta final */
 .final{padding:60px 0 100px}
 .final .box{border-radius:var(--r);padding:70px 30px;text-align:center;background:radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--verde) 22%,transparent),transparent 65%),var(--painel);border:1px solid color-mix(in srgb,var(--verde) 40%,var(--borda))}
@@ -203,6 +184,7 @@ footer{border-top:1px solid var(--linha);padding:40px 0;color:var(--sub);font-si
 footer .wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:space-between}
 footer img{height:32px}
 footer small{display:block;max-width:60ch}
+.footer-links{display:flex;gap:18px;flex-wrap:wrap}.footer-links a{color:var(--verde-txt);font-weight:600}
 /* reveal */
 .rv{opacity:0;transform:translateY(28px);transition:opacity .8s,transform .8s}
 .rv.in{opacity:1;transform:none}
@@ -210,22 +192,22 @@ footer small{display:block;max-width:60ch}
 @media(max-width:980px){
  .hero .wrap{grid-template-columns:1fr}.mock{margin:20px auto 0;max-width:420px}
  .fl.f1{right:-8px}.fl.f2{left:-8px}.fl.f3{right:-6px}
+ .areas{grid-template-columns:1fr 1fr}.area-card:nth-child(n){grid-column:span 1}.area-card:nth-child(1){grid-column:span 2}
  .bento{grid-template-columns:1fr 1fr}.bc:nth-child(n){grid-column:span 1}.bc:nth-child(1),.bc:last-child{grid-column:span 2}
- .pp,.passos{grid-template-columns:1fr}.pa:not(:last-child):after{display:none}
+ .passos{grid-template-columns:1fr}.pa:not(:last-child):after{display:none}
  .faixa .wrap{grid-template-columns:1fr 1fr}
+ .authority{grid-template-columns:200px 1fr}.videos{grid-template-columns:repeat(2,1fr)}
 }
-@media(max-width:800px){
+@media(max-width:860px){
  header .wrap{position:relative;gap:8px}
- header .mobile-trial{display:inline-flex;white-space:nowrap;padding:8px 11px;font-size:.78rem}header .menu-toggle{display:inline-flex;margin-left:0}
+ header .mobile-trial{display:inline-flex;white-space:nowrap;padding:8px 11px;font-size:.78rem;margin-left:auto}
+ header .menu-toggle{display:inline-flex;margin-left:0}
  header nav{display:none;position:absolute;top:68px;left:12px;right:12px;z-index:60;margin:0;padding:14px;gap:6px;align-items:stretch;flex-direction:column;background:var(--painel);border:1px solid var(--borda);border-radius:16px;box-shadow:var(--menu-sombra)}
  header nav.open{display:flex}
  header nav a:not(.btn){display:flex;padding:0 12px}
+ header nav a.nav-entrar{margin-left:0;color:var(--sub)}
  header nav .btn{justify-content:center}
- .module{grid-template-columns:1fr;padding:20px}
- .module:nth-child(even) .module-copy,.module:nth-child(even) .module-preview{order:initial}
 }
-@media(max-width:980px){.pp{grid-template-columns:1fr}.plan-addons{grid-template-columns:1fr 1fr}.plan-layout{grid-template-columns:1fr}.authority{grid-template-columns:200px 1fr}.videos{grid-template-columns:repeat(2,1fr)}.implementation-box{grid-template-columns:1fr}}
-@media(max-width:640px){.plan-addons{grid-template-columns:1fr}.module{padding:16px}.authority{grid-template-columns:1fr}.authority img{max-width:230px}.videos{grid-template-columns:1fr}.setup-steps{grid-template-columns:1fr}.implementation-box{padding:22px}.implementation-foot{align-items:stretch}.implementation-foot .btn{width:100%;justify-content:center}.contact-section .btn{width:100%;justify-content:center}.total-box{align-items:flex-start;flex-direction:column}}
 @media(max-width:1100px){
  .mock{display:flex;flex-direction:column;gap:10px;padding:0 8px}
  .phone{width:100%}
@@ -233,92 +215,38 @@ footer small{display:block;max-width:60ch}
 }
 @media(max-width:640px){
  body{font-size:16px}section{padding:64px 0}
- .ad1{flex-direction:column;align-items:flex-start;gap:6px}.preco b{font-size:3rem}
  .ad{grid-template-columns:1fr}.ad>div{padding:26px}
+ .areas{grid-template-columns:1fr}.area-card:nth-child(n){grid-column:span 1}
  .bento{grid-template-columns:1fr}.bc:nth-child(n){grid-column:span 1}
  .btn{width:100%;justify-content:center}header .btn{width:auto}
  .hero{padding-top:44px}.ph-body{height:340px}
  .fl.f1,.fl.f2,.fl.f3{right:auto;left:auto;bottom:auto;top:auto}
  header .logo img{height:30px}header nav{gap:10px}
+ .authority{grid-template-columns:1fr}.authority img{max-width:230px}.videos{grid-template-columns:1fr}
+ .inv-table thead{display:none}
+ .inv-table,.inv-table tbody,.inv-table tr,.inv-table td{display:block;width:100%}
+ .inv-table tr{padding:14px 18px;border-bottom:1px solid var(--linha)}
+ .inv-table tr:last-child{border-bottom:0}
+ .inv-table td{padding:4px 0;border:0}
 }
 @media(prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}
  .rv,.b,.fl{opacity:1!important;transform:none!important}
  .b.ia{display:none}
 }
-
-@font-face{font-family:"Bandeiras do cadastro";src:url("assets/cadastro-bandeiras.woff2") format("woff2");unicode-range:U+1F1E6-1F1FF;font-display:swap}
-#comece{scroll-margin-top:0;background:var(--bg2);border-block:1px solid var(--linha)}
-#comece .signup-layout{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px;align-items:start}
-#comece .signup-copy{position:sticky;top:102px}
-#comece .signup-copy h2{margin-bottom:16px}
-#comece .signup-copy p{color:var(--sub);max-width:48ch}
-#comece .signup-copy ul{padding-left:20px;color:var(--sub)}
-#comece .signup-card{min-width:0;padding:clamp(20px,3vw,34px);background:var(--painel);border:1px solid var(--borda);border-radius:24px;box-shadow:var(--sombra)}
-#comece h1{margin:0;font-size:clamp(1.6rem,4vw,2rem);line-height:1.14;letter-spacing:-.025em}
-#comece p{margin:0}
-#comece a:not(.btn){color:var(--verde-txt)}
-#comece .introducao{color:var(--sub);margin:10px 0 22px}
-#comece .regra-teste{margin:-10px 0 18px;font-size:.9rem}
-#comece .grupo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
-#comece .campo{margin:0 0 14px;min-width:0}
-#comece label{display:block;margin:0 0 5px;font-weight:650}
-#comece input:not([type=checkbox]),#comece select{width:100%;min-width:0;min-height:44px;padding:8px 11px;border:1px solid var(--mudo);border-radius:var(--r-campo);color:var(--texto);background:var(--painel);font:inherit}
-#comece [aria-invalid=true]{border-color:var(--err-txt)}
-#comece .telefone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px}
-#comece .telefone select{padding-right:5px;font-family:"Bandeiras do cadastro",var(--fonte)}
-#comece .senha-campo{position:relative}
-#comece .senha-campo input:not([type=checkbox]){padding-right:50px}
-#comece .senha-olho{position:absolute;top:1px;bottom:1px;right:1px;width:44px;display:grid;place-items:center;border:0;border-radius:var(--r-campo);background:transparent;color:var(--sub);cursor:pointer}
-#comece .senha-olho svg{width:21px;height:21px}
-#comece .senha-olho[aria-pressed=false] .olho-risco{display:none}
-#comece .forca-senha{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;color:var(--sub);font-size:.83rem}
-#comece .forca-senha meter{width:96px;height:10px;accent-color:var(--verde)}
-#comece .requisitos-senha{list-style:none;padding:0;margin:7px 0 4px;font-size:.83rem;color:var(--sub)}
-#comece .requisitos-senha li::before{content:"○";display:inline-block;width:1.3em}
-#comece .requisitos-senha li[data-ok=true]{color:var(--ok-txt)}
-#comece .requisitos-senha li[data-ok=true]::before{content:"✓"}
-#comece .aceite{display:grid;grid-template-columns:auto 1fr;align-items:start;gap:10px}
-#comece .aceite input{width:18px;height:18px;accent-color:var(--verde);margin:3px 0 0}
-#comece .aceite label{font-weight:400;margin:0}
-#comece .ajuda,#comece .erro,#comece .mensagem{margin-top:5px;font-size:.88rem}
-#comece .ajuda{color:var(--sub)}
-#comece .erro,#comece .mensagem{color:var(--err-txt)}
-#comece .erro:empty,#comece .mensagem:empty,#comece .ajuda:empty,#comece .aviso-confirmacao:empty{display:none}
-#comece .mensagem{margin-bottom:12px}
-#comece .botao{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:9px 15px;border:1px solid transparent;border-radius:var(--r-pill);background:var(--verde);color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
-#comece .botao:hover{background:var(--verde-txt)}
-#comece button:disabled{cursor:default;opacity:.68}
-#comece [hidden]{display:none!important}
-#comece .texto-botao{display:inline-flex;align-items:center;min-height:44px;padding:7px 0;border:0;background:none;color:var(--verde-txt);font:inherit;text-decoration:underline;cursor:pointer}
-#comece .rodape{margin:16px auto 0;color:var(--sub);text-align:center;font-size:.94rem}
-#comece .progresso-cadastro{width:100%;height:12px;margin:4px 0 12px;accent-color:var(--verde)}
-#comece .aviso{padding:12px;margin-bottom:18px;background:var(--sel);color:var(--amb-txt);border-radius:var(--r)}
-#comece .total{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px solid var(--borda);padding:16px 0}
-#comece .total output{color:var(--verde-txt);font-size:1.45rem;font-weight:700;text-align:right}
-#comece .suporte-faixa{display:none}
-#comece.cadastro-fechado #cadastro > :not(#mensagem-cadastro){display:none}
-#comece.cadastro-fechado #mensagem-cadastro{padding:12px;background:var(--sel);border-radius:var(--r);color:var(--sub);font-size:1rem}
-body.cadastro-visivel .support-float{display:none}
-#comece :focus-visible{outline:3px solid var(--verde-txt);outline-offset:3px;border-radius:6px}
-@media(max-width:760px){#comece .signup-layout{grid-template-columns:1fr;gap:24px}#comece .signup-copy{position:static}#comece .signup-copy ul{display:flex;flex-wrap:wrap;gap:6px 24px;margin-bottom:0}}
-@media(max-width:460px){#comece .wrap{padding-inline:16px}#comece .grupo,#comece .telefone{grid-template-columns:1fr}#comece .signup-card{padding:18px;border-radius:18px}}
-
 </style>
-<link rel="stylesheet" href="assets/cadastro-precos.css">
-<script defer src="assets/cadastro-planos.js"></script>
 </head>
 <body>
 <a class="skip" href="#conteudo">Ir para o conteúdo</a>
 <header>
  <div class="wrap">
   <a class="logo" href="#topo" aria-label="Mark CRM, início"><img src="assets/logo.svg" alt="Mark CRM" width="170" height="36"></a>
-  <a class="mobile-trial btn sm" href="#comece">Criar conta grátis</a>
+  <a class="mobile-trial btn sm" href="#" data-whats-text="Quero implantar IA na minha empresa" target="_blank" rel="noopener">Falar no WhatsApp</a>
   <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu-principal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <nav id="menu-principal" aria-label="Principal">
-   <a href="#recursos">Recursos</a><a href="#telas">Telas</a><a href="#como">Como funciona</a><a href="#planos">Planos</a><a href="/blog/">Blog</a><a href="#faq">D&uacute;vidas</a>
-   <a class="btn o sm" href="/entrar/">Entrar</a>
-   <a class="btn sm" href="#comece">Criar conta grátis</a>
+   <a href="#areas">Áreas</a><a href="#como">Como implantamos</a><a href="#sistema">O sistema</a><a href="#casos">Casos</a><a href="#investimento">Investimento</a><a href="#faq">Dúvidas</a>
+   <a class="btn sm" href="#" data-whats-text="Quero implantar IA na minha empresa" target="_blank" rel="noopener">Falar no WhatsApp</a>
+   <a class="nav-entrar" href="/entrar/">Entrar</a>
   </nav>
  </div>
 </header>
@@ -327,16 +255,19 @@ body.cadastro-visivel .support-float{display:none}
 <section class="hero" id="topo">
  <div class="wrap">
   <div>
-   <span class="eyebrow">Para quem vende pelo WhatsApp</span>
-   <h1>Seu WhatsApp vendendo mais, <span class="grad">sem bagunça.</span></h1>
-   <p class="lead">O Mark CRM junta conversas, clientes, vendas, agenda, estoque e financeiro em um só painel. Ninguém fica sem resposta, nenhuma venda se perde e a cobrança não é esquecida.</p>
-   <p class="plan-badge">CRM grátis, com 1 usuário incluído</p>
+   <span class="eyebrow">Implantação de IA para empresas</span>
+   <h1>A gente implanta inteligência artificial na sua empresa.</h1>
+   <p class="lead">Comercial, financeiro, estoque e entrega. A gente entende como a sua empresa funciona e coloca a IA para trabalhar onde o dinheiro está vazando. Começa pelo comercial, com a IA rodando em 14 dias.</p>
    <div class="cta">
-    <a class="btn" href="#comece">Criar conta grátis <span aria-hidden="true">&#8594;</span></a>
-    <a class="btn o" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Quero uma demonstração <span aria-hidden="true">→</span></a>
-    <a class="btn o" href="#planos">Ver planos</a>
+    <a class="btn" href="#" data-whats-text="Quero implantar IA na minha empresa" target="_blank" rel="noopener">Quero implantar IA na minha empresa <span aria-hidden="true">&#8594;</span></a>
+    <a class="btn o" href="#como">Ver como funciona a implantação</a>
    </div>
-   <ul class="sel"><li>Conecta pelo QR Code</li><li>Vários atendentes no mesmo número</li><li>Você aprova antes de a IA enviar</li></ul>
+   <ul class="sel">
+    <li>Implantação feita pela nossa equipe</li>
+    <li>Sua equipe treinada</li>
+    <li>30 dias de acompanhamento</li>
+    <li>Você decide o que a IA envia sozinha</li>
+   </ul>
   </div>
   <div class="mock" aria-label="Animação ilustrativa: uma cliente pergunta o preço, a IA sugere a resposta e a venda entra no funil" role="img">
    <div class="phone" aria-hidden="true">
@@ -357,49 +288,81 @@ body.cadastro-visivel .support-float{display:none}
 </section>
 
 <div class="faixa"><div class="wrap">
- <div class="rv"><b>1 painel</b><span>para conversas, vendas e gestão</span></div>
- <div class="rv"><b>Vários</b><span>atendentes no mesmo WhatsApp</span></div>
- <div class="rv"><b>IA</b><span>que sugere respostas e responde suas dúvidas</span></div>
- <div class="rv"><b>Você no controle</b><span>nada sai sem a sua autorização</span></div>
+ <div class="rv"><b>14 dias</b><span>para o comercial com IA rodar</span></div>
+ <div class="rv"><b>Equipe treinada</b><span>para usar no dia a dia</span></div>
+ <div class="rv"><b>30 dias</b><span>de acompanhamento após a entrega</span></div>
+ <div class="rv"><b>Você no controle</b><span>decida o que a IA envia sozinha</span></div>
 </div></div>
 
-<section id="gratis" aria-labelledby="gratis-titulo">
- <div class="wrap">
-  <div class="cab"><h2 id="gratis-titulo">O que é grátis de verdade</h2><p class="lead">Sem prazo e sem cartão.</p></div>
-  <div class="gratis-grade">
-   <article class="uso-card"><h3>CRM, tarefas e IA</h3><p>Organize as vendas no funil, acompanhe as tarefas e use a IA com a sua própria conta.</p></article>
-   <article class="uso-card"><h3>QR Code ou API oficial</h3><p>1 número de WhatsApp. Pelo QR Code ele já vem pronto. Na API oficial, você configura no Business Manager da Meta. As duas formas são grátis.</p></article>
-   <article class="uso-card"><h3>1 usuário com 1 agenda</h3><p>Marque reuniões na sua agenda. Cada usuário extra também traz a dele.</p></article>
-   <article class="uso-card"><h3>500 contatos e 500 MB</h3><p>Guarde os contatos do negócio e os arquivos dos atendimentos.</p></article>
-  </div>
-  <p class="gratis-extras">Pague só se precisar de mais: usuários (cada um já vem com agenda), contatos, armazenamento e módulos. <a href="#planos">Ver extras e preços</a></p>
- </div>
-</section>
 <section id="problema">
  <div class="wrap">
-  <div class="cab rv"><span class="eyebrow">Antes x depois</span><h2>Chega de vender no improviso.</h2><p class="lead">Se o seu negócio vive no WhatsApp, você conhece a rotina. Veja como ela muda.</p></div>
+  <div class="cab rv"><span class="eyebrow">Antes x depois</span><h2>Chega de empresa no improviso.</h2><p class="lead">Se a sua empresa vive no WhatsApp, você conhece a rotina. Veja o que muda depois da implantação.</p></div>
   <div class="ad">
    <div class="antes rv"><h3>Antes</h3><ul>
     <li>Mensagens se perdem no meio de dezenas de conversas.</li>
     <li>O cliente pediu orçamento e ninguém lembrou de voltar.</li>
     <li>Vendas anotadas em caderno, planilha e na cabeça.</li>
-    <li>A equipe usa o mesmo celular e ninguém sabe quem respondeu.</li>
     <li>Cobrança atrasada porque esqueceram de mandar.</li>
+    <li>Ninguém sabe o que tem em estoque nem o que sai para entrega hoje.</li>
    </ul></div>
-   <div class="depois rv"><h3>Depois, com o Mark CRM</h3><ul>
-    <li>Conversas organizadas com filtros, etiquetas e busca.</li>
-    <li>Avisos e retornos programados: o cliente sem resposta aparece para você.</li>
-    <li>Funil de vendas visual: você vê quanto tem em cada etapa.</li>
-    <li>Cada pessoa tem o seu acesso, com as permissões que você definir.</li>
-    <li>Cobranças e vencimentos no Financeiro, com rascunho pronto para você aprovar.</li>
+   <div class="depois rv"><h3>Depois da implantação</h3><ul>
+    <li>A IA responde o cliente, tira dúvida e passa o contato pronto para o vendedor.</li>
+    <li>Todo orçamento tem retorno programado. Nenhuma proposta fica esquecida.</li>
+    <li>Você vê quanto tem em cada etapa da venda.</li>
+    <li>A cobrança sai no dia certo, com rascunho pronto para você aprovar.</li>
+    <li>Você pergunta para a IA o que está acabando e o que tem para entregar.</li>
    </ul></div>
   </div>
  </div>
 </section>
 
-<section id="recursos" style="background:var(--bg2);border-block:1px solid var(--linha)">
+<section id="areas" style="background:var(--bg2);border-block:1px solid var(--linha)">
  <div class="wrap">
-  <div class="cab rv"><span class="eyebrow">O que você tem</span><h2>Tudo o que a sua venda precisa, num lugar só.</h2><p class="lead">Sem ficar pulando entre aplicativos. Cada recurso conversa com o outro.</p></div>
+  <div class="cab rv"><span class="eyebrow">Onde a gente aplica IA</span><h2>Uma implantação para cada parte da sua empresa.</h2><p class="lead">A gente começa pela área que mais dá retorno e vai para a próxima.</p></div>
+  <div class="areas">
+   <article class="area-card rv">
+    <h3>Comercial (começa por aqui)</h3>
+    <p>A IA atende no WhatsApp, faz o follow-up de cada orçamento e passa o cliente pronto para o vendedor. No fim do dia, o resumo fica pronto no painel: conversas respondidas, contatos novos e quem esperou mais.</p>
+    <p class="por-dentro">Por dentro: conversas em equipe, funil de vendas, agentes de atendimento, automações e cadências, agenda.</p>
+   </article>
+   <article class="area-card rv">
+    <h3>Financeiro</h3>
+    <p>Cobrança que não é esquecida e contas sob controle. Você pergunta "quem está com cobrança vencida?" e a IA responde.</p>
+    <p class="por-dentro">Por dentro: financeiro, automações, Pergunte à IA.</p>
+   </article>
+   <article class="area-card rv">
+    <h3>Estoque</h3>
+    <p>Você sabe o que está acabando antes de faltar, e a IA consulta o estoque para responder.</p>
+    <p class="por-dentro">Por dentro: produtos e estoque, Pergunte à IA.</p>
+   </article>
+   <article class="area-card rv">
+    <h3>Entrega e operação</h3>
+    <p>Entregas e serviços na agenda, lembrete no WhatsApp do cliente e a equipe sabendo o que sai hoje.</p>
+    <p class="por-dentro">Por dentro: agenda, lembretes de WhatsApp, automações, integração com o seu sistema.</p>
+   </article>
+   <article class="area-card rv">
+    <h3>E onde mais der</h3>
+    <p>Marketing, prospecção, atendimento de hotel e outros. Se tem processo repetido, dá para colocar IA.</p>
+    <p class="por-dentro">Por dentro: relatórios de Meta Ads, prospecção, módulo de hotel, integração por API.</p>
+   </article>
+  </div>
+ </div>
+</section>
+
+<section id="como">
+ <div class="wrap">
+  <div class="cab rv"><span class="eyebrow">Como funciona</span><h2>Você não precisa aprender sistema. A gente implanta com você.</h2></div>
+  <div class="passos">
+   <div class="pa rv"><h3>Diagnóstico.</h3><p>Uma conversa de 30 minutos. A gente entende como a sua empresa vende, cobra, controla e entrega, e mostra onde a IA dá retorno primeiro.</p></div>
+   <div class="pa rv"><h3>Implantação.</h3><p>A nossa equipe configura tudo, conecta o seu WhatsApp, treina a IA com as informações da sua empresa e monta as automações. O comercial fica pronto em 14 dias.</p></div>
+   <div class="pa rv"><h3>Treinamento e acompanhamento.</h3><p>A sua equipe aprende a usar, e por 30 dias a gente ajusta junto com você. Depois, vem a próxima área.</p></div>
+  </div>
+ </div>
+</section>
+
+<section id="sistema" style="background:var(--bg2);border-block:1px solid var(--linha)">
+ <div class="wrap">
+  <div class="cab rv"><span class="eyebrow">O que roda por dentro</span><h2>O sistema por trás da implantação.</h2><p class="lead">Tudo isso roda no Mark CRM, o sistema que a gente usa nas implantações. Você não precisa configurar nada disso sozinho: a gente monta para a sua empresa.</p></div>
   <div class="bento">
    <article class="bc rv"><div class="ic" aria-hidden="true">✉</div><h3>Conversas do WhatsApp</h3><p>Todas as suas conversas em uma tela só, com busca, etiquetas, mensagens agendadas, respostas rápidas, áudios com transcrição e a ficha do cliente ao lado.</p><span class="tag">Conversas</span></article>
    <article class="bc rv"><div class="ic" aria-hidden="true">◔</div><h3>CRM e funil de vendas</h3><p>Acompanhe cada oportunidade da primeira mensagem até o fechamento. Monte propostas, crie tarefas e veja o que está parado.</p><span class="tag">CRM</span></article>
@@ -411,26 +374,7 @@ body.cadastro-visivel .support-float{display:none}
    <article class="bc rv"><div class="ic" aria-hidden="true">$</div><h3>Financeiro</h3><p>Contas a pagar e a receber, parcelas, cobranças recorrentes e baixas. Saiba o que entra, o que sai e o que venceu.</p></article>
    <article class="bc rv"><div class="ic" aria-hidden="true">◎</div><h3>Marketing e Meta Ads</h3><p>Conecte o Meta Ads e veja quanto cada anúncio gerou de conversa e de venda. Relatórios em PDF para enviar ao cliente.</p></article>
   </div>
- </div>
-</section>
-
-<section class="module-section" aria-labelledby="modulos-titulo"><div class="wrap"><div class="cab rv"><span class="eyebrow">Cada parte em detalhes</span><h2 id="modulos-titulo">Um fluxo claro, do primeiro oi ao fechamento.</h2></div><div class="modules">
-<article class="module rv"><div class="module-copy"><h3>Conversas em equipe</h3><p>Atenda em conjunto e mantenha o contexto de cada conversa por perto.</p><ul><li>Busque e filtre conversas por status ou etiqueta.</li><li>Agende mensagens e use respostas r&aacute;pidas.</li><li>Veja a ficha CRM e o resumo do atendimento.</li></ul></div><img class="module-preview" src="assets/prints/conversas.png" alt="Tela demonstrativa de conversas em equipe"></article>
-<article class="module rv"><div class="module-copy"><h3>Funil de vendas</h3><p>Enxergue as oportunidades por etapa e organize os pr&oacute;ximos passos.</p><ul><li>Acompanhe oportunidades e valores por coluna.</li><li>Registre tarefas e atividades.</li><li>Monte propostas e acompanhe o andamento.</li></ul></div><img class="module-preview" src="assets/prints/funil.png" alt="Tela demonstrativa do funil de vendas"></article>
-<article class="module rv"><div class="module-copy"><h3>In&iacute;cio com suas m&eacute;tricas</h3><p>Monte um painel com os n&uacute;meros que ajudam a decidir o que fazer hoje.</p><ul><li>Escolha indicadores por tema.</li><li>Adicione m&eacute;tricas personalizadas.</li><li>Organize e oculte blocos do painel.</li></ul></div><img class="module-preview" src="assets/prints/inicio-metricas.png" alt="In&iacute;cio demonstrativo com indicadores fict&iacute;cios"></article>
-<article class="module rv"><div class="module-copy"><h3>Pergunte &agrave; IA</h3><p>Consulte informa&ccedil;&otilde;es do painel e prepare respostas para revisar.</p><ul><li>Pesquise conversas, CRM e dados do painel.</li><li>Pe&ccedil;a um resumo do atendimento.</li><li>Revise sugest&otilde;es antes de enviar.</li></ul></div><img class="module-illustration" src="assets/ia-assistente.svg" alt="Assistente de IA resume a conversa, sugere resposta e organiza etiquetas"></article>
-<article class="module rv"><div class="module-copy"><h3>Automa&ccedil;&otilde;es</h3><p>Padronize tarefas repetitivas e prepare retornos no momento certo.</p><ul><li>Crie regras com gatilho, condi&ccedil;&atilde;o e a&ccedil;&atilde;o.</li><li>Gere rascunhos e oportunidades no CRM.</li><li>Use cad&ecirc;ncias que param quando h&aacute; resposta.</li></ul></div><img class="module-preview" src="assets/prints/automacoes.png" alt="Tela demonstrativa de automa&ccedil;&atilde;o"></article>
-<article class="module rv"><div class="module-copy"><h3>Agenda</h3><p>Centralize reuni&otilde;es e acompanhe os compromissos da equipe.</p><ul><li>Veja eventos por dia, semana, m&ecirc;s ou lista.</li><li>Crie reuni&otilde;es com link e observa&ccedil;&otilde;es.</li><li>Configure lembretes antes dos encontros.</li></ul></div><img class="module-preview" src="assets/prints/agenda.png" alt="Tela demonstrativa da agenda"></article>
-<article class="module rv"><div class="module-copy"><h3>Financeiro</h3><p>Saiba o que est&aacute; previsto, vencido e recebido em um s&oacute; lugar.</p><ul><li>Registre contas e parcelas.</li><li>Acompanhe pagamentos, recebimentos e recorr&ecirc;ncias.</li><li>Exporte resumos e lan&ccedil;amentos.</li></ul></div><img class="module-preview" src="assets/prints/financeiro.png" alt="Tela demonstrativa do financeiro"></article>
-<article class="module rv"><div class="module-copy"><h3>Produtos e estoque</h3><p>Controle o cat&aacute;logo e saiba quando algo precisa de reposi&ccedil;&atilde;o.</p><ul><li>Cadastre produtos e servi&ccedil;os.</li><li>Registre entradas, sa&iacute;das e contagens.</li><li>Filtre itens ativos e abaixo do m&iacute;nimo.</li></ul></div><img class="module-preview" src="assets/prints/estoque.png" alt="Tela demonstrativa de produtos e estoque"></article>
-<article class="module rv"><div class="module-copy"><h3>Marketing e Meta Ads</h3><p>Relacione an&uacute;ncios, conversas e resultados registrados no CRM.</p><ul><li>Conecte contas de an&uacute;ncios e CRM.</li><li>Consulte resultados de an&uacute;ncios conectados ao CRM.</li><li>Gere e exporte relat&oacute;rios.</li></ul></div><img class="module-preview" src="assets/prints/marketing-detalhe.png" alt="Tela fict&iacute;cia de marketing com investimento e leads"></article>
-<article class="module rv"><div class="module-copy"><h3>Relat&oacute;rios de atendimento</h3><p>Exemplo de leitura de volume e tempo de resposta por atendente.</p><ul><li>Veja conversas por integrante da equipe.</li><li>Compare tempos m&eacute;dios e metas ilustrativas.</li><li>Use os dados de exemplo para entender a apresenta&ccedil;&atilde;o.</li></ul></div><img class="module-preview" src="assets/prints/atendimento.png" alt="Relat&oacute;rio de demonstra&ccedil;&atilde;o com dados fict&iacute;cios por atendente"></article>
-</div></div></section>
-<section id="autoridade" class="authority-section"><div class="wrap"><div class="authority rv"><img src="assets/marcos.webp" width="600" height="750" alt="Marcos Roberto, criador do canal CRM com Marcos" loading="lazy"><div><span class="eyebrow">Quem est&aacute; por tr&aacute;s do Mark CRM</span><h2>CRM, IA e marketing aplicados ao dia a dia.</h2><p>Marcos Roberto, criador do canal CRM com Marcos. Ensina empresas a vender mais com CRM, intelig&ecirc;ncia artificial no WhatsApp e marketing.</p><a class="btn" href="https://www.youtube.com/@crmcommarcos" target="_blank" rel="noopener">Inscreva-se no canal</a></div></div><div class="cab rv"><span class="eyebrow">Conte&uacute;dos que v&atilde;o te ajudar</span><h2>Ideias pr&aacute;ticas para organizar e vender melhor.</h2></div><div class="videos"><article class="video-card rv"><div class="video-media" data-video-id="TW5Ij1PrOck"><img src="https://i.ytimg.com/vi/TW5Ij1PrOck/hqdefault.jpg" alt="Capa do v&iacute;deo: O preju&iacute;zo oculto de n&atilde;o ter um CRM" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: O preju&iacute;zo oculto de n&atilde;o ter um CRM"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><span class="video-formato">Vídeo explicativo</span><h3>O preju&iacute;zo oculto de n&atilde;o ter um CRM</h3></article><article class="video-card rv"><div class="video-media" data-video-id="d8DC00twzKk"><img src="https://i.ytimg.com/vi/d8DC00twzKk/hqdefault.jpg" alt="Capa do v&iacute;deo: CRM com IA na pr&aacute;tica: de 24 para 89 agendamentos em 1 m&ecirc;s (caso real)" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: CRM com IA na pr&aacute;tica: de 24 para 89 agendamentos em 1 m&ecirc;s (caso real)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><span class="video-formato">Case real</span><h3>CRM com IA na pr&aacute;tica: de 24 para 89 agendamentos em 1 m&ecirc;s (caso real)</h3></article><article class="video-card rv"><div class="video-media" data-video-id="aed02qYmNkE"><img src="https://i.ytimg.com/vi/aed02qYmNkE/hqdefault.jpg" alt="Capa do v&iacute;deo: CRM + IA: &eacute; assim que funciona em uma empresa na pr&aacute;tica (case real)" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: CRM + IA: &eacute; assim que funciona em uma empresa na pr&aacute;tica (case real)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><span class="video-formato">Case real</span><h3>CRM + IA: &eacute; assim que funciona em uma empresa na pr&aacute;tica (case real)</h3></article><article class="video-card rv"><div class="video-media" data-video-id="BYTTCrHVtkI"><img src="https://i.ytimg.com/vi/BYTTCrHVtkI/hqdefault.jpg" alt="Capa do v&iacute;deo: CRM + tr&aacute;fego pago: o combo perfeito para crescer" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: CRM + tr&aacute;fego pago: o combo perfeito para crescer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><span class="video-formato">Vídeo explicativo</span><h3>CRM + tr&aacute;fego pago: o combo perfeito para crescer</h3></article><article class="video-card rv"><div class="video-media" data-video-id="tfArXzGMQzI"><img src="https://i.ytimg.com/vi/tfArXzGMQzI/hqdefault.jpg" alt="Capa do v&iacute;deo: Quanto custa colocar IA no WhatsApp da sua empresa?" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: Quanto custa colocar IA no WhatsApp da sua empresa?"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><span class="video-formato">Vídeo explicativo</span><h3>Quanto custa colocar IA no WhatsApp da sua empresa?</h3></article><article class="video-card rv"><div class="video-media" data-video-id="Mh8wCB906Kw"><img src="https://i.ytimg.com/vi/Mh8wCB906Kw/hqdefault.jpg" alt="Capa do v&iacute;deo: Toda empresa vai operar com 80% IA" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: Toda empresa vai operar com 80% IA"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><span class="video-formato">Opinião e tendências</span><h3>Toda empresa vai operar com 80% IA</h3></article></div></div></section>
-<section class="gal" id="telas">
- <div class="wrap">
-  <div class="cab rv"><span class="eyebrow">Veja por dentro</span><h2>Um painel feito para o dia a dia de quem vende.</h2></div>
-  <div class="rv">
+  <div class="gal-wrap rv" id="telas">
    <div class="tabs" role="tablist" aria-label="Telas do Mark CRM" id="tabs"></div>
    <div class="janela"><div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>crm.markcloud.com.br</span></div>
     <div id="painel" role="tabpanel" tabindex="0"><img id="gimg" src="assets/prints/conversas.png" alt="" width="1440" height="900"></div></div>
@@ -439,295 +383,110 @@ body.cadastro-visivel .support-float{display:none}
  </div>
 </section>
 
-<section id="como">
+<section id="casos">
  <div class="wrap">
-  <div class="cab rv"><span class="eyebrow">Como funciona</span><h2>Em 3 passos você está atendendo.</h2></div>
-  <div class="passos">
-   <div class="pa rv"><h3>Conecte o seu WhatsApp</h3><p>Leia o QR Code com o celular, como no WhatsApp Web. Suas conversas aparecem no painel.</p></div>
-   <div class="pa rv"><h3>Organize o seu jeito</h3><p>Crie seu funil, as etiquetas e os acessos da equipe. Nós ajudamos na configuração inicial.</p></div>
-   <div class="pa rv"><h3>Venda e acompanhe</h3><p>Responda mais rápido, acompanhe cada venda e veja os resultados no Início.</p></div>
+  <div class="cab rv"><span class="eyebrow">Implantações reais</span><h2>Veja a IA funcionando em empresas.</h2></div>
+  <div class="videos">
+   <article class="video-card rv"><div class="video-media" data-video-id="d8DC00twzKk"><img src="https://i.ytimg.com/vi/d8DC00twzKk/hqdefault.jpg" alt="Capa do vídeo: CRM com IA na prática: de 24 para 89 agendamentos em 1 mês (caso real)" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: CRM com IA na prática: de 24 para 89 agendamentos em 1 mês (caso real)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><span class="video-formato">Case real</span><h3>CRM com IA na prática: de 24 para 89 agendamentos em 1 mês (caso real)</h3></article>
+   <article class="video-card rv"><div class="video-media" data-video-id="aed02qYmNkE"><img src="https://i.ytimg.com/vi/aed02qYmNkE/hqdefault.jpg" alt="Capa do vídeo: CRM + IA: é assim que funciona em uma empresa na prática (case real)" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: CRM + IA: é assim que funciona em uma empresa na prática (case real)"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><span class="video-formato">Case real</span><h3>CRM + IA: é assim que funciona em uma empresa na prática (case real)</h3></article>
+   <article class="video-card rv"><div class="video-media" data-video-id="tfArXzGMQzI"><img src="https://i.ytimg.com/vi/tfArXzGMQzI/hqdefault.jpg" alt="Capa do vídeo: Quanto custa colocar IA no WhatsApp da sua empresa?" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: Quanto custa colocar IA no WhatsApp da sua empresa?"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><span class="video-formato">Vídeo explicativo</span><h3>Quanto custa colocar IA no WhatsApp da sua empresa?</h3></article>
+   <article class="video-card rv"><div class="video-media" data-video-id="TW5Ij1PrOck"><img src="https://i.ytimg.com/vi/TW5Ij1PrOck/hqdefault.jpg" alt="Capa do vídeo: O prejuízo oculto de não ter um CRM" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: O prejuízo oculto de não ter um CRM"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><span class="video-formato">Vídeo explicativo</span><h3>O prejuízo oculto de não ter um CRM</h3></article>
+   <article class="video-card rv"><div class="video-media" data-video-id="Mh8wCB906Kw"><img src="https://i.ytimg.com/vi/Mh8wCB906Kw/hqdefault.jpg" alt="Capa do vídeo: Toda empresa vai operar com 80% IA" loading="lazy" width="480" height="360"><button class="play" type="button" aria-label="Assistir: Toda empresa vai operar com 80% IA"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div><span class="video-formato">Opinião e tendências</span><h3>Toda empresa vai operar com 80% IA</h3></article>
   </div>
  </div>
 </section>
 
-<section id="planos"><div class="wrap">
-<div class="uso" data-simulador>
-  <header class="uso-intro"><h2>Comece com o CRM grátis</h2><p>Organize vendas e atenda no WhatsApp. Sua conta não tem prazo. Quando precisar de mais espaço, pessoas ou ferramentas, escolha o que adicionar.</p></header>
-  <div class="uso-grid">
-    <div class="uso-opcoes">
-      <article class="uso-card"><h3>Conta grátis <span>R$ 0/mês</span></h3>
-        <p>1 usuário · 500 contatos · 500 MB · 1 agenda · 1 WhatsApp por QR Code ou API oficial</p>
-        <details><summary>O que o núcleo inclui</summary><ul>
-          <li>Início personalizado com quadros, métricas, avisos e contatos que aguardam resposta.</li>
-          <li>Conversas e grupos por WhatsApp, busca, etiquetas, mensagens agendadas, respostas rápidas, áudio, transcrição, arquivos e lembretes.</li>
-          <li>Funis, oportunidades, propostas em PDF, tarefas, atividades e histórico. Ficha e filtros de contatos.</li>
-          <li>Agenda de reuniões, convidados, lembretes de WhatsApp, compartilhamento e conexão com Google Agenda e Meet.</li>
-          <li>1 número de WhatsApp, grátis nas duas formas: pelo QR Code, que já vem pronto, ou pela API oficial com a sua conta Meta. Na oficial, você configura no Business Manager da sua empresa e paga eventuais tarifas diretamente à Meta.</li>
-          <li>IA com sua própria conta para consultar o painel, resumir conversas e sugerir respostas. Perfil, permissões, segurança e suporte.</li>
-        </ul></details>
-      </article>
-      <article class="uso-card"><h3>Capacidade extra</h3><p>Escolha quantas unidades deseja acrescentar à franquia grátis.</p>
-        <label class="uso-linha"><span>Usuário extra<small>R$ 19,90/mês · inclui 1 agenda</small></span><input type="number" min="0" max="999" step="1" value="0" inputmode="numeric" aria-label="Quantidade adicional: Usuário extra" data-item="usuario" data-centavos="1990"></label>
-        <label class="uso-linha"><span>1.000 contatos<small>R$ 9,90/mês por unidade</small></span><input type="number" min="0" max="999" step="1" value="0" inputmode="numeric" aria-label="Quantidade adicional: 1.000 contatos" data-item="contatos" data-centavos="990"></label>
-        <label class="uso-linha"><span>10 GB de armazenamento<small>R$ 29,90/mês por unidade</small></span><input type="number" min="0" max="999" step="1" value="0" inputmode="numeric" aria-label="Quantidade adicional: 10 GB de armazenamento" data-item="disco" data-centavos="2990"></label>
-        <label class="uso-linha"><span>Agenda extra<small>R$ 9,90/mês · além da agenda de cada usuário</small></span><input type="number" min="0" max="999" step="1" value="0" inputmode="numeric" aria-label="Quantidade adicional: Agenda extra" data-item="agenda" data-centavos="990"></label>
-        <label class="uso-linha"><span>Número de WhatsApp extra<small>R$ 47,00/mês por unidade</small></span><input type="number" min="0" max="999" step="1" value="0" inputmode="numeric" aria-label="Quantidade adicional: Número de WhatsApp extra" data-item="numero" data-centavos="4700"></label>
-      </article>
-      <article class="uso-card"><h3>Módulos à parte</h3><p>Abra o nome para ver os recursos. Marque a caixa para incluir o módulo.</p>
-        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Estoque" data-item="estoque" data-centavos="1990"><details><summary>Estoque <strong>R$ 19,90/mês</strong></summary><p>Catálogo de produtos e serviços. Compras, vendas e ajustes de saldo. Contagem, reposição, importação e exportação de planilhas.</p></details></div>
-        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Financeiro e registros fiscais" data-item="financeiro" data-centavos="2990"><details><summary>Financeiro e registros fiscais <strong>R$ 29,90/mês</strong></summary><p>Contas a pagar e receber, parcelas, baixas, recorrências e transferências. Fluxo de caixa e relatórios. Rascunhos fiscais e arquivo de notas emitidas em outro emissor.</p></details></div>
-        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Automações e cadências" data-item="automacoes" data-centavos="2990"><details><summary>Automações e cadências <strong>R$ 29,90/mês</strong></summary><p>Fluxos com gatilhos, condições e esperas. Modelos e testes. Sequências de retorno que param quando o cliente responde. Tarefas, avisos, rascunhos e envios autorizados.</p></details></div>
-        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Campanhas e conteúdo" data-item="campanhas" data-centavos="2990"><details><summary>Campanhas e conteúdo <strong>R$ 29,90/mês</strong></summary><p>Programação de anúncios em grupos, com texto, mídia, horários e pausas. Produção de conteúdo em quadro, calendário ou lista. Redação com sua IA.</p></details></div>
-        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Relatórios de marketing e anúncios" data-item="relatorios" data-centavos="1990"><details><summary>Relatórios de marketing e anúncios <strong>R$ 19,90/mês</strong></summary><p>Conexão das contas de anúncios e CRM por cliente. Comparação de investimento, públicos, resultados e vendas. Análise por período, PDF e entrega ao cliente.</p></details></div>
-        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Agentes de atendimento" data-item="agentes" data-centavos="2990"><details><summary>Agentes de atendimento <strong>R$ 29,90/mês</strong></summary><p>Perfis de atendentes automáticos. Treinamento com arquivos, textos e links. Regras, testes e envio autorizado por QR. Acompanhamento e transferência para uma pessoa.</p></details></div>
-        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Mapas mentais" data-item="mapas" data-centavos="990"><details><summary>Mapas mentais <strong>R$ 9,90/mês</strong></summary><p>Editor visual com tópicos, notas, links e imagens. Assistente de IA. Vínculo com o CRM, cópias, importação, exportação e link público de leitura.</p></details></div>
-        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Prospecção" data-item="prospeccao" data-centavos="3990"><details><summary>Prospecção <strong>R$ 39,90/mês</strong></summary><p>Pesquisa de empresas por atividade, local e porte. Mapa, filtros, fontes e lista de prospecção. Avaliação e rascunhos com IA. Passagem da oportunidade ao CRM.</p></details></div>
-        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Hotel" data-item="hotel" data-centavos="5990"><details><summary>Hotel <strong>R$ 59,90/mês</strong></summary><p>Mapa de quartos, tarifas, fotos e disponibilidade. Cotação, pré-reservas, hóspedes, sinal e pagamentos. Entrada, saída, limpeza e pedidos. Sincronização de calendários.</p></details></div>
-        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Integração da empresa" data-item="integracao" data-centavos="1990"><details><summary>Integração da empresa <strong>R$ 19,90/mês</strong></summary><p>Conecte seu sistema ao CRM por API, receba avisos automáticos de eventos, acompanhe entregas e autorize programas a operar cadências e campanhas.</p></details></div>
-        <div class="uso-modulo"><input type="checkbox" aria-label="Incluir Canais sociais" data-item="sociais" data-centavos="1990"><details><summary>Canais sociais <strong>R$ 19,90/mês</strong></summary><p>Conecte Instagram, Messenger e TikTok para consultar e responder conversas disponíveis, conforme as permissões de cada plataforma.</p></details></div>
-      </article>
-    </div>
-    <aside class="uso-card uso-resumo"><h3>Sua mensalidade</h3><output aria-live="polite" data-total>R$ 0,00</output><label>Simular um exemplo
-      <select data-exemplo><option value="solo">Profissional solo</option><option value="loja">Loja média</option><option value="hotel">Hotel</option><option value="personalizado" disabled>Personalizado</option></select></label>
-      <label>Implementação opcional<select data-implementacao><option value="">Sem implementação</option></select></label>
-      <p class="uso-avulso">Pagamento único <strong data-avulso>R$ 0,00</strong></p>
-      <p data-escolhas>Somente a franquia grátis.</p>
-      <a class="uso-cta" target="_blank" rel="noopener noreferrer">Contratar pelo WhatsApp</a>
-      <a class="uso-cadastro" href="/#comece">Criar conta grátis</a>
-      <p>A simulação é mensal. Confira a mensagem e envie pelo WhatsApp para confirmar o pedido com a equipe. A ativação é proporcional aos dias restantes do ciclo. Reduções valem no ciclo seguinte.</p>
-      <details><summary>Como os itens se combinam</summary><p>O primeiro número já está incluído, por QR Code ou pela API oficial, e as duas formas são grátis. O QR Code já vem pronto. A API oficial você configura com o Business Manager da sua empresa, e eventuais tarifas são pagas diretamente à Meta. A vaga de número extra só é cobrada a partir do segundo número.</p><p>Cada usuário inclui uma agenda. Por exemplo, com 3 usuários você já tem 3 agendas. Adicione uma agenda extra apenas se precisar da quarta.</p><p>Conectar sua IA ou Google Agenda já está incluído. A IA é paga por você ao provedor, se houver custo. O adicional de integração serve para ligar sistemas próprios ao CRM.</p><p>Atalhos para o mesmo recurso não geram uma segunda cobrança. Você pode emitir propostas no CRM grátis. Relatórios do funil próprio e lembretes de reunião também estão incluídos.</p></details>
-    </aside>
-  </div>
-</div>
-<section id="implementacao" class="impl" aria-labelledby="impl-titulo"><h2 id="impl-titulo">Implementação</h2><p>Quer ajuda para colocar o CRM em funcionamento? Escolha um serviço de pagamento único, separado da mensalidade do CRM.</p><div class="impl-grid">
-  <article class="impl-card" data-nivel="Básica" data-preco="39700"><h3>Básica</h3><strong>R$ 397,00</strong><ul><li>Conexão do número de WhatsApp</li><li>Configuração da conta e da equipe</li><li>Funil de vendas padrão</li><li>Etiquetas e respostas rápidas</li><li>Conexão da sua conta de IA</li><li>1 treinamento online</li></ul><a data-whats-text="Olá! Quero contratar a implementação Básica do Mark CRM." target="_blank" rel="noopener noreferrer" aria-label="Quero a implementação Básica">Quero esta implementação</a></article>
-  <article class="impl-card" data-nivel="Média" data-preco="69700"><h3>Média</h3><strong>R$ 697,00</strong><ul><li>Tudo da Básica</li><li>Funis e campos sob medida</li><li>Importação de contatos</li><li>Agenda com lembretes</li><li>1 automação ou cadência</li><li>2 treinamentos no total</li></ul><a data-whats-text="Olá! Quero contratar a implementação Média do Mark CRM." target="_blank" rel="noopener noreferrer" aria-label="Quero a implementação Média">Quero esta implementação</a></article>
-  <article class="impl-card" data-nivel="Avançada" data-preco="99700"><h3>Avançada</h3><strong>R$ 997,00</strong><ul><li>Tudo da Média</li><li>Agente de atendimento com a base da empresa</li><li>Até 3 automações</li><li>Configuração dos módulos contratados</li><li>Integração por API ou webhook</li><li>Acompanhamento de 30 dias</li></ul><a data-whats-text="Olá! Quero contratar a implementação Avançada do Mark CRM." target="_blank" rel="noopener noreferrer" aria-label="Quero a implementação Avançada">Quero esta implementação</a></article>
-  <article class="impl-card" data-nivel="Personalizada"><h3>Personalizada</h3><strong>Sob consulta</strong><ul><li>Projeto sob medida</li><li>Escopo, prazo e valor combinados pelo WhatsApp</li></ul><a data-whats-text="Olá! Quero contratar a implementação Personalizada do Mark CRM." target="_blank" rel="noopener noreferrer" aria-label="Entrar em contato para implementação personalizada">Entrar em contato</a></article>
-</div></section>
-</div></section>
-
-<section id="comece" aria-labelledby="cadastro-section-title">
+<section id="autoridade" class="authority-section" style="background:var(--bg2);border-block:1px solid var(--linha)">
  <div class="wrap">
-  <div class="signup-layout">
-   <div class="signup-copy">
-    <span class="eyebrow">Cadastro</span>
-    <h2 id="cadastro-section-title">Crie sua conta no Mark CRM.</h2>
-    <p>Comece sem cartão e use o CRM pelo tempo que quiser.</p>
-    <ul><li>1 usuário e 1 WhatsApp (QR Code ou oficial)</li><li>IA própria e funil de vendas</li><li>500 contatos e 500 MB para arquivos</li></ul>
-   </div>
-   <div class="signup-card">
-    <a class="skip" href="#cadastro-titulo">Pular para o cadastro</a>
-          <div id="dados">
-        <h1 id="cadastro-titulo">Crie sua conta grátis</h1>
-        <p class="introducao">Inclui CRM, IA com sua própria conta, 1 usuário, 500 contatos, 500 MB, 1 agenda e 1 número de WhatsApp por QR Code ou API oficial.</p>
-        <p class="ajuda regra-teste" id="regra-teste">Você escolhe se quer contratar capacidade ou módulos adicionais.</p>
-        <form id="cadastro" novalidate>
-          <div class="grupo">
-            <div class="campo">
-              <label for="empresa">Nome da empresa</label>
-              <input id="empresa" name="empresa" autocomplete="organization" minlength="2" maxlength="100" required aria-describedby="erro-empresa">
-              <p class="erro" id="erro-empresa"></p>
-            </div>
-            <div class="campo">
-              <label for="nome">Seu nome</label>
-              <input id="nome" name="nome" autocomplete="name" minlength="2" maxlength="100" required aria-describedby="erro-nome">
-              <p class="erro" id="erro-nome"></p>
-            </div>
-          </div>
-          <div class="grupo">
-            <div class="campo">
-              <label for="segmento">Segmento da empresa</label>
-              <select id="segmento" name="segmento" required aria-describedby="erro-segmento">
-                <option value="" selected disabled>Selecione o segmento</option>
-                <option>Clínica e saúde</option>
-                <option>Estética e beleza</option>
-                <option>Odontologia</option>
-                <option>Academia e bem-estar</option>
-                <option>Hotel e pousada</option>
-                <option>Restaurante e alimentação</option>
-                <option>Imobiliária</option>
-                <option>Educação e cursos</option>
-                <option>Advocacia e contabilidade</option>
-                <option>Agência de marketing</option>
-                <option>Varejo e loja</option>
-                <option>E-commerce</option>
-                <option>Serviços automotivos</option>
-                <option>Construção e reformas</option>
-                <option>Tecnologia</option>
-                <option>Indústria</option>
-                <option>Outro</option>
-              </select>
-              <p class="erro" id="erro-segmento" aria-live="polite"></p>
-            </div>
-            <div class="campo">
-              <label for="cargo">Seu cargo</label>
-              <select id="cargo" name="cargo" required aria-describedby="erro-cargo">
-                <option value="" selected disabled>Selecione seu cargo</option>
-                <option>Dono(a) ou sócio(a)</option>
-                <option>Diretor(a)</option>
-                <option>Gerente</option>
-                <option>Comercial ou vendas</option>
-                <option>Marketing</option>
-                <option>Atendimento</option>
-                <option>Financeiro</option>
-                <option>Outro</option>
-              </select>
-              <p class="erro" id="erro-cargo" aria-live="polite"></p>
-            </div>
-          </div>
-          <div class="campo" id="campo-segmento-outro" hidden>
-            <label for="segmento_outro">Qual? (opcional)</label>
-            <input id="segmento_outro" name="segmento_outro" maxlength="60" autocomplete="off" disabled aria-describedby="erro-segmento_outro">
-            <p class="erro" id="erro-segmento_outro" aria-live="polite"></p>
-          </div>
-          <div class="campo">
-            <label for="whatsapp">WhatsApp</label>
-            <div class="telefone">
-              <select id="whatsapp_pais" name="whatsapp_pais" aria-label="País e código do WhatsApp" autocomplete="tel-country-code">
-                <option value="BR">Brasil 🇧🇷 +55</option>
-              </select>
-              <input id="whatsapp" name="whatsapp" type="tel" autocomplete="tel-national" maxlength="32" placeholder="(DDD) Número" required aria-describedby="erro-whatsapp">
-            </div>
-            <p class="erro" id="erro-whatsapp" aria-live="polite"></p>
-          </div>
-          <div class="campo">
-            <label for="email">E-mail</label>
-            <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="erro-email">
-            <p class="erro" id="erro-email"></p>
-          </div>
-          <div class="campo">
-            <label for="senha">Senha</label>
-            <div class="senha-campo">
-              <input id="senha" name="senha" type="password" autocomplete="new-password" minlength="10" maxlength="128" required aria-describedby="requisitos-senha erro-senha">
-              <button type="button" class="senha-olho" aria-label="Mostrar senha" aria-pressed="false" aria-controls="senha" data-senha="senha">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="olho-risco" d="m4 4 16 16"/></svg>
-              </button>
-            </div>
-            <ul class="requisitos-senha" id="requisitos-senha" aria-label="Requisitos da senha">
-              <li>Pelo menos 10 caracteres</li>
-              <li>Uma letra e um número</li>
-              <li>Evite senhas comuns</li>
-              <li>Diferente do e-mail e do nome da empresa</li>
-            </ul>
-            <div id="forca-senha" class="forca-senha" hidden>
-              <meter id="nivel-senha" min="0" max="4" value="0" aria-labelledby="rotulo-forca"></meter>
-              <span id="rotulo-forca" role="status"></span>
-            </div>
-            <p class="erro" id="erro-senha"></p>
-          </div>
-          <div class="campo">
-            <label for="confirmar_senha">Confirmar senha</label>
-            <div class="senha-campo">
-              <input id="confirmar_senha" name="confirmar_senha" type="password" autocomplete="new-password" maxlength="128" required aria-describedby="erro-confirmar_senha">
-              <button type="button" class="senha-olho" aria-label="Mostrar confirmação da senha" aria-pressed="false" aria-controls="confirmar_senha" data-senha="confirmar_senha">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/><path class="olho-risco" d="m4 4 16 16"/></svg>
-              </button>
-            </div>
-            <p class="erro" id="erro-confirmar_senha" aria-live="polite"></p>
-          </div>
-          <div hidden><label for="empresa_site">Site da empresa</label><input id="empresa_site" name="empresa_site" type="text" tabindex="-1" autocomplete="off"></div>
-          <div class="campo">
-            <div class="aceite">
-              <input type="checkbox" id="aceite" name="aceite" required aria-describedby="erro-aceite">
-              <label for="aceite">Li e aceito os <a href="/legal/termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="/legal/privacidade.html" target="_blank" rel="noopener">Política de Privacidade e Dados (LGPD)</a>.</label>
-            </div>
-            <p class="erro" id="erro-aceite"></p>
-          </div>
-          <p class="mensagem" id="mensagem-cadastro" role="alert"></p>
-          <button type="button" class="texto-botao" id="tentar-config" hidden>Tentar novamente</button>
-          <button class="botao" type="submit" disabled>Enviar e-mail de confirmação</button>
-        </form>
-        <p class="rodape">Também consulte: <a href="/legal/politica-senhas-acesso.html" target="_blank" rel="noopener">Senhas e acesso</a> · <a href="/legal/politica-seguranca.html" target="_blank" rel="noopener">Segurança da informação</a> · <a href="/legal/dpa.html" target="_blank" rel="noopener">Acordo de tratamento de dados</a>.</p>
-        <p class="rodape">Já tem conta? <a href="/entrar/">Entrar no Mark CRM</a></p>
-      </div>
-      <div id="confirmacao" hidden>
-        <h1 id="titulo-confirmacao" tabindex="-1">Verifique seu e-mail</h1>
-        <p class="introducao">Abra o link ou digite o código de 6 números enviado <strong id="destino-confirmacao">ao seu e-mail</strong>. Ambos vencem em 15 minutos.</p>
-        <form id="confirmar" novalidate>
-          <div class="campo">
-            <label for="codigo">Código de confirmação</label>
-            <input id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required aria-describedby="erro-codigo">
-            <p class="erro" id="erro-codigo"></p>
-          </div>
-          <p class="mensagem" id="mensagem-confirmar" role="alert"></p>
-          <button class="botao" type="submit">Confirmar e criar painel</button>
-        </form>
-        <div class="acoes-confirmacao">
-          <button class="texto-botao" type="button" id="reenviar" aria-describedby="tempo-reenvio">Reenviar e-mail</button>
-          <button class="texto-botao" type="button" id="trocar-email" aria-expanded="false" aria-controls="corrigir-email">Trocar e-mail</button>
-          <span class="ajuda" id="tempo-reenvio"></span>
-        </div>
-        <p class="aviso-confirmacao" id="aviso-confirmacao" role="status"></p>
-        <form id="corrigir-email" hidden novalidate>
-          <div class="campo">
-            <label for="novo-email">Novo e-mail</label>
-            <input id="novo-email" name="email" type="email" autocomplete="email" maxlength="254" required aria-describedby="erro-novo-email">
-            <p class="erro" id="erro-novo-email"></p>
-          </div>
-          <button class="botao" type="submit">Enviar para o novo e-mail</button>
-        </form>
-        <button class="texto-botao rodape" type="button" id="voltar">Voltar ao cadastro</button>
-      </div>
-      <div id="link" hidden>
-        <h1 id="titulo-link" tabindex="-1">Confirmação por e-mail</h1>
-        <p class="introducao" id="mensagem-link" role="status">Confirmando seu cadastro…</p>
-        <button type="button" class="botao" id="tentar-link" hidden>Tentar confirmar novamente</button>
-        <a class="texto-botao" href="#comece" id="voltar-link" hidden>Voltar ao cadastro</a>
-        <a class="texto-botao" href="/entrar/" id="entrar-link" hidden>Ir para a tela de entrada</a>
-      </div>
-      <div id="progresso" hidden>
-        <h1 id="titulo-progresso" tabindex="-1">Preparando sua conta…</h1>
-        <progress class="progresso-cadastro" id="etapa-preparo" max="3" value="1" aria-label="Etapas de preparação da conta"></progress>
-        <p class="introducao" id="mensagem-progresso" role="status">Seu e-mail foi confirmado. Isso pode levar alguns minutos.</p>
-        <button class="botao" type="button" id="consultar" hidden>Conferir novamente</button>
-        <a class="texto-botao rodape" id="entrada-progresso" href="/entrar/" hidden>Ir para a tela de entrada</a>
-      </div>
-      <div id="sucesso" hidden>
-        <h1 id="titulo-sucesso" tabindex="-1">Sua conta está pronta</h1>
-        <p class="introducao" id="fim-teste"></p>
-        <a class="botao" id="acessar">Acessar meu painel</a>
-        <p class="rodape">Use o e-mail e a senha que você cadastrou.</p>
-      </div>
+  <div class="authority rv">
+   <img src="assets/marcos.webp" width="600" height="750" alt="Marcos Roberto, criador do canal CRM com Marcos" loading="lazy">
+   <div>
+    <span class="eyebrow">Quem está por trás</span>
+    <h2>IA aplicada no dia a dia de empresas de verdade.</h2>
+    <p>Marcos Roberto, criador do canal CRM com Marcos. Implanta inteligência artificial e CRM no WhatsApp de empresas: comercial, financeiro, estoque e entrega.</p>
+    <a class="btn" href="https://www.youtube.com/@crmcommarcos" target="_blank" rel="noopener">Ver o canal</a>
    </div>
   </div>
  </div>
 </section>
 
-<section id="faq">
+<section id="investimento">
+ <div class="wrap">
+  <div class="cab rv"><span class="eyebrow">Investimento</span><h2>Quanto custa implantar IA na sua empresa.</h2></div>
+  <div class="inv-wrap rv">
+   <table class="inv-table">
+    <thead>
+     <tr><th>Implantação</th><th>Prazo</th><th>Valor</th></tr>
+    </thead>
+    <tbody>
+     <tr class="dest">
+      <td><strong>Comercial com IA (Express):</strong> IA no WhatsApp, follow-up dos orçamentos, resumo do dia no painel, treinamento e 30 dias de acompanhamento</td>
+      <td>14 dias</td>
+      <td>R$ 2.997</td>
+     </tr>
+     <tr>
+      <td><strong>Financeiro com IA</strong></td>
+      <td>depois do comercial</td>
+      <td>cerca de R$ 2.300</td>
+     </tr>
+     <tr>
+      <td><strong>Estoque com IA</strong></td>
+      <td>depois do comercial</td>
+      <td>cerca de R$ 2.300</td>
+     </tr>
+     <tr>
+      <td><strong>Entrega e operação com IA</strong></td>
+      <td>definir</td>
+      <td>no diagnóstico</td>
+     </tr>
+     <tr>
+      <td><strong>Projeto completo</strong></td>
+      <td>sob medida</td>
+      <td>no diagnóstico</td>
+     </tr>
+    </tbody>
+   </table>
+  </div>
+  <div class="inv-sistema rv">
+   <p><strong>E o sistema?</strong> O Mark CRM é cobrado à parte, só pelo que a sua empresa usa: pessoas, contatos e áreas ligadas. A gente monta a conta certa no diagnóstico. A IA roda na conta da sua empresa e é paga direto ao provedor, pelo uso.</p>
+   <div><a class="inv-link" href="/planos/">Ver a tabela do sistema</a></div>
+  </div>
+  <div class="inv-acoes rv">
+   <a class="btn" href="#" data-whats-text="Quero implantar IA na minha empresa" target="_blank" rel="noopener">Quero o meu diagnóstico <span aria-hidden="true">&#8594;</span></a>
+  </div>
+ </div>
+</section>
+
+<section id="faq" style="background:var(--bg2);border-block:1px solid var(--linha)">
  <div class="wrap">
   <div class="cab rv"><span class="eyebrow">Dúvidas</span><h2>Perguntas que todo mundo faz.</h2></div>
   <div class="faq rv">
-   <details><summary>Preciso trocar de número ou de celular?</summary><p>Não. Você usa o seu número de sempre e conecta lendo um QR Code, igual ao WhatsApp Web. O celular continua funcionando normalmente.</p></details>
-   <details><summary>Minha equipe pode atender junto?</summary><p>Pode. Cada pessoa tem login próprio e você escolhe o que ela pode ver e fazer: atendente, vendedor, financeiro, estoque, só leitura e outras funções. </p></details>
-   <details><summary>A IA manda mensagem sozinha para os meus clientes?</summary><p>Só se você autorizar. Por padrão, a IA e as automações criam rascunhos para você aprovar. O envio automático precisa ser liberado pelo gestor, nunca vai para grupos e tem limite de envios por hora.</p></details>
-   <details><summary>O Mark CRM atende ligações?</summary><p>Não. Quando alguém liga, o painel avisa, mas a chamada é atendida no celular.</p></details>
-   <details><summary>Emite nota fiscal?</summary><p>O painel monta o rascunho da nota e guarda as notas emitidas em outro emissor, com XML e PDF. A transmissão para a SEFAZ ainda não é feita por ele.</p></details>
-   <details><summary>Posso ter mais de um número de WhatsApp?</summary><p>Sim. O plano inclui 1 número e cada número adicional custa R$ 47 por mês. Para incluir um número novo, nossa equipe prepara a conexão antes.</p></details>
-   <details><summary>O que está incluído na conta grátis?</summary><p>CRM, IA com sua própria conta, 1 usuário, 500 contatos, 500 MB, 1 agenda e 1 número de WhatsApp. O número conecta pelo QR Code, que já vem pronto, ou pela API oficial, que você configura com a sua conta Meta. As duas formas são grátis. Cada usuário extra também inclui uma agenda. A conta é grátis sem prazo e sem cartão.</p></details>
-   <details><summary>Quanto custa?</summary><p>O CRM começa em R$ 0 por mês. Você só paga pelos extras e módulos que pedir. <a href="#planos">Simule sua mensalidade</a> e fale com a equipe para contratar.</p></details>
+   <details><summary>Preciso saber mexer em sistema?</summary><p>Não. A gente configura tudo e treina a sua equipe.</p></details>
+   <details><summary>A IA vai falar qualquer coisa com o meu cliente?</summary><p>Não. Ela usa só as informações da sua empresa. E você decide o que ela envia sozinha e o que passa pela sua aprovação.</p></details>
+   <details><summary>Por onde começa?</summary><p>Pelo comercial, porque é onde o dinheiro vaza mais rápido. Depois vêm o financeiro, o estoque e a entrega.</p></details>
+   <details><summary>Posso usar o meu número de WhatsApp?</summary><p>Pode. Pelo QR Code ou pela API oficial da Meta.</p></details>
+   <details><summary>Quanto custa a IA?</summary><p>A IA roda na conta da sua empresa e é paga direto ao provedor, pelo uso. No diagnóstico a gente mostra uma estimativa.</p></details>
+   <details><summary>E a LGPD?</summary><p>O Mark CRM tem <a href="/legal/privacidade.html">política de privacidade</a> e <a href="/legal/dpa.html">acordo de tratamento de dados</a>.</p></details>
   </div>
  </div>
 </section>
 
 <section class="final">
  <div class="wrap"><div class="box rv">
-  <h2>Pronto para ver o seu WhatsApp organizado?</h2>
-  <p class="lead">Fale com a gente e veja o Mark CRM funcionando com o cenário do seu negócio.</p>
+  <h2>Quer IA trabalhando na sua empresa?</h2>
+  <p class="lead">Chama a gente no WhatsApp e marca o seu diagnóstico. Em 30 minutos você sabe por onde começar.</p>
   <div class="cta">
-   <a class="btn" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Quero uma demonstração <span aria-hidden="true">→</span></a>
-   <a class="btn o" href="#planos">Ver planos</a>
+   <a class="btn" href="#" data-whats-text="Quero implantar IA na minha empresa" target="_blank" rel="noopener">Quero implantar IA na minha empresa <span aria-hidden="true">&#8594;</span></a>
   </div>
  </div></div>
 </section>
-<section id="contato" class="contact-section"><div class="wrap"><div class="box rv"><span class="eyebrow">Pr&oacute;ximo passo</span><h2>Entre em contato</h2><p class="lead">Fale com a equipe, conhe&ccedil;a o canal ou crie sua conta grátis.</p><div class="cta"><a class="btn" href="#" data-whats-text="Ol&#225;, quero conhecer o Mark CRM" target="_blank" rel="noopener">Fale com a gente no WhatsApp</a><a class="btn o" href="https://www.youtube.com/@crmcommarcos" target="_blank" rel="noopener">Canal YouTube</a><a class="btn o" href="#comece">Criar conta grátis</a></div></div></div></section>
 </main>
 <div class="support-space" aria-hidden="true"></div>
 <footer>
  <div class="wrap">
   <img src="assets/logo.svg" alt="Mark CRM" width="150" height="32">
-  <small>WhatsApp, CRM, agenda, estoque e financeiro para pequenas e médias empresas. Mark CRM não é afiliado ao WhatsApp nem à Meta. Use com responsabilidade e respeite a LGPD.</small>
-  <div class="footer-links"><a href="/blog/">Blog</a><a href="/legal/termos.html">Termos</a><a href="/legal/privacidade.html">Privacidade e LGPD</a><a href="/legal/politica-senhas-acesso.html">Senhas e acesso</a><a href="/legal/politica-seguranca.html">Seguran&#231;a</a><a href="https://www.youtube.com/@crmcommarcos" target="_blank" rel="noopener">YouTube</a><a href="#" data-whats-text="Ol&#225;, preciso de suporte no Mark CRM" target="_blank" rel="noopener">Suporte</a></div>
+  <small>Implantação de inteligência artificial e CRM para empresas. Mark CRM não é afiliado ao WhatsApp nem à Meta. Use com responsabilidade e respeite a LGPD.</small>
+  <div class="footer-links"><a href="/blog/">Blog</a><a href="/legal/termos.html">Termos</a><a href="/legal/privacidade.html">Privacidade e LGPD</a><a href="/legal/politica-senhas-acesso.html">Senhas e acesso</a><a href="/legal/politica-seguranca.html">Segurança</a><a href="/legal/dpa.html">DPA</a><a href="https://www.youtube.com/@crmcommarcos" target="_blank" rel="noopener">YouTube</a><a href="#" data-whats-text="Olá, preciso de suporte no Mark CRM" target="_blank" rel="noopener">Suporte</a></div>
   <span>© <span id="ano">2026</span> MarkCloud · Mark CRM by MarkCloud</span>
  </div>
 </footer>
@@ -756,7 +515,7 @@ body.cadastro-visivel .support-float{display:none}
  }
  // galeria
  var D=[
-  ['conversas','Conversas','Todas as conversas do WhatsApp em uma tela. A IA sugere a resposta e você aprova antes de enviar. À direita, o resumo do cliente e a oportunidade.','Tela de Conversas: lista de conversas, chat com rascunho de resposta da IA e resumo do cliente'],
+  ['conversas','Conversas','Todas as conversas do WhatsApp em uma tela. A IA deixa a resposta pronta para você aprovar ou, se você preferir, responde sozinha. À direita, o resumo do cliente e a oportunidade.','Tela de Conversas: lista de conversas, chat com rascunho de resposta da IA e resumo do cliente'],
   ['funil','Funil de vendas','Veja cada oportunidade por etapa, com o valor de cada uma, e saiba onde as vendas estão paradas.','Funil de vendas com colunas de Novo contato até Ganho'],
   ['inicio','Início','Seus números do dia: conversas, clientes sem resposta, oportunidades e dinheiro a receber. Você escolhe o que acompanhar.','Tela Início com métricas, gráfico de conversas por dia e tarefas'],
   ['ia','Pergunte à IA','Pergunte em português e receba a resposta com dados do seu painel. Ações importantes pedem a sua confirmação.','Pergunte à IA respondendo sobre cobranças vencidas'],
@@ -765,9 +524,9 @@ body.cadastro-visivel .support-float{display:none}
   ['financeiro','Financeiro','Contas a pagar e a receber, vencidas e quitadas, com a visão geral do caixa.','Financeiro com saldo, a receber, a pagar e lista de lançamentos'],
   ['estoque','Estoque','Catálogo de produtos e serviços com quantidade, mínimo e aviso do que está acabando.','Catálogo de produtos com estoque e situação'],
   ['marketing','Relatórios de marketing','Conecte o Meta Ads e veja quanto cada campanha gerou de conversas e de vendas.','Relatório de marketing com investimento, conversas e vendas por campanha'],
-  ['inicio-metricas','In&iacute;cio com m&eacute;tricas','Indicadores demonstrativos de conversas, tempo de resposta, vendas e convers&atilde;o.','In&iacute;cio demonstrativo com indicadores fict&iacute;cios, vendas do m&ecirc;s e gr&aacute;fico'],
-  ['atendimento','Atendimento da equipe','Exemplo fict&iacute;cio de volume de conversas, tempo m&eacute;dio e metas por atendente.','Relat&oacute;rio demonstrativo com indicadores fict&iacute;cios por atendente'],
-  ['marketing-detalhe','Meta Ads em n&uacute;meros','Exemplo fict&iacute;cio de investimento, leads, custo por lead e vendas registradas.','Relat&oacute;rio fict&iacute;cio de Meta Ads com investimento, leads e custo por lead']
+  ['inicio-metricas','Início com métricas','Indicadores demonstrativos de conversas, tempo de resposta, vendas e conversão.','Início demonstrativo com indicadores fictícios, vendas do mês e gráfico'],
+  ['atendimento','Atendimento da equipe','Exemplo fictício de volume de conversas, tempo médio e metas por atendente.','Relatório demonstrativo com indicadores fictícios por atendente'],
+  ['marketing-detalhe','Meta Ads em números','Exemplo fictício de investimento, leads, custo por lead e vendas registradas.','Relatório fictício de Meta Ads com investimento, leads e custo por lead']
  ];
  var tabs=document.getElementById('tabs'),img=document.getElementById('gimg'),leg=document.getElementById('gleg'),pn=document.getElementById('painel'),at=0,timer;
  D.forEach(function(d,i){var b=document.createElement('button');b.type='button';b.role='tab';b.id='tab-'+d[0];b.textContent=d[1];b.setAttribute('aria-controls','painel');b.setAttribute('aria-selected',i==0);b.tabIndex=i==0?0:-1;b.onclick=function(){sel(i,true)};
@@ -786,6 +545,5 @@ body.cadastro-visivel .support-float{display:none}
 })();
 </script>
 <script src="assets/cadastro-whatsapp.js"></script><script src="assets/site.js"></script>
-<script src="assets/cadastro.js?v=8"></script>
 </body>
 </html>

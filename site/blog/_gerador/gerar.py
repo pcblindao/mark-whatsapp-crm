@@ -181,8 +181,9 @@ def video_embed(post):
 
 
 def cta():
-    return ('<aside class="cta"><p>Experimente o Mark CRM na sua rotina</p>'
-            '<a href="/cadastro/">Criar conta grátis</a></aside>')
+    return ('<aside class="cta"><p>Implante IA na sua empresa com o Mark CRM</p>'
+            '<a href="https://wa.me/5511970530923?text=Quero%20implantar%20IA%20na%20minha%20empresa" '
+            'target="_blank" rel="noopener noreferrer">Quero implantar IA na minha empresa</a></aside>')
 
 
 def page(title, description, url, prefix, body, post=None):

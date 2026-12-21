@@ -146,7 +146,7 @@ class CadastroTest(unittest.TestCase):
         self.assertFalse(self.smtp.mensagens)
 
     def test_listas_do_formulario_correspondem_as_escolhas_do_servidor(self):
-        site = Path(__file__).resolve().parents[3] / "site/index.html"
+        site = Path(__file__).resolve().parents[3] / "site/cadastro/index.html"
         html = site.read_text(encoding="utf-8")
         for campo, permitidos in (("segmento", SEGMENTOS), ("cargo", CARGOS)):
             select = re.search(fr'<select id="{campo}"[^>]*>(.*?)</select>', html, re.DOTALL)

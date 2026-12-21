@@ -21,15 +21,13 @@ function texto(a) {
   return u.searchParams.get("text").replaceAll("\u00a0"," ");
 }
 
-test("simulação envia itens selecionados, mensalidade e implementação separada", () => {
+test("simulação envia itens selecionados e mensalidade", () => {
   const usuario = campo({type:"number",value:"2",dataset:{centavos:"1990",item:"usuario"},
     closest:()=>({querySelector:()=>({firstChild:{textContent:"Usuário extra"}})})});
   const item = campo({type:"checkbox",checked:true,dataset:{centavos:"2990",item:"financeiro"},
     closest:()=>null,getAttribute:()=>"Incluir Financeiro & fiscal"});
-  const impl = campo({add(){},value:"",selectedOptions:[{text:"Básica"}]});
   const a = campo();
-  const elementos = {"[data-exemplo]":campo(),"[data-total]":{},"[data-escolhas]":{},
-    "[data-implementacao]":impl,"[data-avulso]":{},".uso-cta":a};
+  const elementos = {"[data-exemplo]":campo(),"[data-total]":{},"[data-escolhas]":{},".uso-cta":a};
   const raiz = {querySelectorAll:()=>[usuario,item],querySelector:k=>elementos[k]};
   const ctx = {URLSearchParams, location:{search:""},document:{
     getElementById:()=>null, querySelectorAll:s=>s==="[data-simulador]"?[raiz]:[]
@@ -37,17 +35,12 @@ test("simulação envia itens selecionados, mensalidade e implementação separa
   script(ctx,"whatsapp");
   script(ctx,"planos");
   assert.match(texto(a),/2 × Usuário extra\n1 × Financeiro & fiscal\nTotal mensal: R\$ 69,70$/);
-  impl.value="39700"; impl.change();
-  assert.match(texto(a),/69,70\nImplementação Básica \(pagamento único\): R\$ 397,00$/);
-  impl.value="consulta"; impl.selectedOptions[0].text="Personalizada"; impl.change();
-  assert.match(texto(a),/Personalizada .*Sob consulta$/);
   usuario.validity.valid=false; usuario.input();
   assert.equal(a.href,undefined);
   usuario.validity.valid=true;
-  impl.value=""; impl.change();
   const exemplo = elementos["[data-exemplo]"];
   exemplo.value="solo"; exemplo.change();
-  assert.match(texto(a),/conta grátis.*\nTotal mensal: R\$ 0,00$/);
+  assert.match(texto(a),/Quero implantar IA na minha empresa\nTotal mensal: R\$ 0,00$/);
   assert.doesNotMatch(texto(a),/Financeiro|Implementação/);
 });
 
@@ -71,8 +64,8 @@ test("assinatura anterior preserva preços e não encaminha dados privados nem s
   assert.doesNotMatch(ler("site/planos/index.html"), /cpf_cnpj|pagador_nome|enviar-link/);
 });
 
-test("destino centralizado carregado nas quatro telas e nenhum checkout no navegador", () => {
-  for(const pagina of ["site/index.html","site/planos/index.html","site/entrar/index.html","saas/edge/errors/teste-expirado.html"]){
+test("destino centralizado carregado nas cinco telas e nenhum checkout no navegador", () => {
+  for(const pagina of ["site/index.html","site/planos/index.html","site/cadastro/index.html","site/entrar/index.html","saas/edge/errors/teste-expirado.html"]){
     assert.match(ler(pagina),/assets\/cadastro-whatsapp\.js/);
     assert.doesNotMatch(ler(pagina),/5511970530923/);
   }
