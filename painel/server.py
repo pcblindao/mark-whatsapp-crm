@@ -15932,7 +15932,9 @@ def _fx_do_GET(self):
             return self.json(fx_proximos(int((q.get("dias") or ["30"])[0] or 30)))
         if u.path == "/api/automacoes/avisos":
             return self.json(fx_avisos(int((q.get("desde") or ["0"])[0] or 0)))
-        return self.json(fx_listar(getattr(self, "_ac_quem", None)))
+        lista = fx_listar(getattr(self, "_ac_quem", None))
+        lista["gancho_origem"] = _fx_origem_gancho(self)   # vazio = o navegador usa o próprio endereço da página
+        return self.json(lista)
     except ValueError:
         self.json({"success": False, "erro": "pedido inválido"}, 400)
     except Exception as e:
@@ -16683,6 +16685,12 @@ _mkoa_spec.loader.exec_module(_mkoa_mod)
 _mkoa_mod.instalar(Handler, globals())
 
 # O endereço do webhook se refere à entrada pública, não ao Host interno do proxy.
+def _webhook_empresa():
+    """Código da empresa para os webhooks públicos do domínio compartilhado (vazio se não houver)."""
+    slug = os.environ.get("MARK_TENANT_SLUG") or os.environ.get("SLUG") or ""
+    return slug if re.fullmatch(r"[a-z][a-z0-9-]{1,29}[a-z0-9]", slug) else ""
+
+
 def _wofi_origem_publica(req):
     if not req.https:
         return ""
@@ -16691,8 +16699,22 @@ def _wofi_origem_publica(req):
     via_central = req.via_proxy and (req.headers.get("X-Forwarded-Host") or "").lower() == central
     if via_central or host == central:
         slug, _, local = req._sessao_matriz()
-        return "https://" + central if saas_matriz.autoriza_pagina(slug, True, local) else ""
+        if saas_matriz.autoriza_pagina(slug, True, local):
+            return "https://" + central
+        # Demais empresas: o endereço leva o código da empresa (/<empresa>/webhook/whatsapp/<id>; ver saas/edge/entrada.caddy).
+        empresa = _webhook_empresa()
+        return f"https://{central}/{empresa}" if empresa else ""
     return "https://" + host if host in PROXY_HOSTS else ""
+
+
+def _fx_origem_gancho(req):
+    """Endereço público onde o outro sistema chama o webhook das Automações: no domínio compartilhado leva /<empresa>."""
+    host = (req.headers.get("Host") or "").lower()
+    central = "crm.markcloud.com.br"
+    if req.https and (host == central or (req.via_proxy and (req.headers.get("X-Forwarded-Host") or "").lower() == central)):
+        empresa = _webhook_empresa()
+        return f"https://{central}/{empresa}" if empresa else ""
+    return ""
 
 
 # WhatsApp oficial: cadastro, conversas, envio e recebimento de avisos.

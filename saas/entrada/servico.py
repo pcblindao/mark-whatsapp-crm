@@ -31,6 +31,7 @@ ORIGEM = f"https://{DOMINIO}"
 SOCKET = "/srv/markcloud/edge/entrada-run/entrada.sock"
 CADASTRO = "/srv/markcloud/edge/cadastro-run/cadastro.sock"
 CONCESSOES = Path("/var/lib/markcloud-entrada-grants")
+WEBHOOK_ROTA = re.compile(r"/(?P<slug>[a-z][a-z0-9-]{1,29}[a-z0-9])/(?:gancho|webhook/whatsapp)/(?P<codigo>[0-9a-f]{32})")
 
 
 class UnixHTTP(http.client.HTTPConnection):
@@ -293,11 +294,35 @@ class Handler(BaseHTTPRequestHandler):
             return self.responder(503)
         return self.responder(404)
 
+    def webhook_rota(self):
+        # Webhooks públicos de uma empresa no endereço compartilhado: /<empresa>/gancho/<código> (Automações) e
+        # /<empresa>/webhook/whatsapp/<código> (WhatsApp oficial). Sem sessão: o código de 32 caracteres é a chave
+        # e quem valida é o painel. Só o Caddy chama, pelo socket local; a conta vem do índice, nunca do visitante.
+        m = WEBHOOK_ROTA.fullmatch(self.headers.get("X-MarkCloud-Caminho", ""))
+        if not m:
+            return self.responder(404)
+        try:
+            conta = self.server.controle.indice().get(m["slug"])
+            if conta and not conta.get("bloqueado"):
+                host = conta["host"]
+                if host not in (DOMINIO, f"{m['slug']}.{DOMINIO}") or type(conta["teste"]) is not bool:
+                    return self.responder(503)
+                if teste_aberto(m["slug"], conta):
+                    return self.responder(204, headers={
+                        "X-MarkCloud-Upstream": f"crm-{m['slug']}",
+                        "X-MarkCloud-Host": host,
+                    })
+        except (OSError, ValueError, AttributeError, KeyError, http.client.HTTPException):
+            return self.responder(503)
+        return self.responder(404)
+
     def do_GET(self):
         if self.path == "/interno/leitor-mapa":
             return self.mapa_publico()
         if self.path == "/interno/mcp-rota":
             return self.mcp_rota()
+        if self.path.split("?", 1)[0] == "/interno/webhook-rota":   # a verificação da Meta leva consulta (hub.challenge)
+            return self.webhook_rota()
         caminho = self.path.split("?", 1)[0]
         if caminho not in ("/interno/rota", "/api/entrada/sessao"):
             return self.responder(404)

@@ -143,6 +143,8 @@ O painel guarda os avisos em disco e considera a entrega confirmada quando o des
 
 Envie `POST` com um objeto JSON de até 32 KB ao endereço `/gancho/<código>` mostrado no gatilho **Webhook** da automação. Guarde esse endereço como senha. O painel responde `200` depois de guardar o pedido em disco, ou se ele já estiver registrado. O código `429` indica limite de pedidos e `503` indica fila temporariamente indisponível.
 
+No domínio compartilhado (`crm.markcloud.com.br`) o endereço leva o código da empresa: `/<empresa>/gancho/<código>` (o WhatsApp oficial usa `/<empresa>/webhook/whatsapp/<código>`). A tela da automação já mostra o endereço certo. Detalhes e instalação na borda em `docs/meta-integracao.md`.
+
 Envie um `Idempotency-Key` único por evento e repita a mesma chave quando reenviar o mesmo pedido. O painel também aceita `X-Webhook-Event-Id` e guarda a chave por 30 dias. Sem chave, objetos JSON iguais recebidos pela mesma automação em até 5 minutos são tratados como repetição. Para disparar duas vezes com o mesmo corpo, use duas chaves diferentes.
 
 Quando o corpo também traz `meta_evento` (`Lead` ou `CompleteRegistration`) e o envio está ligado em **Marketing > Conexões > Pixel e eventos**, o painel avisa a Meta pelo servidor (Conversions API) em segundo plano; a resposta do webhook não muda. Veja os campos e o trecho para a página em [meta-integracao.md](meta-integracao.md).

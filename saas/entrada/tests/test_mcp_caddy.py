@@ -181,3 +181,54 @@ http://127.0.0.1:{self.porta} {{
         self.assertEqual(self.pedir("GET", "/app/")[0], 303)
         self.assertFalse(self.loja.chamadas)
         self.assertFalse(self.matriz.chamadas)
+
+
+CODIGO = "0123456789abcdef0123456789abcdef"
+
+
+@unittest.skipUnless(CADDY and hasattr(socketserver, "UnixStreamServer"), "requer CADDY_TEST_BIN em Unix")
+class CaddyWebhookTest(CaddyMCPTest):
+    """Webhooks públicos por empresa (/<empresa>/gancho/<código> e /<empresa>/webhook/whatsapp/<código>)."""
+
+    def test_gancho_chega_na_empresa_certa_sem_credenciais_do_visitante(self):
+        enviados = {"Idempotency-Key": "evento-1", "X-Webhook-Event-Id": "evento-1", "Content-Type": "application/json"}
+        falsos = {"Cookie": "sessao=ficticia", "Authorization": "Bearer exemplo", "X-MarkCloud-Upstream": "crm-matriz-teste",
+                  "X-MarkCloud-Host": self.matriz_host, "X-MarkCloud-Nativo": "falso"}
+        corpo = b'{"telefone":"11999990000"}'
+        status, resposta, _ = self.pedir("POST", f"/loja-teste/gancho/{CODIGO}", (enviados | falsos).items(), corpo)
+        self.assertEqual(status, 200)
+        self.assertIsNone(resposta["Set-Cookie"])
+        self.assertFalse(self.matriz.chamadas)
+        [(metodo, caminho, headers, dados)] = self.loja.chamadas
+        self.assertEqual((metodo, caminho, dados), ("POST", f"/gancho/{CODIGO}", corpo))
+        self.assertEqual(headers["Host"], self.host)
+        for nome, valor in enviados.items():
+            self.assertEqual(headers[nome], valor)
+        for nome in falsos:
+            self.assertIsNone(headers[nome], nome)
+
+    def test_whatsapp_oficial_preserva_consulta_e_assinatura(self):
+        consulta = "hub.mode=subscribe&hub.verify_token=abc&hub.challenge=123"
+        status, _, _ = self.pedir("GET", f"/loja-teste/webhook/whatsapp/{CODIGO}?{consulta}")
+        self.assertEqual(status, 200)
+        status, _, _ = self.pedir("POST", f"/loja-teste/webhook/whatsapp/{CODIGO}",
+                                  [("X-Hub-Signature-256", "sha256=ficticio"), ("Cookie", "a=b")], b"{}")
+        self.assertEqual(status, 200)
+        [(m1, c1, _, _), (m2, c2, h2, _)] = self.loja.chamadas
+        self.assertEqual((m1, c1), ("GET", f"/webhook/whatsapp/{CODIGO}?{consulta}"))
+        self.assertEqual((m2, c2, h2["X-Hub-Signature-256"], h2["Cookie"]),
+                         ("POST", f"/webhook/whatsapp/{CODIGO}", "sha256=ficticio", None))
+
+    def test_recusas_na_borda_nao_consultam_o_painel(self):
+        for caminho in (f"/ausente/gancho/{CODIGO}", f"/bloqueada/gancho/{CODIGO}",
+                        f"/ausente/webhook/whatsapp/{CODIGO}", f"/loja-teste/gancho/curto",
+                        f"/loja-teste/gancho/{CODIGO}/"):
+            self.assertIn(self.pedir("POST", caminho, [], b"{}")[0], (303, 404), caminho)
+        status, headers, _ = self.pedir("GET", f"/loja-teste/gancho/{CODIGO}")
+        self.assertEqual((status, headers["Allow"]), (405, "POST"))
+        for metodo in ("PUT", "DELETE"):
+            self.assertEqual(self.pedir(metodo, f"/loja-teste/webhook/whatsapp/{CODIGO}")[0], 405)
+        grande = self.pedir("POST", f"/loja-teste/gancho/{CODIGO}", [], b"x" * (33 * 1024))[0]
+        self.assertEqual(grande, 413)
+        self.assertFalse(self.loja.chamadas)
+        self.assertFalse(self.matriz.chamadas)

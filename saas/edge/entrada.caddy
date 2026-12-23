@@ -74,6 +74,87 @@ handle @mcp {
 	}
 }
 
+# Webhooks públicos de cada empresa no endereço compartilhado, sem login: /<empresa>/gancho/<código> (Automações,
+# só POST) e /<empresa>/webhook/whatsapp/<código> (WhatsApp oficial da Meta, GET da verificação e POST). A empresa vem
+# do índice local (como no /mcp); o código de 32 caracteres é a chave e quem o confere é o painel. Cookies e
+# credenciais do visitante não passam; Idempotency-Key, X-Webhook-Event-Id e X-Hub-Signature-256 seguem, e a consulta
+# (hub.challenge) também.
+@gancho_empresa {
+	path_regexp gancho_empresa "^/[a-z][a-z0-9-]{1,29}[a-z0-9]/gancho/[0-9a-f]{32}$"
+}
+handle @gancho_empresa {
+	@gancho_post method POST
+	handle @gancho_post {
+		request_body {
+			max_size 32KB
+		}
+		route {
+			request_header -X-MarkCloud-Upstream
+			request_header -X-MarkCloud-Host
+			request_header -X-MarkCloud-Nativo
+			request_header -X-MarkCloud-Account
+			request_header -X-Real-IP
+			request_header -Forwarded
+			request_header -Cookie
+			request_header -Authorization
+			forward_auth unix//etc/caddy/entrada-run/entrada.sock {
+				uri /interno/webhook-rota
+				header_up X-MarkCloud-Caminho {http.request.orig_uri.path}
+				copy_headers X-MarkCloud-Upstream X-MarkCloud-Host
+			}
+			rewrite * /gancho/{http.request.orig_uri.path.file}
+			reverse_proxy {http.request.header.X-MarkCloud-Upstream}:8780 {
+				header_up Host {http.request.header.X-MarkCloud-Host}
+				header_up -X-MarkCloud-Upstream
+				header_up -X-MarkCloud-Host
+				header_down -Set-Cookie
+			}
+		}
+	}
+	handle {
+		header Allow POST
+		respond 405
+	}
+}
+
+@whatsapp_empresa {
+	path_regexp whatsapp_empresa "^/[a-z][a-z0-9-]{1,29}[a-z0-9]/webhook/whatsapp/[0-9a-f]{32}$"
+}
+handle @whatsapp_empresa {
+	@whatsapp_metodo method GET POST
+	handle @whatsapp_metodo {
+		request_body {
+			max_size 512KB
+		}
+		route {
+			request_header -X-MarkCloud-Upstream
+			request_header -X-MarkCloud-Host
+			request_header -X-MarkCloud-Nativo
+			request_header -X-MarkCloud-Account
+			request_header -X-Real-IP
+			request_header -Forwarded
+			request_header -Cookie
+			request_header -Authorization
+			forward_auth unix//etc/caddy/entrada-run/entrada.sock {
+				uri /interno/webhook-rota
+				header_up X-MarkCloud-Caminho {http.request.orig_uri.path}
+				copy_headers X-MarkCloud-Upstream X-MarkCloud-Host
+			}
+			rewrite * /webhook/whatsapp/{http.request.orig_uri.path.file}
+			reverse_proxy {http.request.header.X-MarkCloud-Upstream}:8780 {
+				header_up Host {http.request.header.X-MarkCloud-Host}
+				header_up -X-MarkCloud-Upstream
+				header_up -X-MarkCloud-Host
+				header_down -Set-Cookie
+			}
+		}
+	}
+	handle {
+		header Allow "GET, POST"
+		respond 405
+	}
+}
+
 @painel not path /mcp /mcp/* /mapa-publico/* / /index.html /blog /blog/* /cadastro /cadastro/* /planos /planos/* /entrar /entrar/* /assets /assets/* /legal /legal/* /favicon.ico /robots.txt /sitemap.xml /interno /interno/* /api/cadastro /api/cadastro/*
 handle @painel {
 	route {

@@ -86,3 +86,14 @@ Para `CompleteRegistration` (fim de cadastro), troque `meta_evento` e o nome do 
 ## Testes
 
 `python3 -B -m unittest tests.test_meta_integracao` usa um `pedir` falso: nenhum evento real vai para a Meta.
+
+## Webhooks no endereço compartilhado (crm.markcloud.com.br)
+
+No domínio compartilhado todo caminho passa pelo login, então o webhook das Automações e o do WhatsApp oficial (a Meta não faz login) caíam na tela de entrada. Cada empresa agora tem endereços públicos próprios, com o código da empresa na frente:
+
+- `POST https://crm.markcloud.com.br/<empresa>/gancho/<código>` (Automações, até 32 KB)
+- `GET|POST https://crm.markcloud.com.br/<empresa>/webhook/whatsapp/<código>` (WhatsApp oficial, até 512 KB; o GET é a verificação da Meta)
+
+A borda (`saas/edge/entrada.caddy`) pergunta ao serviço de entrada (`/interno/webhook-rota`) qual contêiner atende a empresa pelo índice local (como no `/mcp/<empresa>`; conta bloqueada, inexistente ou com teste fechado recebe 404), tira cookies e credenciais do visitante e entrega ao painel o caminho antigo (`/gancho/<código>`, `/webhook/whatsapp/<código>`), com a consulta, `Idempotency-Key`, `X-Webhook-Event-Id` e `X-Hub-Signature-256`. O painel continua conferindo o código, a assinatura e o limite por minuto. Matriz, subdomínio próprio e os endereços antigos seguem iguais.
+
+A tela de Automações mostra o endereço com o código da empresa quando o painel é aberto pelo domínio compartilhado (`gancho_origem` em `GET /api/automacoes`); o cadastro do WhatsApp oficial usa o mesmo prefixo. Para publicar: instalar `saas/edge/entrada.caddy` e recarregar o Caddy, reiniciar o serviço de entrada (`saas/entrada/servico.py`) e atualizar o painel das empresas. Endereços de webhook já cadastrados na Meta só mudam se a pessoa refizer o cadastro.
